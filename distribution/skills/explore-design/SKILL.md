@@ -1,5 +1,5 @@
 ---
-name: ca-explore-design
+name: explore-design
 description: Explain how a software system works or what a change would affect using its code, tests, and documentation. Use for questions about responsibilities, behavior, rules, state, failures, and change impact.
 ---
 
@@ -34,4 +34,4 @@ When a visual makes the outcome easier to understand or predict, include it alon
 
 Investigate by reading the repository and keep any rendered figure files with the response assets. Running the application, editing the developer's files, or writing a separate report requires a request that calls for that work.
 
-If the developer asks for a proposal, carry the established context forward into the available `ca-design-proposal` skill.
+If the developer asks for a proposal and `design-proposal` is installed, carry the established context into that skill. Use the same plugin namespace as `explore-design`, or the unqualified name for a standalone install.

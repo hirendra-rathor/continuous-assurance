@@ -23,7 +23,7 @@ When distributing an update to the plugin, bump the version in `distribution/.cl
 
 Run this block from the repository root in Bash or Zsh. Use the same shell for the install commands below. The empty project keeps the trial outside the source repository, and each assistant uses its own temporary profile.
 
-You can leave any standalone skills in your usual profile during this trial. If you later install the plugin there, select the plugin's qualified names to distinguish them from the standalone copies. To keep only the plugin in that profile, move any manually installed `ca-design-proposal` and `ca-explore-design` folders to a backup outside the personal skills directory, then start a new session.
+You can leave any standalone skills in your usual profile during this trial. If you later install the plugin there, select the plugin's qualified names to distinguish them from the standalone copies. To keep only the plugin in that profile, move the skill folders you manually copied to a backup outside the personal skills directory, then start a new session.
 
 ```sh
 ca_market="$(pwd -P)/dist/marketplace"
@@ -46,7 +46,7 @@ ca_codex plugin add "$ca_id"
 ca_codex plugin list --marketplace continuous-assurance-plugins --json
 ```
 
-The first list should offer `continuous-assurance` from the local marketplace. The last list should show the same plugin ID with `installed` and `enabled` both set to `true`. To inspect the skills interactively, start `ca_codex` in that project and open the skill picker with `$`. Look for `continuous-assurance:ca-design-proposal` and `continuous-assurance:ca-explore-design`.
+The first list should offer `continuous-assurance` from the local marketplace. The last list should show the same plugin ID with `installed` and `enabled` both set to `true`. To inspect the skills interactively, start `ca_codex` in that project and open the skill picker with `$`. Look for **Design Proposal** (`continuous-assurance:design-proposal`) and **Explore Design** (`continuous-assurance:explore-design`).
 
 ## Claude Code
 
@@ -58,6 +58,6 @@ ca_claude plugin install "$ca_id"
 ca_claude plugin details continuous-assurance
 ```
 
-Both validations should pass. The directory check may report a missing listing icon. In the component inventory, expect **two skills**, `ca-design-proposal` and `ca-explore-design`, and **zero MCP servers**. In an interactive `ca_claude` session, typing `/continuous-assurance:` shows the plugin's skills.
+Both validations should pass. The directory check may report a missing listing icon. In the component inventory, expect **two skills**, `design-proposal` and `explore-design`, and **zero MCP servers**. In an interactive `ca_claude` session, typing `/continuous-assurance:` shows the plugin's skills.
 
 For another candidate, rebuild from the repository root and repeat the trial with fresh profiles so an earlier cached install cannot supply the result. After closing the clients, you can discard the temporary directory printed by `echo "$ca_trial"`.

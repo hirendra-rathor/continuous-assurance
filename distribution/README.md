@@ -20,6 +20,6 @@ Suppose a reader edits a note and expects to find it on their next visit. You an
 
 ## Invoke a skill
 
-In Codex, open the skill picker with `$` and select `continuous-assurance:ca-design-proposal` or `continuous-assurance:ca-explore-design`. In Claude Code, use `/continuous-assurance:ca-design-proposal` or `/continuous-assurance:ca-explore-design`.
+In Codex, open the skill picker with `$` and select **Design Proposal** (`continuous-assurance:design-proposal`) or **Explore Design** (`continuous-assurance:explore-design`). In Claude Code, use `/continuous-assurance:design-proposal` or `/continuous-assurance:explore-design`.
 
 Both skills work directly with your repository. The plugin includes their instructions, references, and diagram examples. See [LICENSE](LICENSE) for the MIT license.

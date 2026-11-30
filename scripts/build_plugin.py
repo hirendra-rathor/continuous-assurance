@@ -14,7 +14,7 @@ from zipfile import ZIP_DEFLATED, BadZipFile, ZipFile, ZipInfo
 PLUGIN = Path("distribution")
 MANIFEST = ".claude-plugin/plugin.json"
 NAME = "continuous-assurance"
-SKILLS = ("ca-design-proposal", "ca-explore-design")
+SKILLS = ("design-proposal", "explore-design")
 DIST = Path("dist")
 
 

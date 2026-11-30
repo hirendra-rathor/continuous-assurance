@@ -1,5 +1,5 @@
 ---
-name: ca-design-proposal
+name: design-proposal
 description: Prepare or revise a design proposal for a requested software or workflow change by comparing the current system, proposed design, and verification needs. Use when a developer requests a design proposal or a plan for a change. Excludes implementation-only requests and reviews of existing pull requests.
 ---
 

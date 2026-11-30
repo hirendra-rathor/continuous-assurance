@@ -30,7 +30,7 @@ I’d like to use Flask to serve the page and a JSON API. Plain HTML, CSS, and
 JavaScript are fine for the page, and I’d like to keep my library in a local
 SQLite database.
 
-Give me a design proposal [use /ca-design-proposal].
+Give me a design proposal [use /design-proposal].
 ```
 
 #### Design overview
@@ -53,12 +53,12 @@ Both skills use the six perspectives shown below. They give developers, architec
 
 ## Install the skills
 
-Extract the skills ZIP, or use the folders under `distribution/skills/` in a clone of this repository. You can install `ca-design-proposal`, `ca-explore-design`, or both. Create your assistant’s skills directory if needed, then copy each whole skill folder into it, including hidden files. [Download the skills ZIP](https://github.com/hirendra-rathor/continuous-assurance/releases/latest/download/ca-skills.zip)
+Copy `design-proposal/`, `explore-design/`, or both from `distribution/skills/` into your assistant’s personal skills directory. Create the destination directory if needed and copy each whole skill folder, including hidden files. For a packaged release, extract the ZIP and follow the README at its release tag. [Download the skills ZIP](https://github.com/hirendra-rathor/continuous-assurance/releases/latest/download/ca-skills.zip)
 
 | Assistant | Personal skills directory | Invoke in a new session |
 | --- | --- | --- |
-| Codex | `~/.codex/skills/` or `$CODEX_HOME/skills/` for a custom profile | `$ca-design-proposal` or `$ca-explore-design` |
-| Claude Code | `~/.claude/skills/` or `$CLAUDE_CONFIG_DIR/skills/` for a custom profile | `/ca-design-proposal` or `/ca-explore-design` |
+| Codex | `~/.codex/skills/` or `$CODEX_HOME/skills/` for a custom profile | `$design-proposal` or `$explore-design` |
+| Claude Code | `~/.claude/skills/` or `$CLAUDE_CONFIG_DIR/skills/` for a custom profile | `/design-proposal` or `/explore-design` |
 
 ## Try the skills on different codebases
 
