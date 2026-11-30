@@ -1,0 +1,11 @@
+{
+  "name": "continuous-assurance",
+  "displayName": "Continuous Assurance",
+  "version": "0.1.0",
+  "description": "Explore software design and propose changes using your repository's code, tests, and documentation.",
+  "author": {
+    "name": "Hirendra Rathor"
+  },
+  "repository": "https://github.com/hirendra-rathor/continuous-assurance",
+  "license": "MIT"
+}

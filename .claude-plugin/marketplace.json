@@ -1,0 +1,13 @@
+{
+  "name": "continuous-assurance-plugins",
+  "owner": {
+    "name": "Hirendra Rathor"
+  },
+  "plugins": [
+    {
+      "name": "continuous-assurance",
+      "source": "./distribution",
+      "description": "Explore software design and propose changes using your repository's code, tests, and documentation."
+    }
+  ]
+}
