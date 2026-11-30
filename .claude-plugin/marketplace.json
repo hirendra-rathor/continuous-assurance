@@ -1,5 +1,6 @@
 {
   "name": "continuous-assurance-plugins",
+  "description": "Continuous Assurance skills for understanding software and planning design changes.",
   "owner": {
     "name": "Hirendra Rathor"
   },
