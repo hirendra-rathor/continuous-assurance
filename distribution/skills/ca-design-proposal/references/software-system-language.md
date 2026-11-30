@@ -1,6 +1,14 @@
 # Software system language
 
-Establish the system under discussion and the outcome it supplies. For a library, the application author is a user and the calling application is an external consumer. A sorting library may invoke a comparator supplied by the application. The library chooses which values to compare and uses the result to order them. The application defines what counts as less than, equal to or greater than another value. Name the public operation or setting through which the caller makes a choice before introducing a private helper that carries it out.
+Establish the system under discussion and the outcome it supplies. For a library,
+the application author is a user and the calling application is an external
+consumer. A sorting library may invoke a comparator supplied by the application.
+The library chooses which values to compare and uses the result to order them. The
+application defines what counts as less than, equal to or greater than another
+value.
+
+Name the public operation or setting through which the caller makes a choice before
+introducing a private helper that carries it out.
 
 ## Six perspectives
 
@@ -27,6 +35,19 @@ Each perspective answers a different question about the system. Use the facet na
 
 ## Connect the perspectives
 
-Name the intention before describing its implementation. A writer wants to resume work on a draft. Saving the draft is the required capability. The editor owns the save command, its storage component records a revision, and the revision identifies the saved text. Reopening that draft through the editor checks what the writer recovers. A test that calls the storage method directly can establish what it saves while leaving the editor's choice of text untested.
+Follow the connections the question needs.
 
-Follow the connections the question needs. Introduce a component by its job, then give its source name when the reader needs to inspect it. Use the same name in prose, tables and diagrams. If a change moves a responsibility, name both the former and proposed owners and explain what the caller would observe.
+1. **Intentions and their checks.** Name the intention before describing its
+   implementation. A writer wants to resume work on a draft. Saving the draft is
+   the required capability. The editor owns the save command, its storage component
+   records a revision, and the revision identifies the saved text. Reopening that
+   draft through the editor checks what the writer recovers. A test that calls the
+   storage method directly can establish what it saves while leaving the editor's
+   choice of text untested.
+
+2. **Consistent names.** Introduce a component by its job, then give its source
+   name when the reader needs to inspect it. Use the same name in prose, tables and
+   diagrams.
+
+3. **Changes in responsibility.** If a change moves a responsibility, name both the
+   former and proposed owners and explain what the caller would observe.
