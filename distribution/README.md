@@ -1,0 +1,25 @@
+# Continuous Assurance
+
+Use these skills with Codex or Claude Code to connect the behavior users expect to the design decisions and tests behind it.
+
+- **Design Proposal** takes a proposed change through all six design perspectives before implementation. Your assistant diagrams how the affected parts would work together and identifies a test that would distinguish the new behavior from what the software does today. You can question a rule or revise the plan before approving it. Try “Propose a change that lets a reader edit a saved note.”
+- **Explore Design** uses the perspectives that explain how your system works today. Your assistant follows one case through the code, cites evidence from tests and documentation, and points out what still needs checking. Try “When a reader reopens the app, where does their saved note come from, and which part of that path do the tests cover?”
+
+## The six design perspectives
+
+Suppose a reader edits a note and expects to find it on their next visit. You and your assistant can follow that one expectation through the design. [Enforcing Design Methodology with Coding Assistants](https://hirendra-rathor.github.io/articles/enforcing-design-methodology-with-coding-assistants/)
+
+| Perspective | Question about the saved note |
+| --- | --- |
+| Domain | When the reader edits one article's note, what should they see on their next visit? |
+| Architecture | How do the library page, article API, and store share responsibility for saving an edit? |
+| Subsystem Design | Which component finds the article and writes the revised note? |
+| Subsystem Interfaces | What must the page send to the API, and how does it learn that the save succeeded? |
+| State Management | How does the revised text stay associated with the right article across restarts? |
+| Verification | After saving an edit and restarting the app, does the reader see the revised text beside that same article? |
+
+## Invoke a skill
+
+In Codex, open the skill picker with `$` and select `continuous-assurance:ca-design-proposal` or `continuous-assurance:ca-explore-design`. In Claude Code, use `/continuous-assurance:ca-design-proposal` or `/continuous-assurance:ca-explore-design`.
+
+Both skills work directly with your repository. The plugin includes their instructions, references, and diagram examples. See [LICENSE](LICENSE) for the MIT license.

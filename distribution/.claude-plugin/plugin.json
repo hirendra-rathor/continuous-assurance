@@ -1,0 +1,11 @@
+{
+  "name": "continuous-assurance",
+  "displayName": "Continuous Assurance",
+  "version": "0.2.0",
+  "description": "Derive assurance in software development continuously by enforcing design methodology with your coding assistant",
+  "author": {
+    "name": "Hirendra Rathor"
+  },
+  "repository": "https://github.com/hirendra-rathor/continuous-assurance",
+  "license": "MIT"
+}
