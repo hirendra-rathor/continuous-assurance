@@ -42,7 +42,7 @@ jobs:
           from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
           root = Path("distribution/skills")
-          names = ("ca-design-proposal", "ca-explore-design")
+          names = ("design-proposal", "explore-design")
           files = {"LICENSE": Path("LICENSE")}
           for name in names:
               package = root / name
