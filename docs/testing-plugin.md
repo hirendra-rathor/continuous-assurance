@@ -12,12 +12,18 @@ make plugin
 
 The build selects tracked files in the two public skill folders, reads them from disk, and takes the version from `distribution/.claude-plugin/plugin.json`. A pending change to a packaging input is reported by path. The command prints the source commit, the ZIP's SHA-256 digest, and the local marketplace path.
 
+Git checks out plugin text files with LF line endings. If an older checkout still has CRLF endings and the build reports an unrecognized installer ownership marker, build the same commit in a fresh worktree to apply the current Git attributes.
+
 - `dist/continuous-assurance-plugin-<version>.zip` contains the plugin manifest, README, license, and complete skill folders.
-- `dist/marketplace/` contains the catalog and the plugin extracted from that verified ZIP. Each successful build replaces this generated marketplace.
+- `dist/marketplace/` is the directory to register in both assistants. The build generates its catalog from the plugin manifest and extracts the verified ZIP beside it.
+
+When distributing an update to the plugin, bump the version in `distribution/.claude-plugin/plugin.json` so clients can recognize the new contents. Local trials can reuse a version with a fresh profile.
 
 ## Prepare disposable profiles
 
 Run this block from the repository root in Bash or Zsh. Use the same shell for the install commands below. The empty project keeps the trial outside the source repository, and each assistant uses its own temporary profile.
+
+You can leave any standalone skills in your usual profile during this trial. If you later install the plugin there, select the plugin's qualified names to distinguish them from the standalone copies. To keep only the plugin in that profile, move any manually installed `ca-design-proposal` and `ca-explore-design` folders to a backup outside the personal skills directory, then start a new session.
 
 ```sh
 ca_market="$(pwd -P)/dist/marketplace"
