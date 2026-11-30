@@ -99,7 +99,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$GITHUB_REF" = refs/tags/0.1.0 || { echo "Select the 0.1.0 release tag." >&2; exit 1; }
+          test "$GITHUB_REF" = refs/tags/0.2.0 || { echo "Select the 0.2.0 release tag." >&2; exit 1; }
           [[ "$BUILD_RUN" =~ ^[1-9][0-9]*$ && "$ZIP_SHA256" =~ ^[a-f0-9]{64}$ ]] || {
             echo "Supply the reviewed build run ID and ZIP SHA-256." >&2; exit 1;
           }
