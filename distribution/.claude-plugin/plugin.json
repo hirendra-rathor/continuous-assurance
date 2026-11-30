@@ -2,7 +2,7 @@
   "name": "continuous-assurance",
   "displayName": "Continuous Assurance",
   "version": "0.2.0",
-  "description": "Enforce a six-perspective design method with your coding assistant. Connect each change to a user need and a way to verify it.",
+  "description": "Derive assurance in software development continuously by enforcing design methodology with your coding assistant",
   "author": {
     "name": "Hirendra Rathor"
   },
