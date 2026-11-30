@@ -18,13 +18,13 @@ current chat. Write a separate proposal document when the developer requests one
    constraints, and acceptance criteria from the supplied request and discussion.
    When an issue supplies the work contract, read it in full.
 
-2. **Evidence from each repository.** Read applicable repository instructions,
-   governing design and contracts, and implementation. Use the
-   [source evidence guide](references/using-source-evidence.md) for each affected
-   repository.
-   [Trace a representative case](references/using-source-evidence.md#follow-a-representative-case)
-   through its callers, decisions, state, and tests in the source. Identify the
-   revision or local changes when the comparison depends on them.
+2. **Evidence from the affected repositories.** Read applicable repository
+   instructions, governing design and contracts, and implementation. Follow the
+   [source evidence guide](references/using-source-evidence.md) to
+   [trace one relevant case](references/using-source-evidence.md#follow-a-representative-case)
+   through its callers, decisions, state, and tests. Cover the affected
+   repositories and identify the revision or local changes when the comparison
+   depends on them.
 
 3. **Comparison baseline.** Establish the existing implementation or operating
    arrangement used as the comparison baseline. Distinguish observed behavior,
@@ -48,7 +48,9 @@ current chat. Write a separate proposal document when the developer requests one
 ## Present the proposal
 
 Use the shared guides for subject names, relationships, implementation context, and
-evidence.
+evidence. Organize the technical explanation by the affected facets. If an open
+choice needs its own heading, nest it under the affected facet's heading, such as
+`### Migration options` under `## Subsystem Interfaces`.
 
 1. **Opening sentence and overview.** Begin every proposal with one sentence
    stating who needs the requested outcome and why. Follow it immediately with a
@@ -84,22 +86,26 @@ evidence.
    points from existing ones. Explain mechanism, failure, and recovery details when
    they affect the proposed behavior or an approval decision.
 
-5. **Decisions for the developer.** For a breaking change, explain when existing
-   callers first encounter the failure and put the migration decision to the
-   developer, such as enforcing the rule immediately or allowing a deprecation
-   period. When the requirements leave two reasonable rules open and the same input
-   would produce different results, show that input and both caller-visible
-   outcomes. Recommend a rule and explain the tradeoff. Bring consequential open
-   choices back to the developer in the closing approval question.
+   1. For a breaking change, present the migration decision in the paragraph or
+      table for the affected facet. For example, compare immediate enforcement
+      with a deprecation period alongside the interface that changes. Explain
+      when existing callers first encounter the failure under each option and
+      put the choice to the developer.
+
+   2. When the requirements leave two reasonable rules open and the same input
+      would produce different results, show that input and both caller-visible
+      outcomes where the rule is explained. Recommend a rule and explain its
+      tradeoff in that same paragraph or table.
 
 Let the diagrams carry the relationships. A single-component proposal may need only
 a few paragraphs around the figures. For a substantive proposal, aim for 800–1,100
 words of prose or fewer, including table text, with space for material comparisons
 and uncertainties.
 
-The [diagram guide](references/diagrams.md) explains how to draw both views and
-where a sequence, instance diagram, or decision table can clarify the case. Keep
-diagram sources and rendered images with the response, outside the repository
+The [diagram guide](references/diagrams.md) explains how to draw the overview and
+the collaboration diagram and where a sequence, instance diagram, or decision
+table can clarify the case.
+Keep diagram sources and rendered images with the response, outside the repository
 unless the developer requests another location. Use the diagram guide's
 [delivery instructions](references/diagrams.md#examples-and-rendering) for inline
 images and text terminals.
@@ -107,9 +113,10 @@ images and text terminals.
 ## Revise and conclude
 
 1. **Approval or revision in this chat.** Ask the developer to approve the proposal
-   or request revisions, then finish the proposal turn awaiting that decision. Keep
-   revisions and their approval in this chat so the accepted scope remains
-   identifiable.
+   or request revisions. In that closing question, refer back to the consequential
+   open choices already compared in their facets and ask the developer to decide.
+   Finish the proposal turn awaiting that decision. Keep revisions and their
+   approval in this chat so the accepted scope remains identifiable.
 
 2. **Revisions and dependent corrections.** When feedback changes a premise,
    subject, or decision, update the affected passages, diagrams, and verification
