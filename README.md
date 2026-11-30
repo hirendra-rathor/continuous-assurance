@@ -53,7 +53,7 @@ Both skills use the six perspectives shown below. They give developers, architec
 
 ## Install the skills
 
-Copy `design-proposal/`, `explore-design/`, or both from `distribution/skills/` into your assistant’s personal skills directory. Create the destination directory if needed and copy each whole skill folder, including hidden files. You can also copy the folders from an extracted release ZIP. If your ZIP contains the older `ca-` names, use the folders from this checkout for the commands below. [Download the skills ZIP](https://github.com/hirendra-rathor/continuous-assurance/releases/latest/download/ca-skills.zip)
+Copy `design-proposal/`, `explore-design/`, or both from `distribution/skills/` into your assistant’s personal skills directory. Create the destination directory if needed and copy each whole skill folder, including hidden files. For a packaged release, extract the ZIP and follow the README at its release tag. [Download the skills ZIP](https://github.com/hirendra-rathor/continuous-assurance/releases/latest/download/ca-skills.zip)
 
 | Assistant | Personal skills directory | Invoke in a new session |
 | --- | --- | --- |
