@@ -271,7 +271,8 @@ path, runs Claude Code’s native update when needed, and replaces stale enabled
 Codex caches through native plugin add. It preserves disablement and uninstall
 choices. After enabling a previously disabled Codex plugin, run
 `ca setup --refresh` to load any deferred update. Removing the local marketplace
-retires that profile from refresh.
+retires that profile from refresh. Registering the catalog from a different toolkit
+environment also retires the previous runtime’s record once it verifies the new owner.
 
 A failed profile update reports its reason and a retry command for that
 interpreter and profile. Other profiles still receive their updates. Correct

@@ -78,13 +78,16 @@ def active_path(selected, market, installed, reported=None):
 def reconcile(selected, wheel, market, records, *, refreshing):
     previous = next((entry for entry in records if matches(entry, selected)), {})
     manager = PluginManager(selected)
-    installed = manager.installed()
-    registered = manager.registered(market)
-    if refreshing and (not registered or installed is None) and previous.get("pending"):
-        raise InstallationError("setup.pending: A native installation was interrupted. Retry the explicit setup command.")
-    if refreshing and not registered:
-        remember(records, selected, None)
-        return {**selected.record(), "status": "forgotten", "reason": "marketplace removed from the assistant"}
+    installed = None if refreshing else manager.installed()
+    registered = manager.registered(market, refreshing=refreshing)
+    if refreshing:
+        if not registered:
+            remember(records, selected, None)
+            return {**selected.record(), "status": "forgotten",
+                    "reason": "marketplace removed or registered to another toolkit environment"}
+        installed = manager.installed()
+        if installed is None and previous.get("pending"):
+            raise InstallationError("setup.pending: A native installation was interrupted. Retry the explicit setup command.")
 
     wanted = publish_bundle(market, registry_path().parent, wheel["python"])
     entry = {**selected.record(), "marketplace": str(market), "plugin": PLUGIN_ID, "python": wheel["python"],

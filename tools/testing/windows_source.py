@@ -127,6 +127,7 @@ def ntfs_volume(root):
 
 def main(output):
     selected = selected_cases()
+    ntfs_volume(ROOT)
     with TemporaryDirectory() as temp:
         root = Path(temp)
         filesystem = ntfs_volume(root)

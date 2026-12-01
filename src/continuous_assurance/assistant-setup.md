@@ -53,8 +53,13 @@ plugin into its profile cache, and its native add operation refreshes that
 copy. A disabled Codex plugin retains its previous copy until it is enabled
 and refreshed because adding a plugin enables it. When the user uninstalls
 the plugin, refresh keeps the remaining catalog current. Removing the
-marketplace or profile retires its registry entry. Failures are reported per
-profile with the selected interpreter and a copyable retry command.
+marketplace or profile retires its registry entry. If the user transfers the
+marketplace to another toolkit environment, the previous runtime verifies the
+new catalog against that wheel's RECORD and retires only its own profile
+entry. An ambiguous or unreadable origin keeps the entry and reports a
+diagnostic. A pending setup with a registered marketplace still requires an
+explicit retry when the plugin is missing. Failures are reported per profile
+with the selected interpreter and a copyable retry command.
 
 `ca modeler doctor --assistant claude|codex` reads the native inventory,
 checks the registered source, enablement and active files, then verifies the

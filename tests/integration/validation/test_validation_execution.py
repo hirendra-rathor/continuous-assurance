@@ -220,13 +220,15 @@ def test_windows_source_retains_pytest_results_when_cleanup_fails(git_inventory,
 
     monkeypatch.setattr(windows_source, 'ROOT', root)
     monkeypatch.setattr(windows_source, 'selected_cases', lambda: selected)
-    monkeypatch.setattr(windows_source, 'ntfs_volume', lambda path: 'NTFS')
+    checked_volumes = []
+    monkeypatch.setattr(windows_source, 'ntfs_volume', lambda path: checked_volumes.append(path) or 'NTFS')
     monkeypatch.setattr(windows_source, 'TemporaryDirectory', failed_cleanup)
     monkeypatch.setenv('GITHUB_STEP_SUMMARY', str(step_summary))
     with pytest.raises(PermissionError, match='fixture handle still open'):
         windows_source.main(output)
 
     report = json.loads((output / 'results.json').read_text(encoding='utf-8'))
+    assert checked_volumes == [root, scratch]
     assert report['revision'] == revision and report['pytest_exit'] == 1
     assert {case['node']: case['outcome'] for case in report['cases']} == {
         'tests/test_a.py::test_ok': 'passed', 'tests/test_b.py::test_ok': 'failed'}

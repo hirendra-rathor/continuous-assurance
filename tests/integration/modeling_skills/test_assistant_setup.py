@@ -4,7 +4,11 @@ Only wheel identity, its installation directory and the external plugin executab
 are substituted. The real host qualification checks plugin discovery and live stdio.
 """
 
+import base64
+import csv
+import hashlib
 import json
+import os
 from pathlib import Path, PureWindowsPath
 from types import SimpleNamespace
 import sys
@@ -16,7 +20,7 @@ from continuous_assurance._tools.runtime_checks import InstallationError
 from continuous_assurance.cli import main
 from continuous_assurance.repository_files import software_release
 from continuous_assurance.skill_distribution import PLUGIN, bundle_digest
-from continuous_assurance.toolkit_marketplace import MARKETPLACE, PLUGIN_ID, plugin_source
+from continuous_assurance.toolkit_marketplace import CATALOG, MARKETPLACE, PLUGIN_ID, plugin_source
 from tests import native_plugin_test_support as native
 
 
@@ -209,6 +213,117 @@ def test_setup_protects_unowned_bundle_and_rejects_unexpected_cache(installation
     assert keep.read_text() == "owner"
     with pytest.raises(InstallationError, match="setup.path:"):
         setup.active_path(config.profile("codex"), installation, config.Installed(True, "1", "/foreign/path"), None)
+
+
+@pytest.fixture
+def other_wheel(tmp_path, installation):
+    prefix = tmp_path / "second toolkit"
+    catalog = prefix / CATALOG
+    catalog.parent.mkdir(parents=True)
+    catalog.write_bytes((installation / ".claude-plugin/marketplace.json").read_bytes())
+    (prefix / "pyvenv.cfg").write_text("home = base-python")
+    site = prefix / ("Lib/site-packages" if os.name == "nt" else "lib/python3.11/site-packages")
+    info = site / "continuous_assurance-1.dist-info"
+    info.mkdir(parents=True)
+    (info / "METADATA").write_text("Name: continuous-assurance\nVersion: 1\n")
+    digest = base64.urlsafe_b64encode(hashlib.sha256(catalog.read_bytes()).digest()).decode().rstrip("=")
+    with (info / "RECORD").open("w", newline="") as stream:
+        csv.writer(stream).writerow([Path(os.path.relpath(catalog, site)).as_posix(), f"sha256={digest}", catalog.stat().st_size])
+    return catalog
+
+
+@pytest.mark.parametrize("host", ("codex", "claude"))
+@pytest.mark.parametrize("fault", (None, "changed catalog", "ambiguous wheel"))
+def test_refresh_verifies_new_owner_and_only_changes_old_runtime_record(installation, other_wheel, host, fault):
+    selected = config.profile(host)
+    setup.install(host)
+    record = setup.registry_path().read_bytes()
+    state = native.fixture_state(selected.root)
+    state["markets"][MARKETPLACE] = str(other_wheel.parent.parent)
+    native.save_state(selected.root, state)
+    if fault == "changed catalog":
+        other_wheel.write_bytes(b"changed after wheel installation")
+    if fault == "ambiguous wheel":
+        prefix = other_wheel.parents[len(CATALOG.parts) - 1]
+        info, = prefix.glob("**/continuous_assurance-1.dist-info")
+        info.with_name("continuous_assurance-2.dist-info").mkdir()
+    contents = other_wheel.read_bytes()
+    for operation in (setup.install, setup.checked_plugin):
+        with pytest.raises(InstallationError, match="setup.source:"):
+            operation(host)
+    report = setup.refresh()
+    if fault is None:
+        assert report["forgotten"][0]["profile_root"] == str(selected.root) and not report["failures"]
+        assert setup.registry(setup.registry_path()) == []
+    else:
+        assert "setup.source:" in report["failures"][0]["diagnostic"] and not report["forgotten"]
+        assert setup.registry_path().read_bytes() == record
+    assert native.fixture_state(selected.root) == state and other_wheel.read_bytes() == contents
+
+
+@pytest.mark.parametrize("host", ("codex", "claude"))
+def test_refresh_retires_pending_registration_only_after_confirming_absence(installation, monkeypatch, host):
+    def denied(*args, **kwargs):
+        raise InstallationError("registration denied")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(config.PluginManager, "register", denied)
+        with pytest.raises(InstallationError, match="registration denied"):
+            setup.install(host)
+    record = setup.registry_path().read_bytes()
+    with monkeypatch.context() as patch:
+        patch.setattr(config.PluginManager, "run", denied)
+        assert "registration denied" in setup.refresh()["failures"][0]["diagnostic"]
+        assert setup.registry_path().read_bytes() == record
+    selected = config.profile(host)
+    state = native.fixture_state(selected.root)
+    state["installed"]["continuous-assurance@public"] = {"enabled": False}
+    native.save_state(selected.root, state)
+    report = setup.refresh()
+    assert report["forgotten"][0]["profile_root"] == str(selected.root) and not report["failures"]
+    assert setup.registry(setup.registry_path()) == [] and native.fixture_state(selected.root) == state
+
+
+@pytest.mark.parametrize("entries", [[{}], [{"name": MARKETPLACE, "root": "/one"}, {"name": MARKETPLACE, "root": "/two"}],
+                                    [{"name": MARKETPLACE, "root": "../relative"}]])
+def test_refresh_retains_its_record_when_native_ownership_is_uncertain(installation, monkeypatch, entries):
+    setup.install("codex")
+    saved = setup.registry_path().read_bytes()
+    monkeypatch.setattr(config.PluginManager, "run", lambda *args, **kwargs: {"marketplaces": entries})
+    result = setup.refresh()
+    assert result["failures"] and not result["forgotten"]
+    assert setup.registry_path().read_bytes() == saved
+
+
+def test_checkout_retry_completes_pending_setup_and_refreshes_another_profile(installation, monkeypatch, capsys):
+    from tools import runtime_install
+
+    codex = Path(setup.install("codex")["installed_path"])
+    skill = codex / "skills/design-graph/SKILL.md"
+    original = skill.read_bytes()
+    skill.write_bytes(b"old cached skill")
+    selected = config.profile("claude")
+    state = native.fixture_state(selected.root)
+    state["deny_install"] = True
+    native.save_state(selected.root, state)
+    with pytest.raises(InstallationError, match="installation denied"):
+        setup.install("claude")
+    state = native.fixture_state(selected.root)
+    state["deny_install"] = False
+    native.save_state(selected.root, state)
+
+    def run_installed_cli(command):
+        code = main(command[command.index("setup"):])
+        output = capsys.readouterr()
+        if code:
+            raise InstallationError(output.err or output.out)
+        return output.out
+
+    monkeypatch.setenv("CA_ASSISTANT", "claude")
+    monkeypatch.setenv("CA_PROFILE_ROOT", str(selected.root))
+    monkeypatch.setattr(runtime_install, "run", run_installed_cli)
+    assert Path(runtime_install.setup_plugin(installation)) == setup.checked_plugin("claude")
+    assert skill.read_bytes() == original and setup.checked_plugin("codex") == codex
 
 
 def test_empty_refresh_does_not_require_an_assistant(installation, monkeypatch):

@@ -122,9 +122,22 @@ def setup_plugin(runtime):
     assistant = os.environ.get("CA_ASSISTANT") or "codex"
     options = ["--profile-root", os.environ["CA_PROFILE_ROOT"]] if os.environ.get("CA_PROFILE_ROOT") else []
     command = [interpreter(runtime), "-I", "-m", "continuous_assurance", "setup"]
-    run([*command, "--refresh"])
-    report = json.loads(run([*command, "--assistant", assistant, *options, "--format", "json"]))
-    return report["installed_path"] or report["status"]
+    failures = []
+    plugin = None
+    try:
+        report = json.loads(run([*command, "--assistant", assistant, *options, "--format", "json"]))
+        plugin = report["installed_path"] or report["status"]
+    except (OSError, ValueError) as exc:
+        failures.append(str(exc))
+    # Other profiles still need the new wheel, even if the selected profile
+    # needs operator attention. Preserve both diagnostics when both calls fail.
+    try:
+        run([*command, "--refresh"])
+    except (OSError, ValueError) as exc:
+        failures.append(str(exc))
+    if failures:
+        raise InstallationError("\n".join(failures))
+    return plugin
 
 
 def install_wheel(python, wheel):

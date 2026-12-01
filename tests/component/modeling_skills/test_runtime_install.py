@@ -19,6 +19,27 @@ from continuous_assurance._tools import runtime_checks
 from tools import runtime_install as operator
 
 
+@pytest.mark.parametrize("explicit_failure,refresh_failure", [(True, False), (False, True), (True, True)])
+def test_checkout_attempts_other_profiles_and_reports_each_failure(tmp_path, monkeypatch, explicit_failure, refresh_failure):
+    operations = []
+
+    def run(command):
+        refresh = "--refresh" in command
+        operations.append("refresh" if refresh else "selected")
+        if refresh and refresh_failure:
+            raise operator.InstallationError("other profile could not refresh")
+        if not refresh and explicit_failure:
+            raise operator.InstallationError("selected profile could not install")
+        return json.dumps({"installed_path": "/plugin", "status": "enabled"})
+
+    monkeypatch.setattr(operator, "run", run)
+    with pytest.raises(operator.InstallationError) as failure:
+        operator.setup_plugin(tmp_path)
+    assert operations == ["selected", "refresh"]
+    assert ("selected profile could not install" in str(failure.value)) == explicit_failure
+    assert ("other profile could not refresh" in str(failure.value)) == refresh_failure
+
+
 def test_checkout_bootstrap_starts_without_the_installed_package():
     result = subprocess.run(
         [sys.executable, "-S", "-m", "tools.runtime_install", "--help"],

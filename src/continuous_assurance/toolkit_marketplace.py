@@ -18,19 +18,51 @@ PLUGIN_ID = f"{PLUGIN}@{MARKETPLACE}"
 CATALOG = Path("share/continuous-assurance/marketplace/.claude-plugin/marketplace.json")
 
 
-def marketplace_root():
-    """Only register the catalog whose installed path and bytes match the wheel RECORD."""
-    path = Path(sysconfig.get_path("data")).absolute() / CATALOG
-    files = metadata.distribution("continuous-assurance").files or ()
-    for entry in files:
+def wheel_owns_catalog(distribution, path):
+    """Verify the installed catalog's location and bytes against its wheel RECORD."""
+    for entry in distribution.files or ():
         if entry.name != CATALOG.name or Path(os.path.abspath(entry.locate())) != path:
             continue
         trusted_file(path)
         actual = base64.urlsafe_b64encode(hashlib.sha256(path.read_bytes()).digest()).decode().rstrip("=")
-        if entry.hash and entry.hash.mode == "sha256" and actual == entry.hash.value:
-            return path.parent.parent
-        break
+        return bool(entry.hash and entry.hash.mode == "sha256" and actual == entry.hash.value)
+    return False
+
+
+def marketplace_root():
+    path = Path(sysconfig.get_path("data")).absolute() / CATALOG
+    if wheel_owns_catalog(metadata.distribution("continuous-assurance"), path):
+        return path.parent.parent
     raise InstallationError(f"setup.catalog: Reinstall the wheel. Its RECORD must verify the catalog at {path}.")
+
+
+def other_wheel_owns_marketplace(market):
+    """Identify a replacement toolkit environment without launching its Python."""
+    relative = CATALOG.parents[1]
+    if len(market.parts) <= len(relative.parts):
+        return False
+    prefix = market.parents[len(relative.parts) - 1]
+    if prefix / relative != market:
+        return False
+    try:
+        trusted_file(prefix / "pyvenv.cfg")
+        if not (prefix / "pyvenv.cfg").is_file():
+            return False
+        sites = ([prefix / "Lib/site-packages"] if os.name == "nt" else
+                 [site for lib in ("lib", "lib64") for site in (prefix / lib).glob("python*/site-packages")])
+        # Some environments link lib64 to lib. Count the physical wheel once.
+        records = {info.resolve() / "RECORD" for site in sites for info in site.glob("continuous_assurance-*.dist-info")}
+        if len(records) != 1:
+            return False
+        record, = records
+        if not record.is_relative_to(prefix):
+            return False
+        trusted_file(record)
+        distribution = metadata.Distribution.at(record.parent)
+        return record.is_file() and wheel_owns_catalog(distribution, prefix / CATALOG)
+    except (OSError, ValueError, RuntimeError):
+        # Unreadable records and looping links leave the old profile pending inspection.
+        return False
 
 
 def plugin_source(market):

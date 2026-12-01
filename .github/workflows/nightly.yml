@@ -29,20 +29,27 @@ jobs:
           version: '0.11.16'
           python-version: '3.11'
           enable-cache: true
+      - name: Select NTFS for the source checkout and test fixtures
+        id: fixtures
+        shell: pwsh
+        run: ./tools/windows_workflow/ntfs_fixtures.ps1 -SourceCheckout
       - name: Install locked source-test dependencies
+        working-directory: ${{ steps.fixtures.outputs.source }}
         run: uv sync --locked --group dev
       - name: Prepare the pinned Windows OPA executable
+        working-directory: ${{ steps.fixtures.outputs.source }}
         shell: pwsh
         run: |
           $release = Get-Content distribution/opa/release.json -Raw | ConvertFrom-Json
           $target = $release.targets.'Windows-x86_64'
-          $bin = New-Item -ItemType Directory -Path "$env:RUNNER_TEMP/source-tools"
+          $bin = New-Item -ItemType Directory -Path "$env:TEMP/source-tools"
           $opa = Join-Path $bin.FullName 'opa.exe'
           Invoke-WebRequest "https://github.com/open-policy-agent/opa/releases/download/v$($release.version)/$($target.asset)" -OutFile $opa
           if ((Get-FileHash $opa -Algorithm SHA256).Hash -ne $target.sha256) { throw 'OPA checksum mismatch' }
           "OPA=$opa" >> $env:GITHUB_ENV
           $bin.FullName >> $env:GITHUB_PATH
       - name: Run Windows regressions and filesystem cases on NTFS
+        working-directory: ${{ steps.fixtures.outputs.source }}
         run: .venv\Scripts\python.exe -m tools.testing.windows_source "$env:RUNNER_TEMP/windows-source"
       - name: Preserve per-case outcomes and JUnit evidence
         if: ${{ always() }}

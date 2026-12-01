@@ -215,19 +215,7 @@ jobs:
       - name: Select a local NTFS directory for installed wheel checks
         id: fixtures
         shell: pwsh
-        run: |
-          foreach ($base in @($env:RUNNER_TEMP, [Environment]::GetFolderPath('LocalApplicationData'))) {
-            $drive = [IO.DriveInfo]::new([IO.Path]::GetPathRoot($base))
-            if ($drive.DriveType -eq 'Fixed' -and $drive.DriveFormat -eq 'NTFS') {
-              $root = (New-Item -ItemType Directory -Path (Join-Path $base ("ca-wheel-" + [guid]::NewGuid()))).FullName
-              "path=$root" >> $env:GITHUB_OUTPUT
-              "TEMP=$root" >> $env:GITHUB_ENV
-              "TMP=$root" >> $env:GITHUB_ENV
-              Write-Host "Using $root on $($drive.DriveFormat) for Windows fixtures."
-              exit 0
-            }
-          }
-          throw 'Windows wheel checks require a local NTFS volume for the environment and fixtures.'
+        run: ./tools/windows_workflow/ntfs_fixtures.ps1
       - name: Install the Windows wheel with pip and run ca in Command Prompt
         working-directory: ${{ steps.fixtures.outputs.path }}
         shell: cmd
