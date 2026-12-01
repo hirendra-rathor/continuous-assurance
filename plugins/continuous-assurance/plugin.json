@@ -1,0 +1,18 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "continuous-assurance",
+  "version": "0.2.0",
+  "description": "Build assurance into every software change by enforcing a consistent design methodology with your coding assistant.",
+  "author": {
+    "name": "Hirendra Rathor"
+  },
+  "repository": "https://github.com/hirendra-rathor/continuous-assurance",
+  "license": "MIT",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Continuous Assurance"
+      }
+    }
+  }
+}

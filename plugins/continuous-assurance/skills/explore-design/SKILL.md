@@ -34,4 +34,4 @@ When a visual makes the outcome easier to understand or predict, include it alon
 
 Investigate by reading the repository and keep any rendered figure files with the response assets. Running the application, editing the developer's files, or writing a separate report requires a request that calls for that work.
 
-If the developer asks for a proposal and `design-proposal` is installed, carry the established context into that skill. Use the same plugin namespace as `explore-design`, or the unqualified name for a standalone install.
+If the developer asks for a proposal, carry the established context into this plugin’s `design-proposal` skill.

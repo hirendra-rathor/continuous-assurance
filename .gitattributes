@@ -1,5 +1,6 @@
 # Keep text used by the plugin build consistent across Git checkouts.
 /LICENSE text eol=lf
+/.claude-plugin/marketplace.json text eol=lf
 /distribution/** text=auto eol=lf
 /plugins/** text=auto eol=lf
 

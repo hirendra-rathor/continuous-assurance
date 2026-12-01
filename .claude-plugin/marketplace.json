@@ -1,0 +1,13 @@
+{
+  "name": "continuous-assurance-plugins",
+  "description": "Build assurance into the software lifecycle. Work with your coding assistant to define what a system should do and verify how it behaves.",
+  "owner": {
+    "name": "Hirendra Rathor"
+  },
+  "plugins": [
+    {
+      "name": "continuous-assurance",
+      "source": "./plugins/continuous-assurance"
+    }
+  ]
+}

@@ -141,7 +141,8 @@ whose state SVG did not pass the browser adapter check. Run
 The [release qualification driver](tools/release_qualification/operations.md)
 checks a published wheel when invoked explicitly. For a local wheel, use the
 [development installation procedure](docs/modeling-development.md).
-The [public release workflow](.github/workflows/release-skills.yml) packages the two standalone skills.
+To verify the public skills-only plugin or build its ZIP for directory submission,
+follow the [local plugin testing guide](docs/testing-plugin.md).
 
 The generated [supported-version guide](VERSIONS.md) links to the authoritative
 layout and package declarations. Run `make validate-versions` after changing a

@@ -18,8 +18,20 @@ Suppose a reader edits a note and expects to find it on their next visit. You an
 | State Management | How does the revised text stay associated with the right article across restarts? |
 | Verification | After saving an edit and restarting the app, does the reader see the revised text beside that same article? |
 
-## Invoke a skill
+## Install and invoke the plugin
 
-In Codex, open the skill picker with `$` and select **Design Proposal** (`continuous-assurance:design-proposal`) or **Explore Design** (`continuous-assurance:explore-design`). In Claude Code, use `/continuous-assurance:design-proposal` or `/continuous-assurance:explore-design`.
+Install from the repository’s public marketplace with the commands for your assistant.
+
+```sh
+# Claude Code
+claude plugin marketplace add hirendra-rathor/continuous-assurance
+claude plugin install continuous-assurance@continuous-assurance-plugins
+
+# Codex CLI
+codex plugin marketplace add hirendra-rathor/continuous-assurance
+codex plugin add continuous-assurance@continuous-assurance-plugins
+```
+
+In a new Claude Code session, use `/design-proposal` or `/explore-design`. In Codex, type `$` and search for `design-proposal` or `explore-design` in the skill picker. If you’ve already installed a skill named `design-proposal` or `explore-design`, choose the entry with the `continuous-assurance:` prefix to use this plugin’s copy.
 
 Both skills work directly with your repository. The plugin includes their instructions, references, and diagram examples. See [LICENSE](LICENSE) for the MIT license.

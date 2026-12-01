@@ -59,6 +59,10 @@ components:
       e2e: []
   skills:
     sources:
+    - .claude-plugin/marketplace.json
+    - plugins/continuous-assurance/**
+    - scripts/build_plugin.py
+    - docs/testing-plugin.md
     - plugins/continuous-assurance-mcp/skills/design-proposal/**
     - plugins/continuous-assurance-mcp/skills/trace-modeling/**
     - plugins/continuous-assurance-mcp/skills/explore-design/**
@@ -74,6 +78,7 @@ components:
       component:
       - tests/component/skills/test_skill_packages.py
       integration:
+      - tests/integration/skills/test_public_plugin.py
       - tests/integration/skills/test_skill_installation.py
       e2e: []
   modeling-deployment-fixture:

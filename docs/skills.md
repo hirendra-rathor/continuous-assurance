@@ -21,18 +21,18 @@ The installer checks ownership before replacement, stages every selected package
 previous installations if publication fails. Inspect any reported recovery actions before
 retrying. Start a fresh host session to exercise the selected installation.
 
-## Standalone skills
+## Public skills-only plugin
 
 The skills-only **Continuous Assurance** plugin packages Design Proposal and Explore Design
-from `distribution/skills/`. Run `make plugin` to build it. For manual installation,
-copy the complete skill folder, including its hidden ownership marker, as described
-in the [public README](../README.md). These two skills work without the Python package.
-Keep their shared language and source evidence guides in sync within this distribution.
+from `plugins/continuous-assurance/skills/`. The [public marketplace](../.claude-plugin/marketplace.json)
+lets users [install both skills](../README.md#install-the-continuous-assurance-plugin) directly from GitHub.
+They work without the Python toolkit. Keep their shared language and source evidence guides in sync.
+Use the [plugin testing guide](testing-plugin.md) to check installation or build the plugin ZIP.
 
 Use the prepared checkout’s interpreter to validate a skill, for example
 `.venv/bin/python -m tools.skill_packages validate design-proposal`. The command
 checks that the interpreter’s resources belong to the checkout. Pass `--source-root`
-to `validate` or `install` to use a standalone package elsewhere.
+to `validate` to check a skill in another directory.
 
 ## Validation
 
