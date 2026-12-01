@@ -124,7 +124,7 @@ jobs:
             jq -r --arg tag "$tag" '.[] | select(.tag_name == $tag) | .id')
           if [[ -z "$release_id" ]]; then
             gh release create "$tag" --verify-tag --draft --title "$tag" \
-              --notes 'Standalone Explore Design and Design Proposal skills for Codex and Claude Code.'
+              --notes 'This release includes two standalone Continuous Assurance skills for Codex and Claude Code. Use Design Proposal to connect domain needs to architecture and implementation choices. Use Explore Design to trace how the software behaves today and see what a change would affect.'
           fi
           release=$(gh release view "$tag" --json isDraft,assets)
           if ! jq -e 'any(.assets[]; .name == "ca-skills.zip" and .state == "uploaded")' <<< "$release" > /dev/null; then

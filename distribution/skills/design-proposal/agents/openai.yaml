@@ -1,3 +1,3 @@
 interface:
   display_name: "Design Proposal"
-  short_description: "Develop and revise proposals through system perspectives"
+  short_description: "Draft a proposal linking domain, architecture and implementation"
