@@ -53,7 +53,7 @@ Both skills use the six perspectives shown below. They give developers, architec
 
 ## Install the Continuous Assurance plugin
 
-The **Continuous Assurance** plugin includes **Design Proposal** and **Explore Design**. Run the commands for your assistant to install both skills from this repository’s default branch. If two skills share a name, choose the entry with the `continuous-assurance:` prefix.
+The **Continuous Assurance** plugin includes **Design Proposal** and **Explore Design**. Run the commands for your assistant to install both skills from this repository’s default branch. If you’ve already installed a skill named `design-proposal` or `explore-design`, choose the entry with the `continuous-assurance:` prefix to use this plugin’s copy.
 
 ### Claude Code
 
