@@ -73,7 +73,7 @@ use. Repository-level routing must allow each package to load on its own.
 | `apps/corpus-mcp/` | Corpus MCP Server, packaged as `corpus_mcp`, serving one retained workspace snapshot over stdio MCP. |
 | `product/` | Product philosophy, personas, and requirements for reconstructing a software system's design from source. Domain and architecture specifications are in `product/design/`. |
 | [`tests/`](tests/README.md) | Shared-service and repository tests grouped by test kind. Each application owns its suite under `apps/<application>/tests/`. |
-| `.github/workflows/` | [Linux CI](.github/workflows/ci.yml) validates pull requests and pushes to `main`. [Platform checks](.github/workflows/nightly.yml) run nightly and on demand. |
+| `.github/workflows/` | [Linux CI](.github/workflows/ci.yml) validates pull requests and pushes to `main`. [Platform checks](.github/workflows/nightly.yml) run nightly and on demand. Maintainers can also [publish reviewed TestPyPI candidates](distribution/testpypi.md) and [qualify published wheels](tools/release_qualification/operations.md#run-the-manual-github-workflow). |
 
 The [context and impact procedure](guidance/context-and-impact.md)
 uses existing area manifests for whole-area dependency navigation and ordinary
