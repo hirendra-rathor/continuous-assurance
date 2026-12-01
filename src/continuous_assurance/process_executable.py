@@ -8,8 +8,8 @@ from pathlib import Path
 from .protected_state import is_link
 
 
-def _ordinary_path(value):
-    # Match Windows extended DOS and UNC names against the caller's roots.
+def ordinary_path(value):
+    """Use ordinary spelling to compare Windows extended DOS and UNC names with local paths."""
     value = str(value)
     if os.name == "nt":
         if value.startswith("\\\\?\\UNC\\"):
@@ -21,7 +21,7 @@ def _ordinary_path(value):
 
 def _outside_roots(path, roots):
     """Inspect every link hop, including links whose final destination is safe."""
-    path = _ordinary_path(path)
+    path = ordinary_path(path)
     pending = deque(path.parts[1:])
     current = Path(path.anchor)
     links = 0
@@ -34,7 +34,7 @@ def _outside_roots(path, roots):
             links += 1
             if links > 40:
                 return False
-            destination = _ordinary_path(os.readlink(current))
+            destination = ordinary_path(os.readlink(current))
             current = Path(destination.anchor) if destination.is_absolute() else current.parent
             pending.extendleft(reversed(destination.parts[1:] if destination.is_absolute() else destination.parts))
         elif os.name == "nt":

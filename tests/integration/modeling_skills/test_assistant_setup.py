@@ -5,12 +5,13 @@ are substituted. The real host qualification checks plugin discovery and live st
 """
 
 import json
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
+from types import SimpleNamespace
 import sys
 
 import pytest
 
-from continuous_assurance import assistant_config as config, assistant_setup as setup
+from continuous_assurance import assistant_config as config, assistant_setup as setup, process_executable
 from continuous_assurance._tools.runtime_checks import InstallationError
 from continuous_assurance.cli import main
 from continuous_assurance.repository_files import software_release
@@ -69,6 +70,59 @@ def test_disabled_public_plugin_blocks_setup_and_doctor_but_catalog_alone_is_all
     state["installed"].clear()
     native.save_state(selected.root, state)
     assert setup.install(host)["status"] == "enabled"
+
+
+@pytest.mark.parametrize("row,diagnostic", [
+    ({"root": "wheel"}, None),
+    ({"root": "wheel", "marketplaceSource": {"sourceType": "local", "source": "wheel"}}, None),
+    ({}, "setup.source:"),
+    ({"root": "other"}, "setup.source:"),
+    ({"root": "other", "marketplaceSource": {"sourceType": "local", "source": "wheel"}}, "setup.source:"),
+    ({"root": "wheel", "marketplaceSource": {"sourceType": "local", "source": "other"}}, "setup.source:"),
+    ({"root": "wheel", "marketplaceSource": {"sourceType": "git", "source": "wheel"}}, "setup.source:"),
+    ({"root": "wheel", "marketplaceSource": None}, "setup.host:"),
+])
+def test_codex_verifies_effective_root_and_every_reported_origin(installation, monkeypatch, row, diagnostic):
+    root = {"wheel": str(installation), "other": str(installation.parent / "other")}
+    entry = {"name": MARKETPLACE, **row}
+    if "root" in row:
+        entry["root"] = root[row["root"]]
+    if isinstance(row.get("marketplaceSource"), dict):
+        origin = row["marketplaceSource"]
+        entry["marketplaceSource"] = {**origin, "source": root[origin["source"]]}
+    manager = config.PluginManager(config.profile("codex"))
+    monkeypatch.setattr(manager, "run", lambda *args, **kwargs: {"marketplaces": [entry]})
+    if diagnostic:
+        with pytest.raises(InstallationError, match=diagnostic):
+            manager.registered(installation)
+    else:
+        assert manager.registered(installation)
+
+
+def test_windows_verbatim_paths_match_the_wheel_root_and_installed_cache(installation, monkeypatch):
+    manager = config.PluginManager(config.profile("codex"))
+    market = PureWindowsPath(r"D:\wheel\share\continuous-assurance\marketplace")
+    selected = config.Profile("codex", PureWindowsPath(r"D:\profiles\codex"))
+    cache = selected.root / "plugins/cache" / MARKETPLACE / PLUGIN / "1"
+    # Exercise Windows path comparisons on all test runners. The Windows wheel
+    # job exercises protected filesystem access against the actual cache.
+    monkeypatch.setattr(process_executable, "os", SimpleNamespace(name="nt"))
+    monkeypatch.setattr(process_executable, "Path", PureWindowsPath)
+    verbatim = "\\\\?\\"
+    inventory = {"marketplaces": [{"name": MARKETPLACE, "root": verbatim + str(market)}]}
+    monkeypatch.setattr(manager, "run", lambda *args, **kwargs: inventory)
+    assert manager.registered(market)
+    monkeypatch.setattr(setup, "regular_path", lambda path: path)
+    installed = config.Installed(True, "1", None)
+    assert setup.active_path(selected, market, installed, verbatim + str(cache)) == cache
+
+
+def test_codex_rejects_duplicate_marketplace_roots(installation, monkeypatch):
+    manager = config.PluginManager(config.profile("codex"))
+    entries = [{"name": MARKETPLACE, "root": str(path)} for path in (installation, installation.parent)]
+    monkeypatch.setattr(manager, "run", lambda *args, **kwargs: {"marketplaces": entries})
+    with pytest.raises(InstallationError, match="setup.source: Multiple marketplace roots"):
+        manager.registered(installation)
 
 
 @pytest.mark.parametrize("host", ("codex", "claude"))

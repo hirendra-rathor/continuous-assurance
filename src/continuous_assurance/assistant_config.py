@@ -8,7 +8,7 @@ import subprocess
 
 from ._tools.runtime_checks import HOSTS, InstallationError
 from .private_workspace import private_directory
-from .process_executable import executable_directories, find_executable
+from .process_executable import executable_directories, find_executable, ordinary_path
 from .setup_transaction import regular_path
 from .toolkit_marketplace import MARKETPLACE, PLUGIN_ID
 
@@ -105,22 +105,31 @@ class PluginManager:
                 raise InstallationError(f"setup.host: {self.profile.assistant} did not return JSON for {args[0]}.") from exc
 
     def registered(self, market):
-        values = self.run("marketplace", "list", structured=True)
-        for entry in rows(values, None if self.claude else "marketplaces"):
-            if entry.get("name") != MARKETPLACE:
-                continue
-            if self.claude:
-                local, source = entry.get("source") == "directory", entry.get("path")
-            else:
-                origin = entry.get("marketplaceSource")
-                if not isinstance(origin, dict):
-                    raise InstallationError(f"setup.host: Missing marketplace source for {MARKETPLACE}.")
-                local, source = origin.get("sourceType") == "local", origin.get("source")
-            if not local or not isinstance(source, str) or Path(source) != market:
-                raise InstallationError(f"setup.source: {MARKETPLACE} is registered from another source ({source}). "
+        def verify_source(location, *, local):
+            if not local or not isinstance(location, str) or ordinary_path(location) != market:
+                raise InstallationError(f"setup.source: {MARKETPLACE} is registered from another source ({location}). "
                                         f"Inspect it in {self.profile.assistant} before selecting {market}.")
-            return True
-        return False
+
+        values = self.run("marketplace", "list", structured=True)
+        entries = [entry for entry in rows(values, None if self.claude else "marketplaces")
+                   if entry.get("name") == MARKETPLACE]
+        if not entries:
+            return False
+        if len(entries) != 1:
+            raise InstallationError(f"setup.source: Multiple marketplace roots use the name {MARKETPLACE}.")
+        entry, = entries
+        if self.claude:
+            verify_source(entry.get("path"), local=entry.get("source") == "directory")
+        else:
+            # Codex always reports the effective root. On Windows its configured
+            # source lookup can omit marketplaceSource for the same drive path.
+            verify_source(entry.get("root"), local=True)
+            if "marketplaceSource" in entry:
+                origin = entry["marketplaceSource"]
+                if not isinstance(origin, dict):
+                    raise InstallationError(f"setup.host: Invalid marketplace source for {MARKETPLACE}.")
+                verify_source(origin.get("source"), local=origin.get("sourceType") == "local")
+        return True
 
     def installed(self):
         values = self.run("list", structured=True)

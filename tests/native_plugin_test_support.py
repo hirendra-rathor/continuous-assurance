@@ -40,7 +40,7 @@ def main(host, *argv):
     args = list(argv[1:])
     if args[:2] == ["marketplace", "list"]:
         rows = ([{"name": key, "source": "directory", "path": value} for key, value in markets.items()]
-                if host == "claude" else {"marketplaces": [{"name": k, "marketplaceSource": {
+                if host == "claude" else {"marketplaces": [{"name": k, "root": v, "marketplaceSource": {
                     "sourceType": "local", "source": v}} for k, v in markets.items()]})
     elif args == ["list", "--json"]:
         rows = [dict(row, id=key, scope="user") for key, row in installed.items()] if host == "claude" else {

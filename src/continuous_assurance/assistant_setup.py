@@ -7,6 +7,7 @@ import sys
 from .assistant_config import PluginManager, Profile, profile
 from ._tools.runtime_checks import HOSTS, InstallationError, same_interpreter, selected_wheel
 from ._tools.skill_packages import SKILLS
+from .process_executable import ordinary_path
 from .repository_files import atomic_write
 from .setup_transaction import locked, regular_path, trusted_directory, trusted_file
 from .shell_commands import shell_command
@@ -68,9 +69,9 @@ def active_path(selected, market, installed, reported=None):
         raw = str(cache / version)
     if not isinstance(raw, str) or not raw:
         raise InstallationError(f"setup.host: Missing installed path for {PLUGIN_ID}.")
-    path = regular_path(Path(raw))
+    path = ordinary_path(raw)
     if (selected.assistant == "claude" and path == plugin_source(market)) or path.parent == cache:
-        return path
+        return regular_path(path)
     raise InstallationError(f"setup.path: Unexpected installed path for {PLUGIN_ID}: {path}")
 
 

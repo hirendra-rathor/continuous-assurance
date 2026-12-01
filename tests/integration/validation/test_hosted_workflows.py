@@ -129,6 +129,15 @@ def test_nightly_schedule_and_manual_dispatch_run_native_wheels_and_windows_sour
     assert {row["target"] for row in jobs["wheel"]["strategy"]["matrix"]["include"]} == set(targets) - {"Windows-x86_64"}
     assert jobs["windows-wheel"]["runs-on"] == "windows-2025"
     assert jobs["windows-wheel"]["strategy"]["matrix"]["python"] == ["3.11", "3.15"]
+    steps = jobs["windows-wheel"]["steps"]
+    selection = next(step for step in steps if step.get("id") == "fixtures")
+    assert "$drive.DriveType -eq 'Fixed' -and $drive.DriveFormat -eq 'NTFS'" in selection["run"]
+    assert "[Environment]::GetFolderPath('LocalApplicationData')" in selection["run"]
+    assert all(f'"{key}=$root"' in selection["run"] for key in ("path", "TEMP", "TMP"))
+    workdirs = {step["working-directory"] for step in steps if "working-directory" in step}
+    assert workdirs == {"${{ steps.fixtures.outputs.path }}"}
+    install = next(step["run"] for step in steps if "verify_windows_wheel.py" in step.get("run", ""))
+    assert all(f"echo {key}=%CD%" in install for key in ("CODEX_HOME", "CLAUDE_CONFIG_DIR", "LOCALAPPDATA"))
 
 
 @pytest.mark.parametrize("event,checkpoint,expected", [
