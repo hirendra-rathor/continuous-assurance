@@ -32,11 +32,10 @@ def test_checkout_bootstrap_starts_without_the_installed_package():
 def test_install_defaults_to_personal_virtualenv(tmp_path, monkeypatch, operation):
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.delenv("CA_RUNTIME", raising=False)
-    monkeypatch.setenv("CODEX_SKILLS_INSTALL_ROOT", str(tmp_path / "skills"))
     monkeypatch.setenv("WHEEL", str(tmp_path / "release.whl"))
     destinations = []
 
-    def record_install(wheel, runtime, root, output):
+    def record_install(wheel, runtime, output):
         destinations.append(runtime)
 
     monkeypatch.setattr(operator, "install_runtime", record_install)
@@ -109,21 +108,6 @@ def test_dependency_inspection_aggregates_active_requirements(monkeypatch):
     runtime_checks.inspect_dependencies()
 
 
-@pytest.mark.parametrize('host', ['codex', 'claude'])
-def test_host_roots_share_configuration_and_codex_override(tmp_path, monkeypatch, host):
-    monkeypatch.setenv('CODEX_HOME', str(tmp_path / 'codex'))
-    monkeypatch.setenv('CLAUDE_CONFIG_DIR', str(tmp_path / 'claude'))
-    monkeypatch.delenv('CODEX_SKILLS_INSTALL_ROOT', raising=False)
-    assert runtime_checks.host_skill_root(host) == tmp_path / host / 'skills'
-    override = tmp_path / 'project/.agents/skills'
-    monkeypatch.setenv('CODEX_SKILLS_INSTALL_ROOT', str(override))
-    expected = override if host == 'codex' else tmp_path / 'claude/skills'
-    assert runtime_checks.host_skill_root(host) == expected
-    assert operator.skill_root() == override
-    with pytest.raises(runtime_checks.InstallationError, match='Unknown skill host'):
-        runtime_checks.host_skill_root('unsupported')
-
-
 @pytest.mark.parametrize('case', ['alias', 'other-environment', 'different-file', 'missing',
                                   'relative', 'os-metadata', 'linked-metadata'])
 def test_skill_binding_accepts_only_same_environment_aliases_and_inert_metadata(tmp_path, case):
@@ -158,7 +142,7 @@ def test_skill_binding_accepts_only_same_environment_aliases_and_inert_metadata(
             metadata.write_bytes(b'Finder metadata')
     (target / 'runtime.json').write_text(json.dumps({'software_release': '1', 'python': str(alias)}))
     data = {'python': str(python), 'release': '1', 'resources': str(tmp_path / 'resources'),
-            'skills': [member], 'skill_resource_path': 'distribution/skills', 'owner_marker': '.owner'}
+            'skills': [member], 'skill_resource_path': 'distribution/skills'}
     if case in {'alias', 'os-metadata'}:
         runtime_checks.check_bindings(target.parent, data)
     else:
@@ -204,7 +188,6 @@ def test_rejected_wheel_leaves_runtime_absent(tmp_path, monkeypatch, capsys, fau
     runtime = tmp_path / 'runtime'
     wheel = tmp_path / 'input.whl'
     monkeypatch.setenv('CA_RUNTIME', str(runtime))
-    monkeypatch.setenv('CODEX_SKILLS_INSTALL_ROOT', str(tmp_path / 'skills'))
     monkeypatch.setenv('WHEEL', '' if fault == 'unspecified' else str(wheel))
     if fault == 'broken':
         wheel.write_text('broken archive')
@@ -261,7 +244,7 @@ def test_unsupported_wheel_layout_preserves_runtime_and_skills(tmp_path, monkeyp
         raise operator.InstallationError('Cannot import the current runtime helper namespace')
     monkeypatch.setattr(operator, 'inspect_runtime', unsupported_probe)
     with pytest.raises(operator.InstallationError, match='unsupported runtime helper layout'):
-        operator.install_runtime(wheel, runtime, skills, tmp_path / 'dist')
+        operator.install_runtime(wheel, runtime, tmp_path / 'dist')
     assert operations == []
     assert runtime.exists() == existing
     if existing:
@@ -285,18 +268,6 @@ def test_occupied_destination_is_never_recreated(tmp_path, fault):
     with pytest.raises(operator.InstallationError, match='virtual environment'):
         operator.ensure_environment(tmp_path)
     assert keep.read_text() == 'preserve'
-
-
-@pytest.mark.parametrize('fault', ['bad-name', 'link', 'parent'])
-def test_invalid_skill_root_refused_before_install(tmp_path, monkeypatch, fault):
-    root = tmp_path / 'skills'
-    if fault == 'link':
-        root.symlink_to(tmp_path / 'absent')
-    if fault == 'parent':
-        root = tmp_path / 'child/../skills'
-    monkeypatch.setenv('CODEX_SKILLS_INSTALL_ROOT', str(tmp_path if fault == 'bad-name' else root))
-    with pytest.raises(operator.InstallationError, match='skill destination'):
-        operator.skill_root()
 
 
 @pytest.mark.parametrize('fault,diagnostic', [('edited', 'wheel inside the selected Python environment'),
@@ -340,14 +311,13 @@ def test_skill_check_diagnoses_damaged_installations(tmp_path, fault, diagnostic
         runtime_checks.check_bindings(target.parent, {
             'python': str(tmp_path / 'bin/python'),
             'resources': str(tmp_path / 'resources'), 'skill_resource_path': 'distribution/skills',
-            'release': '1', 'skills': [member], 'owner_marker': '.continuous-assurance-install-owner'})
+            'release': '1', 'skills': [member]})
 
 
 def test_local_install_preserves_wheel_on_failed_preflight(tmp_path, monkeypatch, capsys):
     prior = tmp_path / 'previous.whl'
     prior.write_bytes(b'previous build')
     monkeypatch.setenv('CA_RUNTIME', str(tmp_path))
-    monkeypatch.setenv('CODEX_SKILLS_INSTALL_ROOT', str(tmp_path / 'skills'))
     monkeypatch.setenv('WHEEL_DIR', str(tmp_path))
     monkeypatch.setattr(operator, 'build_wheel', lambda output: pytest.fail('started build'))
     assert operator.main(['runtime-install-local']) == 2

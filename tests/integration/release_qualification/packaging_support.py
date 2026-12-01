@@ -19,10 +19,11 @@ from email import message_from_bytes
 from tools.release_qualification.contracts import ROOT, QualificationError
 from tools.release_qualification.mcp_smoke import MCP_EXPECTATION, mcp_check
 from tools.release_qualification.package_smoke import SmokeChecks, smoke_environment
+from tests.native_plugin_test_support import install_host_commands
 from tools.release_qualification.sandbox import Sandbox
 from tools.release_qualification.skills_smoke import skill_checks, skill_expectations
 from tools.release_qualification.journey_steps import JourneySteps
-from tools.release_qualification.preservation import HOSTS, RETAINED_OPTIONS, seed_profiles, retain_options, compare_profiles
+from tools.release_qualification.preservation import HOSTS, seed_profiles, retain_options, compare_profiles
 
 
 def check_installed_assistants(wheel, output):
@@ -51,6 +52,25 @@ def check_installed_assistants(wheel, output):
             raise AssertionError(f"{exc}\n{stderr}") from exc
     with ZipFile(wheel) as archive:
         metadata = message_from_bytes(archive.read(next(name for name in archive.namelist() if name.endswith(".dist-info/METADATA"))))
+    # Pip must place the reviewed catalog before any setup or plugin-manager call.
+    relative = Path("share/continuous-assurance/marketplace/.claude-plugin/marketplace.json")
+    catalog = sandbox.venv / relative
+    with ZipFile(wheel) as archive:
+        member, = (name for name in archive.namelist() if name.endswith(".data/data/" + relative.as_posix()))
+        assert archive.read(member) == catalog.read_bytes()
+    original = catalog.read_bytes()
+    assert json.loads(original)["plugins"] == [{"name": "continuous-assurance-mcp", "source": "./plugins/continuous-assurance-mcp"}]
+    catalog.write_bytes(original + b" ")
+    try:
+        try:
+            sandbox.run("reject-altered-catalog", [sandbox.python, "-I", "-m", "continuous_assurance", "setup", "--assistant", "codex"])
+        except QualificationError:
+            assert "setup.catalog:" in (sandbox.root / sandbox.commands[-1]["stderr"]).read_text()
+        else:
+            raise AssertionError("Setup accepted altered catalog bytes.")
+    finally:
+        catalog.write_bytes(original)
+    install_host_commands(sandbox.scripts)
     request = {"version": metadata["Version"]}
     preserved = seed_profiles(sandbox)
     expected = {}
@@ -82,13 +102,14 @@ def check_installed_assistants(wheel, output):
         first = len(sandbox.commands)
         with smoke_environment(sandbox, host_git=True):
             for host in HOSTS:
-                registrations = skill_checks(observer, request, (host,), configure=False, retained_options=RETAINED_OPTIONS)
+                registrations = skill_checks(observer, request, (host,), configure=False)
                 mcp_check(observer, host, registrations.get(host), request)
         assert not any("setup" in command["argv"] for command in sandbox.commands[first:])
         return observer.checks
 
     assert all(c["outcome"] == "passed" for c in observe_profiles())
-    binding = sandbox.workspace / "profiles/codex/skills/design-graph/runtime.json"
+    setup = next(c["observed"] for c in checker.checks if c["id"] == "codex-setup")
+    binding = Path(setup["installed_path"]) / "skills/design-graph/runtime.json"
     stale = json.loads(binding.read_text())
     stale["software_release"] = "0.0.0"
     binding.write_text(json.dumps(stale))

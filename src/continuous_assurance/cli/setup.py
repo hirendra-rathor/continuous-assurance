@@ -1,4 +1,4 @@
-"""Set up Design Graph skills and the Continuous Assurance MCP server."""
+"""Install the Continuous Assurance MCP plugin in Claude Code or Codex."""
 
 import json
 from pathlib import Path
@@ -21,21 +21,18 @@ def main(argv=None):
     location = parser.add_mutually_exclusive_group()
     location.add_argument("--profile-root", type=Path, metavar="PATH", help="Use a separate assistant profile directory.")
     location.add_argument("--default-profile", action="store_true", help="Use the assistant's default user profile.")
-    parser.add_argument("--skills-root", type=Path, metavar="PATH", help="Use a separate skills directory with a Codex --profile-root.")
     output_options(parser)
     options = parser.parse_args(argv)
     if options.refresh and (options.profile_root or options.default_profile):
         option = "--profile-root" if options.profile_root else "--default-profile"
         parser.error(f"{option} requires --assistant")
-    if options.skills_root and (options.assistant != "codex" or options.profile_root is None):
-        parser.error("--skills-root requires --assistant codex and --profile-root")
     selected = None
     try:
         if options.refresh:
             result = refresh()
         else:
             selected = profile(options.assistant, options.profile_root,
-                               default_profile=options.default_profile, skills_root=options.skills_root)
+                               default_profile=options.default_profile)
             result = install(options.assistant, selection=selected)
     except (OSError, ValueError, ImportError) as exc:
         retry = repair_command(selected) if selected is not None else (
@@ -51,11 +48,12 @@ def main(argv=None):
     else:
         name = ASSISTANTS[options.assistant]
         print(f"Setup complete for {name}.\n")
-        print(f"Installed {len(result['skills'])} Design Graph skills.")
-        paragraph(f"Configured the Continuous Assurance MCP server in {name}.")
+        paragraph(f"Continuous Assurance MCP is {result['status']} in {name}. "
+                  f"The plugin supplies four Design Graph skills and the MCP server.")
         if options.verbose:
-            print(f"\nSettings: {result['config_file']}\nSkills: {result['skills_root']}\nPython: {result['python']}")
+            print(f"\nMarketplace: {result['marketplace']}\nProfile: {result['profile_root']}\nPython: {result['python']}")
             status_rows([("Package version", result["software_release"])])
-        print(f"\nStart a new {name} session in your project, then ask:")
-        print('  "Create a Design Graph for this project."')
+        if result["status"] == "enabled":
+            print(f"\nStart a new {name} session in your project, then ask:")
+            print('  "Create a Design Graph for this project."')
     return 0 if result["outcome"] == "ready" else 2

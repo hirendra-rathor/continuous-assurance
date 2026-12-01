@@ -98,6 +98,9 @@ tools = "tools"
 continuous_assurance_design_explorer = "apps/design-explorer/src/continuous_assurance_design_explorer"
 corpus_mcp = "apps/corpus-mcp/src/corpus_mcp"
 
+[tool.setuptools.data-files]
+"share/continuous-assurance/marketplace/.claude-plugin" = ["distribution/toolkit-marketplace/.claude-plugin/marketplace.json"]
+
 [tool.setuptools.package-data]
 continuous_assurance_resources = [
   "contracts/**/*.yaml", "contracts/**/*.md", "contracts/**/*.rego", "contracts/**/*.json",
@@ -114,6 +117,8 @@ continuous_assurance_resources = [
   "docs/modeling-skills.md", "docs/authoring-checks.md",
   "docs/install-skills.md", "LICENSE",
   "distribution/opa/release.json",
+  "plugins/continuous-assurance-mcp/*.json", "plugins/continuous-assurance-mcp/.claude-plugin/plugin.json",
+  "plugins/continuous-assurance-mcp/.codex-plugin/plugin.json",
   "plugins/continuous-assurance-mcp/skills/design-graph/**/*",
   "plugins/continuous-assurance-mcp/skills/explore-design/**/*",
   "plugins/continuous-assurance-mcp/skills/design-proposal/**/*",

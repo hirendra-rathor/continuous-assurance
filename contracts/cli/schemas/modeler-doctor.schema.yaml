@@ -3,7 +3,7 @@ $id: https://hirendra-rathor.github.io/continuous-assurance/schema/cli/modeler-d
 title: Modeling runtime prerequisite report
 description: >-
   Read-only observations from the selected interpreter. A wheel failure prevents
-  package and binding checks. The skill check runs only for an explicit destination.
+  package and binding checks. The assistant inventory check selects the active plugin before its skills and launcher are checked.
 type: object
 additionalProperties: false
 required: [operation, python, checks, outcome]
@@ -36,8 +36,7 @@ properties:
   repair:
     description: >-
       Shell-quoted setup command for the selected runtime and assistant profile.
-      With an explicit skills directory, refreshes profiles registered with the
-      runtime. Omitted when no setup repair command is available for the failures.
+      Omitted when no assistant profile was selected.
     type: string
     minLength: 1
   checks:
@@ -48,7 +47,7 @@ properties:
       additionalProperties: false
       required: [name, outcome]
       properties:
-        name: {enum: [wheel, dependencies, opa, git, modeler, skill, mcp]}
+        name: {enum: [wheel, dependencies, opa, git, modeler, plugin, skill, mcp]}
         outcome: {enum: [pass, fail]}
         detail: {type: string}
       if: {properties: {outcome: {const: fail}}}

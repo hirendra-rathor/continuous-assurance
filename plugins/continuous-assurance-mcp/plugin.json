@@ -1,0 +1,18 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "continuous-assurance-mcp",
+  "description": "Create and maintain a Design Graph, propose changes, explore the design, and trace modeling",
+  "author": {
+    "name": "Hirendra Rathor"
+  },
+  "repository": "https://github.com/hirendra-rathor/continuous-assurance",
+  "license": "MIT",
+  "extensions": {
+    "com.openai": {
+      "requires_local_executor": true,
+      "interface": {
+        "displayName": "Continuous Assurance MCP"
+      }
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "name": "continuous-assurance-mcp",
+  "description": "Create and maintain a Design Graph, propose changes, explore the design, and trace modeling",
+  "author": {
+    "name": "Hirendra Rathor"
+  },
+  "repository": "https://github.com/hirendra-rathor/continuous-assurance",
+  "license": "MIT",
+  "displayName": "Continuous Assurance MCP"
+}

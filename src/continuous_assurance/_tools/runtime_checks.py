@@ -66,7 +66,6 @@ def runtime_details():
         "modules": [continuous_assurance.__file__, agent_tools.__file__, skill_packages.__file__],
         "skills": list(skill_packages.SKILLS),
         "skill_resource_path": skill_packages.SKILL_RESOURCE_PATH,
-        "owner_marker": skill_packages.OWNER,
     }
 
 
@@ -83,16 +82,6 @@ def inspect_wheel(python, *, runtime=None, expected_release=None):
     if expected_release is not None and data["release"] != expected_release:
         raise InstallationError(f"Expected wheel release {expected_release}; installed {data['release']}.")
     return data
-
-
-def host_skill_root(host):
-    if host not in HOSTS:
-        raise InstallationError(f"Unknown skill host: {host}")
-    if host == "codex" and os.environ.get("CODEX_SKILLS_INSTALL_ROOT"):
-        return Path(os.environ["CODEX_SKILLS_INSTALL_ROOT"]).expanduser().absolute()
-    variable, default = HOSTS[host]
-    home = os.environ.get(variable) or Path.home() / default
-    return Path(home).expanduser().absolute() / "skills"
 
 
 def selected_wheel():
@@ -193,9 +182,6 @@ def check_bindings(skills_root, data, *, portable=False):
             if installed.is_file() and installed.name != ".DS_Store":
                 installed_files.add(installed.relative_to(package))
         installed_files.discard(Path("runtime.json"))
-        marker = Path(data["owner_marker"])
-        if not (source / marker).is_file():
-            installed_files.discard(marker)
         for member in source.rglob("*"):
             if member.is_file() and member.name != "runtime.json":
                 relative = member.relative_to(source)

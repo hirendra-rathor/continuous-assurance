@@ -6,7 +6,6 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
-import tomllib
 
 
 def ca(*args, env=None):
@@ -25,28 +24,22 @@ def setup():
     settings.write_bytes(original)
     (codex / "config.toml").write_text('# User settings λ\n', encoding="utf-8")
 
-    # Interrupt a real first install immediately after it publishes the settings.
-    # The only injection is process death. Recovery uses the ordinary installed CLI.
+    # Stop after the first native side effect. Explicit setup resumes from the
+    # assistant's inventory even when the toolkit never received the response.
     interrupt = """
-import os, sys
-from pathlib import Path
-from continuous_assurance import setup_transaction
+import os
+from continuous_assurance.assistant_config import PluginManager
 from continuous_assurance.cli import main
-publish = setup_transaction.publish
-def stop_after_settings(source, target, token, **options):
-    publish(source, target, token, **options)
-    if target == Path(sys.argv[1]):
-        os._exit(78)
-setup_transaction.publish = stop_after_settings
+register = PluginManager.register
+def stop_after_registration(self, market):
+    register(self, market)
+    os._exit(78)
+PluginManager.register = stop_after_registration
 raise SystemExit(main(["setup", "--assistant", "claude"]))
 """
-    exit_code = subprocess.run([sys.executable, "-I", "-c", interrupt, str(settings)], timeout=90).returncode
-    assert exit_code == 78 and settings.read_bytes() != original
-    journal = Path(sys.prefix, ".continuous-assurance", "setup-transaction")
-    assert journal.is_dir()
-    assert ca("setup", "--refresh")["outcome"] == "ready"
-    assert settings.read_bytes() == original and not journal.exists()
-    print("Interrupted first setup recovered the original Claude settings.", flush=True)
+    assert subprocess.run([sys.executable, "-I", "-c", interrupt], timeout=120).returncode == 78
+    incomplete = subprocess.run(["ca", "setup", "--refresh", "--format", "json"], capture_output=True, timeout=120)
+    assert incomplete.returncode == 2 and "setup.pending:" in json.loads(incomplete.stdout)["failures"][0]["diagnostic"]
 
     for host in ("codex", "claude"):
         installed = ca("setup", "--assistant", host)
@@ -60,54 +53,38 @@ raise SystemExit(main(["setup", "--assistant", "claude"]))
 
 
 def check_profile_repairs():
-    variables = ("CODEX_HOME", "CODEX_SKILLS_INSTALL_ROOT", "CLAUDE_CONFIG_DIR")
+    variables = ("CODEX_HOME", "CLAUDE_CONFIG_DIR")
     with tempfile.TemporaryDirectory(prefix="repairs & profiles ") as directory:
         work = Path(directory)
         active = dict(os.environ, USERPROFILE=str(work / "home"))
         active.update({key: str(work / "other" / key) for key in variables})
         batch = work / "retry.cmd"
-        for assistant, location in (("claude", "default"), ("claude", "explicit"), ("codex", "split")):
-            original = active.copy()
-            root = work / location
-            skills = root / "skills"
-            args = ["ca", "setup", "--assistant", assistant]
+        for assistant, location in (("claude", "default"), ("claude", "explicit"), ("codex", "explicit")):
+            args = [sys.executable, "-I", "-m", "continuous_assurance", "setup", "--assistant", assistant]
+            root = work / (assistant + " & profile")
             if location == "default":
-                original.pop("CLAUDE_CONFIG_DIR")
-                root = Path(active["USERPROFILE"])
-                config = root / ".claude.json"
-                skills = root / ".claude" / "skills"
-            elif location == "explicit":
-                args.extend(["--profile-root", str(root)])
-                config = root / ".claude.json"
+                args.append("--default-profile")
+                root = Path(active["USERPROFILE"]) / ".claude"
             else:
-                skills = work / "separate & packages" / "skills"
-                original.update(CODEX_HOME=str(root), CODEX_SKILLS_INSTALL_ROOT=str(skills))
-                config = root / "config.toml"
-            config.parent.mkdir()
-            config.write_text("{broken", encoding="utf-8")
-            failed = subprocess.run(args, env=original, capture_output=True, timeout=90)
-            assert failed.returncode == 2 and b"setup.config:" in failed.stderr, failed.stderr
+                args.extend(["--profile-root", str(root)])
+            failed = subprocess.run(args, env={**active, "PATH": str(work)}, capture_output=True, timeout=90)
+            assert failed.returncode == 2 and b"setup.host:" in failed.stderr, failed.stderr
             retry = os.fsdecode(failed.stderr).splitlines()[-1].strip()
-            config.write_text("{}" if assistant == "claude" else "", encoding="utf-8")
             batch.write_text("@echo off\n" + retry + " --format json > repaired.json || exit /b 1\n"
                              + "".join("set " + key + "\n" for key in variables), encoding="utf-8")
             result = subprocess.run([os.environ["COMSPEC"], "/d", "/v:off", "/c", batch.name],
-                                    cwd=work, env=active, capture_output=True, timeout=90)
+                                    cwd=work, env=active, capture_output=True, timeout=120)
             assert result.returncode == 0, (retry, result.stderr)
             assert set(os.fsdecode(result.stdout).splitlines()) == {f"{key}={active[key]}" for key in variables}
             report = json.loads((work / "repaired.json").read_bytes())
-            assert Path(report["config_file"]) == config and Path(report["skills_root"]) == skills, report
-            assert (skills / "design-graph/SKILL.md").is_file()
-            print("Command Prompt repaired the", location, assistant, "profile and preserved the calling environment.", flush=True)
-    # Refresh with the same home so it can recognize and forget the deleted test profiles.
+            assert Path(report["profile_root"]) == root and report["status"] == "enabled", report
+            assert (Path(report["installed_path"]) / "skills/design-graph/SKILL.md").is_file()
     assert len(ca("setup", "--refresh", env=active)["forgotten"]) == 3
 
 
 def registered_launcher(host):
-    if host == "codex":
-        with Path(os.environ["CODEX_HOME"], "config.toml").open("rb") as stream:
-            return tomllib.load(stream)["mcp_servers"]["continuous-assurance"]
-    return json.loads(Path(os.environ["CLAUDE_CONFIG_DIR"], ".claude.json").read_bytes())["mcpServers"]["continuous-assurance"]
+    report = ca("modeler", "doctor", "--assistant", host)
+    return json.loads(Path(report["mcp"]["config_file"]).read_bytes())["mcpServers"]["continuous-assurance"]
 
 
 if __name__ == "__main__":

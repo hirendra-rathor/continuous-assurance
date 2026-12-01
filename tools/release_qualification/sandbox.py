@@ -67,6 +67,12 @@ def check_host(case: dict, host: dict) -> None:
         )
 
 
+def assistant_paths():
+    """Include installed assistant commands and the Git and Node launchers they use."""
+    return list(dict.fromkeys(str(Path(path).parent) for command in ("git", "codex", "claude", "node")
+                              if (path := shutil.which(command)) and Path(path).is_absolute()))
+
+
 def isolated_environment(workspace: Path, scripts: Path) -> dict[str, str]:
     # Preserve OS launch and explicit network trust/proxy facilities, not user
     # package configuration, interpreter paths, credentials, or assistant profiles.
@@ -101,7 +107,6 @@ def isolated_environment(workspace: Path, scripts: Path) -> dict[str, str]:
         "LOCALAPPDATA": "cache",
         "CODEX_HOME": "codex",
         "CLAUDE_CONFIG_DIR": "claude",
-        "CODEX_SKILLS_INSTALL_ROOT": "codex/skills",
         "TMPDIR": "tmp",
         "TMP": "tmp",
         "TEMP": "tmp",
@@ -115,7 +120,7 @@ def isolated_environment(workspace: Path, scripts: Path) -> dict[str, str]:
         else ["/usr/bin", "/bin"]
     )
     env.update(
-        PATH=os.pathsep.join([str(scripts), *system_paths]),
+        PATH=os.pathsep.join([str(scripts), *assistant_paths(), *system_paths]),
         PIP_CONFIG_FILE=os.devnull,
         PIP_NO_CACHE_DIR="1",
         PIP_DISABLE_PIP_VERSION_CHECK="1",

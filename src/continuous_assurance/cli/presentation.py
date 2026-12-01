@@ -97,15 +97,16 @@ def failure(title, detail, *, retry=None, retry_shell=None):
 def render_refresh(result, *, verbose=False, package_changed=False):
     """Present observed profile changes and whether sessions need to reload."""
     if result["integrations"]:
-        paragraph("Design Graph skills and Continuous Assurance MCP server configuration:")
-        status_rows((ASSISTANTS[entry["assistant"]], "REFRESHED" if entry.get("changed", True) else "CURRENT")
+        paragraph("Continuous Assurance MCP plugin:")
+        status_rows((ASSISTANTS[entry["assistant"]], entry["status"].upper() if entry.get("status") in ("disabled", "uninstalled") else
+                     ("REFRESHED" if entry.get("changed", True) else "CURRENT"))
                     for entry in result["integrations"])
     for entry in result["integrations"]:
         if verbose:
-            print(f"  {ASSISTANTS[entry['assistant']]} settings: {entry['config_file']}")
+            print(f"  {ASSISTANTS[entry['assistant']]} profile: {entry['profile_root']}")
     for entry in result["forgotten"]:
         print(f"Skipped {ASSISTANTS[entry['assistant']]}: {entry['reason']}.")
-        print(f"  Settings: {entry['config_file']}")
+        print(f"  Profile: {entry['profile_root']}")
     for entry in result["failures"]:
         failure(f"Could not update {ASSISTANTS[entry['assistant']]} setup.",
                 entry["diagnostic"], retry=entry["repair"])

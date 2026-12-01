@@ -15,9 +15,12 @@ from tools.release_qualification.package_smoke import SmokeChecks
 from tools.release_qualification.contracts import QualificationError
 from tools.release_qualification.sandbox import Sandbox
 from tools.release_qualification.skills_smoke import (
-    OWNER, SERVER_ARGS, assistant_hosts, file_inventory, installed_skills,
+    SERVER_ARGS, assistant_hosts, file_inventory, installed_skills,
     profile_environment, saved_registration, skill_expectations, skill_checks,
 )
+
+
+OWNER = ".continuous-assurance-install-owner"
 
 
 @pytest.fixture
@@ -27,7 +30,7 @@ def profile(tmp_path, monkeypatch, request):
     sandbox.python = Path(sys.executable)
     sandbox.venv = Path(sys.prefix)
     checker = SmokeChecks(sandbox, skill_expectations(("codex", "claude")))
-    root = sandbox.workspace / "profiles/codex"
+    root = sandbox.workspace / "profiles/codex/plugins/cache/continuous-assurance-toolkit/continuous-assurance-mcp" / version
     bundled = {}
     names = PREFIXED_SKILLS if version == "0.11.0" else SKILLS
     for name in names:
@@ -39,7 +42,6 @@ def profile(tmp_path, monkeypatch, request):
         if name in ("design-proposal", "explore-design"):
             (directory / OWNER).write_text(name + ":v1\n")
         bundled[name] = file_inventory(directory)
-        (directory / OWNER).write_text(name + ":v1\n")
         (directory / "runtime.json").write_text(json.dumps({"software_release": version, "python": sys.executable}))
     monkeypatch.setattr(checker, "probe", lambda operation, *args: {"skills": bundled} if operation == "skills" else {})
     return checker, root
@@ -92,19 +94,13 @@ def test_all_skills_are_compared_with_bundle_and_bound_runtime(profile, fault, c
 @pytest.mark.parametrize("fault", [None, "args", "python", "env", "prefix"])
 def test_saved_registration_is_parsed_and_checked_before_execution(profile, host, fault):
     checker, root = profile
-    registration = {"command": sys.executable, "args": SERVER_ARGS}
-    if host == "claude": registration["type"] = "stdio"
+    registration = {"command": sys.executable, "args": [*SERVER_ARGS, "--expected-release", "1.2.3"], "type": "stdio"}
     if fault == "args": registration["args"] = ["--help"]
     elif fault == "python": registration["command"] = "/foreign/python"
     elif fault == "env": registration["env"] = {"PYTHONPATH": "/checkout"}
     elif fault == "prefix": checker.sandbox.venv = root / "different-venv"
-    if host == "codex":
-        (root / "config.toml").write_text("[mcp_servers.continuous-assurance]\n" +
-            "\n".join(f"{key} = {json.dumps(value)}" for key, value in registration.items() if key != "env") +
-            ('\n[mcp_servers.continuous-assurance.env]\nPYTHONPATH = "/checkout"\n' if fault == "env" else ""))
-    else:
-        (root / ".claude.json").write_text(json.dumps({"mcpServers": {"continuous-assurance": registration}}))
-    result = checker.check(f"{host}-registration", lambda: saved_registration(checker, host, root))
+    (root / ".mcp.json").write_text(json.dumps({"mcpServers": {"continuous-assurance": registration}}))
+    result = checker.check(f"{host}-registration", lambda: saved_registration(checker, host, root, "1.2.3"))
     item = next(item for item in checker.checks if item["id"] == f"{host}-registration")
     assert item["observed"]["registration"] == registration
     assert (result is None) == bool(fault)
@@ -142,17 +138,18 @@ def test_doctor_requires_git_for_the_public_runtime(version, accepts_legacy):
 @pytest.mark.parametrize("fault", [None, "setup-report", "setup-skills", "doctor-check", "doctor-profile", "doctor-report", "identity"])
 def test_setup_failure_blocks_launch_but_doctor_failure_preserves_registration(profile, monkeypatch, fault):
     checker, root = profile
-    (root / "config.toml").write_text('[mcp_servers.continuous-assurance]\ncommand = ' + json.dumps(sys.executable)
-                                      + '\nargs = ' + json.dumps(SERVER_ARGS))
+    args = [*SERVER_ARGS, "--expected-release", "1.2.3"]
+    (root / ".mcp.json").write_text(json.dumps({"mcpServers": {"continuous-assurance":
+        {"command": sys.executable, "type": "stdio", "args": args}}}))
 
     def command(name, *arguments):
         assert arguments[-2:] == ("--format", "json")
         assert "--host" not in arguments
         if arguments[0] == "setup":
-            return json.dumps([] if fault == "setup-report" else {"outcome": "ready", "skills": SKILLS[:-1] if fault == "setup-skills" else SKILLS, "software_release": "1.2.3"})
+            return json.dumps([] if fault == "setup-report" else {"outcome": "ready", "status": "enabled", "plugin": "continuous-assurance-mcp@continuous-assurance-toolkit", "installed_path": str(root), "skills": SKILLS[:-1] if fault == "setup-skills" else SKILLS, "software_release": "1.2.3"})
         result = {"outcome": "pass", "python": sys.executable, "software_release": "1.2.3",
-                  "skill_directory": str(root / "skills"), "mcp": {"config_file": str(root / "config.toml")},
-                  "checks": [{"name": item, "outcome": "pass"} for item in ("wheel", "dependencies", "opa", "git", "modeler", "skill", "mcp")]}
+                  "skill_directory": str(root / "skills"), "mcp": {"config_file": str(root / ".mcp.json")},
+                  "checks": [{"name": item, "outcome": "pass"} for item in ("wheel", "dependencies", "opa", "git", "modeler", "plugin", "skill", "mcp")]}
         if fault == "doctor-check": result["checks"].pop()
         if fault == "doctor-profile": result["skill_directory"] = "/other/profile/skills"
         return json.dumps([] if fault == "doctor-report" else result)
@@ -173,7 +170,7 @@ def test_setup_failure_blocks_launch_but_doctor_failure_preserves_registration(p
         assert checks["codex-setup"]["diagnostic"]["code"] == "release-qualification.smoke-" + ("command-report" if fault == "setup-report" else "setup")
         assert checks["codex-doctor"]["outcome"] == "passed"
     else:
-        assert registrations["codex"]["args"] == SERVER_ARGS
+        assert registrations["codex"]["args"] == args
         assert checks["codex-skills"]["outcome"] == "passed"
         assert checks["codex-registration"]["outcome"] == "passed"
         assert checks["codex-doctor"]["outcome"] == ("failed" if fault and fault != "identity" else "passed")

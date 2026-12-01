@@ -44,14 +44,14 @@ use `ca`, repeat the activation command.
 
 ## Connect your assistant
 
-Run the pair for your host. You can configure both from the same environment.
+Put the chosen assistant CLI on `PATH`, then run its setup and Doctor commands. You can configure both from the same environment.
 
-| Host | Install skills and register MCP | Check the installation |
+| Host | Install Continuous Assurance MCP | Check the installation |
 | --- | --- | --- |
 | Codex | `ca setup --assistant codex` | `ca modeler doctor --assistant codex` |
 | Claude Code | `ca setup --assistant claude` | `ca modeler doctor --assistant claude` |
 
-Doctor checks the installed wheel, bundled OPA, four skills and MCP registration.
+Doctor checks the installed wheel, bundled OPA, native plugin, four skills and MCP launcher.
 For a separate Codex profile, set `CODEX_HOME` to an absolute directory before
 setup. For Claude Code, use `CLAUDE_CONFIG_DIR`. Use the same profile when
 running Doctor and starting the host. The registration stores the environment's
@@ -59,9 +59,8 @@ full Python path, so the assistant can start MCP from an ordinary shell without
 activating the environment.
 
 If setup was interrupted, close sessions using that profile and rerun the same
-setup command. Setup recovers its pending changes before installing. If it
-reports that you edited a file during recovery, inspect the named file and
-follow the printed repair command.
+setup command. It checks the native installation before retrying. Use the
+assistant’s plugin manager to disable or remove Continuous Assurance MCP.
 
 ## Build a model and maintain it
 

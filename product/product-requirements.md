@@ -99,14 +99,17 @@ are mutually exclusive. Repeat installation preserves the selected source;
 release and development installations use separate environments.
 Every installation must include the Corpus MCP Server and its Python
 dependencies so users can connect an assistant without installing another
-package or selecting an extra. Registering the server with an assistant remains
-a separate user-selected setup operation.
+package or selecting an extra. Assistant setup installs the four-skill Continuous Assurance MCP plugin through the
+selected assistant’s native manager from a local catalog supplied by the wheel.
+Users can discover, disable and remove it in that manager. Setup detects an installed
+public skills-only edition before registering the local catalog. Toolkit refresh
+respects native disablement and removal. The public catalog lists the skills-only edition.
 
 The `continuous-assurance` Python distribution provides the `ca` command.
 From a source checkout, `ca browse` starts Design Explorer so a reader can
 follow the selected system’s design back to its implementation. The same CLI
 validates the model’s current files, starts the stdio MCP reader, and installs
-the modeling skill. The skill must be able to
+the MCP plugin. The skill must be able to
 check its bound runtime and invoke the complete set of deterministic modeling
 operations through that interface. Runtime readiness, workspace preparation,
 model conformance, and semantic completion each have their own result.

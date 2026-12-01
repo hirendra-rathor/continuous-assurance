@@ -30,9 +30,11 @@ async def check(command):
         await send({"method": "initialized"})
         listing = await request(2, "skills/list", {"cwds": [str(Path.cwd())]})
         names = {s["name"] for entry in listing["data"] for s in entry["skills"] if s["enabled"]}
-        assert {"design-graph", "design-proposal", "explore-design", "trace-modeling"} <= names, names
-        status = await request(3, "mcpServerStatus/list", {"serverName": "continuous-assurance"})
-        server, = status["data"]
+        expected = {"continuous-assurance-mcp:" + skill for skill in ("design-graph", "design-proposal", "explore-design", "trace-modeling")}
+        assert expected <= names, names
+        thread = await request(3, "thread/start", {"cwd": str(Path.cwd()), "ephemeral": True})
+        status = await request(4, "mcpServerStatus/list", {"threadId": thread["thread"]["id"]})
+        server, = (row for row in status["data"] if row["name"] == "continuous-assurance")
         assert server["name"] == "continuous-assurance" and {"open_workspace", "graph_query"} <= server["tools"].keys(), server
         print("Codex discovered all four skills and the live MCP tools:", sorted(server["tools"]), flush=True)
     finally:

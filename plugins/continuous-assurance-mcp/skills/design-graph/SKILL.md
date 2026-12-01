@@ -22,20 +22,16 @@ sub-agents. The operator owns installation and Git publication.
 ## Bind The Runtime And Prepare
 
 Read `runtime.json` beside this installed `SKILL.md`. It must declare the
-software release. Use its absolute `python` executable for a direct install, or
+software release. Use its absolute `python` executable for a toolkit-managed plugin, or
 the operator-supplied absolute interpreter for a portable plugin. An absent
 declaration, unavailable interpreter, or failed release check blocks execution.
 
 1. **Runtime check.** Run the installed CLI in isolated mode before workspace
-   setup. For a direct installation, set `SKILLS_ROOT` to the parent of this
-   skill directory and run the check.
+   setup. Set `PLUGIN_ROOT` to the plugin directory containing `skills/`.
 
    ```sh
-   "$CA_PYTHON" -I -m continuous_assurance modeler doctor --install-root "$SKILLS_ROOT" --format json
+   "$CA_PYTHON" -I -m continuous_assurance modeler doctor --plugin-root "$PLUGIN_ROOT" --format json
    ```
-
-   For a portable installation, supply `--plugin-root` with the root of this
-   plugin instead of `--install-root`.
 
    Include `--modeler-root` when the operator has already selected an external
    package. Require exit zero and `outcome: pass`. Keep `--format json` for this

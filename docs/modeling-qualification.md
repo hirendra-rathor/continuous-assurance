@@ -40,12 +40,10 @@ boundary.
 
    Commit that baseline locally.
 
-3. **Prepare the isolated host before running the fixture.** For a project
-   install, add the chosen host's skill root (`/.agents/skills/` or
-   `/.claude/skills/`) to the fixture's `.git/info/exclude`, then install all
-   four public skills there from the candidate wheel. For a plugin, export the
-   bundle outside the fixture and select it in the test profile. Verify
-   discovery and record the loaded path. Provision only the authorized
+3. **Prepare the isolated host before running the fixture.** Run the candidate
+   wheel’s `ca setup --assistant codex` or `claude` in the isolated profile.
+   Verify native discovery of all four skills and record the loaded plugin
+   path. To qualify a portable export, load it in a separate test profile. Provision only the authorized
    credentials in that profile. Check that Git reports a clean fixture.
 
 4. **Check the dirty source before committing it.** Copy the current

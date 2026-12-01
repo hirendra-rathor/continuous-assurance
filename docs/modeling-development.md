@@ -26,7 +26,7 @@ Python modules or the host's skill catalog need reloading.
 
 `make runtime-install-local` builds the checkout. With the default settings,
 both Make installation targets replace the package in your personal runtime
-at `~/.virtualenvs/continuous-assurance` and refresh the complete personal Codex integration, including four skills and MCP registration.
+at `~/.virtualenvs/continuous-assurance` and install the four-skill Continuous Assurance MCP plugin through Codex.
 Once the [public source has been published](install-skills.md), the Git update
 procedure restores its build, including at the same package version, and refreshes remembered assistant integrations. Before publication, restore a retained wheel with
 `make runtime-install WHEEL=/absolute/package.whl` or rebuild the intended local
@@ -40,16 +40,14 @@ and a host profile.
 ```sh
 export CA_RUNTIME=/absolute/test-profile/runtime
 export CODEX_HOME=/absolute/test-profile/codex
-export CODEX_SKILLS_INSTALL_ROOT="$CODEX_HOME/skills"
 make runtime-install-local
 ```
 
 For Claude Code, set `CLAUDE_CONFIG_DIR=/absolute/test-profile/claude`, export it,
 and set `CA_ASSISTANT=claude` for the same Make target. `CA_PROFILE_ROOT` can select
-a complete alternate profile explicitly; its skills live in that directory’s
-`skills` subdirectory. Launch the chosen host from the modeled repository with that profile
-variable set. Verify that the loaded skill path belongs to the test profile and
-that its `runtime.json` names the test interpreter. After editing a skill or
+a complete alternate profile explicitly. Launch the chosen host from the modeled repository with that profile
+variable set. Use Doctor to find the active plugin directory and verify that its
+`skills/design-graph/runtime.json` names the test interpreter. After editing a skill or
 its runtime resources, reinstall and start a fresh session.
 
 Use `CA_PYTHON_VERSION` to select Python for a new runtime
@@ -64,8 +62,7 @@ If an update fails after installation starts, the runtime may already contain
 the new build. Correct the reported cause and rerun the target with the same
 wheel and settings. If only assistant setup failed, run the updated runtime’s
 `ca setup --assistant codex` or `ca setup --assistant claude` with the same profile.
-Setup restores the previous skills and registration together when publication
-fails; a detected concurrent settings edit is preserved and reported for recovery.
+Setup reads the assistant’s current installation state before retrying an interrupted command.
 
 Keep each task's model storage independent as well. Linking both worktrees to
 the same writable corpus model would defeat isolation even with separate Python
@@ -98,23 +95,22 @@ require wheel installation first.
 ## Perform Host Checks Locally
 
 Codex and Claude integration checks are optional local acceptance procedures.
-They are outside pytest discovery and all Make/CI validation targets. GitHub
-jobs must not install or launch either host or require model credentials.
-The credential-free package and installer checks remain in CI.
+The manual checks below run outside pytest. Offline installer tests substitute the two plugin-manager commands. The Windows
+platform-wheel workflow also checks pinned native assistants in disposable profiles.
 
 When host discovery or invocation needs verification:
 
 1. Create a fresh temporary directory for each host process or parallel worker,
-   with its own standalone Git repository, skill destination, and writable model
+   with its own standalone Git repository, assistant profile, and writable model
    fixture. Do not use a linked worktree for this fixture, because a host may
    inherit configuration from its main checkout.
 2. Build the wheel and install it into a temporary virtual environment for a
-   release check. Use that interpreter to install the skill or export the plugin
-   into the fixture.
+   release check. Run its `ca setup --assistant codex` or `claude` after selecting the disposable
+   profile below. For a separate portable test, load an export in another profile.
 3. Give only the child process a temporary home and configuration directories.
    For Codex, isolate `CODEX_HOME`, `CODEX_SQLITE_HOME`, and the home used for
    `.agents/skills` discovery. For Claude, isolate `CLAUDE_CONFIG_DIR` and its
-   home; use session-local `--plugin-dir` when checking a plugin. Also isolate
+   home. Use session-local `--plugin-dir` only when checking a portable export. Also isolate
    XDG state/cache directories and remove inherited paths that redirect state.
    Do not mutate the parent shell's home, copy a personal profile, or install
    skills into the developer's normal directories.

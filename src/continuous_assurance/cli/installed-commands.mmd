@@ -20,7 +20,7 @@ flowchart LR
     cli -->|mcp serve| mcp["Checkout MCP server over stdio"]
     cli -->|validate-model| selection["Resolve registered model or explicit corpus"]
     selection --> validator["Current-file validation"]
-    cli -->|setup --assistant| install["Install four public skills and MCP server configuration"]
+    cli -->|setup --assistant| install["Install Continuous Assurance MCP through the native plugin manager"]
     install --> binding["Four skills with runtime.json"]
     binding -->|design-graph: selected Python, isolated mode| modeler["ca modeler command tree"]
     cli --> modeler

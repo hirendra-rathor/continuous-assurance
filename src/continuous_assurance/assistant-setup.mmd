@@ -1,19 +1,18 @@
-%% Governing requirements: assistant-setup.md. Coordinated publication and recovery.
 sequenceDiagram
-    participant Caller as Setup or refresh
-    participant Registry as Installation state
-    participant Profile as Assistant profile and skills
-    Caller->>Registry: Acquire registry lock and check ownership
-    opt Pending profile exists
-        Caller->>Registry: Read supported profile selection
-        Caller->>Profile: Check permissions and acquire profile locks
-        Caller->>Registry: Verify journal and saved preimages
-        Caller->>Profile: Restore known content and preserve concurrent edits
-        Caller->>Registry: Restore registry and close journal
-        Caller->>Registry: Remove pending selection
+    participant User
+    participant Pip as Python environment
+    participant Setup as ca setup
+    participant Host as Native plugin manager
+    User->>Pip: Install the toolkit wheel and catalog
+    User->>Setup: Select Claude Code or Codex
+    Setup->>Pip: Verify catalog against wheel RECORD
+    Setup->>Host: Read installed editions and marketplace origins
+    Setup->>Pip: Publish the bound plugin at the catalog source
+    Setup->>Pip: Record pending profile before external changes
+    opt Marketplace absent
+        Setup->>Host: Register the permanent catalog directory
     end
-    Caller->>Profile: Preflight selected profile and prepare replacements
-    Caller->>Registry: Persist pending profile, preimages, and journal
-    Caller->>Profile: Publish through private sibling staging
-    Caller->>Registry: Publish registry and mark journal committed
-    Caller->>Registry: Close journal, then remove pending selection
+    Setup->>Host: Install qualified plugin
+    Host-->>Setup: Native state and installed location
+    Setup->>Pip: Verify loaded bytes and record completed profile
+    User->>Host: Start session, disable or uninstall plugin

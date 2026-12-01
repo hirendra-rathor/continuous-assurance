@@ -43,7 +43,7 @@ maintain both release inputs.
 Editable checkouts use their development evaluator.
 
 Assistant setup verifies that the CLI and its isolated worker interpreter load
-the same wheel before installing the four skills and generic MCP registration.
+the same wheel before installing the native MCP plugin from the wheel-owned marketplace.
 The [setup transaction](assistant-setup.md) owns publication and recovery. After
 installation, `ca modeler doctor --assistant` checks the registration and every skill's binding and instruction files
 without preparing a workspace. When a skill destination is selected, the doctor report
@@ -55,7 +55,7 @@ artifact with its matching checkout; this bootstrap does not promise inspection
 of historical software layouts. The selected wheel declares its four public
 skills through `SKILLS` and their resource location through `SKILL_RESOURCE_PATH`.
 The [host installation procedure](../../docs/modeling-skills.md)
-describes direct and portable bindings.
+describes toolkit-managed and portable bindings.
 
 The installed-wheel test verifies the distribution boundary and exercises
 compact-model preparation and every phase's guidance through the installed

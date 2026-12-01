@@ -1,0 +1,15 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "continuous-assurance": {
+      "type": "stdio",
+      "command": "ca",
+      "args": [
+        "mcp",
+        "serve",
+        "--expected-release",
+        "{software_release}"
+      ]
+    }
+  }
+}

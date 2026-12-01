@@ -24,9 +24,8 @@ not establish every Python/OS combination.
 
 Add `expected_artifacts` entries with `filename` and `sha256` when the publishing
 process supplies them. For upgrade coverage, select a published baseline that
-precedes the candidate in Python version order. That baseline must support
-`ca setup --format json` and `ca modeler doctor --assistant`; unreleased snapshots
-that predate these interfaces are not supported journey predecessors. Select the
+precedes the candidate in Python version order. For a native-plugin upgrade journey, both releases must supply the local marketplace
+and implement native `ca setup` and `ca modeler doctor --assistant`. Select the
 journey operation below to exercise upgrades.
 
 ## Install one case
@@ -88,17 +87,17 @@ host OPA paths and overrides, compares the selected binary with the candidate's
 manifest, checks its version, and evaluates a small Rego v1 rule with expected
 result 42. The same per-command timeout and workspace retention options apply.
 
-The same installed candidate then sets up all four skills in a fresh Codex profile.
+The same installed candidate then adds its local marketplace and installs the four-skill MCP plugin in a fresh Codex profile.
 Native Linux x64 and Windows x64 cases also test a fresh Claude profile. An
 ARM-only or macOS-only plan exercises Codex alone. On Windows
 the dependency check imports `win32api` and records the installed `pywin32` version.
 The driver verifies copied skill bytes,
-runtime bindings, saved MCP registration and `modeler doctor`. It launches the
+runtime bindings, the installed plugin’s stdio declaration and `modeler doctor`. It launches the
 saved registration with the driver's MCP client, checks initialization and tool
 schemas, opens a metadata-only fixture, reads its expected unavailable-content
 status, closes the workspace, and requires a natural zero exit after stdin EOF.
 All server stdout must be MCP protocol output, and the fixture must remain unchanged.
-No assistant app, credentials, model generation or producer validation is needed.
+Install the native CLI for each assistant in the case and put it on the driver’s search path. The checks use disposable profiles and require no assistant credentials or model calls.
 
 A passing result has `scope: runtime-smoke`, `outcome: passed`, and
 `release_qualified: false`. Every required check appears in `result.json` with an

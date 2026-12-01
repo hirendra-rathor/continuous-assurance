@@ -14,7 +14,6 @@ import sys
 from zipfile import ZipFile
 
 import pytest
-import tomlkit
 
 from tools.release_qualification import acquisition, journey_steps
 from tools.release_qualification.contracts import ROOT, QualificationError
@@ -22,8 +21,7 @@ from tools.release_qualification.journey_contracts import initial_routes, valida
 from tools.release_qualification.journeys import _run_route, run_journeys
 from tools.release_qualification.plan import make_plan
 from tools.release_qualification.sandbox import Sandbox
-from tools.release_qualification.preservation import HOSTS, config_path, profile_root, read_config, server_key, retain_options, plugin_inventory
-from tools.release_qualification.skills_smoke import SERVER, SERVER_ARGS
+from tools.release_qualification.preservation import retain_options, plugin_inventory
 from tests.integration.release_qualification.index_support import wheel, index
 from tests.release_qualification_support import doctor_report, setup_reports, smoke_reports
 
@@ -114,11 +112,6 @@ if __name__ == "__main__":
         # These replacements are limited to assistant interactions, not install,
         # upgrade, activation, identity, preservation, process or evidence code.
         def setup(self, *, version=None, initial=False):
-            for host in HOSTS:
-                profile = profile_root(self.sandbox, host)
-                settings = read_config(profile, host)
-                settings[server_key(host)].setdefault(SERVER, {"command": str(self.sandbox.python), "args": SERVER_ARGS})
-                config_path(profile, host).write_text(tomlkit.dumps(settings) if host == "codex" else json.dumps(settings))
             if initial:
                 self.preserved = retain_options(self.sandbox)
             return setup_reports(version or self.request["version"])

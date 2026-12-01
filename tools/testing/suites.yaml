@@ -94,6 +94,11 @@ components:
   modeling-skills:
     sources:
     - plugins/continuous-assurance-mcp/skills/design-graph/**
+    - src/continuous_assurance/toolkit_marketplace.py
+    - distribution/toolkit-marketplace/**
+    - plugins/continuous-assurance-mcp/*.json
+    - plugins/continuous-assurance-mcp/.*-plugin/*.json
+    - tests/native_plugin_test_support.py
     - src/continuous_assurance/assistant_config.py
     - src/continuous_assurance/assistant_setup.py
     - src/continuous_assurance/assistant-setup.md
@@ -812,7 +817,8 @@ wheel_inputs:
 - distribution/opa/**
 - distribution/build-constraints.txt
 - distribution/macos-intel-build.txt
-- plugins/continuous-assurance-mcp/skills/**
+- plugins/continuous-assurance-mcp/**
+- distribution/toolkit-marketplace/**
 - docs/README.md
 - LICENSE
 - MANIFEST.in

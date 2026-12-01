@@ -64,15 +64,7 @@ export CA_RUNTIME CA_PYTHON_VERSION CA_ASSISTANT CA_PROFILE_ROOT WHEEL WHEEL_DIR
 build-wheel runtime-install runtime-install-local:
 	uv run --no-project --python '>=3.11' python -m tools.runtime_install $@
 
-.PHONY: skill-install-design-proposal skill-install-trace-modeling skill-install-explore-design validate-skills
-# Export the literal override; do not interpolate install paths into shell code.
-ifneq ($(origin CODEX_SKILLS_INSTALL_ROOT),undefined)
-override CODEX_SKILLS_INSTALL_ROOT := $(value CODEX_SKILLS_INSTALL_ROOT)
-export CODEX_SKILLS_INSTALL_ROOT
-endif
-skill-install-design-proposal skill-install-trace-modeling skill-install-explore-design:
-	$(PYTHON) -m tools.skill_packages install $(patsubst skill-install-%,%,$@)
-
+.PHONY: validate-skills
 validate-skills:
 	$(PYTHON) -m tools.testing --stage component --component skills $(VALIDATION_OPTIONS)
 

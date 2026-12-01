@@ -19,19 +19,24 @@ from .contracts import QualificationError, write_document
 from .install import observe_installation, verify_installation
 from .journey_observations import verify_activation, verify_doctor, verify_setup
 from .package_smoke import require, run_smoke_checks, smoke_checks, smoke_environment
-from .preservation import HOSTS, RETAINED_OPTIONS, compare_profiles, plugin_inventory, profile_root, retain_options, seed_profiles, snapshot
-from .sandbox import HOST_PROBE, check_host
+from .preservation import HOSTS, compare_profiles, plugin_inventory, profile_root, retain_options, seed_profiles, snapshot
+from .sandbox import HOST_PROBE, assistant_paths, check_host
 
 INSTALLER_URL = "https://raw.githubusercontent.com/hirendra-rathor/continuous-assurance/main/install.sh"
 PAYLOAD_PROBE = r'''
-import hashlib, importlib.metadata as md, json, pathlib, sys
+import hashlib, importlib.metadata as md, json, pathlib, sys, sysconfig
 package = md.distribution("continuous-assurance")
 root = pathlib.Path(package.locate_file("")).resolve()
 expected = json.loads(pathlib.Path(sys.argv[1]).read_text())
 files = {}
 for name in expected:
-    path = root / name
-    if not path.resolve().is_relative_to(root) or not path.is_file():
+    member = pathlib.PurePosixPath(name)
+    base = root
+    if member.parts[0].endswith(".data"):
+        base = pathlib.Path(sysconfig.get_path("data")).resolve()
+        member = pathlib.PurePosixPath(*member.parts[2:])
+    path = base / member
+    if not path.resolve().is_relative_to(base) or not path.is_file():
         files[name] = None
     else:
         with path.open("rb") as stream:
@@ -46,7 +51,7 @@ def selected_runtime(sandbox, runtime):
     sandbox.venv = runtime
     sandbox.scripts = runtime / ("Scripts" if os.name == "nt" else "bin")
     sandbox.python = sandbox.scripts / ("python.exe" if os.name == "nt" else "python")
-    sandbox.env = {**sandbox.env, "VIRTUAL_ENV": str(runtime), "PATH": os.pathsep.join([str(sandbox.scripts), "/usr/bin", "/bin"])}
+    sandbox.env = {**sandbox.env, "VIRTUAL_ENV": str(runtime), "PATH": os.pathsep.join([str(sandbox.scripts), *assistant_paths(), "/usr/bin", "/bin"])}
     try:
         yield
     finally:
@@ -142,8 +147,11 @@ class JourneySteps:
                 if name.endswith("/") or name.endswith(".dist-info/RECORD"):
                     continue
                 path = PurePosixPath(name)
-                require(not path.is_absolute() and ".." not in path.parts and not any(part.endswith(".data") for part in path.parts),
-                        "journey-wheel-layout", "Payload comparison requires contained package and dist-info wheel members.")
+                data_member = path.parts[0].endswith(".data")
+                require(not path.is_absolute() and ".." not in path.parts and
+                        (not data_member or path.parts[1:] == ("data", "share", "continuous-assurance", "marketplace",
+                                                               ".claude-plugin", "marketplace.json")),
+                        "journey-wheel-layout", "Unexpected path in the wheel payload.")
                 expected[name] = hashlib.sha256(archive.read(name)).hexdigest()
         payload = sandbox.root / (role + "-payload.json")
         write_document(payload, expected)
@@ -197,7 +205,7 @@ class JourneySteps:
         checker = smoke_checks(self.sandbox, case=self.case, configure_profiles=False, progress=progress)
         request = self.request if role == "candidate" else self.request["previous"]
         checks = run_smoke_checks(self.sandbox, request, self.case, checker=checker,
-                                  configure_profiles=False, retained_options=RETAINED_OPTIONS)
+                                  configure_profiles=False)
         require(all(check["outcome"] == "passed" for check in checks), "journey-smoke", "Observing smoke checks failed; setup was not rerun to repair the result.")
         return {"checks": checks}
 

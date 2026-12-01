@@ -142,8 +142,9 @@ records and `ca --version` identify the package a user can install.
 The skills-only Continuous Assurance plugin declares its release independently
 in `plugins/continuous-assurance/.claude-plugin/plugin.json`. Its portable
 `plugin.json` carries the same version for clients that read the Agent Plugins format.
-The Continuous Assurance MCP plugin
-exported by the CLI takes its version and server binding from the installed Python distribution.
+The managed and portable Continuous Assurance MCP plugins use the installed Python
+distribution’s release. The managed stdio launcher selects the environment’s absolute
+interpreter. Both launchers check the expected release before serving.
 
 The release has one shared declaration of supported Corpus and Semantic Area
 Layout versions. The distributed definitions and shared layout selector establish

@@ -6,9 +6,9 @@ or export the four skills as the **Continuous Assurance MCP** plugin.
 
 | What you want to do | Where to start |
 | --- | --- |
-| Install the CLI and four public skills | [Set up a Python environment and install](install-skills.md) |
+| Install the CLI and the four-skill MCP plugin | [Set up a Python environment and install](install-skills.md) |
 | Install and use Design Graph from Windows Command Prompt | [Install a Windows x64 wheel, build a model, and maintain it](windows.md) |
-| Upgrade an installed runtime | [Update the package and refresh skills](install-skills.md#update-an-installation) |
+| Upgrade an installed runtime | [Update the package and its native plugins](install-skills.md#update-an-installation) |
 | Build, resume, maintain, or review a model | [Model a source directory](modeling-skills.md) |
 | Browse an existing model | [Open Design Explorer](../apps/design-explorer/operations.md#run-and-configure) and [read the system perspectives](../modelers/compact/reading-a-model.md) |
 | Explore the definitions before building a model | [Open Reference without a model](../apps/design-explorer/operations.md#explore-model-definitions) |
