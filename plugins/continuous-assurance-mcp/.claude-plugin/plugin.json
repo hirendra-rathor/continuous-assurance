@@ -1,6 +1,6 @@
 {
   "name": "continuous-assurance-mcp",
-  "description": "Create and maintain a Design Graph, propose changes, explore the design, and trace modeling",
+  "description": "Build assurance into software changes with your coding assistant. Use a Design Graph of your system to shape design proposals and decide how to verify each change.",
   "author": {
     "name": "Hirendra Rathor"
   },

@@ -42,7 +42,8 @@ def test_plugin_is_portable_and_supports_both_hosts(tmp_path):
     assert check_plugin_registration(plugin)["server"] == "continuous-assurance"
     codex = json.loads((plugin / ".codex-plugin/plugin.json").read_text())
     assert codex["mcpServers"] == "./.mcp.json"
-    assert "maintain" in portable["description"]
+    assert portable["description"].strip()
+    assert codex["description"] == portable["description"]
     assert claude["version"] == software_release()
     registrations = json.loads((plugin / ".mcp.json").read_text())["mcpServers"]
     assert portable["name"] == claude["name"] == codex["name"] == "continuous-assurance-mcp"
