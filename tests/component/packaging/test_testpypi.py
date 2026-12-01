@@ -1,13 +1,16 @@
 """Exercise TestPyPI candidate checks with tiny native-wheel substitutes.
 
 Component tests cover complete wheel sets, retained provenance, and upload retry
-selection without contacting GitHub or an index. Native installation runs separately.
+selection without contacting GitHub or an index. The workflow tests check which
+jobs may publish and how maintainers select a reviewed build.
 """
 
 from copy import deepcopy
 import hashlib
 import json
+import os
 import shutil
+import subprocess
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from zipfile import ZipFile
@@ -337,6 +340,99 @@ def test_only_index_404_means_no_existing_release(monkeypatch, status):
             testpypi.published_release("0.10.0rc1")
 
 
+def test_workflow_keeps_manual_publication_and_credentials_separate():
+    workflow = yaml.load((ROOT / testpypi.WORKFLOW).read_text(), Loader=yaml.BaseLoader)
+    assert set(workflow["on"]) == {"workflow_dispatch"}
+    assert workflow["on"]["workflow_dispatch"]["inputs"]["mode"]["default"] == "build"
+    jobs = workflow["jobs"]
+    assert jobs["build"]["uses"] == "./.github/workflows/platform-wheels.yml"
+    assert jobs["build"]["with"]["linux_only"] == "false"
+    assert jobs["candidate"]["needs"] == "build"
+    assert jobs["publish"]["needs"] == "prepare"
+    for name in ("build", "prepare", "publish"):
+        assert f"github.repository == '{testpypi.REPOSITORY}'" in jobs[name]["if"]
+        assert "github.ref == 'refs/heads/main'" in jobs[name]["if"]
+    assert "inputs.mode == 'publish'" in jobs["publish"]["if"]
+    assert "needs.prepare.outputs.has-files == 'true'" in jobs["publish"]["if"]
+    assert jobs["publish"]["permissions"] == {"id-token": "write"}
+    assert jobs["publish"]["environment"]["name"] == "testpypi"
+    assert jobs["publish"]["runs-on"].startswith("ubuntu-")
+    assert "id-token" not in workflow["permissions"]
+    assert all("id-token" not in job.get("permissions", {}) for name, job in jobs.items() if name != "publish")
+    steps = jobs["publish"]["steps"]
+    assert len(steps) == 2 and all("run" not in step for step in steps)
+    assert steps[0]["with"]["artifact-ids"] == "${{ needs.prepare.outputs.artifact-id }}"
+    assert steps[1]["uses"].startswith("pypa/gh-action-pypi-publish@")
+    assert steps[1]["with"]["repository-url"] == "https://test.pypi.org/legacy/"
+    assert steps[1]["with"]["skip-existing"] == "false"
+    assert steps[1]["with"]["attestations"] == "false"
+    read_run = next(step["run"] for step in jobs["prepare"]["steps"]
+                    if step.get("name") == "Read the selected build attempt")
+    assert 'compare/$build_revision...$GITHUB_SHA' in read_run
+    prepare = next(step["run"] for step in jobs["prepare"]["steps"] if step.get("id") == "prepare")
+    assert '--main-comparison "$RUNNER_TEMP/build-main-comparison.json"' in prepare
+
+
+def test_workflow_binds_artifacts_and_concurrency_to_the_operator_selection():
+    workflow = yaml.load((ROOT / testpypi.WORKFLOW).read_text(), Loader=yaml.BaseLoader)
+    inputs = workflow["on"]["workflow_dispatch"]["inputs"]
+    assert inputs["candidate_attempt"].get("default", "") == ""
+    assert workflow["concurrency"] == {
+        "group": "testpypi-${{ github.ref }}-${{ inputs.mode }}", "cancel-in-progress": "false",
+    }
+    jobs = workflow["jobs"]
+    candidate_download = next(step["with"] for step in jobs["candidate"]["steps"]
+                              if step.get("uses", "").startswith("actions/download-artifact@"))
+    assert candidate_download["artifact-ids"] == "${{ needs.build.outputs.artifact-ids }}"
+    candidate_upload = next(step["with"] for step in jobs["candidate"]["steps"]
+                            if step.get("uses", "").startswith("actions/upload-artifact@"))
+    wheels = yaml.load((ROOT / ".github/workflows/platform-wheels.yml").read_text(), Loader=yaml.BaseLoader)
+    original_upload = next(step["with"] for step in wheels["jobs"]["build"]["steps"] if step.get("id") == "upload")
+    assert jobs["build"]["with"]["original_retention_days"] == candidate_upload["retention-days"] == "30"
+    assert original_upload["retention-days"] == "${{ inputs.original_retention_days }}"
+    assert wheels["on"]["workflow_call"]["inputs"]["original_retention_days"]["default"] == "7"
+    inputs = next(s for s in jobs["candidate"]["steps"] if "BUILDER_ORIGINALS" in s.get("env", {}))
+    assert inputs["env"]["BUILDER_ORIGINALS"] == "${{ needs.build.outputs.originals }}"
+    assert "--originals" in inputs["run"]
+    assert "twine" not in inputs["run"]
+    for job in ("candidate", "prepare"):
+        setup = next(s for s in jobs[job]["steps"] if "setup-uv@" in s.get("uses", ""))
+        assert setup["with"]["enable-cache"] == "false"
+    selected_download = next(step["with"] for step in jobs["prepare"]["steps"]
+                             if step.get("uses", "").startswith("actions/download-artifact@"))
+    assert selected_download["name"] == "testpypi-candidate-${{ inputs.candidate_run_id }}-${{ inputs.candidate_attempt }}"
+    assert selected_download["run-id"] == "${{ inputs.candidate_run_id }}"
+    read_run = next(step for step in jobs["prepare"]["steps"] if step.get("name") == "Read the selected build attempt")
+    assert read_run["env"]["CANDIDATE_RUN_ID"] == "${{ inputs.candidate_run_id }}"
+    assert read_run["env"]["CANDIDATE_ATTEMPT"] == "${{ inputs.candidate_attempt }}"
+
+
+@pytest.mark.parametrize(("run_id", "attempt", "accepted"), [
+    ("123", "2", True), ("", "2", False), ("123", "", False),
+    ("123", "0", False), ("123", "-1", False), ("123", "2/1", False),
+])
+def test_publish_selection_requires_explicit_positive_run_and_attempt(tmp_path, run_id, attempt, accepted):
+    workflow = yaml.load((ROOT / testpypi.WORKFLOW).read_text(), Loader=yaml.BaseLoader)
+    script = next(step["run"] for step in workflow["jobs"]["prepare"]["steps"]
+                  if step.get("name") == "Read the selected build attempt")
+    # Stop at the first API call; record its arguments without contacting GitHub.
+    fake_gh = tmp_path / "gh"
+    fake_gh.write_text('#!/bin/sh\nprintf "%s\\n" "$@" > "$GH_CALL_LOG"\nexit 23\n')
+    fake_gh.chmod(0o755)
+    log = tmp_path / "gh-call"
+    result = subprocess.run(["bash", "-e", "-c", script], env={**os.environ,
+        "PATH": str(tmp_path) + os.pathsep + os.environ["PATH"], "GH_CALL_LOG": str(log),
+        "CANDIDATE_RUN_ID": run_id, "CANDIDATE_ATTEMPT": attempt,
+        "GITHUB_REPOSITORY": testpypi.REPOSITORY, "RUNNER_TEMP": str(tmp_path),
+    }, capture_output=True, text=True)
+    if accepted:
+        assert result.returncode == 23
+        assert log.read_text().splitlines() == ["api", f"repos/{testpypi.REPOSITORY}/actions/runs/123/attempts/2"]
+    else:
+        assert result.returncode != 0 and not log.exists()
+        assert "candidate_run_id and candidate_attempt must be explicit positive integers" in result.stdout
+
+
 @pytest.mark.parametrize("existing", [0, 5])
 def test_cli_records_candidate_and_prepares_only_missing_files(candidate, tmp_path, monkeypatch, existing):
     directory, root, originals = candidate
@@ -443,11 +539,16 @@ def test_candidate_rejects_an_unrelated_builder_inventory(candidate, fault, code
 
 def test_builder_job_outputs_and_run_listing_recover_the_same_immutable_ids(candidate, tmp_path, monkeypatch, capsys):
     directory, root, originals = candidate
-    outputs = {}
+    job = yaml.safe_load((ROOT / ".github/workflows/platform-wheels.yml").read_text())["jobs"]["build"]
+    script = next(step["run"] for step in job["steps"] if step.get("id") == "receipt")
+    output = tmp_path / "job-output"
     for target, wheel in originals["wheels"].items():
         wheel_artifacts.main(["name", target, "1", str(tmp_path / "builders" / target)], root=root)
         name = capsys.readouterr().out.strip()
-        outputs[target] = json.dumps({"name": name, "id": wheel["artifact_id"]})
+        subprocess.run(["bash", "-eu", "-c", script], check=True, env={**os.environ,
+            "CA_WHEEL_TARGET": target, "ARTIFACT_ID": str(wheel["artifact_id"]), "ORIGINAL_NAME": name,
+            "GITHUB_OUTPUT": str(output)})
+    outputs = dict(line.split("=", 1) for line in output.read_text().splitlines())
     monkeypatch.setenv("BUILD_OUTPUTS", json.dumps(outputs))
     wheel_artifacts.main(["builders", "1"], root=root)
     sealed = capsys.readouterr().out.strip()

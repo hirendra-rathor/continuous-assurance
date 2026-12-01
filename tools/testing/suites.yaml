@@ -842,6 +842,7 @@ documentation:
 - DEVELOPMENT.md
 - tests/README.md
 - REPOSITORY_LAYOUT.md
+- distribution/testpypi.md
 - guidance/*.md
 - guidance/*.mmd
 - docs/*.md

@@ -1,0 +1,173 @@
+name: TestPyPI candidate
+run-name: TestPyPI ${{ inputs.mode }} by @${{ github.actor }}
+
+'on':
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Build for review, or publish a previously reviewed build
+        type: choice
+        options: [build, publish]
+        default: build
+        required: true
+      candidate_run_id:
+        description: Successful build run ID (publish mode only)
+        type: string
+        default: ''
+      candidate_attempt:
+        description: Reviewed build attempt (required in publish mode)
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+# Serialize publication, including its existing-file comparison. Never cancel an upload.
+concurrency:
+  group: testpypi-${{ github.ref }}-${{ inputs.mode }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.repository == 'hirendra-rathor/continuous-assurance' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.mode == 'build'
+    uses: ./.github/workflows/platform-wheels.yml
+    with:
+      linux_only: false
+      original_retention_days: 30
+
+  candidate:
+    name: Check and retain the complete candidate
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          version: '0.11.16'
+          enable-cache: false
+          python-version: '3.11'
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact-ids }}
+          merge-multiple: true
+          path: candidate/dist
+      - name: Check the builder digests, metadata and bundled OPA
+        env:
+          BUILDER_ORIGINALS: ${{ needs.build.outputs.originals }}
+        run: |
+          printf '%s\n' "$BUILDER_ORIGINALS" > "$RUNNER_TEMP/originals.json"
+          uv run --locked --only-group release python -m tools.testpypi inventory \
+            --candidate candidate --originals "$RUNNER_TEMP/originals.json" --revision "$GITHUB_SHA" \
+            --run-id "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT"
+          uv export --locked --no-dev --no-emit-project --format pylock.toml --output-file "$RUNNER_TEMP/pylock.toml" --quiet
+          uv run --locked --only-group release python -m tools.install_manifest \
+            candidate/candidate.json "$RUNNER_TEMP/pylock.toml" candidate/install-manifest.json
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: testpypi-candidate-${{ github.run_id }}-${{ github.run_attempt }}
+          path: candidate/
+          if-no-files-found: error
+          retention-days: 30
+
+  prepare:
+    name: Verify the selected build and reconcile TestPyPI files
+    if: github.repository == 'hirendra-rathor/continuous-assurance' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.mode == 'publish'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      has-files: ${{ steps.prepare.outputs.has-files }}
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          version: '0.11.16'
+          enable-cache: false
+          python-version: '3.11'
+      - name: Read the selected build attempt
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CANDIDATE_RUN_ID: ${{ inputs.candidate_run_id }}
+          CANDIDATE_ATTEMPT: ${{ inputs.candidate_attempt }}
+        run: |
+          if [[ ! "$CANDIDATE_RUN_ID" =~ ^[1-9][0-9]*$ || ! "$CANDIDATE_ATTEMPT" =~ ^[1-9][0-9]*$ ]]; then
+            echo '::error::candidate_run_id and candidate_attempt must be explicit positive integers.'
+            exit 1
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CANDIDATE_RUN_ID/attempts/$CANDIDATE_ATTEMPT" > "$RUNNER_TEMP/build-run.json"
+          build_revision="$(jq -er '.head_sha | select(test("^[0-9a-f]{40}$"))' "$RUNNER_TEMP/build-run.json")"
+          # GITHUB_SHA belongs to this main-branch dispatch; avoid ambiguous branch/tag names.
+          gh api "repos/$GITHUB_REPOSITORY/compare/$build_revision...$GITHUB_SHA" > "$RUNNER_TEMP/build-main-comparison.json"
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/actions/runs/$CANDIDATE_RUN_ID/artifacts?per_page=100" > "$RUNNER_TEMP/artifacts.json"
+          python3 tools/wheel_artifacts.py inventory "$RUNNER_TEMP/artifacts.json" "$CANDIDATE_ATTEMPT" > "$RUNNER_TEMP/originals.json"
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: testpypi-candidate-${{ inputs.candidate_run_id }}-${{ inputs.candidate_attempt }}
+          run-id: ${{ inputs.candidate_run_id }}
+          github-token: ${{ github.token }}
+          path: candidate
+      - name: Verify metadata, provenance, hashes, and any existing release
+        id: prepare
+        env:
+          CANDIDATE_RUN_ID: ${{ inputs.candidate_run_id }}
+          CANDIDATE_ATTEMPT: ${{ inputs.candidate_attempt }}
+        run: |
+          uv run --locked --only-group release python -m tools.testpypi prepare \
+            --candidate candidate --originals "$RUNNER_TEMP/originals.json" --run-id "$CANDIDATE_RUN_ID" --attempt "$CANDIDATE_ATTEMPT" \
+            --run-metadata "$RUNNER_TEMP/build-run.json" \
+            --main-comparison "$RUNNER_TEMP/build-main-comparison.json" --output upload
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        id: upload
+        if: steps.prepare.outputs.has-files == 'true'
+        with:
+          name: testpypi-upload-${{ github.run_id }}-${{ github.run_attempt }}
+          path: upload/*.whl
+          if-no-files-found: error
+          retention-days: 30
+
+  publish:
+    name: Publish the retained wheels to TestPyPI
+    needs: prepare
+    if: github.repository == 'hirendra-rathor/continuous-assurance' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.mode == 'publish' && needs.prepare.outputs.has-files == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: testpypi
+      url: https://test.pypi.org/project/continuous-assurance/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          artifact-ids: ${{ needs.prepare.outputs.artifact-id }}
+          path: dist
+          merge-multiple: true
+      - name: Upload using Trusted Publishing
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          repository-url: https://test.pypi.org/legacy/
+          packages-dir: dist/
+          verify-metadata: true
+          skip-existing: false
+          print-hash: true
+          attestations: false
+
+  reject-dispatch:
+    name: Reject unsupported TestPyPI dispatch
+    needs: [build, prepare]
+    if: ${{ !cancelled() && needs.build.result == 'skipped' && needs.prepare.result == 'skipped' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 1
+    permissions: {}
+    steps:
+      - run: |
+          echo "::error::Select the main branch in hirendra-rathor/continuous-assurance and choose build or publish."
+          exit 1

@@ -1,0 +1,335 @@
+name: Release qualification
+
+'on':
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Exact published candidate version
+        required: true
+        type: string
+      index:
+        description: Candidate package index
+        required: true
+        type: choice
+        options: [testpypi, pypi]
+        default: testpypi
+      python_versions:
+        description: Contiguous CPython minors beginning with 3.11, comma separated
+        required: true
+        type: string
+        default: '3.11,3.12,3.13,3.14,3.15'
+      targets:
+        description: Comma-separated targets. Put Linux-x86_64 first for journeys. Blank selects Linux, macOS and Windows.
+        type: string
+        default: ''
+      upgrade:
+        description: Explicit upgrade baseline; first-release means no predecessor exists
+        required: true
+        type: choice
+        options: [previous-release, first-release]
+        default: previous-release
+      previous_version:
+        description: Exact older version for previous-release
+        type: string
+      previous_index:
+        description: Predecessor package index
+        type: choice
+        options: [pypi, testpypi]
+        default: pypi
+      expected_artifacts:
+        description: Reviewed candidate filename and SHA-256 pairs from the build inventory
+        type: string
+        required: true
+      latest_stable:
+        description: Also require the unpinned installer to select this stable candidate
+        type: boolean
+        default: false
+      windows_smoke_only:
+        description: Rehearse only the published Windows x64 wheel on Python 3.11 using version, index and expected_artifacts
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# An attempt owns all its evidence. Independent dispatches must not cancel each other.
+concurrency:
+  group: release-qualification-${{ github.run_id }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  PYTHONPATH: ${{ github.workspace }}/src:${{ github.workspace }}
+
+jobs:
+  plan:
+    name: Plan qualification
+    if: github.repository == 'hirendra-rathor/continuous-assurance' && (github.ref == 'refs/heads/main' || inputs.windows_smoke_only)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          version: '0.11.16'
+          enable-cache: false
+          python-version: '3.11'
+      - name: Prepare the driver without installing the checkout as the candidate
+        run: uv sync --locked --no-dev --no-install-project
+      - name: Capture inputs and plan the selected release checks
+        id: plan
+        env:
+          INPUTS_JSON: ${{ toJSON(inputs) }}
+        run: |
+          printf '%s\n' "$INPUTS_JSON" > "$RUNNER_TEMP/qualification-inputs.json"
+          jq -e '.expected_artifacts | fromjson | type == "array" and length > 0' "$RUNNER_TEMP/qualification-inputs.json" > /dev/null
+          .venv/bin/python -m tools.release_qualification hosted-plan \
+            --inputs "$RUNNER_TEMP/qualification-inputs.json" --output "$RUNNER_TEMP/qualification-plan" \
+            --revision "$GITHUB_SHA" --run-id "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT"
+          .venv/bin/python - "$RUNNER_TEMP/qualification-plan/matrix.json" <<'PY' >> "$GITHUB_OUTPUT"
+          import json, pathlib, sys
+          print('matrix=' + json.dumps(json.loads(pathlib.Path(sys.argv[1]).read_text()), separators=(',', ':')))
+          PY
+      - name: Preserve this attempt's plan
+        if: ${{ always() }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: qualification-plan-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/qualification-plan/
+          if-no-files-found: error
+          retention-days: 30
+
+  qualify:
+    name: ${{ matrix.id }}
+    needs: plan
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    env:
+      JOB_ID: ${{ matrix.id }}
+      CASE_PYTHON: ${{ matrix.python }}
+      CONTAINER_IMAGE: ${{ matrix.container }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: qualification-plan-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/qualification-plan
+      - name: Select the uv 0.13.8 release archive checksum
+        id: uv
+        run: |
+          # The pinned setup-uv checksum table predates 0.13.8. Verify the
+          # host archive against https://github.com/astral-sh/uv/releases/tag/0.13.8.
+          case "$RUNNER_OS/$RUNNER_ARCH" in
+            Linux/X64)   hash=5acfd9177cfecf0bf87578f059728215ccc884388988f55f7a65041b57387d91 ;;
+            Linux/ARM64) hash=74f2f5c6024d397481db228db8fc25eed420db192243f88438c118e7e013e585 ;;
+            macOS/X64)   hash=a04c2ffeac28b2003a2c13caf538ab425fcd7def3e4a41571f4a8fb370a66af3 ;;
+            macOS/ARM64) hash=6b71028a6b904f2ae3340ef52e595512de807d06c0a20eaef2f692581b246558 ;;
+            Windows/X64) hash=529e78a9cec6cd7e3e014f7ecd8bda0c113969d4ed0f2efeedb85c30943325b8 ;;
+            *) echo "No reviewed uv checksum for $RUNNER_OS/$RUNNER_ARCH" >&2; exit 1 ;;
+          esac
+          echo "checksum=$hash" >> "$GITHUB_OUTPUT"
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          # This job also installs the native candidate interpreters from uv's catalog.
+          version: '0.13.8'
+          checksum: ${{ steps.uv.outputs.checksum }}
+          enable-cache: false
+          python-version: '3.11'
+      - name: Prepare the driver
+        run: uv sync --locked --no-dev --no-install-project
+      - name: Execute the native case or reference journeys
+        if: ${{ matrix.container == '' && runner.os != 'Windows' }}
+        run: |
+          uv python install "$CASE_PYTHON"
+          candidate_python="$(uv python find --managed-python "$CASE_PYTHON")"
+          .venv/bin/python -m tools.release_qualification hosted-run \
+            --manifest "$RUNNER_TEMP/qualification-plan/execution.json" --job "$JOB_ID" \
+            --python "$candidate_python" --output "$RUNNER_TEMP/qualification/job" \
+            --revision "$GITHUB_SHA" --run-id "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT"
+      - name: Smoke test the published Windows wheel
+        if: ${{ runner.os == 'Windows' }}
+        shell: pwsh
+        env:
+          PYTHONPATH: ${{ github.workspace }}\src;${{ github.workspace }}
+          CASE_ID: ${{ matrix.case_id }}
+          WINDOWS_SMOKE_ONLY: ${{ inputs.windows_smoke_only }}
+        run: |
+          uv python install $env:CASE_PYTHON
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $python = uv python find --managed-python $env:CASE_PYTHON
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $plan = Join-Path $env:RUNNER_TEMP 'qualification-plan'
+          $output = Join-Path $env:RUNNER_TEMP 'qualification/job'
+          if ($env:WINDOWS_SMOKE_ONLY -eq 'true') {
+            .venv\Scripts\python.exe -m tools.release_qualification smoke `
+              --plan "$plan/plan.json" --case $env:CASE_ID --python $python --output "$output/records"
+          } else {
+            .venv\Scripts\python.exe -m tools.release_qualification hosted-run `
+              --manifest "$plan/execution.json" --job $env:JOB_ID --python $python --output $output `
+              --revision $env:GITHUB_SHA --run-id $env:GITHUB_RUN_ID --attempt $env:GITHUB_RUN_ATTEMPT
+          }
+          exit $LASTEXITCODE
+      - name: Summarize the Windows wheel and installed commands
+        if: ${{ always() && runner.os == 'Windows' }}
+        shell: pwsh
+        run: |
+          $record = Get-ChildItem "$env:RUNNER_TEMP/qualification/job/records/*/result.json" -ErrorAction SilentlyContinue
+          if (!$record) {
+            'Windows wheel smoke produced no case result. Inspect the job setup and driver logs.' >> $env:GITHUB_STEP_SUMMARY
+            exit 1
+          }
+          $r = Get-Content -Raw -LiteralPath $record.FullName | ConvertFrom-Json
+          @(
+            "## Windows wheel smoke — $($r.outcome)"
+            ""
+            "Runner windows-2025 · $($r.environment.system) $($r.environment.os_version) · $($r.environment.architecture) · CPython $($r.environment.python)"
+            ""
+            "Index $($r.artifact.index) · $($r.artifact.filename) · SHA-256 $($r.artifact.sha256)"
+            ""
+            $r.diagnostic.message
+            ""
+            "| Installed check | Outcome |"
+            "| --- | --- |"
+            foreach ($check in $r.checks) { "| $($check.id) | $($check.outcome) |" }
+          ) >> $env:GITHUB_STEP_SUMMARY
+      - name: Execute the minimum-libc case in its pinned native image
+        if: ${{ matrix.container != '' }}
+        run: |
+          uv export --locked --no-dev --no-emit-project --output-file "$RUNNER_TEMP/qualification-requirements.txt"
+          # The PyPA image runs setup as root. Its profile must have trusted ancestors.
+          sudo mkdir -m 0700 -- "$RUNNER_TEMP/qualification"
+          docker run --rm \
+            --mount "type=bind,src=$GITHUB_WORKSPACE,dst=/driver,readonly" \
+            --mount "type=bind,src=$RUNNER_TEMP/qualification-plan,dst=/plan,readonly" \
+            --mount "type=bind,src=$RUNNER_TEMP/qualification-requirements.txt,dst=/requirements.txt,readonly" \
+            --mount "type=bind,src=$RUNNER_TEMP/qualification,dst=/qualification" \
+            --env JOB_ID --env CASE_PYTHON --env GITHUB_SHA --env GITHUB_RUN_ID --env GITHUB_RUN_ATTEMPT \
+            "$CONTAINER_IMAGE" /bin/bash -euc '
+              /opt/python/cp311-cp311/bin/python -m venv /tmp/driver
+              /tmp/driver/bin/python -m pip install --require-hashes -r /requirements.txt
+              export PYTHONPATH=/driver/src:/driver
+              python_tag="cp${CASE_PYTHON/./}"
+              /tmp/driver/bin/python -m tools.release_qualification hosted-run \
+                --manifest /plan/execution.json --job "$JOB_ID" \
+                --python "/opt/python/$python_tag-$python_tag/bin/python" --output /qualification/job \
+                --revision "$GITHUB_SHA" --run-id "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT"
+            '
+      - name: Restore runner ownership of container evidence
+        if: ${{ always() && matrix.container != '' }}
+        run: |
+          evidence="$RUNNER_TEMP/qualification"
+          if test -d "$evidence" && ! test -L "$evidence"; then
+            # PyPA runs as root; the harness creates private (0700) run directories.
+            # Keep ownership changes within this tree, including after interruption.
+            sudo chown -hR -P -- "$(id -u):$(id -g)" "$evidence"
+          fi
+      - name: Preserve receipts, wheels and raw command evidence after success or failure
+        if: ${{ always() }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: qualification-job-${{ matrix.id }}-attempt-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/qualification/job/
+            !${{ runner.temp }}/qualification/job/**/workspace/**
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
+
+  finish:
+    name: Report qualification attempt
+    needs: [plan, qualify]
+    if: ${{ always() && github.repository == 'hirendra-rathor/continuous-assurance' && github.ref == 'refs/heads/main' && !inputs.windows_smoke_only }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          version: '0.11.16'
+          enable-cache: false
+          python-version: '3.11'
+      - name: Prepare the report generator
+        run: uv sync --locked --no-dev --no-install-project
+      - name: Download this attempt's plan
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: qualification-plan-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/qualification-plan
+      - name: Download this attempt's job evidence without merging filenames
+        if: ${{ always() }}
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          pattern: qualification-job-*-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/qualification-evidence/jobs
+          merge-multiple: false
+      - name: Validate evidence and generate the qualification report
+        if: ${{ always() }}
+        env:
+          PLAN_RESULT: ${{ needs.plan.result }}
+          QUALIFY_RESULT: ${{ needs.qualify.result }}
+        run: |
+          evidence="$RUNNER_TEMP/qualification-evidence/jobs"
+          mkdir -p "$evidence"
+          # With exactly one matching artifact, download-artifact extracts its receipt directly into jobs/.
+          if [[ -f "$evidence/receipt.json" ]]; then evidence="$RUNNER_TEMP/qualification-evidence"; fi
+          printf '{"plan":"%s","qualify":"%s"}\n' "$PLAN_RESULT" "$QUALIFY_RESULT" > "$RUNNER_TEMP/qualification-jobs.json"
+          .venv/bin/python -m tools.release_qualification report \
+            --execution "$RUNNER_TEMP/qualification-plan/execution.json" \
+            --plan "$RUNNER_TEMP/qualification-plan/plan.json" \
+            --evidence "$evidence" --jobs "$RUNNER_TEMP/qualification-jobs.json" \
+            --output "$RUNNER_TEMP/qualification-report" \
+            --revision "$GITHUB_SHA" --run-id "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT"
+      - name: Publish the qualification summary even when evidence is unavailable
+        if: ${{ always() }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/qualification-report"
+          summary="$RUNNER_TEMP/qualification-report/summary.md"
+          if ! test -f "$summary"; then
+            if test -d "$RUNNER_TEMP/qualification-plan"; then
+              cp -R "$RUNNER_TEMP/qualification-plan" "$RUNNER_TEMP/qualification-report/planning-inputs"
+            fi
+            if test -f "$RUNNER_TEMP/qualification-jobs.json"; then
+              cp "$RUNNER_TEMP/qualification-jobs.json" "$RUNNER_TEMP/qualification-report/jobs.json"
+            fi
+            printf '%s\n' '## Distribution qualification' '' \
+              'Outcome: **failed**. No valid qualification report could be generated for this attempt.' \
+              'Inspect the planning, preparation and artifact download logs.' \
+              'Use a new dispatch or Re-run all jobs; earlier attempts cannot supply missing evidence.' > "$summary"
+          fi
+          cat "$summary" >> "$GITHUB_STEP_SUMMARY"
+      - name: Preserve the report bundle and available failure evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: qualification-report-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/qualification-report/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
+
+  reject-dispatch:
+    name: Reject unsupported qualification dispatch
+    needs: plan
+    if: ${{ !cancelled() && needs.plan.result == 'skipped' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 1
+    permissions: {}
+    steps:
+      - run: |
+          echo "::error::Run full qualification from the main branch in hirendra-rathor/continuous-assurance. For a Windows-only rehearsal on another ref in that repository, enable windows_smoke_only."
+          exit 1

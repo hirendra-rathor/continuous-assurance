@@ -7,6 +7,10 @@ name: Platform wheels
         description: Build and test only the installed Linux x64 wheel
         type: boolean
         required: true
+      original_retention_days:
+        description: Days the original wheels remain available for candidate verification
+        type: number
+        default: 7
     outputs:
       originals:
         description: Builder wheel identities captured before verification
@@ -86,7 +90,7 @@ jobs:
           name: ${{ steps.original.outputs.name }}
           path: dist/*.whl
           if-no-files-found: error
-          retention-days: 7
+          retention-days: ${{ inputs.original_retention_days }}
       - name: Bind this platform's digest to the ID returned by the upload
         id: receipt
         env:

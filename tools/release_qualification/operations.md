@@ -205,6 +205,47 @@ Offline development tests use substitute releases and local indexes. They verify
 the tooling without publishing packages. A public rehearsal still requires the
 selected releases on the stated public indexes.
 
+## Run the manual GitHub workflow
+
+Use [Release qualification](../../.github/workflows/release-qualification.yml)
+on `main` to check wheels already published on TestPyPI or PyPI. Supply the
+exact version, index and the reviewed build’s JSON array of filenames and
+SHA-256 hashes. If you downloaded the [TestPyPI candidate](../../distribution/testpypi.md)
+into `reviewed/`, the following command takes the version and hashes from that
+bundle. Use `first-release` only when the candidate has no predecessor.
+
+```sh
+gh workflow run release-qualification.yml --ref main \
+  -f version="$(jq -r .version reviewed/candidate.json)" -f index=testpypi \
+  -f expected_artifacts="$(jq -c .expected_artifacts reviewed/candidate.json)" \
+  -f upgrade=first-release
+```
+
+For an upgrade, select `previous-release` and supply `previous_version` and
+`previous_index`. The default plan distributes Python 3.11–3.15 across the five
+platforms. If selecting fewer targets, put `Linux-x86_64` first so the plan
+can run the installation and upgrade journeys on Linux x64 with Python 3.11.
+Choose `latest_stable` only when the unpinned production installer should
+resolve to the version under review.
+
+The workflow compares each downloaded wheel with the reviewed hashes before
+installing it. The report identifies missing coverage. The macOS 15 runners
+cannot establish the declared macOS 13 minimum, and TestPyPI leaves
+production-index installer and automatic-upgrade routes pending. Those
+conditions prevent a complete qualification of the default scope.
+
+For a Windows-only rehearsal, select `windows_smoke_only` and supply the
+published version, index and reviewed Windows wheel hash in the same array.
+This mode can use another ref containing the workflow and produces one Windows
+x64/Python 3.11 smoke result. Use the full workflow on `main` for release
+qualification.
+
+Review the run summary and download `qualification-report-attempt-N` from that
+run. GitHub retains the plan, per-job evidence and report for 30 days. Archive
+the report with the driver revision, run ID, attempt number and operator’s
+scope decision. If the run needs to be repeated, use a new dispatch or
+**Re-run all jobs** so every receipt belongs to the same attempt.
+
 ## Run a complete local attempt
 
 For one portable report across local hosts, add the explicit `journeys` selection
@@ -274,7 +315,7 @@ reject the plan or apply different rules to the retained evidence.
 
 ## Review, diagnose and accept a report
 
-The local command writes `report.json` and `report.md`. Its report bundle
+The local command and the hosted workflow write `report.json` and `report.md`. The report bundle
 contains the plan, execution manifest, original job artifacts, available pip and
 dependency observations, completion result, Actions conclusions where applicable,
 this procedure, `summary.md`, and `checksums.json`. It excludes disposable candidate workspaces.
@@ -305,7 +346,8 @@ Review the report in this order:
 An invalid plan or manifest prevents report assembly and exits 2. Inspect the
 failed command logs. Missing output, changed wheel bytes, duplicate receipts
 and receipts from another attempt require a new execution.
-Retain the failed bundle and start a fresh local plan for a retry.
+Retain the failed bundle. For a hosted retry, rerun all jobs in Actions. For
+a local retry, start a fresh plan.
 
 A driver, support declaration or runner change also requires a new plan. Report
 rendering may be repeated from unchanged retained evidence into a new directory;

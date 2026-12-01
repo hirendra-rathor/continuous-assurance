@@ -14,8 +14,8 @@ after all required smoke cases and journeys pass with valid retained evidence.
 Live qualification MUST require an explicit command. It remains outside pytest
 discovery and automatic CI runs. Offline tests of this
 tool belong to the ordinary suite inventory; existing packaging checks keep their
-cadence. The local driver and hosted execution adapter share the same case runner.
-The hosted execution section specifies the requirements for a workflow that uses the adapter.
+cadence. The [manual release workflow](../../.github/workflows/release-qualification.yml)
+uses the same case runner as local qualification.
 
 ## Candidate and required environments
 

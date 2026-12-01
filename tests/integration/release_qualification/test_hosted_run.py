@@ -1,15 +1,18 @@
-"""Exercise hosted/local qualification CLIs, and retained reports offline.
+"""Exercise hosted/local qualification CLIs, retained reports and Actions wiring offline.
 
 Real subprocesses create plans, run invalid interpreters, publish receipts and
 finish attempts. Public releases and hosted runner availability are not fixtures.
 """
 
 import json
+import os
+import shutil
 import subprocess
 import sys
 
 import pytest
 
+from continuous_assurance.yaml_loader import load_yaml
 from tools.release_qualification.__main__ import main as qualification_cli
 from tools.release_qualification.contracts import ROOT
 from tools.release_qualification.hosted import RUNNERS, make_execution
@@ -175,6 +178,180 @@ def test_windows_rehearsal_reports_missing_runner_before_writing_a_plan(tmp_path
     assert not output.exists()
 
 
+def test_workflow_is_manual_preserves_attempts_and_never_invokes_pytest():
+    workflow = load_yaml(ROOT / ".github/workflows/release-qualification.yml")
+    assert set(workflow["on"]) == {"workflow_dispatch"}
+    assert workflow["permissions"] == {"contents": "read"}
+    assert workflow["on"]["workflow_dispatch"]["inputs"]["expected_artifacts"]["required"] is True
+    assert workflow["jobs"]["qualify"]["strategy"]["fail-fast"] is False
+    assert workflow["jobs"]["qualify"]["strategy"]["max-parallel"] == 4
+    assert workflow["jobs"]["finish"]["needs"] == ["plan", "qualify"]
+    repository = "github.repository == 'hirendra-rathor/continuous-assurance'"
+    main = "github.ref == 'refs/heads/main'"
+    assert workflow["jobs"]["plan"]["if"] == f"{repository} && ({main} || inputs.windows_smoke_only)"
+    assert workflow["jobs"]["qualify"]["needs"] == "plan"
+    assert workflow["jobs"]["finish"]["if"] == "${{ always() && " + repository + " && " + main + " && !inputs.windows_smoke_only }}"
+    scripts = []
+    for job in workflow["jobs"].values():
+        assert 0 < job["timeout-minutes"] <= 60
+        for step in job["steps"]:
+            if "astral-sh/setup-uv@" in step.get("uses", ""):
+                assert step["with"]["enable-cache"] is False
+                if step["with"]["version"] == "0.13.8":
+                    assert step["with"]["checksum"] == "${{ steps.uv.outputs.checksum }}"
+            if "run" in step:
+                scripts.append(step["run"])
+            if "actions/upload-artifact@" in step.get("uses", ""):
+                assert step["if"] == "${{ always() }}"
+                assert step["with"]["if-no-files-found"] == "error"
+            if "actions/" in step.get("uses", "") and "artifact@" in step["uses"]:
+                selection = step["with"].get("name", step["with"].get("pattern"))
+                assert "${{ github.run_attempt }}" in selection
+            assert "continue-on-error" not in step
+    assert all("pytest" not in script and "make validate" not in script for script in scripts)
+    assert all(command in "\n".join(scripts) for command in ("hosted-plan", "hosted-run", "tools.release_qualification report"))
+    finish_steps = workflow["jobs"]["finish"]["steps"]
+    reporter = next(step for step in finish_steps if "tools.release_qualification report" in step.get("run", ""))
+    assert reporter["if"] == "${{ always() }}" and "--plan" in reporter["run"] and "--jobs" in reporter["run"]
+    report_upload = next(step for step in finish_steps if "actions/upload-artifact@" in step.get("uses", ""))
+    assert report_upload["with"]["include-hidden-files"] is True
+    assert "hosted-" not in (ROOT / ".github/workflows/ci.yml").read_text()
+
+
+def test_workflow_powershell_steps_parse_without_execution():
+    pwsh = shutil.which("pwsh")
+    if pwsh is None:
+        pytest.skip("PowerShell is required to parse the Windows release steps.")
+    workflow = load_yaml(ROOT / ".github/workflows/release-qualification.yml")
+    steps = [step for job in workflow["jobs"].values() for step in job["steps"]
+             if "run" in step and step.get("shell", workflow["defaults"]["run"]["shell"]) == "pwsh"]
+    assert steps
+    parser = """
+$tokens = $null
+$errors = $null
+[void][System.Management.Automation.Language.Parser]::ParseInput(
+    [Console]::In.ReadToEnd(), [ref]$tokens, [ref]$errors)
+foreach ($issue in $errors) { [Console]::Error.WriteLine($issue.ToString()) }
+if ($errors.Count) { exit 1 }
+"""
+    for step in steps:
+        parsed = subprocess.run([pwsh, "-NoLogo", "-NoProfile", "-NonInteractive", "-Command", parser],
+                                input=step["run"], text=True, capture_output=True, timeout=30)
+        assert parsed.returncode == 0, f"{step['name']}: {parsed.stderr}"
+
+
+def test_workflow_bash_syntax_and_failure_summary_fallback(tmp_path):
+    workflow = load_yaml(ROOT / ".github/workflows/release-qualification.yml")
+    for job in workflow["jobs"].values():
+        for step in job["steps"]:
+            if "run" in step and step.get("shell", workflow["defaults"]["run"]["shell"]) == "bash":
+                checked = subprocess.run(["bash", "-n"], input=step["run"], text=True, capture_output=True)
+                assert checked.returncode == 0, checked.stderr
+    steps = workflow["jobs"]["finish"]["steps"]
+    fallback = next(step["run"] for step in steps if step.get("name", "").startswith("Publish the qualification summary"))
+    save(tmp_path / "qualification-plan/execution.json", {"invalid": "fixture"})
+    save(tmp_path / "qualification-jobs.json", {"plan": "failure", "qualify": "skipped"})
+    summary = tmp_path / "summary.md"
+    result = subprocess.run(["bash", "-euc", fallback], env={**os.environ, "RUNNER_TEMP": str(tmp_path),
+        "GITHUB_STEP_SUMMARY": str(summary)}, text=True, capture_output=True)
+    assert result.returncode == 0, result.stderr
+    assert "**failed**" in summary.read_text() and "Re-run all jobs" in summary.read_text()
+    retained = tmp_path / "qualification-report"
+    assert (retained / "planning-inputs/execution.json").is_file() and (retained / "jobs.json").is_file()
+    assert not (retained / "report.json").exists()
+
+
+@pytest.mark.parametrize("count,qualify,outcome", [
+    (0, "failure", "failed"), (0, "success", "incomplete"),
+    (1, "failure", "failed"), (2, "failure", "failed"),
+])
+def test_workflow_reports_available_job_receipts_after_partial_downloads(tmp_path, count, qualify, outcome):
+    workflow = load_yaml(ROOT / ".github/workflows/release-qualification.yml")
+    steps = workflow["jobs"]["finish"]["steps"]
+    script = next(step["run"] for step in steps if "tools.release_qualification report" in step.get("run", ""))
+    download = next(step["with"] for step in steps if "pattern" in step.get("with", {}))
+    destination = tmp_path / download["path"].removeprefix("${{ runner.temp }}/")
+    manifest = execution(index="pypi", version="1.2.3", targets=["Linux-x86_64"], python_versions=["3.11"])
+    save(tmp_path / "qualification-plan/execution.json", manifest)
+    save(tmp_path / "qualification-plan/plan.json", manifest["plan"])
+    # download-artifact extracts a single match at the destination and multiple
+    # matches into named directories. Failed jobs can leave either layout.
+    retained = manifest["jobs"][:count]
+    for job in retained:
+        directory = destination if count == 1 else destination / f"qualification-job-{job['id']}-attempt-1"
+        save(directory / "receipt.json", {
+            "execution_id": manifest["execution_id"], "job_id": job["id"], "operation": job["operation"],
+            "diagnostic": {"code": "release-qualification.hosted-execution", "message": "Interpreter setup failed."},
+        })
+    result = subprocess.run(["bash", "-euc", script], cwd=ROOT, text=True, capture_output=True, timeout=90,
+        env={**os.environ, "RUNNER_TEMP": str(tmp_path), "PLAN_RESULT": "success", "QUALIFY_RESULT": qualify,
+             "GITHUB_SHA": IDENTITY["revision"], "GITHUB_RUN_ID": IDENTITY["run_id"], "GITHUB_RUN_ATTEMPT": "1"})
+    assert result.returncode == 1, result.stderr
+    report = json.loads((tmp_path / "qualification-report/report.json").read_text())
+    assert report["outcome"] == outcome and report["evidence_valid"] and not report["release_qualified"]
+    assert report["diagnostics"] == []
+    assert set(report["completion"]["failed"]) == {job["id"] for job in retained}
+    assert set(report["completion"]["missing"]) == {job["id"] for job in manifest["jobs"][count:]}
+    assert report["completion"]["job_failures"] == (["qualify"] if qualify == "failure" else [])
+
+
+def test_container_mount_is_created_privately_by_root_before_docker_starts(tmp_path):
+    steps = load_yaml(ROOT / ".github/workflows/release-qualification.yml")["jobs"]["qualify"]["steps"]
+    run = next(step["run"] for step in steps if "docker run" in step.get("run", ""))
+    # Run the workflow shell without a container engine or elevated test privileges.
+    # The sudo substitute records elevation and executes mkdir as the test user.
+    substitutes = """
+        umask 000
+        uv() { :; }
+        sudo() { echo "$@" >> "$RUNNER_TEMP/elevated"; "$@"; }
+        docker() { test -d "$RUNNER_TEMP/qualification"; }
+    """
+    env = {**os.environ, "RUNNER_TEMP": str(tmp_path), "GITHUB_WORKSPACE": str(ROOT), "CONTAINER_IMAGE": "fixture"}
+    script = ["bash", "-euc", substitutes + run]
+    created = subprocess.run(script, env=env, capture_output=True, text=True)
+    assert created.returncode == 0, created.stderr
+    mount = tmp_path / "qualification"
+    assert (tmp_path / "elevated").read_text().strip() == f"mkdir -m 0700 -- {mount}"
+    assert mount.stat().st_mode & 0o777 == 0o700
+    # A pre-existing path cannot be assumed to belong to the container user.
+    assert subprocess.run(script, env=env, capture_output=True).returncode != 0
+
+
+@pytest.mark.parametrize("state", ["missing", "private-records", "symlink"])
+def test_container_evidence_ownership_is_restored_before_upload_without_following_links(tmp_path, state):
+    workflow = load_yaml(ROOT / ".github/workflows/release-qualification.yml")
+    steps = workflow["jobs"]["qualify"]["steps"]
+    repair = next(step for step in steps if step.get("name") == "Restore runner ownership of container evidence")
+    upload = next(step for step in steps if "actions/upload-artifact@" in step.get("uses", ""))
+    assert repair["if"] == "${{ always() && matrix.container != '' }}"
+    assert steps.index(repair) < steps.index(upload)
+    # Execute the workflow shell, substituting only sudo. The test needs no root
+    # privileges; the command contract must preserve non-dereferencing traversal.
+    commands = tmp_path / "commands"
+    commands.mkdir()
+    capture = tmp_path / "sudo-arguments.json"
+    sudo = commands / "sudo"
+    sudo.write_text(f'#!{sys.executable}\nimport json, sys\nfrom pathlib import Path\n'
+                    f'Path({str(capture)!r}).write_text(json.dumps(sys.argv[1:]))\n')
+    sudo.chmod(0o700)
+    evidence = tmp_path / "qualification"
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    if state == "private-records":
+        (evidence / "job/records/private").mkdir(parents=True, mode=0o700)
+        (evidence / "link").symlink_to(outside, target_is_directory=True)
+    elif state == "symlink":
+        evidence.symlink_to(outside, target_is_directory=True)
+    result = subprocess.run(["bash", "-euc", repair["run"]], text=True, capture_output=True,
+                            env={**os.environ, "PATH": str(commands) + os.pathsep + os.environ["PATH"],
+                                 "RUNNER_TEMP": str(tmp_path)})
+    assert result.returncode == 0, result.stderr
+    if state == "private-records":
+        assert json.loads(capture.read_text()) == ["chown", "-hR", "-P", "--", f"{os.getuid()}:{os.getgid()}", str(evidence)]
+    else:
+        assert not capture.exists()
+
+
 def test_local_commands_bind_a_fresh_attempt_and_report_real_process_failure(tmp_path):
     request = save(tmp_path / "request.json", execution()["plan"]["request"])
     plan_dir = tmp_path / "local-plan"
@@ -234,3 +411,23 @@ def test_reporting_cli_preserves_invalid_inputs_and_returns_a_diagnostic_bundle(
     assert (tmp_path / "invalid/evidence/0/receipt.json").read_text() == "malformed receipt"
     assert "report-document" in (tmp_path / "invalid/report.md").read_text()
     assert (tmp_path / "invalid/checksums.json").is_file()
+
+
+@pytest.mark.parametrize(("system", "arch", "checksum"), [
+    ("Linux", "X64", "5acfd9177cfecf0bf87578f059728215ccc884388988f55f7a65041b57387d91"),
+    ("Linux", "ARM64", "74f2f5c6024d397481db228db8fc25eed420db192243f88438c118e7e013e585"),
+    ("macOS", "X64", "a04c2ffeac28b2003a2c13caf538ab425fcd7def3e4a41571f4a8fb370a66af3"),
+    ("macOS", "ARM64", "6b71028a6b904f2ae3340ef52e595512de807d06c0a20eaef2f692581b246558"),
+    ("Windows", "X64", "529e78a9cec6cd7e3e014f7ecd8bda0c113969d4ed0f2efeedb85c30943325b8"),
+    ("Linux", "unknown", None),
+])
+def test_qualification_download_requires_the_reviewed_archive_hash(tmp_path, system, arch, checksum):
+    job = load_yaml(ROOT / ".github/workflows/release-qualification.yml")["jobs"]["qualify"]
+    script = next(step["run"] for step in job["steps"] if step.get("id") == "uv")
+    output = tmp_path / "output"
+    result = subprocess.run(["bash", "-eu", "-c", script], env={**os.environ,
+        "RUNNER_OS": system, "RUNNER_ARCH": arch, "GITHUB_OUTPUT": str(output)})
+    if checksum is None:
+        assert result.returncode != 0 and not output.exists()
+    else:
+        assert result.returncode == 0 and output.read_text().strip() == f"checksum={checksum}"
