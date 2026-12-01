@@ -28,4 +28,5 @@ or export the four skills as the **Continuous Assurance MCP** plugin.
 - [Query a captured graph](graph-access.md), follow [corpus lenses](corpus-lenses.md), or run a [stdio investigation example](../apps/corpus-mcp/operations.md#runnable-investigation-example).
 - [Measure preparation stages](corpus-timing.md) or [evaluate modeling runs](../evaluations/README.md).
 - For checkout setup, package development, and host qualification, use the [development guide](../DEVELOPMENT.md).
+- [Review and publish the skills-only plugin](testing-plugin.md#review-and-publish-a-github-release) from GitHub Actions.
 - [Qualify a published distribution and archive its evidence](../tools/release_qualification/operations.md) with an explicitly invoked release check.
