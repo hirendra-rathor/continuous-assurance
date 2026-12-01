@@ -67,6 +67,9 @@ def test_hosted_lanes_cover_one_checkpoint_and_preserve_attempt_evidence():
     coverage = jobs["coverage"]
     assert coverage["needs"] == "validate"
     assert "needs.validate.result == 'success' && inputs.checkpoint == 'coverage'" in coverage["if"]
+    download = next(step["with"] for step in coverage["steps"] if "actions/download-artifact@" in step.get("uses", ""))
+    assert download["pattern"] == "validation-*"
+    assert download.get("merge-multiple", False) is False
     assert any("tools.testing.coverage_report .validation-reports --shards 6" in step.get("run", "")
                for step in coverage["steps"])
 

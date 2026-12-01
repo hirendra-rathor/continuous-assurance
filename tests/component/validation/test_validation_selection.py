@@ -810,8 +810,9 @@ def test_coverage_reuses_successful_partitions_but_never_hides_latest_failure(tm
     import json
     from tools.testing.coverage_report import shard_files
     def evidence(category, attempt, outcome):
-        folder = tmp_path / f'{category}-{attempt}'
-        folder.mkdir()
+        # Distinct artifacts can contain the same runner-local session name.
+        folder = tmp_path / f'validation-{category}-attempt-{attempt}' / 'main-12345678'
+        folder.mkdir(parents=True)
         (folder / 'result.json').write_text(json.dumps({
             'stage': 'main', 'lane': category, 'shard': '0/1' if category == 'parallel' else None,
             'revision': 'abc', 'ci_run': '123', 'ci_attempt': str(attempt),

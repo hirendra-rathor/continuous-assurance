@@ -131,10 +131,12 @@ whose state SVG did not pass the browser adapter check. Run
    [**Nightly platform checks**](.github/workflows/nightly.yml) for 3:17 a.m.
    Eastern every day on the latest commit on `main`. It builds and verifies
    the five platform wheels and runs the Windows source cases on NTFS.
-   To qualify another revision in Actions, choose **Run workflow** and select
-   a branch, or run `gh workflow run nightly.yml --ref TAG` for a tag. Inspect
-   the wheel jobs and the Windows source report for that revision. GitHub
-   retains their artifacts for seven days.
+   For a manual run, both `main` and the branch or tag you select must contain
+   `.github/workflows/nightly.yml` with the `workflow_dispatch` trigger.
+   In Actions, choose **Run workflow** and select the branch. For a tag, run
+   `gh workflow run nightly.yml --ref TAG`. Inspect the wheel jobs and the
+   Windows source report for that revision. GitHub retains their artifacts for
+   seven days.
 
 The [release qualification driver](tools/release_qualification/operations.md)
 checks a published wheel when invoked explicitly. For a local wheel, use the

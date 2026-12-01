@@ -53,7 +53,6 @@ use. Repository-level routing must allow each package to load on its own.
 | `distribution/` | The skills-only Continuous Assurance plugin, with Design Proposal and Explore Design under `skills/`. The [public installation guide](README.md) also covers copying these skills individually. |
 | `plugins/continuous-assurance-mcp/skills/` | The four graph-enabled skills shipped with the Python distribution and exported by the CLI for Codex and Claude Code. See the [installation guide](docs/install-skills.md). |
 | `.codex/` | Locked cloud-environment setup for the retained Python, Node, Mermaid, and browser tooling. |
-| `.github/` | GitHub Actions for Linux validation, nightly platform checks, and standalone skills ZIP releases. |
 | `guidance/` | Shared workflow foundations, preferences, representation-quality profiles, and repository context guidance. |
 | `contracts/continuous-assurance/` | Corpus Markdown and exchange contracts, Semantic Area manifests and illustrative packages, diagnostics, and browser reading-response contracts. |
 | `contracts/workflows/` | Reusable Workflow representation Contracts retained for future consumers. |
@@ -72,6 +71,7 @@ use. Repository-level routing must allow each package to load on its own.
 | `apps/corpus-mcp/` | Corpus MCP Server, packaged as `corpus_mcp`, serving one retained workspace snapshot over stdio MCP. |
 | `product/` | Product philosophy, personas, and requirements for reconstructing a software system's design from source. Domain and architecture specifications are in `product/design/`. |
 | [`tests/`](tests/README.md) | Shared-service and repository tests grouped by test kind. Each application owns its suite under `apps/<application>/tests/`. |
+| `.github/workflows/` | [Linux CI](.github/workflows/ci.yml) validates pull requests and pushes to `main`. [Platform checks](.github/workflows/nightly.yml) run nightly and on demand. |
 
 The [context and impact procedure](guidance/context-and-impact.md)
 uses existing area manifests for whole-area dependency navigation and ordinary

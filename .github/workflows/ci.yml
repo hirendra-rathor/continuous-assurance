@@ -168,7 +168,7 @@ jobs:
         with:
           pattern: validation-*
           path: .validation-reports
-          merge-multiple: true
+          merge-multiple: false  # Separate runners can use the same report directory name.
       - name: Verify complete shard evidence and combine coverage
         run: uv run --locked python -m tools.testing.coverage_report .validation-reports --shards 6
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
