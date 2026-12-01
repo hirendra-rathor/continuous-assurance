@@ -221,6 +221,10 @@ skill = skills["design-graph"]
 binding = json.loads((skill / "runtime.json").read_text())
 assert binding == {"software_release": distribution.version, "python": str(Path(sys.executable).absolute())}
 plugin = export_plugin(Path(tooling).parent / "wheel-plugin")
+packaged_manifest = resource_root / "plugins/continuous-assurance-mcp/plugin.json"
+expected_description = json.loads(packaged_manifest.read_text())["description"]
+for manifest in (plugin / "plugin.json", bound / ".claude-plugin/plugin.json", bound / ".codex-plugin/plugin.json"):
+    assert json.loads(manifest.read_text())["description"] == expected_description, manifest
 assert skill.name == "design-graph"
 portable_skill = plugin / "skills" / skill.name
 assert (skill / "SKILL.md").read_bytes() == (resource_root / "plugins/continuous-assurance-mcp/skills" / skill.name / "SKILL.md").read_bytes()
@@ -247,8 +251,6 @@ for relative in ("modelers/compact/" + maintenance_route,
                  "modelers/shared/model-lifecycle.md",
                  "apps/agent-tools/model-lifecycle-operations.md"):
     assert (resource_root / relative).is_file(), relative
-for manifest in (plugin / "plugin.json", plugin / ".claude-plugin/plugin.json"):
-    assert "maintain" in json.loads(manifest.read_text())["description"]
 for installed_skill in (skill, portable_skill):
     assert "maintain" in load_yaml(installed_skill / "agents/openai.yaml")["interface"]["short_description"]
 source = Path(tooling).parent / "modeled-source"
