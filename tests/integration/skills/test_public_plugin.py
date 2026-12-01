@@ -26,8 +26,8 @@ CATALOG = Path(".claude-plugin/marketplace.json")
 
 @pytest.fixture
 def checkout(tmp_path):
-    inputs = run_git(ROOT, "ls-files", "-z", "--", ".gitattributes", "LICENSE", "Makefile",
-                     "scripts/build_plugin.py", str(CATALOG), str(PACKAGE))
+    inputs = run_git(ROOT, "ls-files", "-z", "--", ".gitattributes", ".github/workflows/release-plugin.yml",
+                     "LICENSE", "Makefile", "scripts/build_plugin.py", str(CATALOG), str(PACKAGE))
     for name in filter(None, inputs.split("\0")):
         destination = tmp_path / name
         destination.parent.mkdir(parents=True, exist_ok=True)
@@ -96,7 +96,8 @@ def publication(checkout, monkeypatch):
            "display_title": "Skills-only plugin build", "event": "workflow_dispatch", "head_branch": "main",
            "status": "completed", "conclusion": "success", "head_sha": revision,
            "repository": {"full_name": repository}}
-    trial = SimpleNamespace(archive=archive, digest=digest, tag=tag, run=run, releases=[], writes=[], interrupt=False)
+    trial = SimpleNamespace(archive=archive, digest=digest, tag=tag, run=run, releases=[], writes=[],
+                            interrupt_after=None)
 
     for path in (checkout / PACKAGE / "plugin.json", checkout / PACKAGE / ".claude-plugin/plugin.json"):
         manifest = json.loads(path.read_bytes())
@@ -108,8 +109,14 @@ def publication(checkout, monkeypatch):
     monkeypatch.chdir(checkout)
     for key, value in {"GH_REPO": repository, "GITHUB_SHA": run_git(checkout, "rev-parse", "HEAD"),
                        "CANDIDATE_RUN_ID": "123", "CANDIDATE_ATTEMPT": "2", "ZIP_SHA256": digest,
+                       "GITHUB_RUN_ATTEMPT": "1",
                        "GITHUB_STEP_SUMMARY": str(checkout / "summary.md")}.items():
         monkeypatch.setenv(key, value)
+
+    def record(operation):
+        trial.writes.append(operation)
+        if trial.interrupt_after == operation:
+            raise OSError(f"Interrupted after {operation}")
 
     def api(endpoint, *options):
         fields = dict(option.split("=", 1) for option in options if "=" in option)
@@ -122,20 +129,24 @@ def publication(checkout, monkeypatch):
             assert fields["draft"] == "true" and fields["target_commitish"] == revision and fields["tag_name"] == tag
             release = {**fields, "id": 42, "draft": True, "assets": [], "html_url": f"https://example.test/{tag}"}
             trial.releases.append(release)
-            trial.writes.append("draft")
+            record("draft")
             return release
         if endpoint == "git/refs":
             assert fields == {"ref": f"refs/tags/{tag}", "sha": revision}
             run_git(checkout, "tag", tag, revision)
-            trial.writes.append("tag")
+            record("tag")
             return {}
+        if endpoint == "releases/assets/73":
+            assert options == ("--method", "DELETE")
+            assets = trial.releases[0]["assets"]
+            assets.remove(next(asset for asset in assets if asset["id"] == 73))
+            record("delete starter")
+            return None
         assert endpoint == "releases/42"
         if options:
             assert options == ("--method", "PATCH", "-F", "draft=false", "-f", "make_latest=false")
-            if trial.interrupt:
-                raise OSError("Publication interrupted")
             trial.releases[0]["draft"] = False
-            trial.writes.append("publish")
+            record("publish")
         return trial.releases[0]
 
     real_run = subprocess.run
@@ -143,35 +154,184 @@ def publication(checkout, monkeypatch):
     def run_command(command, **kwargs):
         if command[0] != "gh":
             return real_run(command, **kwargs)
+        if command[:2] == ["gh", "api"]:
+            prefix = "repos/{owner}/{repo}/"
+            assert command[2].startswith(prefix)
+            response = api(command[2].removeprefix(prefix), *command[3:])
+            body = b"" if response is None else json.dumps(response).encode()
+            return subprocess.CompletedProcess(command, 0, stdout=body)
         if command[:3] == ["gh", "run", "download"]:
             assert command[3:-1] == ["123", "--name", "skills-plugin-123-2", "--dir"]
             shutil.copyfile(archive, Path(command[-1]) / archive.name)
         else:
             assert command[:-1] == ["gh", "release", "upload", tag]
             uploaded = Path(command[-1])
-            trial.releases[0]["assets"].append({"name": uploaded.name, "state": "uploaded",
-                                               "digest": "sha256:" + hashlib.sha256(uploaded.read_bytes()).hexdigest()})
-            trial.writes.append("upload")
+            assets = trial.releases[0]["assets"]
+            assert not assets
+            if trial.interrupt_after == "starter":
+                assets.append({"id": 73, "name": uploaded.name, "state": "starter", "size": 0})
+                record("starter")
+            else:
+                data = uploaded.read_bytes()
+                assets.append({"id": 74, "name": uploaded.name, "state": "uploaded", "size": len(data),
+                               "digest": "sha256:" + hashlib.sha256(data).hexdigest()})
+                record("upload")
         return subprocess.CompletedProcess(command, 0)
 
-    monkeypatch.setattr(publish_plugin, "github_api", api)
     monkeypatch.setattr(subprocess, "run", run_command)
     return trial
 
 
-def test_publish_resumes_the_reviewed_zip_after_main_advances(checkout, publication):
-    publication.interrupt = True
-    with pytest.raises(OSError, match="interrupted"):
+@pytest.mark.parametrize("boundary", ["draft", "upload", "tag", "publish"])
+def test_publish_resumes_the_reviewed_zip_after_main_advances(checkout, publication, monkeypatch, boundary):
+    operations = ["draft", "upload", "tag", "publish"]
+    publication.interrupt_after = boundary
+    with pytest.raises(OSError, match=f"Interrupted after {boundary}"):
         publish_plugin.main()
     release, = publication.releases
-    assert release["draft"] and publication.writes == ["draft", "upload", "tag"]
+    assert release["draft"] == (boundary != "publish")
+    assert publication.writes == operations[:operations.index(boundary) + 1]
+    publication.interrupt_after = None
+    monkeypatch.setenv("GITHUB_RUN_ATTEMPT", "2")
+    publish_plugin.main()
+    publish_plugin.main()
+    assert publication.writes == operations and not release["draft"]
     assert run_git(checkout, "rev-parse", publication.tag) == publication.run["head_sha"]
-    publication.interrupt = False
-    publish_plugin.main()
-    publish_plugin.main()
-    assert publication.writes == ["draft", "upload", "tag", "publish"] and not release["draft"]
     assert publication.digest in (checkout / "summary.md").read_text()
     assert "actions/runs/123/attempts/2" in release["body"]
+
+
+@pytest.fixture
+def interrupted_upload(publication, monkeypatch):
+    publication.interrupt_after = "starter"
+    with pytest.raises(OSError, match="Interrupted after starter"):
+        publish_plugin.main()
+    publication.interrupt_after = None
+    monkeypatch.setenv("GITHUB_RUN_ATTEMPT", "2")
+    assert publication.writes == ["draft", "starter"]
+    return publication
+
+
+@pytest.mark.parametrize("lose_delete_reply", [False, True])
+def test_retry_replaces_only_the_empty_starter(interrupted_upload, lose_delete_reply):
+    trial = interrupted_upload
+    if lose_delete_reply:
+        trial.interrupt_after = "delete starter"
+        with pytest.raises(OSError, match="Interrupted after delete starter"):
+            publish_plugin.main()
+        trial.interrupt_after = None
+    publish_plugin.main()
+    assert trial.writes == ["draft", "starter", "delete starter", "upload", "tag", "publish"]
+    release, = trial.releases
+    asset, = release["assets"]
+    assert not release["draft"] and asset["digest"] == f"sha256:{trial.digest}"
+
+
+def test_retry_rechecks_the_draft_before_deleting_a_listed_starter(interrupted_upload, monkeypatch):
+    trial = interrupted_upload
+    api = publish_plugin.github_api
+
+    def complete_upload_after_listing(endpoint, *options):
+        response = api(endpoint, *options)
+        if endpoint == "releases?per_page=100":
+            asset, = trial.releases[0]["assets"]
+            asset.update(state="uploaded", size=trial.archive.stat().st_size, digest=f"sha256:{trial.digest}")
+        return response
+
+    monkeypatch.setattr(publish_plugin, "github_api", complete_upload_after_listing)
+    publish_plugin.main()
+    assert trial.writes == ["draft", "starter", "tag", "publish"]
+
+
+@pytest.mark.parametrize("change", [
+    {"name": "another.zip"}, {"size": 1}, {"size": None}, {"state": "uploaded"},
+    {"id": None}, {"id": 0}, {"id": "73"}, {"id": True},
+])
+def test_retry_preserves_ambiguous_assets(interrupted_upload, change):
+    trial = interrupted_upload
+    asset, = trial.releases[0]["assets"]
+    asset.update(change)
+    with pytest.raises(ValueError, match="Inspect the release assets"):
+        publish_plugin.main()
+    assert trial.releases[0]["assets"] == [asset]
+    assert trial.writes == ["draft", "starter"]
+
+
+@pytest.mark.parametrize("conflict,diagnostic", [
+    ("extra-asset", "release assets"), ("published", "release assets"),
+    ("other-build", "existing draft"), ("other-target", "existing draft"),
+])
+def test_starter_recovery_requires_the_same_untagged_draft(checkout, interrupted_upload, conflict, diagnostic):
+    trial = interrupted_upload
+    release, = trial.releases
+    if conflict == "extra-asset":
+        release["assets"].append({"id": 74, "name": "notes.txt", "state": "uploaded"})
+    elif conflict == "published":
+        release["draft"] = False
+    elif conflict == "other-build":
+        release["body"] = "Maintainer's draft"
+    else:
+        release["target_commitish"] = run_git(checkout, "rev-parse", "HEAD")
+    with pytest.raises(ValueError, match=diagnostic):
+        publish_plugin.main()
+    assert trial.writes == ["draft", "starter"]
+
+
+@pytest.mark.parametrize("keep_tag", [False, True])
+def test_recreating_a_withdrawn_release_requires_a_fresh_publish_dispatch(checkout, publication, monkeypatch, keep_tag):
+    publish_plugin.main()
+    publication.releases.clear()
+    if not keep_tag:
+        run_git(checkout, "tag", "-d", publication.tag)
+    publication.writes.clear()
+    monkeypatch.setenv("GITHUB_RUN_ATTEMPT", "2")
+    with pytest.raises(ValueError, match="fresh publish dispatch"):
+        publish_plugin.main()
+    assert publication.writes == [] and publication.releases == []
+
+    monkeypatch.setenv("GITHUB_RUN_ATTEMPT", "1")
+    publish_plugin.main()
+    assert publication.writes == (["draft", "upload", "publish"] if keep_tag else ["draft", "upload", "tag", "publish"])
+    assert run_git(checkout, "rev-parse", publication.tag) == publication.run["head_sha"]
+
+
+@pytest.mark.parametrize("change,existing_draft", [("modify", False), ("remove", False), ("modify", True)])
+def test_workflow_permission_failure_precedes_release_writes(checkout, publication, monkeypatch, change, existing_draft):
+    if existing_draft:
+        publication.interrupt_after = "starter"
+        with pytest.raises(OSError, match="Interrupted after starter"):
+            publish_plugin.main()
+        publication.interrupt_after = None
+        monkeypatch.setenv("GITHUB_RUN_ATTEMPT", "2")
+    workflow = checkout / ".github/workflows/release-plugin.yml"
+    if change == "modify":
+        workflow.write_text(workflow.read_text() + "\n# Updated on main\n")
+    else:
+        workflow.unlink()
+    run_git(checkout, "commit", "-am", "Change the workflow after the publish dispatch")
+    with pytest.raises(ValueError, match="Build from current main and review the new run"):
+        publish_plugin.main()
+    assert publication.writes == (["draft", "starter"] if existing_draft else [])
+
+
+def test_new_workflow_only_on_main_allows_releasing_the_reviewed_commit(checkout, publication):
+    workflow = checkout / ".github/workflows/new.yml"
+    workflow.write_text("name: New workflow\n")
+    run_git(checkout, "add", "--", ".github/workflows/new.yml")
+    run_git(checkout, "commit", "-m", "Add a workflow absent from the reviewed commit")
+    publish_plugin.main()
+    assert publication.writes == ["draft", "upload", "tag", "publish"]
+    assert run_git(checkout, "rev-parse", publication.tag) == publication.run["head_sha"]
+
+
+def test_matching_published_release_remains_readable_after_a_workflow_edit(checkout, publication, monkeypatch):
+    publish_plugin.main()
+    workflow = checkout / ".github/workflows/release-plugin.yml"
+    workflow.write_text(workflow.read_text() + "\n# Updated on main\n")
+    run_git(checkout, "commit", "-am", "Modify workflow after publication")
+    monkeypatch.setenv("GITHUB_RUN_ATTEMPT", "2")
+    publish_plugin.main()
+    assert publication.writes == ["draft", "upload", "tag", "publish"]
 
 
 def test_publish_reuses_an_annotated_tag_at_the_build_commit(checkout, publication):

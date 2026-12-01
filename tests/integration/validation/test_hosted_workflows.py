@@ -57,6 +57,9 @@ def test_plugin_publication_requires_a_separate_manual_run():
     publish = release["jobs"]["publish"]
     assert publish["permissions"] == {"actions": "read", "contents": "write"}
     assert publish["concurrency"]["cancel-in-progress"] is False
+    checkout = publish["steps"][0]
+    assert checkout["uses"].startswith("actions/checkout@")
+    assert checkout["with"]["fetch-depth"] == 0 and checkout["with"]["persist-credentials"] is False
     assert publish["steps"][-1]["run"] == "python3 -m scripts.publish_plugin"
 
 

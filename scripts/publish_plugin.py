@@ -13,7 +13,8 @@ from scripts.build_plugin import MANIFEST, NAME, PLUGIN
 
 
 def github_api(endpoint, *options):
-    return json.loads(subprocess.check_output(["gh", "api", f"repos/{{owner}}/{{repo}}/{endpoint}", *options]))
+    response = subprocess.check_output(["gh", "api", f"repos/{{owner}}/{{repo}}/{endpoint}", *options])
+    return json.loads(response) if response.strip() else None  # Asset deletion returns HTTP 204.
 
 
 def reviewed_revision(repository, run_id, attempt, main_revision):
@@ -56,11 +57,29 @@ def check_asset(release, archive, digest):
         raise ValueError(f"Inspect the release assets. Expected only {archive.name} with SHA-256 {digest}.")
 
 
-def check_draft(release, tag, revision, notes, tagged):
-    # GitHub uses target_commitish only while the release has no tag.
-    if (not release["draft"] or release["tag_name"] != tag
-            or (not tagged and release["target_commitish"] != revision) or release["body"] != notes):
-        raise ValueError(f"Inspect the existing draft for {tag}. It does not identify this reviewed build.")
+def empty_starter_id(assets, filename):
+    """Identify the single empty placeholder GitHub can leave after an upload fails."""
+    if len(assets) != 1:
+        return None
+    asset, = assets
+    asset_id = asset.get("id")
+    size = asset.get("size")
+    if (asset.get("name") == filename and asset.get("state") == "starter"
+            and type(size) is int and size == 0 and type(asset_id) is int and asset_id > 0):
+        return asset_id
+    return None
+
+
+def check_workflow_files(revision):
+    # A rerun retains the dispatch SHA. GitHub checks release writes against the live default branch.
+    subprocess.run(["git", "fetch", "--quiet", "--no-tags", "origin", "refs/heads/main"], check=True)
+    # A file present only on current main counts as a deletion in the release target.
+    changes = subprocess.check_output(["git", "diff", "--name-only", "--no-renames", "--diff-filter=AMT",
+                                       "FETCH_HEAD", revision, "--", ".github/workflows/"])
+    if changes:
+        raise ValueError("The Actions token cannot publish a commit that adds or modifies workflow files "
+                         "relative to current main. "
+                         "Build from current main and review the new run, attempt, and ZIP checksum before publishing.")
 
 
 def publish(archive, version, revision, digest, build_url, repository):
@@ -75,26 +94,41 @@ def publish(archive, version, revision, digest, build_url, repository):
     matches = [release for page in pages for release in page if release["tag_name"] == tag]
     if len(matches) > 1:
         raise ValueError(f"Inspect the multiple releases for {tag} before publishing.")
-    if matches:
-        release = matches[0]
-    else:
+    release = matches[0] if matches else None
+    if release is not None and not release["draft"]:
+        check_asset(release, archive, digest)
+        if not tagged:
+            raise ValueError(f"The published release is missing its tag {tag}.")
+        return release["html_url"]
+    if release is None and os.environ["GITHUB_RUN_ATTEMPT"] != "1":
+        raise ValueError(f"Release {tag} is absent and may have been withdrawn. "
+                         "Start a fresh publish dispatch to authorize creating it.")
+
+    check_workflow_files(revision)
+    if release is None:
         prerelease = "-" in version.partition("+")[0]
         release = github_api("releases", "--method", "POST", "-f", f"tag_name={tag}",
                              "-f", f"target_commitish={revision}", "-f", f"name=Continuous Assurance skills {version}",
                              "-f", f"body={notes}", "-F", "draft=true", "-F", f"prerelease={str(prerelease).lower()}")
 
-    if not release["draft"]:
-        check_asset(release, archive, digest)
-        if not tagged:
-            raise ValueError(f"The published release is missing its tag {tag}.")
-        return release["html_url"]
-
     endpoint = f"releases/{release['id']}"
+
+    def read_draft():
+        current = github_api(endpoint)
+        # GitHub uses target_commitish only while the release has no tag.
+        if (not current["draft"] or current["tag_name"] != tag or current["body"] != notes
+                or (not tagged and current["target_commitish"] != revision)):
+            raise ValueError(f"Inspect the existing draft for {tag}. It does not identify this reviewed build.")
+        return current
+
+    release = read_draft()
+    starter = empty_starter_id(release["assets"], archive.name)
+    if starter is not None:
+        github_api(f"releases/assets/{starter}", "--method", "DELETE")
+        release = read_draft()
     if not release["assets"]:
-        check_draft(release, tag, revision, notes, tagged)
         subprocess.run(["gh", "release", "upload", tag, str(archive)], check=True)
-        release = github_api(endpoint)
-    check_draft(release, tag, revision, notes, tagged)
+        release = read_draft()
     check_asset(release, archive, digest)
 
     # Create only a missing ref. A competing creation fails without moving anyone's tag.
