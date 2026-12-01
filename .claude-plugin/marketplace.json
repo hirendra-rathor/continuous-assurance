@@ -1,5 +1,6 @@
 {
   "name": "continuous-assurance-plugins",
+  "description": "Design Proposal and Explore Design for developers working with a coding assistant.",
   "owner": {
     "name": "Hirendra Rathor"
   },
