@@ -2,7 +2,7 @@
   "name": "continuous-assurance",
   "displayName": "Continuous Assurance",
   "version": "0.3.0",
-  "description": "Derive assurance in software development continuously by enforcing design methodology with your coding assistant",
+  "description": "Build assurance into every software change by enforcing a consistent design methodology with your coding assistant.",
   "author": {
     "name": "Hirendra Rathor"
   },

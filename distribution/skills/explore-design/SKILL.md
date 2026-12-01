@@ -1,6 +1,6 @@
 ---
 name: explore-design
-description: Explain how a software system works or what a change would affect using its code, tests, and documentation. Use for questions about responsibilities, behavior, rules, state, failures, and change impact.
+description: Explores a system by tracing a behavior across its components. Use when a developer asks how a system works or what a change would affect. The assistant uses the relevant design perspectives and cites code, tests, and documentation to show which component applies a rule, how state changes, and what callers see on success or failure. It diagrams the interactions when seeing them helps explain the outcome.
 ---
 
 # Explore Design
