@@ -1,6 +1,6 @@
 ---
 name: explore-design
-description: Explain how a software system works or what a change would affect using repository evidence and a registered Design Graph when available. Use for questions about responsibilities, behavior, rules, state, failures, and change impact.
+description: Explores a system by tracing a behavior across its components. Use when a developer asks how a system works or what a change would affect. The assistant uses the relevant design perspectives and cites code, tests, and documentation to show which component applies a rule, how state changes, and what callers see on success or failure. It diagrams the interactions when seeing them helps explain the outcome. When a registered Design Graph is available, the assistant checks its claims against the source.
 ---
 
 # Explore Design
@@ -34,4 +34,4 @@ When a visual makes the outcome easier to understand or predict, include it alon
 
 Investigate by reading the repository and keep any rendered figure files with the response assets. Running the application, editing the developer's files, or writing a separate report requires a request that calls for that work.
 
-If the developer asks for a proposal and `design-proposal` is installed, carry the established context into that skill. Use the same plugin namespace as `explore-design` when it has one. Otherwise, use the unqualified name.
+If the developer asks for a proposal and `design-proposal` is installed, carry the established context into that skill. Use the same plugin namespace as `explore-design`, or the unqualified name for a standalone install.
