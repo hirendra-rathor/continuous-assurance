@@ -6,8 +6,9 @@ support short development iterations while broader checkpoints retain complete
 product qualification. These checks exercise software and bounded fixtures;
 they do not establish the correctness of an external Assurance Corpus.
 
-The public repository supplies the validation commands described here. Hosted job
-requirements describe how CI can invoke them when a graph validation workflow is added.
+The [Linux CI workflow](../../.github/workflows/ci.yml) uses the same test
+selector as the local Make checkpoints. The [nightly workflow](../../.github/workflows/nightly.yml)
+qualifies native platforms on the default branch and also accepts manual runs.
 
 ## Test Classification
 
@@ -137,8 +138,8 @@ For documentation-only changes, pre-commit, pre-PR, and PR checkpoints MUST run
 of untracked documents, without collecting or running Python tests or native
 software checks. Plans and evidence identify this classification and record the
 executed documentation checks; they do not claim software qualification.
-The manual `main` checkpoint and merge-queue checks qualify every layer,
-including after documentation-only changes.
+Every push to `main` runs all test layers on Linux, including after a
+documentation-only change. A manual `main` checkpoint uses the same selection.
 
 Path classification does not establish that a change preserves meaning. Authors
 review wording and qualifications, verify affected links and anchors, and render
@@ -190,18 +191,20 @@ Other owned changes run their selected software tests without a wheel job.
 Documentation contributes a wheel requirement when it has software ownership
 and supplies a wheel input.
 
-The affected packaging consumer's end-to-end tests verify installed resources
-and HTTP delivery before merge. To limit the cost of each PR revision, CI
-reserves the full five-platform wheel matrix for merge-queue checks and the
-manual `main` checkpoint, including after documentation changes. A manual
-`coverage` run measures Python line and branch coverage across the full
-software suite and skips the platform matrix.
+The packaging consumer's end-to-end tests verify installed resources and HTTP
+delivery before merge. Linux CI runs the full software suite on each push to
+`main`. The manual `coverage` checkpoint also measures Python line and branch
+coverage across that suite.
 
-The hosted main selection includes [Windows source tests](windows-source.yaml)
-on Server 2025 x64. Run them on merge-queue checks and manual
-checkpoints. The dedicated `windows-source` checkpoint runs only this job
-and the required result check. Its results qualify the same tests for Windows
-11 x64. Keep them separate from installed-wheel smoke and from coverage data.
+**Nightly platform checks** builds wheels for all five supported targets and
+verifies them on matching hosts. The daily run checks the latest revision on
+`main` without making each PR or merge wait for every platform. Maintainers
+can also dispatch it on a candidate revision. The workflow runs the wheel
+matrix alongside the [Windows source tests](windows-source.yaml) on Server
+2025 x64. Its NTFS results qualify the same source tests for Windows 11 x64.
+The job retains these results independently of installed-wheel smoke and Linux
+coverage.
+
 Software PR checks collect the selected pytest IDs, including their parameter
 names, so a renamed or removed case is reported before merge.
 Every selected ID needs a pytest result. A spelling test may be inapplicable

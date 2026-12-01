@@ -1,0 +1,233 @@
+name: Continuous integration
+
+'on':
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      checkpoint:
+        description: Full Linux suite, optionally with Python coverage
+        type: choice
+        options: [main, coverage]
+        default: main
+        required: true
+
+permissions:
+  contents: read
+
+# The PR run owns its wheel jobs so a new revision cancels both suites together.
+concurrency:
+  group: validation-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  plan:
+    name: Plan pull request validation
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      pr_mode: ${{ steps.selection.outputs.pr_mode }}
+      pr_wheels: ${{ steps.selection.outputs.pr_wheels }}
+    env:
+      PR_BASE: ${{ github.event.pull_request.base.sha }}
+    steps:
+      - name: Check out the repository and comparison history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Set up Python and uv for selection
+        uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          version: '0.11.16'
+          python-version: '3.11'
+          enable-cache: true
+      - name: Select the PR checks without test dependencies
+        id: selection
+        run: |
+          uv run --locked --no-default-groups python -m tools.testing --stage pr --base "$PR_BASE" --plan > "$RUNNER_TEMP/validation-plan.json"
+          cat "$RUNNER_TEMP/validation-plan.json"
+          uv run --locked --no-default-groups python - "$RUNNER_TEMP/validation-plan.json" <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          import sys
+          with open(sys.argv[1]) as source:
+              plan = json.load(source)
+          print("pr_mode=" + plan["pr_mode"])
+          print("pr_wheels=" + plan["pr_wheels"])
+          PY
+      - name: Run documentation or locked lint checks
+        if: ${{ steps.selection.outputs.pr_mode == 'documentation' || steps.selection.outputs.pr_mode == 'lint' }}
+        run: uv run --locked --no-default-groups python -m tools.testing --stage pr --base "$PR_BASE"
+      - name: Preserve lightweight PR evidence
+        if: ${{ always() && (steps.selection.outputs.pr_mode == 'documentation' || steps.selection.outputs.pr_mode == 'lint') }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: validation-${{ steps.selection.outputs.pr_mode }}-attempt-${{ github.run_attempt }}
+          path: .validation-reports/
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 7
+
+  validate:
+    name: Validation ${{ matrix.name }}
+    needs: plan
+    if: >-
+      ${{ !cancelled() && (github.event_name != 'pull_request' ||
+          (needs.plan.result == 'success' && needs.plan.outputs.pr_mode == 'software')) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: parallel-0, lane: parallel, shard: 0/6}
+          - {name: parallel-1, lane: parallel, shard: 1/6}
+          - {name: parallel-2, lane: parallel, shard: 2/6}
+          - {name: parallel-3, lane: parallel, shard: 3/6}
+          - {name: parallel-4, lane: parallel, shard: 4/6}
+          - {name: parallel-5, lane: parallel, shard: 5/6}
+          - {name: serial, lane: serial, shard: ''}
+          - {name: journey, lane: journey, shard: ''}
+    env:
+      PYTEST_WORKERS: '2'
+      TEST_SHARD: '${{ matrix.shard }}'
+      TEST_LANE: '${{ matrix.lane }}'
+      PUPPETEER_EXECUTABLE_PATH: /usr/bin/google-chrome
+      CA_CI_DISABLE_CHROMIUM_SANDBOX: '1'  # Isolated, single-job hosted runner.
+      EVENT_NAME: ${{ github.event_name }}
+      PR_BASE: ${{ github.event.pull_request.base.sha }}
+      REQUESTED_CHECKPOINT: ${{ inputs.checkpoint }}
+    steps:
+      - name: Check out the repository and comparison history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '22.23.2'
+          cache: npm
+      - name: Set up Python and uv
+        uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          version: '0.11.16'
+          python-version: '3.11'
+          enable-cache: true
+          prune-cache: true
+      - name: Install locked dependencies and prepare browser tools
+        env:
+          CODEX_CLOUD_RUNTIME_DIR: ${{ runner.temp }}/continuous-assurance-tools
+        run: bash .codex/setup.sh
+      - name: Run the event's checkpoint
+        id: validation
+        run: |
+          source "$RUNNER_TEMP/continuous-assurance-tools/environment.sh"
+          case "$EVENT_NAME/$REQUESTED_CHECKPOINT" in
+            pull_request/*) make validate-pr BASE="$PR_BASE" ;;
+            workflow_dispatch/coverage) make validate-ci ;;
+            *) make validate-main ;;
+          esac
+      - name: Preserve selection, timing, logs, and coverage data
+        if: ${{ always() }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: validation-${{ matrix.name }}-attempt-${{ github.run_attempt }}
+          path: .validation-reports/
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 7
+
+  wheels:
+    name: Linux wheel
+    needs: plan
+    if: ${{ github.event_name == 'pull_request' && needs.plan.outputs.pr_wheels == 'linux' }}
+    uses: ./.github/workflows/platform-wheels.yml
+    with:
+      linux_only: true
+
+  coverage:
+    name: Combine Python coverage
+    needs: validate
+    if: ${{ !cancelled() && needs.validate.result == 'success' && inputs.checkpoint == 'coverage' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          version: '0.11.16'
+          python-version: '3.11'
+          enable-cache: true
+      - run: uv sync --locked --all-groups
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          pattern: validation-*
+          path: .validation-reports
+          merge-multiple: false  # Separate runners can use the same report directory name.
+      - name: Verify complete shard evidence and combine coverage
+        run: uv run --locked python -m tools.testing.coverage_report .validation-reports --shards 6
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: python-coverage-${{ github.run_attempt }}
+          path: |
+            coverage.xml
+            htmlcov/
+          if-no-files-found: error
+          retention-days: 7
+
+  required:
+    name: Required validation
+    needs: [plan, validate, wheels, coverage]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      EVENT_NAME: ${{ github.event_name }}
+      PLANNING_RESULT: ${{ needs.plan.result }}
+      PR_MODE: ${{ needs.plan.outputs.pr_mode }}
+      PR_WHEELS: ${{ needs.plan.outputs.pr_wheels }}
+      VALIDATION_RESULT: ${{ needs.validate.result }}
+      WHEELS_RESULT: ${{ needs.wheels.result }}
+      COVERAGE_RESULT: ${{ needs.coverage.result }}
+      REQUESTED_CHECKPOINT: ${{ inputs.checkpoint }}
+    steps:
+      - name: Require every selected check to succeed
+        run: |
+          require_result() {
+            if [[ "$2" != "$3" ]]; then
+              echo "::error::$1 returned $2 (expected $3)."
+              exit 1
+            fi
+          }
+
+          planning=skipped
+          validation=success
+          wheels=skipped
+          coverage=skipped
+          case "$EVENT_NAME/$REQUESTED_CHECKPOINT" in
+            pull_request/)
+              planning=success
+              case "$PR_MODE/$PR_WHEELS" in
+                documentation/none|lint/none) validation=skipped ;;
+                software/none) ;;
+                software/linux) wheels=success ;;
+                *)
+                  echo "::error::Missing or unrecognized PR plan."
+                  exit 1 ;;
+              esac
+              ;;
+            push/|workflow_dispatch/main) ;;
+            workflow_dispatch/coverage) coverage=success ;;
+            *)
+              echo "::error::Unrecognized Linux checkpoint."
+              exit 1 ;;
+          esac
+          require_result "PR planning" "$PLANNING_RESULT" "$planning"
+          require_result "Linux validation" "$VALIDATION_RESULT" "$validation"
+          require_result "Linux wheel" "$WHEELS_RESULT" "$wheels"
+          require_result "Combined coverage" "$COVERAGE_RESULT" "$coverage"

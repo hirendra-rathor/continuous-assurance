@@ -1,0 +1,164 @@
+"""Verify GitHub Actions triggers, test lanes, native wheel routing, and the required result.
+
+These integration tests inspect the checked-in workflows and execute their Bash routing
+and result checks with stand-in Make and job outcomes. GitHub runs the native jobs.
+"""
+
+import json
+import os
+from pathlib import Path
+import subprocess
+
+import pytest
+import yaml
+
+
+ROOT = Path(__file__).resolve().parents[3]
+WORKFLOWS = ROOT / ".github/workflows"
+
+
+def workflow(filename):
+    return yaml.safe_load((WORKFLOWS / filename).read_text())
+
+
+def test_linux_ci_events_and_pr_selection():
+    ci = workflow("ci.yml")
+    events = ci["on"]
+    assert set(events) == {"pull_request", "push", "workflow_dispatch"}
+    assert events["pull_request"] is None
+    assert events["push"] == {"branches": ["main"]}
+    checkpoint = events["workflow_dispatch"]["inputs"]["checkpoint"]
+    assert checkpoint["options"] == ["main", "coverage"] and checkpoint["default"] == "main"
+    assert ci["permissions"] == {"contents": "read"}
+    assert ci["concurrency"]["cancel-in-progress"] == "${{ github.event_name == 'pull_request' }}"
+    jobs = ci["jobs"]
+    assert {job["runs-on"] for job in jobs.values() if "runs-on" in job} == {"ubuntu-24.04"}
+    plan = jobs["plan"]
+    assert plan["if"] == "${{ github.event_name == 'pull_request' }}"
+    assert plan["env"]["PR_BASE"] == "${{ github.event.pull_request.base.sha }}"
+    assert plan["steps"][0]["with"]["fetch-depth"] == 0
+    assert not any("setup-node@" in step.get("uses", "") or ".codex/setup.sh" in step.get("run", "")
+                   for step in plan["steps"])
+    validate = jobs["validate"]
+    assert validate["needs"] == "plan"
+    assert "!cancelled()" in validate["if"] and "github.event_name != 'pull_request'" in validate["if"]
+    assert "needs.plan.result == 'success' && needs.plan.outputs.pr_mode == 'software'" in validate["if"]
+    assert jobs["wheels"]["needs"] == "plan"
+    assert jobs["wheels"]["if"] == "${{ github.event_name == 'pull_request' && needs.plan.outputs.pr_wheels == 'linux' }}"
+    assert jobs["wheels"]["uses"] == "./.github/workflows/platform-wheels.yml"
+    assert jobs["wheels"]["with"] == {"linux_only": True}
+
+
+def test_hosted_lanes_cover_one_checkpoint_and_preserve_attempt_evidence():
+    jobs = workflow("ci.yml")["jobs"]
+    validate = jobs["validate"]
+    assert validate["strategy"]["fail-fast"] is False
+    lanes = validate["strategy"]["matrix"]["include"]
+    assert [(job["lane"], job["shard"]) for job in lanes] == [
+        *(("parallel", f"{n}/6") for n in range(6)), ("serial", ""), ("journey", ""),
+    ]
+    assert len({job["name"] for job in lanes}) == len(lanes)
+    assert validate["env"]["TEST_SHARD"] == "${{ matrix.shard }}"
+    assert validate["env"]["TEST_LANE"] == "${{ matrix.lane }}"
+    upload = validate["steps"][-1]
+    assert upload["if"] == "${{ always() }}"
+    assert upload["with"]["include-hidden-files"] is True
+    assert upload["with"]["name"] == "validation-${{ matrix.name }}-attempt-${{ github.run_attempt }}"
+    coverage = jobs["coverage"]
+    assert coverage["needs"] == "validate"
+    assert "needs.validate.result == 'success' && inputs.checkpoint == 'coverage'" in coverage["if"]
+    download = next(step["with"] for step in coverage["steps"] if "actions/download-artifact@" in step.get("uses", ""))
+    assert download["pattern"] == "validation-*"
+    assert download.get("merge-multiple", False) is False
+    assert any("tools.testing.coverage_report .validation-reports --shards 6" in step.get("run", "")
+               for step in coverage["steps"])
+
+
+def test_nightly_schedule_and_manual_dispatch_run_native_wheels_and_windows_source():
+    nightly = workflow("nightly.yml")
+    assert nightly["on"] == {
+        "schedule": [{"cron": "17 3 * * *", "timezone": "America/New_York"}],
+        "workflow_dispatch": None,
+    }
+    assert nightly["permissions"] == {"contents": "read"}
+    wheels = nightly["jobs"]["wheels"]
+    assert wheels["uses"] == "./.github/workflows/platform-wheels.yml"
+    assert wheels["with"] == {"linux_only": False}
+    windows = nightly["jobs"]["windows-source"]
+    assert windows["runs-on"] == "windows-2025"
+    assert any("tools.testing.windows_source" in step.get("run", "") for step in windows["steps"])
+    assert windows["steps"][-1]["if"] == "${{ always() }}"
+    assert windows["steps"][-1]["with"]["if-no-files-found"] == "error"
+
+    reusable = workflow("platform-wheels.yml")
+    assert set(reusable["on"]) == {"workflow_call"}
+    scope = reusable["on"]["workflow_call"]["inputs"]["linux_only"]
+    assert scope["type"] == "boolean" and scope["required"] is True
+    jobs = reusable["jobs"]
+    smoke = jobs["linux-smoke"]
+    assert smoke["if"] == "${{ inputs.linux_only }}" and smoke["runs-on"] == "ubuntu-24.04"
+    assert "check_installed_wheel.sh Linux-x86_64 dist" in smoke["steps"][-1]["run"]
+    build = jobs["build"]
+    assert build["if"] == "${{ !inputs.linux_only }}"
+    targets = json.loads((ROOT / "distribution/opa/release.json").read_text())["targets"]
+    assert set(build["outputs"]) == {row["target"] for row in build["strategy"]["matrix"]["include"]} == set(targets)
+    assert jobs["originals"]["needs"] == "build"
+    for job in ("metadata", "wheel", "windows-wheel"):
+        verifier = jobs[job]
+        assert verifier["needs"] == "originals"
+        download = next(step for step in verifier["steps"] if "actions/download-artifact@" in step.get("uses", ""))
+        assert "artifact-ids" in download["with"]
+        assert any("wheel_artifacts.py verify" in step.get("run", "") for step in verifier["steps"])
+    assert {row["target"] for row in jobs["wheel"]["strategy"]["matrix"]["include"]} == set(targets) - {"Windows-x86_64"}
+    assert jobs["windows-wheel"]["runs-on"] == "windows-2025"
+    assert jobs["windows-wheel"]["strategy"]["matrix"]["python"] == ["3.11", "3.15"]
+
+
+@pytest.mark.parametrize("event,checkpoint,expected", [
+    ("pull_request", "", ["validate-pr", "BASE=base-sha"]),
+    ("push", "", ["validate-main"]),
+    ("workflow_dispatch", "main", ["validate-main"]),
+    ("workflow_dispatch", "coverage", ["validate-ci"]),
+])
+def test_event_invokes_its_make_checkpoint(event, checkpoint, expected, tmp_path):
+    steps = workflow("ci.yml")["jobs"]["validate"]["steps"]
+    step = next(step for step in steps if step.get("id") == "validation")
+    runtime = tmp_path / "continuous-assurance-tools"
+    runtime.mkdir()
+    (runtime / "environment.sh").touch()
+    env = {**os.environ, "RUNNER_TEMP": str(tmp_path), "EVENT_NAME": event,
+           "PR_BASE": "base-sha", "REQUESTED_CHECKPOINT": checkpoint}
+    script = 'make() { printf "%s\\n" "$@"; }\n' + step["run"]
+    assert subprocess.check_output(["bash", "-e", "-c", script], env=env, text=True).splitlines() == expected
+
+
+@pytest.mark.parametrize("event,checkpoint,plan,mode,scope,linux,wheel,coverage,accepted", [
+    ("pull_request", "", "success", "documentation", "none", "skipped", "skipped", "skipped", True),
+    ("pull_request", "", "success", "lint", "none", "skipped", "skipped", "skipped", True),
+    ("pull_request", "", "success", "software", "none", "success", "skipped", "skipped", True),
+    ("pull_request", "", "success", "software", "linux", "success", "success", "skipped", True),
+    ("pull_request", "", "failure", "documentation", "none", "skipped", "skipped", "skipped", False),
+    ("pull_request", "", "success", "software", "full", "success", "success", "skipped", False),
+    ("pull_request", "", "success", "software", "linux", "success", "skipped", "skipped", False),
+    ("pull_request", "", "success", "software", "linux", "success", "failure", "skipped", False),
+    ("pull_request", "", "success", "software", "none", "cancelled", "skipped", "skipped", False),
+    ("push", "", "skipped", "", "", "success", "skipped", "skipped", True),
+    ("push", "", "skipped", "", "", "failure", "skipped", "skipped", False),
+    ("push", "", "skipped", "", "", "skipped", "skipped", "skipped", False),
+    ("push", "", "skipped", "", "", "success", "success", "skipped", False),
+    ("workflow_dispatch", "main", "skipped", "", "", "success", "skipped", "skipped", True),
+    ("workflow_dispatch", "coverage", "skipped", "", "", "success", "skipped", "success", True),
+    ("workflow_dispatch", "coverage", "skipped", "", "", "success", "skipped", "skipped", False),
+    ("workflow_dispatch", "unknown", "skipped", "", "", "success", "skipped", "skipped", False),
+])
+def test_required_validation_only_accepts_complete_selected_jobs(
+    event, checkpoint, plan, mode, scope, linux, wheel, coverage, accepted,
+):
+    gate = workflow("ci.yml")["jobs"]["required"]
+    assert gate["name"] == "Required validation" and gate["if"] == "${{ always() }}"
+    assert set(gate["needs"]) == {"plan", "validate", "wheels", "coverage"}
+    env = {**os.environ, "EVENT_NAME": event, "REQUESTED_CHECKPOINT": checkpoint,
+           "PLANNING_RESULT": plan, "PR_MODE": mode, "PR_WHEELS": scope,
+           "VALIDATION_RESULT": linux, "WHEELS_RESULT": wheel, "COVERAGE_RESULT": coverage}
+    result = subprocess.run(["bash", "-e", "-c", gate["steps"][0]["run"]], env=env, capture_output=True, text=True)
+    assert (result.returncode == 0) is accepted, result.stdout

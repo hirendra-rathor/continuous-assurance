@@ -1,0 +1,54 @@
+name: Nightly platform checks
+
+'on':
+  schedule:
+    - cron: '17 3 * * *'
+      timezone: America/New_York
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  wheels:
+    name: Platform wheels
+    uses: ./.github/workflows/platform-wheels.yml
+    with:
+      linux_only: false
+
+  windows-source:
+    name: Windows source validation
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          version: '0.11.16'
+          python-version: '3.11'
+          enable-cache: true
+      - name: Install locked source-test dependencies
+        run: uv sync --locked --group dev
+      - name: Prepare the pinned Windows OPA executable
+        shell: pwsh
+        run: |
+          $release = Get-Content distribution/opa/release.json -Raw | ConvertFrom-Json
+          $target = $release.targets.'Windows-x86_64'
+          $bin = New-Item -ItemType Directory -Path "$env:RUNNER_TEMP/source-tools"
+          $opa = Join-Path $bin.FullName 'opa.exe'
+          Invoke-WebRequest "https://github.com/open-policy-agent/opa/releases/download/v$($release.version)/$($target.asset)" -OutFile $opa
+          if ((Get-FileHash $opa -Algorithm SHA256).Hash -ne $target.sha256) { throw 'OPA checksum mismatch' }
+          "OPA=$opa" >> $env:GITHUB_ENV
+          $bin.FullName >> $env:GITHUB_PATH
+      - name: Run Windows regressions and filesystem cases on NTFS
+        run: .venv\Scripts\python.exe -m tools.testing.windows_source "$env:RUNNER_TEMP/windows-source"
+      - name: Preserve per-case outcomes and JUnit evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: windows-source-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/windows-source/
+          if-no-files-found: error
+          retention-days: 7
