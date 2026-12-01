@@ -1,0 +1,36 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://hirendra-rathor.github.io/continuous-assurance/schema/model-lifecycle-validation
+title: Model Lifecycle Validation
+type: object
+additionalProperties: false
+required:
+- schema
+- attempt
+- basis
+- software_release
+- checks
+properties:
+  schema:
+    const: https://hirendra-rathor.github.io/continuous-assurance/schema/model-lifecycle-validation
+  attempt: &id001
+    type: string
+    minLength: 1
+  basis:
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/model-lifecycle-common#/$defs/basis
+  software_release: *id001
+  checks:
+    type: object
+    additionalProperties: false
+    required:
+    - source
+    - model
+    - records
+    properties:
+      source:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/model-lifecycle-common#/$defs/check
+      model:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/model-lifecycle-common#/$defs/check
+      records:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/model-lifecycle-common#/$defs/check
+  current_qualification:
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/model-lifecycle-common#/$defs/qualification

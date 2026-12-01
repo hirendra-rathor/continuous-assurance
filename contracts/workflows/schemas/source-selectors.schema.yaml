@@ -1,0 +1,49 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://hirendra-rathor.github.io/continuous-assurance/schema/workflows/source-selectors
+title: Workflow source selector
+description: >-
+  Reusable contract for composing bounded workflow source selectors from the
+  shared source-classification axes.
+$defs:
+  sourceSelector:
+    title: Source selector
+    description: >-
+      One bounded workflow source selector. The origin and material kinds
+      classify the allowed source boundary; optional identifiers narrow it to
+      named publishers, repositories, environments, artifacts, or corpora.
+      Material kinds are non-exclusive tags, and the list is an inclusive OR:
+      a source matches when it has at least one listed kind.
+    type: object
+    additionalProperties: false
+    required:
+    - origin
+    - material_kinds
+    properties:
+      origin:
+        $ref: https://defenseloop.ai/schema/kubernetes/knowledge-metadata/source-classification#/$defs/sourceOrigin
+      material_kinds:
+        type: array
+        description: >-
+          Inclusive-OR allowlist of non-exclusive source material-kind tags.
+        minItems: 1
+        uniqueItems: true
+        items:
+          $ref: https://defenseloop.ai/schema/kubernetes/knowledge-metadata/source-classification#/$defs/sourceMaterialKind
+      identifiers:
+        type: array
+        minItems: 1
+        uniqueItems: true
+        items:
+          type: string
+          minLength: 1
+      note:
+        type: string
+        minLength: 1
+    examples:
+    - origin: upstream-kubernetes
+      material_kinds:
+      - documentation
+      - enhancement-proposal
+      identifiers:
+      - kubernetes.io
+      note: Limit discovery to public upstream material for the named release range.

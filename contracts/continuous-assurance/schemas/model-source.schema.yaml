@@ -1,0 +1,96 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://hirendra-rathor.github.io/continuous-assurance/schema/model-source
+title: Model Source Declarations
+description: Captured Repository identities and the one source checkout selected for modeling.
+type: object
+additionalProperties: false
+required: [schema, repository, binding]
+properties:
+  schema: {const: https://hirendra-rathor.github.io/continuous-assurance/schema/model-source}
+  repository:
+    type: array
+    minItems: 1
+    items:
+      type: object
+      additionalProperties: false
+      required: [id, name, title]
+      properties:
+        id:
+          $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/qualifiedId
+        name: {type: string, minLength: 1}
+        title: {type: string, minLength: 1}
+        url:
+          description: Canonical remote locator when available; required to check immutable repository evidence.
+          type: string
+          minLength: 1
+  binding:
+    type: object
+    additionalProperties: false
+    required: [repository, scope]
+    anyOf:
+    - required: [branch]
+    - required: [construction_source]
+    # A committed binding can advance to a detached target.
+    - required: [target_commit]
+    properties:
+      repository:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/qualifiedId
+      branch: {type: string, minLength: 1}
+      construction_source:
+        description: Working files accepted at initial construction, including explicit consent when dirty.
+        $ref: '#/$defs/checkout'
+      scope:
+        $ref: '#/$defs/modelingScope'
+      target_commit:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/repositoryRevision
+
+$defs:
+  sourcePath:
+    oneOf:
+    - {const: .}
+    - $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/relativePath
+  modelingScope:
+    oneOf:
+    - {$ref: '#/$defs/sourcePath'}
+    - {$ref: '#/$defs/namedScope'}
+  namedScope:
+    type: object
+    additionalProperties: false
+    required: [areas]
+    properties:
+      areas:
+        type: array
+        minItems: 1
+        items:
+          type: object
+          additionalProperties: false
+          required: [responsibility, paths]
+          properties:
+            responsibility: {type: string, minLength: 1}
+            paths:
+              type: array
+              minItems: 1
+              uniqueItems: true
+              items: {$ref: '#/$defs/sourcePath'}
+  checkout:
+    oneOf:
+    - type: object
+      additionalProperties: false
+      required: [kind]
+      properties:
+        kind: {enum: [non-git, unknown]}
+    - type: object
+      additionalProperties: false
+      required: [kind, branch, commit, dirty]
+      properties:
+        kind: {const: git}
+        branch: {type: [string, 'null'], minLength: 1}
+        commit:
+          oneOf:
+          - {$ref: 'https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/repositoryRevision'}
+          - {type: 'null'}
+        dirty: {type: boolean}
+        dirty_consent: {const: true}
+      dependentSchemas:
+        dirty_consent:
+          properties: {dirty: {const: true}}

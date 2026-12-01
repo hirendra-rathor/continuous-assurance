@@ -1,0 +1,32 @@
+schema: https://hirendra-rathor.github.io/continuous-assurance/schema/lens-policy
+# Questions follow registered meanings available in this release. Aggregation
+# retains the authored support and never establishes a whole-Facet claim.
+lenses:
+  - id: what-does-this-depend-on
+    title: What does this depend on?
+    direction: outgoing
+    categories: [structural]
+    predicates: [depends-on]
+  - id: what-depends-on-this
+    title: What depends on this?
+    direction: incoming
+    categories: [structural]
+    predicates: [depends-on]
+  - id: how-is-this-realized
+    title: How is this realized?
+    direction: incoming
+    categories: [relationship-claim]
+    # A local capability contributes only its stated portion of a requirement.
+    predicates: [subsystem-design:contributes-to-required-capability]
+  - id: what-verifies-this
+    title: What tests target this?
+    direction: incoming
+    categories: [relationship-claim]
+    # Intended targeting does not establish actual checking or successful execution.
+    predicates: [verification:targets-for-testing]
+  - id: what-could-be-affected
+    title: What could be affected if this changes?
+    direction: incoming
+    categories: [structural]
+    # Reverse dependency navigation describes a review boundary, not a prediction.
+    predicates: [depends-on]

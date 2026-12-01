@@ -1,0 +1,14 @@
+schema: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-context
+layout_version: 0.8.0
+corpus: corpus:example
+modeler:
+  id: compact
+  revision: 1
+namespace: example
+system: example:system
+modeled_system:
+- id: example:system
+  title: Example system
+  repositories:
+  - repo:example
+documents: []

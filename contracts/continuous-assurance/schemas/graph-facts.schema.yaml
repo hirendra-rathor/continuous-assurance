@@ -1,0 +1,613 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://hirendra-rathor.github.io/continuous-assurance/schema/graph-facts
+title: Corpus Graph Facts
+description: A derived graph scoped to captured Markdown and governing releases. Shape validity
+  does not prove reference, kind, or policy conformance.
+# One Aspect from a partial build; its owner and governing area are unresolved.
+# An Aspect requires owner/aspect_kind/evidence. Other node kinds omit Aspect
+# fields. Area dependencies require accepts; Perspective dependencies and other
+# structural edges omit it.
+# A Facet requires facet_kind and its Perspective owner; an Aspect names that Facet.
+# Predicate registry records require endpoint and scope rules; value-set records
+# require values. These alternatives are documented here to keep the example small.
+examples:
+- schema: https://hirendra-rathor.github.io/continuous-assurance/schema/graph-facts
+  inputs:
+    repositories:
+    # Illustrative full commit ID; shape validation does not resolve Git objects.
+    - {id: repo:example, revision: "0123456789abcdef0123456789abcdef01234567"}
+    files:
+    - repository: repo:example
+      path: ready.md
+    areas: []
+    registries: []
+  complete: false
+  nodes:
+  - id: queue-system:domain:lifecycle/work:state
+    node_kind: aspect
+    aspect_kind: domain:lifecycle:state
+    owner: queue-system:domain:lifecycle/work
+    content: {label: Ready, terminal: false}
+    evidence: []
+    location:
+      repository: repo:example
+      path: ready.md
+      span: {start: {line: 3, column: 1}, end: {line: 12, column: 1}}
+  claims: []
+  structural_edges: []
+  content_references: []
+  registries: []
+type: object
+additionalProperties: false
+properties:
+  schema:
+    const: https://hirendra-rathor.github.io/continuous-assurance/schema/graph-facts
+  inputs:
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/inputs
+  complete:
+    type: boolean
+  nodes:
+    type: array
+    items:
+      $ref: '#/$defs/node'
+  claims:
+    type: array
+    items:
+      $ref: '#/$defs/claim'
+  structural_edges:
+    type: array
+    items:
+      $ref: '#/$defs/structuralEdge'
+  content_references:
+    description: Explicit typed references in node content, with locations in the captured source.
+    type: array
+    items:
+      $ref: '#/$defs/contentReference'
+  registries:
+    type: array
+    items:
+      $ref: '#/$defs/registryRecord'
+required:
+- schema
+- inputs
+- complete
+- nodes
+- claims
+- structural_edges
+- content_references
+- registries
+$defs:
+  contentReference:
+    type: object
+    additionalProperties: false
+    properties:
+      source:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/qualifiedId
+      target:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/qualifiedId
+      pointer:
+        description: JSON Pointer to the typed reference object within the source node.
+        type: string
+        pattern: '^/content(?:/(?:[^~/]|~[01])*)+(?![\s\S])'
+      location:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/location
+    required: [source, target, pointer, location]
+  node:
+    type: object
+    additionalProperties: false
+    properties:
+      heading:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/headingMetadata
+      id:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/qualifiedId
+      node_kind:
+        allOf:
+        - $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/kindId
+        - not:
+            const: facet-entry
+      owner:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/qualifiedId
+      aspect_kind:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/aspectKindId
+      content:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/content
+      evidence:
+        type: array
+        items:
+          $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/qualifiedId
+        uniqueItems: true
+      location:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/location
+      facet_kind:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/facetKindId
+    required:
+    - id
+    - node_kind
+    - content
+    - location
+    allOf:
+    - if:
+        required:
+        - node_kind
+        properties:
+          node_kind:
+            enum:
+            - facet
+            - aspect
+      then:
+        required:
+        - owner
+    - if:
+        required:
+        - node_kind
+        properties:
+          node_kind:
+            const: aspect
+      then:
+        required:
+        - aspect_kind
+        - evidence
+      else:
+        if:
+          required:
+          - node_kind
+        then:
+          not:
+            anyOf:
+            - required:
+              - aspect_kind
+            - required:
+              - evidence
+    - if:
+        required:
+        - node_kind
+        properties:
+          node_kind:
+            const: perspective
+      then:
+        properties:
+          id:
+            $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/perspectiveId
+    - if:
+        required:
+        - node_kind
+        properties:
+          node_kind:
+            const: facet
+      then:
+        properties:
+          id:
+            $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/facetId
+          owner:
+            $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/perspectiveId
+        required:
+        - facet_kind
+      else:
+        if:
+          required:
+          - node_kind
+        then:
+          not:
+            required:
+            - facet_kind
+    - if:
+        required:
+        - node_kind
+        properties:
+          node_kind:
+            const: aspect
+      then:
+        properties:
+          id:
+            $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/aspectId
+          owner:
+            $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/facetId
+  claim:
+    type: object
+    additionalProperties: false
+    properties:
+      id:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/qualifiedId
+      predicate:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/qualifiedId
+      source:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/qualifiedId
+      target:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/qualifiedId
+      context:
+        description: Authored Markdown explaining the relationship's meaning, extent, or limitations. Omission means no context was supplied.
+        type: string
+        pattern: \S
+      conditions:
+        type: array
+        items:
+          $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/text
+      evidence:
+        type: array
+        items:
+          $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/qualifiedId
+        uniqueItems: true
+      location:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/location
+    required:
+    - id
+    - predicate
+    - source
+    - target
+    - conditions
+    - evidence
+    - location
+  structuralEdge:
+    type: object
+    additionalProperties: false
+    properties:
+      predicate:
+        enum:
+        - provides-source-for
+        - depends-on
+        - models
+        - applies
+        - contains
+        - grounded-by
+      source:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/qualifiedId
+      target:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/qualifiedId
+      origin:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/location
+      accepts:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/versionRange
+    required:
+    - predicate
+    - source
+    - target
+    - origin
+    allOf:
+    - if:
+        required: [predicate]
+        properties:
+          predicate:
+            const: depends-on
+      then:
+        if:
+          required: [source]
+          properties:
+            source: {pattern: '^area:'}
+        then:
+          required: [accepts]
+        else:
+          not: {required: [accepts]}
+      else:
+        if:
+          required: [predicate]
+        then:
+          not:
+            required:
+            - accepts
+  registryRecord:
+    type: object
+    additionalProperties: false
+    properties:
+      context_location:
+        description: Retained defining section or declaration extent; omission means context is unavailable.
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/location
+      area:
+        description: Declared owning Semantic Area, absent for universal definitions.
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/semanticAreaId
+      facet_kind:
+        description: Owning Facet Kind of an Aspect Kind, captured from its model declaration.
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/facetKindId
+      label:
+        type: string
+        pattern: \S
+      section:
+        description: Authored heading of a Facet kind's defining section when its display label differs.
+        type: string
+        pattern: \S
+      description:
+        description: Authored definition text; no generated meaning or identifier fallback.
+        type: string
+        pattern: \S
+      concern:
+        type: string
+        pattern: \S
+      boundary:
+        type: string
+        pattern: \S
+      outgoing_count:
+        description: Authored predicate cardinality and its qualifications, when declared.
+        type: string
+        pattern: \S
+      # Projected from the selected profile; policies do not repeat this map.
+      field_types:
+        type: object
+        additionalProperties:
+          enum: [string, boolean, reference, strings, booleans, references, records, object]
+      category:
+        enum:
+        - node-kind
+        - facet-kind
+        - aspect-kind
+        - predicate
+        - value-set
+      id:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/kindId
+      location:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/location
+      source_kinds:
+        description: Source node families; qualified area kinds belong in source_facet_kinds or source_aspect_kinds, unlike Semantic Area definition source_kinds.
+        type: array
+        items:
+          $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/kindId
+        minItems: 1
+        uniqueItems: true
+      target_kinds:
+        description: Target node families; qualified area kinds belong in target_facet_kinds or target_aspect_kinds, unlike Semantic Area definition target_kinds.
+        type: array
+        items:
+          $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/kindId
+        minItems: 1
+        uniqueItems: true
+      source_aspect_kinds:
+        type: array
+        items:
+          $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/aspectKindId
+        minItems: 1
+        uniqueItems: true
+      target_aspect_kinds:
+        type: array
+        items:
+          $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/aspectKindId
+        minItems: 1
+        uniqueItems: true
+      source_facet_kinds:
+        type: array
+        items:
+          $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/facetKindId
+        minItems: 1
+        uniqueItems: true
+      target_facet_kinds:
+        type: array
+        items:
+          $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/facetKindId
+        minItems: 1
+        uniqueItems: true
+      # Universal predicates preserve paired endpoints and each defining row.
+      # Independent source/target lists would permit unintended combinations.
+      endpoint_pairs:
+        type: array
+        minItems: 1
+        uniqueItems: true
+        items:
+          $ref: '#/$defs/endpointPair'
+      cross_perspective:
+        type: boolean
+      cross_repository:
+        type: boolean
+      cycles:
+        enum:
+        - allowed
+        - forbidden
+      values:
+        type: array
+        minItems: 1
+        uniqueItems: true
+        items:
+          $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/text
+          pattern: \S
+    required:
+    - category
+    - id
+    - location
+    allOf:
+    - if:
+        anyOf: [{required: [concern]}, {required: [boundary]}]
+      then:
+        properties:
+          category: {const: facet-kind}
+    - if:
+        required: [outgoing_count]
+      then:
+        properties:
+          category: {const: predicate}
+    - if:
+        required: [category]
+        properties:
+          category:
+            const: predicate
+      then:
+        if:
+          required: [id]
+          properties:
+            id:
+              pattern: '^[^:]+$'
+        then:
+          required: [endpoint_pairs]
+          not:
+            anyOf:
+            - required: [source_kinds]
+            - required: [target_kinds]
+            - required: [source_aspect_kinds]
+            - required: [target_aspect_kinds]
+            - required: [source_facet_kinds]
+            - required: [target_facet_kinds]
+            - required: [cross_perspective]
+            - required: [cross_repository]
+            - required: [cycles]
+        else:
+          if:
+            required: [id]
+          then:
+            required:
+            - source_kinds
+            - target_kinds
+            - cross_perspective
+            - cross_repository
+            - cycles
+            not:
+              required: [endpoint_pairs]
+            # Area predicates declare one Facet or Aspect family per side.
+            # Universal predicates retain their separately paired node kinds.
+            properties:
+              source_kinds:
+                maxItems: 1
+                items:
+                  enum: [facet, aspect]
+              target_kinds:
+                maxItems: 1
+                items:
+                  enum: [facet, aspect]
+            allOf:
+            # Each classified endpoint requires its own refinement; unrelated node
+            # kinds cannot carry Facet or Aspect restrictions that would be ignored.
+            - if:
+                required: [source_kinds]
+                properties:
+                  source_kinds:
+                    contains: {const: facet}
+              then:
+                required: [source_facet_kinds]
+              else:
+                not:
+                  required: [source_facet_kinds]
+            - if:
+                required: [target_kinds]
+                properties:
+                  target_kinds:
+                    contains: {const: facet}
+              then:
+                required: [target_facet_kinds]
+              else:
+                not:
+                  required: [target_facet_kinds]
+            - if:
+                required: [source_kinds]
+                properties:
+                  source_kinds:
+                    contains: {const: aspect}
+              then:
+                required: [source_aspect_kinds]
+              else:
+                not:
+                  required: [source_aspect_kinds]
+            - if:
+                required: [target_kinds]
+                properties:
+                  target_kinds:
+                    contains: {const: aspect}
+              then:
+                required: [target_aspect_kinds]
+              else:
+                not:
+                  required: [target_aspect_kinds]
+      else:
+        if:
+          required: [category]
+        then:
+          not:
+            anyOf:
+            - required:
+              - source_kinds
+            - required:
+              - target_kinds
+            - required:
+              - source_aspect_kinds
+            - required:
+              - target_aspect_kinds
+            - required: [source_facet_kinds]
+            - required: [target_facet_kinds]
+            - required:
+              - cross_perspective
+            - required:
+              - cross_repository
+            - required:
+              - cycles
+            - required:
+              - endpoint_pairs
+    - if:
+        required: [category]
+        properties:
+          category:
+            const: value-set
+      then:
+        required: [values]
+        properties:
+          id:
+            $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/qualifiedId
+      else:
+        if:
+          required: [category]
+        then:
+          not:
+            required: [values]
+    - if:
+        required: [category]
+        properties:
+          category:
+            const: facet-kind
+      then:
+        properties:
+          id:
+            $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/facetKindId
+      else:
+        properties: {section: false}
+    - if:
+        required: [category]
+        properties:
+          category:
+            const: aspect-kind
+      then:
+        required: [facet_kind]
+        properties:
+          id:
+            $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/aspectKindId
+      else:
+        if:
+          required: [category]
+        then:
+          properties: {facet_kind: false}
+    - if:
+        required: [field_types]
+      then:
+        properties:
+          category:
+            const: aspect-kind
+  qualifiedRegistryRecord:
+    description: >-
+      Definitions retained for consumer queries require their authored meaning.
+      Diagnostic graph records may omit these fields when preparation is incomplete.
+    allOf:
+    - $ref: '#/$defs/registryRecord'
+    - if:
+        required: [category]
+        properties: {category: {const: facet-kind}}
+      then: {required: [label, concern, boundary]}
+    - if:
+        required: [category]
+        properties: {category: {enum: [node-kind, aspect-kind]}}
+      then: {required: [description]}
+    - if:
+        required: [category]
+        properties: {category: {const: predicate}}
+      then:
+        anyOf:
+        - required: [description]
+        - required: [endpoint_pairs]
+          properties:
+            endpoint_pairs:
+              items: {required: [description]}
+  endpointPair:
+    type: object
+    additionalProperties: false
+    properties:
+      description:
+        description: Authored meaning for this particular directed endpoint pair.
+        type: string
+        pattern: \S
+      source_kind:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/kindId
+      target_kind:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/kindId
+      location:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/location
+    required: [source_kind, target_kind, location]

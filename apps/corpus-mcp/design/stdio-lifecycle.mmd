@@ -1,0 +1,28 @@
+sequenceDiagram
+    participant C as MCP client
+    participant S as Workspace sessions
+    participant R as Private clone registry and Git metadata
+    participant G as Shared workspace capture
+    C->>S: Open an absolute worktree root
+    S->>R: Verify worktree membership and select the registered model
+    break Unregistered or unverifiable worktree
+        S-->>C: Scope unavailable with recovery guidance
+    end
+    S->>G: Validate and capture within pinned directories
+    S->>R: Recheck association and directory identities
+    break Binding changed during capture
+        S-->>C: Discard capture and ask caller to reopen
+    end
+    S-->>C: Workspace handle and status with snapshot ID when readable
+    loop Investigation
+        C->>S: Read with the connection's handle
+        S->>R: Recheck binding
+        alt Current
+            S->>G: Read retained content
+            S-->>C: Bounded result and continuation when available
+        else Stale
+            S-->>C: Retire handle and return snapshot-mismatch
+        end
+    end
+    C->>S: Close workspace or end connection
+    S->>S: Release the corresponding captures

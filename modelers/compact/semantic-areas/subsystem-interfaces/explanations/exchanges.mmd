@@ -1,0 +1,33 @@
+%% Subordinate view; registered Aspect endpoints.
+%% Bases: ../semantic-model.md, ../../subsystem-design/semantic-model.md, ../../verification/semantic-model.md
+%% Same-kind arcs connect distinct occurrences; they do not permit an instance self-cycle.
+%% Question: Which registered connections involve exchanges?
+%%{init: {"theme":"base","layout":"elk","flowchart":{"htmlLabels":true,"curve":"linear","nodeSpacing":35,"rankSpacing":75},"themeVariables":{"fontFamily":"Arial, sans-serif","fontSize":"15px","edgeLabelBackground":"#ffffff"}}}%%
+flowchart LR
+    subgraph domain["Domain (referenced)"]
+        n0["Concepts / concept definition"]
+    end
+    subgraph subsystem_design["Subsystem Design (referenced)"]
+        n2["Local capabilities / capability description"]
+    end
+    subgraph subsystem_interfaces["Subsystem Interfaces (local)"]
+        n3["Exchanges / exchange behavior"]
+        n5["Interfaces / interface definition"]
+    end
+    subgraph state_management["State Management (referenced)"]
+        n1["State elements / state definition"]
+    end
+    subgraph verification["Verification (referenced)"]
+        n6["Tests / verification approach"]
+    end
+    n3 -->|"uses"| n5
+    n3 -->|"carries"| n0
+    n3 -->|"carries"| n1
+    n2 -->|"participates in"| n3
+    n6 -->|"targets"| n3
+    click n0 "../../domain/semantic-model.md#concepts" "Read the subject definition"
+    click n1 "../../state-management/semantic-model.md#state-elements" "Read the subject definition"
+    click n2 "../../subsystem-design/semantic-model.md#local-capabilities" "Read the subject definition"
+    click n3 "../semantic-model.md#exchanges" "Read the subject definition"
+    click n5 "../semantic-model.md#interfaces" "Read the subject definition"
+    click n6 "../../verification/semantic-model.md#tests" "Read the subject definition"

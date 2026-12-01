@@ -1,0 +1,416 @@
+# Schema for this layout definition; member YAML files declare their own schemas.
+schema: https://hirendra-rathor.github.io/continuous-assurance/schema/semantic-area-layout
+# Stable layout family used with version to select a definition.
+id: semantic-area-layout
+# Source layout version, independent of the software release and area release.
+version: 0.5.0
+# Active definitions are available to the standalone layout reader.
+status: active
+# Human-readable scope; the reader does not execute this prose.
+description: >-
+  Directory and Markdown declaration layout of one selected Semantic Area root.
+  Table labels and heading positions map to stable entity and field names.
+  Context and manifest content remains governed by each YAML file's own schema.
+  The captured manifest.yaml selects this version through layout_version.
+  Perspective facts retain governing releases without publication counters.
+  Meaning and reference integrity are checked after structural reading.
+  continuous_assurance.source_layouts reads this contract independently of compilation.
+# Entity categories emitted by rules, with their meanings for consumers.
+entities:
+  facet-kind: A category of modeled subject defined by a Semantic Model table row.
+  aspect-kind: A category of knowledge owned by a Facet kind.
+  predicate: A directed relationship definition.
+  value-set: A named collection of permitted scalar values.
+  template-binding: A profile binding between a Facet kind and its template file.
+  evidence-definition: The shared evidence heading and its structural allowance.
+  facet-template: The declaration of one Facet kind's Markdown representation.
+  aspect-definition: A local template declaration of an Aspect and its requiredness.
+  field-definition: A typed field declared in a local template or a shared field profile.
+  # Grammar for populated instance files, supplied after the governing area is selected.
+  facet: One corpus subject's title and Markdown structure.
+  aspect: One corpus Aspect section.
+  field: One corpus field section whose value interpretation comes from the profile.
+  relationship-claim: One row in the reserved Relationships table.
+# Each tree role names the purpose of a file or directory; it does not emit an entity.
+roles:
+  area-manifest: YAML entrypoint binding the area release to its members and layout version.
+  semantic-model: Markdown definitions of Facet kinds, Aspect kinds, predicates, and value sets.
+  glossary: Explanatory vocabulary, without additional entity declarations.
+  representation-profile: Directory containing profile bindings and Facet templates.
+  profile-bindings: Markdown inventory associating each Facet kind with its template.
+  facet-template: Markdown declarations of a Facet kind's representation.
+  modeling-methods: Directory of area-specific authoring methods.
+  modeling-method: Authoring instructions consumed as explanatory Markdown.
+  explanatory-views: Directory of explanatory prose and diagrams.
+  # Explanation and diagram files share the same basename convention.
+  explanation: Explanatory Markdown without additional entity declarations.
+  diagram: Mermaid source consumed opaquely by the layout reader.
+  validation-policy: Directory of Rego modules and their tests.
+  rego-module: Opaque Rego source whose use is governed by the manifest and policy evaluator.
+# Regex fragments for a single basename; {name} captures the matching text.
+path_variables:
+  # Facet-kind basenames use this slug pattern; the YAML anchor reuses it below.
+  facet_kind: &slug '[a-z][a-z0-9]*(?:-[a-z0-9]+)*'
+  # Capture names distinguish values retained from different directory rules.
+  method: *slug
+  explanation: *slug
+  # Rego module basenames also permit underscores.
+  module: '[a-z][a-z0-9_-]*'
+# Allowed directory hierarchy, evaluated one children list per directory level.
+tree:
+  # Root relative to the caller-selected base; dot selects the base itself.
+  path: .
+  # Allow links only within the tree root; reject broken links and cycles.
+  symlinks: within-root
+  # Exclude these basename globs at every depth before matching layout members.
+  ignore_basenames: [.git, .DS_Store, '._*', '.#*']
+  # Reject entries that no child rule recognizes.
+  unmatched: reject
+  # Exactly one rule must classify each consumed immediate child.
+  children:
+    # Literal basename or a pattern containing declared {path_variables}.
+    - name: manifest.yaml
+      # Filesystem type required by this node.
+      kind: file
+      # Classification from roles, retained in the discovered member inventory.
+      role: area-manifest
+      # Number of matching siblings: min is required; null max is unbounded.
+      count: {min: 1, max: 1}
+      # Dispatch to the file's schema, a named Markdown grammar, or opaque handling.
+      content: {format: yaml, reader: declared-schema}
+    - name: semantic-model.md
+      kind: file
+      role: semantic-model
+      count: {min: 1, max: 1}
+      content: {format: markdown, grammar: model}
+    - name: glossary.md
+      kind: file
+      role: glossary
+      count: {min: 0, max: 1}
+      content: {format: markdown, reader: opaque}
+    - name: representation-profile
+      kind: directory
+      role: representation-profile
+      count: {min: 1, max: 1}
+      unmatched: reject
+      children:
+        - name: main.md
+          kind: file
+          role: profile-bindings
+          count: {min: 1, max: 1}
+          content: {format: markdown, grammar: profile}
+        - name: '{facet_kind}.template.md'
+          kind: file
+          role: facet-template
+          count: {min: 1, max: null}
+          content: {format: markdown, grammar: template}
+    - name: local-methods
+      kind: directory
+      role: modeling-methods
+      count: {min: 0, max: 1}
+      unmatched: reject
+      children:
+        - name: '{method}.md'
+          kind: file
+          role: modeling-method
+          count: {min: 1, max: null}
+          content: {format: markdown, reader: opaque}
+    - name: explanations
+      kind: directory
+      role: explanatory-views
+      count: {min: 0, max: 1}
+      unmatched: reject
+      children:
+        - name: '{explanation}.md'
+          kind: file
+          role: explanation
+          count: {min: 0, max: null}
+          content: {format: markdown, reader: opaque}
+        - name: '{explanation}.mmd'
+          kind: file
+          role: diagram
+          count: {min: 0, max: null}
+          content: {format: mermaid, reader: opaque}
+    - name: validation-policy
+      kind: directory
+      role: validation-policy
+      count: {min: 1, max: 1}
+      unmatched: reject
+      children:
+        # The manifest and OPA distinguish policy entrypoints from their tests.
+        - name: '{module}.rego'
+          kind: file
+          role: rego-module
+          count: {min: 1, max: null}
+          content: {format: rego, reader: opaque}
+
+# Named Markdown grammars referenced by file content bindings.
+markdown:
+  # Grammar name used by semantic-model.md; names are local to this layout.
+  model:
+    # Preserve unmatched sections as explanatory source; reject would diagnose them.
+    unmatched_headings: preserve
+    # Ordered rules; a rule may refer only to earlier rules in this grammar.
+    rules:
+      # Rule identity for dependent selectors and located diagnostics.
+      - id: facet-kinds
+        # Category of emitted records from entities; omission makes a structural anchor.
+        entity: facet-kind
+        # Find H2 headings named Facet Kinds after normalizing case and whitespace.
+        select: {levels: [2], title: Facet Kinds}
+        # Require one matching heading per evaluation scope.
+        count: {min: 1, max: 1}
+        # These output fields form a unique key across this rule's records in one file.
+        unique_by: [id]
+        # Operation applied to each selected heading.
+        read:
+          kind: table
+          # Accepted number of rows in the selected table.
+          rows: {min: 1, max: null}
+          # Require recognized columns in declaration order; any permits reordering.
+          column_order: declared
+          # Reject undeclared columns; preserve retains them under the extra output field.
+          extra_columns: reject
+          # Reject additional direct tables; preserve leaves them as explanatory source.
+          other_tables: reject
+          # Emit one record per row; section instead emits one record containing all rows.
+          emit: rows
+          # Map authored headings to stable output fields and declared value decoders.
+          columns:
+            - {heading: Facet Kind, field: id, decode: scalar, required: true}
+            - {heading: Section, field: section, decode: scalar, required: true}
+            - {heading: Modeling Concern, field: concern, decode: text, required: true}
+            - {heading: Facet Boundary, field: boundary, decode: text, required: true}
+            - {heading: Label, field: label, decode: text, required: false}
+      - id: aspect-kinds
+        entity: aspect-kind
+        # For each Facet-kind row, use its section field to select a sibling H2 table.
+        # Emitted records retain the source row binding; the H2 sections are siblings.
+        for_each: facet-kinds
+        select: {levels: [2], title_from: section}
+        # Reject unclassified nested declarations here while preserving prose elsewhere.
+        unmatched_descendants: reject
+        count: {min: 1, max: 1}
+        unique_by: [id]
+        read:
+          kind: table
+          rows: {min: 1, max: null}
+          column_order: declared
+          extra_columns: reject
+          other_tables: reject
+          emit: rows
+          columns:
+            - {heading: Aspect Kind, field: id, decode: scalar, required: true}
+            - {heading: Meaning, field: meaning, decode: text, required: true}
+            - {heading: Multiplicity, field: multiplicity, decode: text, required: true}
+      - id: predicates
+        entity: predicate
+        select: {levels: [2], title: Relationships}
+        count: {min: 0, max: 1}
+        unique_by: [id]
+        read:
+          kind: table
+          # Relationships may contain only prose or a separate content-reference table.
+          tables: {min: 0, max: 1}
+          # This header identifies a predicate table even when other required columns fail.
+          match_columns: [Predicate]
+          # An alternate header group applies together, without mixing the two spellings.
+          column_aliases:
+            - {Source Kind: Source Aspect kind, Target Kind: Target Aspect kind}
+          rows: {min: 0, max: null}
+          column_order: declared
+          extra_columns: reject
+          other_tables: preserve
+          emit: rows
+          columns:
+            - {heading: Predicate, field: id, decode: scalar, required: true}
+            - {heading: Label, field: label, decode: text, required: true}
+            # Each endpoint cell is one kind or comma-separated alternatives.
+            # Semantic interpretation requires distinct kinds of one node family per side.
+            - {heading: Source Kind, field: source_kind, decode: scalar, required: true}
+            - {heading: Target Kind, field: target_kind, decode: scalar, required: true}
+            - {heading: Meaning, field: meaning, decode: text, required: true}
+            - {heading: Outgoing Count, field: cardinality, decode: text, required: true}
+            - {heading: Scope, field: scope, decode: scalar, required: true, allowed: [same-perspective, cross-perspective, cross-repository]}
+            - {heading: Cycles, field: cycles, decode: scalar, required: true, allowed: [allowed, forbidden]}
+      - id: value-definitions
+        select: {levels: [2], title: Value Definitions}
+        count: {min: 1, max: 1}
+        read: {kind: section}
+      - id: value-sets
+        entity: value-set
+        # Evaluate inside each heading matched by this earlier rule, selecting descendants.
+        within: value-definitions
+        select: {levels: [3]}
+        count: {min: 0, max: null}
+        unique_by: [name]
+        read:
+          kind: table
+          rows: {min: 1, max: null}
+          column_order: declared
+          extra_columns: reject
+          other_tables: reject
+          emit: section
+          columns:
+            - {heading: Value, field: value, decode: json-string, required: true}
+            - {heading: Meaning, field: meaning, decode: text, required: true}
+  # Grammar for the profile's inventory of Facet-kind template bindings.
+  profile:
+    unmatched_headings: preserve
+    rules:
+      - id: template-bindings
+        entity: template-binding
+        select: {levels: [2], title: Facet Templates}
+        count: {min: 1, max: 1}
+        unique_by: [id]
+        read:
+          kind: table
+          rows: {min: 1, max: null}
+          column_order: declared
+          extra_columns: reject
+          other_tables: reject
+          emit: rows
+          columns:
+            - {heading: Facet Kind, field: id, decode: scalar, required: true}
+            - {heading: Template, field: path, decode: link, required: true}
+            - {heading: Authoring Structure, field: description, decode: text, required: true}
+  # The manifest binds one file at the area-set root. Its fields apply to each local Aspect.
+  shared-profile:
+    unmatched_headings: reject
+    rules:
+      - id: title
+        select: {levels: [1]}
+        count: {min: 1, max: 1}
+        read: {kind: section}
+      - id: shared-aspect
+        within: title
+        select: {levels: [2], title: Aspect fields}
+        count: {min: 1, max: 1}
+        read: {kind: section}
+      - id: shared-fields
+        entity: field-definition
+        within: shared-aspect
+        select: {levels: [3], exclude: [Evidence]}
+        count: {min: 0, max: null}
+        unique_by: [name]
+        read:
+          kind: declaration-comment
+          unknown_attributes: reject
+          column_attributes: {}
+          attributes:
+            Type: {field: type, decode: scalar, required: true, allowed: [string, boolean, reference, strings, booleans, references]}
+            Required: {field: required, decode: boolean}
+            Target: {field: target, decode: scalar}
+            Minimum: {field: minimum, decode: integer}
+      - id: shared-evidence
+        entity: evidence-definition
+        within: shared-aspect
+        select: {levels: [3], title: Evidence}
+        count: {min: 1, max: 1}
+        read:
+          kind: declaration-comment
+          unknown_attributes: reject
+          column_attributes: {}
+          attributes:
+            EmptyEvidence: {field: empty_evidence, decode: boolean, required: true}
+  # Grammar for declarations in the comments immediately before template headings.
+  template:
+    unmatched_headings: reject
+    rules:
+      - id: facet-template
+        entity: facet-template
+        select: {levels: [1]}
+        count: {min: 1, max: 1}
+        read: {kind: declaration-comment, attributes: {}, column_attributes: {}, unknown_attributes: reject}
+      - id: aspects
+        entity: aspect-definition
+        within: facet-template
+        select: {levels: [2], exclude: [Relationships]}
+        count: {min: 1, max: null}
+        unique_by: [name]
+        read:
+          kind: declaration-comment
+          # Reject undeclared keys in an adjacent declaration comment.
+          unknown_attributes: reject
+          # Attribute definitions for Column.<name>.<attribute> lines; empty forbids them.
+          column_attributes: {}
+          # Map comment keys to output fields and their decoding and presence constraints.
+          attributes:
+            Required: {field: required, decode: boolean}
+      - id: fields
+        entity: field-definition
+        within: aspects
+        select: {levels: [3, 4, 5, 6], exclude: [Evidence]}
+        count: {min: 0, max: null}
+        unique_by: [parent, name]
+        read:
+          kind: declaration-comment
+          unknown_attributes: reject
+          attributes:
+            Type: {field: type, decode: scalar, required: true, allowed: [string, boolean, reference, strings, booleans, references, records, object]}
+            Required: {field: required, decode: boolean}
+            Target: {field: target, decode: scalar}
+            Values: {field: values, decode: scalar}
+            Minimum: {field: minimum, decode: integer}
+            Content: {field: content, decode: scalar, allowed: [strings, booleans, references, records]}
+          column_attributes:
+            Type: {field: type, decode: scalar, required: true, allowed: [string, boolean, reference]}
+            Required: {field: required, decode: boolean}
+            Target: {field: target, decode: scalar}
+            Values: {field: values, decode: scalar}
+            Minimum: {field: minimum, decode: integer}
+            Description: {field: description, decode: text}
+      - id: relationships
+        within: facet-template
+        select: {levels: [2], title: Relationships}
+        count: {min: 0, max: 1}
+        read: {kind: declaration-comment, attributes: {}, column_attributes: {}, unknown_attributes: reject}
+  # Supplied to corpus reading as @facet-profile after selecting the governing area.
+  facet:
+    unmatched_headings: reject
+    rules:
+      - id: facet
+        entity: facet
+        select: {levels: [1]}
+        count: {min: 1, max: 1}
+        read: {kind: section}
+      - id: aspects
+        entity: aspect
+        within: facet
+        select: {levels: [2], exclude: [Relationships]}
+        count: {min: 0, max: null}
+        unique_by: [name]
+        read: {kind: section}
+      - id: fields
+        entity: field
+        within: aspects
+        select: {levels: [3, 4, 5, 6], exclude: [Evidence]}
+        count: {min: 0, max: null}
+        unique_by: [parent, name]
+        read: {kind: section}
+      - id: evidence
+        within: aspects
+        select: {levels: [3], title: Evidence}
+        count: {min: 1, max: 1}
+        read: {kind: section}
+      - id: relationships
+        entity: relationship-claim
+        within: facet
+        select: {levels: [2], title: Relationships}
+        count: {min: 0, max: 1}
+        unique_by: [key]
+        read:
+          kind: table
+          rows: {min: 0, max: null}
+          column_order: declared
+          extra_columns: reject
+          other_tables: reject
+          emit: rows
+          columns:
+            - {heading: Key, field: key, decode: scalar, required: true}
+            - {heading: Source, field: source, decode: link, required: false}
+            - {heading: Predicate, field: predicate, decode: scalar, required: true}
+            - {heading: Target, field: target, decode: link, required: true}
+            - {heading: Context, field: context, decode: text, required: false}
+            - {heading: Conditions, field: conditions, decode: scalar, required: true, allowed: [None.]}
+            - {heading: Evidence, field: evidence, decode: text, required: true}

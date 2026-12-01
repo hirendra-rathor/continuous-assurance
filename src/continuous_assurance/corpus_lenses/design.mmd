@@ -1,0 +1,9 @@
+flowchart LR
+    consumer["Design Explorer or another consumer"] --> service["LensService"]
+    policy["Reviewed lens policy"] --> service
+    service --> queries["Public Graph Access queries"]
+    queries --> registry["Captured predicate definitions"]
+    queries --> corpus["Captured units and connections"]
+    queries --> coverage["Availability and query bounds"]
+    service --> answer["LensEvaluation: support and completeness"]
+    answer --> consumer

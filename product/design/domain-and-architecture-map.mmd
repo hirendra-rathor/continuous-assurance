@@ -1,0 +1,92 @@
+---
+config:
+  layout: elk
+---
+%% Derived visual review surface. domain-specification.md and
+%% architecture-specification.md own the normative meaning.
+%% Required design.
+%% Solid arrows in the Domain group are modeled relationships. Solid arrows in
+%% the Architecture group are processing or query flow. Dashed arrows show
+%% intent support or a supporting input, not an additional corpus relationship.
+%% Domain connections describe an established corpus, not the discovery order.
+flowchart TB
+    subgraph I["Domain intents — stable references"]
+        direction LR
+        I_AUTHOR["DI-01 · Authors express corpus knowledge in Markdown<br/>DI-02 · Machine structure is derived, not co-authored<br/>DI-03 · Every projection preserves semantic authority"]
+        I_MODEL["DI-04 · Modeling axes and ownership remain explicit<br/>DI-05 · Semantic Areas remain reusable and evolvable<br/>DI-06 · Relationships and evidence remain typed and traceable"]
+        I_OPERATE["DI-07 · Integrity remains deterministic, enforceable, and measurable<br/>DI-08 · Maintenance follows semantic dependency impact<br/>DI-09 · Consumption scales independently of persistence"]
+    end
+
+    subgraph D["Domain — modeled knowledge"]
+        direction LR
+        REPOSITORY["Repository"] -->|"provides source for"| SYSTEM["Modeled System"]
+        PERSPECTIVE["Perspective"] -->|"models"| SYSTEM
+        PERSPECTIVE -->|"applies"| AREA["Semantic Area"]
+        AREA -->|"governs"| MODEL["Semantic Model"]
+        MODEL -->|"defines"| FACET_KIND["Facet Kind<br/>Boundary and permitted Aspects"]
+        MODEL -->|"defines"| ASPECT_KIND["Aspect Kind<br/>Meaning and multiplicity"]
+        AREA -->|"governs"| PROFILE["Representation Profile"]
+        AREA -->|"governs"| POLICY["Validation Policy"]
+        AREA -->|"may depend on · acyclic"| UPSTREAM_AREA["Upstream Semantic Area"]
+
+        PERSPECTIVE -->|"contains"| FACET["Facet"]
+        FACET -->|"has kind"| FACET_KIND
+        FACET -->|"contains"| ASPECT["Aspect"]
+        ASPECT -->|"has kind"| ASPECT_KIND
+        ASPECT -->|"relationship claim"| RELATED_ASPECT["Related Aspect"]
+        ASPECT -->|"grounded by"| SOURCE["Source Reference"]
+        PERSPECTIVE -->|"applies area dependency"| UPSTREAM_PERSPECTIVE["Upstream Perspective"]
+    end
+
+    subgraph A["Architecture — authoring, publication, and consumption"]
+        direction LR
+        AUTHOR["Corpus Authoring And Review<br/>Agent skills use prepared roots<br/>Reconciles the supported scope"] --> MARKDOWN[/"Selected model directory<br/>Personal or shared model"/]
+        MARKDOWN --> INTAKE["Corpus Source Loader<br/>→ Markdown Front End"]
+        PACKAGE["Modeler package<br/>Identity, revision, and contents"] -.->|supplies area set| INTAKE
+        PACKAGE -.->|supplies workflows| AUTHOR
+        CHECKS["Source checkout observations<br/>Group entry and reconciliation boundaries<br/>Clean Git baseline for maintenance"] -.->|qualifies source basis| AUTHOR
+        AUTHOR -->|clean maintenance completion| BASELINE["Maintenance baseline<br/>Successful result bound to source commit<br/>No review or Human gate for advancement"]
+        BASELINE -.->|prior basis for next update| AUTHOR
+        LAYOUTS["Corpus and Semantic Area Layout contracts"] -. "govern source interpretation" .-> INTAKE
+        CONVENTION["Corpus Markdown Convention"] -. "defines extraction" .-> BUILD
+        INTAKE -->|"normalized AST facts"| BUILD["Integrity Engine · source validation<br/>→ Corpus Compiler<br/>→ Integrity Engine · graph validation"]
+        BUILD -->|"validation evidence"| RECORDS[/"Construction, review, validation records<br/>Separate conformance and acceptance"/]
+        AUTHOR -.->|independent review| RECORDS
+        SETUP["CA workspace resolver<br/>Finds the clone's association<br/>Returns source and model roots"] --> MARKDOWN
+        SETUP -.->|supplies prepared roots| AUTHOR
+        OPERATOR["Operator<br/>Selects any shared destination<br/>Decides publication"] --> SETUP
+        RECORDS -.->|basis for publication decision| OPERATOR
+        OPERATOR -->|authorized repository procedure| SNAPSHOT[("Published Corpus snapshot<br/>Markdown and acceptance records<br/>No serialized graph artifact")]
+
+        BUILD -->|qualified current files| PROJECTION[/"Operational Graph Projection<br/>Captured inputs and governing contracts"/]
+        SNAPSHOT -->|explicit committed capture| INTAKE
+        PROJECTION --> MEMORY["In-memory Graph Adapter"]
+        MEMORY --> ACCESS["Graph Access<br/>Corpus Runtime retains snapshots"]
+        PROJECTION -->|"derived operational storage"| DATABASE_PATH["Optional graph-database path<br/>Graph Database Projector<br/>→ Graph Database → Graph Database Adapter"]
+        DATABASE_PATH --> ACCESS
+        ACCESS --> CONSUMERS["Corpus Consumers<br/>Inspect the selected model<br/>See qualified and unavailable members"]
+        ACCESS --> SERVICE["Corpus MCP Server<br/>Workspace stdio MCP access"]
+        SETUP -.->|verified clone and selected model| SERVICE
+        SERVICE --> CONSUMERS
+    end
+
+    I_AUTHOR -.->|guides authoring| PERSPECTIVE
+    I_MODEL -.->|organized through| AREA
+    I_OPERATE -.->|requires| POLICY
+
+    PERSPECTIVE -.->|is authored in| MARKDOWN
+    AREA -.->|supplies releases through one local area set| INTAKE
+    PROFILE -.->|supplies authoring templates| AUTHOR
+    PROFILE -.->|supplies field declarations and constraints| BUILD
+    MODEL -.->|supplies kind and predicate declarations| BUILD
+    POLICY -.->|supplies source and graph rules| BUILD
+
+    classDef intent fill:#fff4cc,stroke:#8a6d1d,color:#2b240d,stroke-width:1.5px;
+    classDef domain fill:#e8f1ff,stroke:#3568a8,color:#142a44,stroke-width:1.5px;
+    classDef architecture fill:#e9f7ef,stroke:#2f7d4f,color:#153b26,stroke-width:1.5px;
+    classDef data fill:#f3edff,stroke:#7453a6,color:#302044,stroke-width:1.5px;
+
+    class I_AUTHOR,I_MODEL,I_OPERATE intent;
+    class REPOSITORY,SYSTEM,PERSPECTIVE,AREA,MODEL,FACET_KIND,ASPECT_KIND,PROFILE,POLICY,UPSTREAM_AREA,FACET,ASPECT,RELATED_ASPECT,SOURCE,UPSTREAM_PERSPECTIVE domain;
+    class AUTHOR,CHECKS,CONVENTION,LAYOUTS,INTAKE,BUILD,SETUP,OPERATOR,MEMORY,DATABASE_PATH,ACCESS,SERVICE,CONSUMERS architecture;
+    class PACKAGE,MARKDOWN,BASELINE,RECORDS,SNAPSHOT,PROJECTION data;

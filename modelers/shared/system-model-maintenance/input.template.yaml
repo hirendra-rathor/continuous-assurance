@@ -1,0 +1,11 @@
+# Transient invocation checklist; do not save inside .assurance.
+source_root: /absolute/source
+operation: maintenance
+# Full locally available commit; tools derive B from state.yaml:last_success.
+target: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+producer: maintainer-context
+exclusive: true # The run assumes one writer to this model.
+# add_scope: /absolute/temporary/areas.yaml # Approved additions for a new attempt. Resume uses its recorded union.
+# policy: /absolute/temporary/eligibility.yaml # Optional proposed selectors.
+# resume: owning-attempt-id # Only for the existing unfinished operation.
+# recovery: Recorded re-examination decision after checkpoint drift.

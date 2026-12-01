@@ -1,0 +1,18 @@
+%% Hosted release execution; required design: design.md#hosted-execution-adapter.
+flowchart TB
+    operator["Operator dispatch<br/>Exact candidate, coverage and explicit upgrade baseline"]
+    shared["Shared planner<br/>Required cases, journey routes and exclusions"]
+    adapter["Hosted adapter<br/>Runner placements plus unavailable-case blockers"]
+    manifest["Execution manifest<br/>Plan + placements + commit + run + attempt"]
+    native["Native smoke jobs<br/>One fresh candidate environment per case"]
+    libc["Minimum-libc smoke jobs<br/>Pinned PyPA container on matching architecture"]
+    journey["Reference journey job<br/>Independent fresh routes on Linux x64 / Python 3.11"]
+    records["Attempt-specific artifacts<br/>Receipts, harness results, wheels and command logs"]
+    finish["Always-run report generator<br/>Shared completion plus retained-file validation"]
+    outcome["Portable report and summary<br/>Complete, failed, incomplete or invalid selected scope<br/>Raw evidence and checksums retained"]
+    operator --> shared --> adapter --> manifest
+    manifest --> native & libc & journey
+    native & libc & journey -->|Evidence retained after failure| records
+    manifest --> finish
+    records --> finish
+    finish -->|Missing evidence, failed jobs and blockers remain visible| outcome

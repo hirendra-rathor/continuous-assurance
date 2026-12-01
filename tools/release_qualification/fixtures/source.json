@@ -1,0 +1,5 @@
+{
+  "schema": "https://hirendra-rathor.github.io/continuous-assurance/schema/model-source",
+  "repository": [{"id": "repo:smoke", "title": "Smoke fixture", "url": "https://example.invalid/smoke", "name": "smoke"}],
+  "binding": {"repository": "repo:smoke", "scope": ".", "construction_source": {"kind": "non-git"}}
+}

@@ -1,0 +1,53 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: urn:continuous-assurance:internal:test-suites
+title: Repository test suite selection
+type: object
+additionalProperties: false
+required: [components, serial, journey, smoke, broad_changes, wheel_inputs, documentation, checks]
+properties:
+  components:
+    type: object
+    minProperties: 1
+    propertyNames: {pattern: '^[a-z][a-z0-9-]*$'}
+    additionalProperties:
+      type: object
+      additionalProperties: false
+      required: [sources, depends_on, tests]
+      properties:
+        sources: {$ref: '#/$defs/paths'}
+        depends_on: {$ref: '#/$defs/names'}
+        tests:
+          type: object
+          additionalProperties: false
+          required: [unit, component, integration, e2e]
+          properties:
+            unit: {$ref: '#/$defs/paths'}
+            component: {$ref: '#/$defs/paths'}
+            integration: {$ref: '#/$defs/paths'}
+            e2e: {$ref: '#/$defs/paths'}
+  serial: {$ref: '#/$defs/paths'}
+  journey: {$ref: '#/$defs/paths'}
+  smoke: {$ref: '#/$defs/paths'}
+  broad_changes: {$ref: '#/$defs/paths'}
+  wheel_inputs: {$ref: '#/$defs/paths'}
+  documentation: {$ref: '#/$defs/paths'}
+  checks:
+    type: object
+    additionalProperties:
+      type: object
+      additionalProperties: false
+      required: [components, target, layer]
+      properties:
+        components: {$ref: '#/$defs/names'}
+        target: {type: string, pattern: '^validate-[a-z-]+$'}
+        layer: {enum: [unit, integration, static]}
+        checkpoints: {type: boolean}
+$defs:
+  names:
+    type: array
+    uniqueItems: true
+    items: {type: string, minLength: 1}
+  paths:
+    type: array
+    uniqueItems: true
+    items: {type: string, minLength: 1, pattern: '^(?!/)(?!.*(?:^|/)\.\.(?:/|$)).+$'}

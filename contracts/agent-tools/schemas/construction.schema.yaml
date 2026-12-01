@@ -1,0 +1,210 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://hirendra-rathor.github.io/continuous-assurance/schema/agent-tools/construction
+title: Construction inventory, query responses, and update payloads
+description: Explicit source paths grouped by identical facts and modeler-authored judgments.
+$defs:
+  judgment_fields:
+    type: object
+    properties:
+      category: {enum: [production-source, test-source, mixed-source, generated, other, uncertain]}
+      classification_basis: {type: string, minLength: 1}
+      selection: {enum: [included, excluded, unresolved]}
+      selection_reason: {type: string, minLength: 1}
+      regions: {type: string, minLength: 1}
+      analysis: {enum: [pending, examined, not-applicable]}
+      supports: {type: array, uniqueItems: true, items: {type: string, minLength: 1}}
+      note: {type: string, minLength: 1}
+  judgments:
+    allOf: [{$ref: '#/$defs/judgment_fields'}]
+    unevaluatedProperties: false
+  file_group:
+    type: object
+    required: [paths, kind, category, classification_basis, selection, selection_reason, analysis, supports]
+    properties:
+      paths:
+        description: Enumerated paths sharing every field in this group; no patterns or implicit descendants.
+        type: array
+        minItems: 1
+        uniqueItems: true
+        items: {type: string, minLength: 1}
+      kind: {enum: [regular-file, symlink, special]}
+    unevaluatedProperties: false
+    allOf:
+      - $ref: '#/$defs/judgment_fields'
+      - if: {properties: {category: {const: mixed-source}}}
+        then: {required: [regions]}
+        else: {not: {required: [regions]}}
+      - if: {properties: {selection: {const: excluded}}}
+        then: {properties: {analysis: {const: not-applicable}}}
+        else: {properties: {analysis: {enum: [pending, examined]}}}
+      - if: {properties: {selection: {const: unresolved}}}
+        then: {properties: {analysis: {const: pending}}}
+      - if: {properties: {category: {const: uncertain}}}
+        then: {properties: {selection: {const: unresolved}}}
+  inventory:
+    type: object
+    additionalProperties: false
+    required: [enumeration_complete, boundaries, file_groups]
+    properties:
+      enumeration_complete: {type: boolean}
+      boundaries:
+        type: array
+        items:
+          type: object
+          additionalProperties: false
+          required: [path, disposition, reason]
+          properties:
+            path: {type: string, minLength: 1}
+            disposition: {enum: [excluded, unresolved]}
+            reason: {type: string, minLength: 1}
+      file_groups: {type: array, items: {$ref: '#/$defs/file_group'}}
+    examples:
+      - enumeration_complete: true
+        boundaries: []
+        file_groups:
+          - paths: [main.py, helpers.py]
+            kind: regular-file
+            category: uncertain
+            classification_basis: Not classified
+            selection: unresolved
+            selection_reason: Awaiting modeler classification
+            analysis: pending
+            supports: []
+  patch:
+    type: object
+    additionalProperties: false
+    required: [updates]
+    properties:
+      updates:
+        type: array
+        minItems: 1
+        items:
+          type: object
+          additionalProperties: false
+          required: [paths]
+          anyOf: [{required: [set]}, {required: [unset]}]
+          properties:
+            paths: {type: array, minItems: 1, uniqueItems: true, items: {type: string, minLength: 1}}
+            set: {$ref: '#/$defs/judgments'}
+            unset: {type: array, minItems: 1, uniqueItems: true, items: {enum: [regions, note]}}
+    examples:
+      - updates:
+          - paths: [main.py]
+            set:
+              category: production-source
+              classification_basis: Modeler observed the program entry point
+              selection: included
+              selection_reason: Authored production code
+  group_slice:
+    description: Shared file-group fields with an explicit page of its matching paths.
+    type: object
+    required: [paths, paths_total, paths_offset, kind, category, classification_basis, selection, selection_reason, analysis, supports]
+    allOf: [{$ref: '#/$defs/judgment_fields'}]
+    unevaluatedProperties: false
+    properties:
+      paths: {$ref: '#/$defs/file_group/properties/paths'}
+      kind: {$ref: '#/$defs/file_group/properties/kind'}
+      paths_total: {type: integer, minimum: 1}
+      paths_offset: {type: integer, minimum: 0}
+  continuation:
+    type: object
+    required: [complete, next_cursor]
+    properties:
+      complete: {type: boolean}
+      next_cursor: {type: [string, 'null'], minLength: 1}
+    if: {properties: {complete: {const: true}}}
+    then: {properties: {next_cursor: {type: 'null'}}}
+    else: {properties: {next_cursor: {type: string}}}
+  grouped_page:
+    description: Totals describe the filtered selection; returned_files counts explicit paths on this page.
+    type: object
+    required: [operation, view, entries, total_files, total_groups, returned_files]
+    allOf: [{$ref: '#/$defs/continuation'}]
+    unevaluatedProperties: false
+    properties:
+      operation: {const: construction.inventory.query}
+      view: {const: groups}
+      entries: {type: array, items: {$ref: '#/$defs/group_slice'}}
+      total_files: {type: integer, minimum: 0}
+      total_groups: {type: integer, minimum: 0}
+      returned_files: {type: integer, minimum: 0}
+    examples:
+      - operation: construction.inventory.query
+        view: groups
+        entries:
+          - paths: [src/a.py, src/b.py]
+            paths_total: 2
+            paths_offset: 0
+            kind: regular-file
+            category: production-source
+            classification_basis: Authored handlers
+            selection: included
+            selection_reason: Within the declared source boundary
+            analysis: pending
+            supports: []
+        total_files: 2
+        total_groups: 1
+        returned_files: 2
+        complete: true
+        next_cursor: null
+  boundary_page:
+    type: object
+    required: [operation, view, entries, total]
+    allOf: [{$ref: '#/$defs/continuation'}]
+    unevaluatedProperties: false
+    properties:
+      operation: {const: construction.inventory.query}
+      view: {const: boundaries}
+      entries: {$ref: '#/$defs/inventory/properties/boundaries'}
+      total: {type: integer, minimum: 0}
+    examples:
+      - operation: construction.inventory.query
+        view: boundaries
+        entries: [{path: blocked, disposition: unresolved, reason: Directory could not be read}]
+        total: 1
+        complete: true
+        next_cursor: null
+  count_map:
+    type: object
+    additionalProperties: {type: integer, minimum: 0}
+  summary:
+    description: Whole-inventory counts remain distinct from file-filter matches and global boundary counts.
+    type: object
+    additionalProperties: false
+    required: [operation, view, counts, matches, boundary_counts]
+    properties:
+      operation: {const: construction.inventory.query}
+      view: {const: summary}
+      counts:
+        type: object
+        additionalProperties: false
+        required: [files, boundaries, enumeration_complete, selection, analysis]
+        properties:
+          files: {type: integer, minimum: 0}
+          boundaries: {type: integer, minimum: 0}
+          enumeration_complete: {type: boolean}
+          selection: {$ref: '#/$defs/count_map'}
+          analysis: {$ref: '#/$defs/count_map'}
+      matches:
+        type: object
+        additionalProperties: false
+        required: [files, groups, category, selection, analysis]
+        properties:
+          files: {type: integer, minimum: 0}
+          groups: {type: integer, minimum: 0}
+          category: {$ref: '#/$defs/count_map'}
+          selection: {$ref: '#/$defs/count_map'}
+          analysis: {$ref: '#/$defs/count_map'}
+      boundary_counts:
+        type: object
+        additionalProperties: false
+        required: [excluded, unresolved]
+        properties:
+          excluded: {type: integer, minimum: 0}
+          unresolved: {type: integer, minimum: 0}
+    examples:
+      - operation: construction.inventory.query
+        view: summary
+        counts: {files: 3, boundaries: 1, enumeration_complete: false, selection: {included: 3}, analysis: {pending: 3}}
+        matches: {files: 2, groups: 1, category: {production-source: 2}, selection: {included: 2}, analysis: {pending: 2}}
+        boundary_counts: {excluded: 0, unresolved: 1}

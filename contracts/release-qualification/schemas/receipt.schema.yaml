@@ -1,0 +1,29 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://hirendra-rathor.github.io/continuous-assurance/schema/release-qualification/receipt
+title: One hosted job's qualification evidence
+description: >-
+  A receipt binds the unmodified harness result to a job in one execution manifest.
+  Startup failures may have a diagnostic without a harness result. Missing receipts
+  never establish success. Raw command logs remain beside this record in the artifact.
+type: object
+additionalProperties: false
+required: [execution_id, job_id, operation]
+properties:
+  execution_id: {$ref: 'https://hirendra-rathor.github.io/continuous-assurance/schema/release-qualification/request#/$defs/digest'}
+  job_id: {type: string, minLength: 1}
+  operation: {enum: [smoke, journey]}
+  result: {type: object}
+  diagnostic: {$ref: 'https://hirendra-rathor.github.io/continuous-assurance/schema/release-qualification/result#/$defs/diagnostic'}
+anyOf:
+- {required: [result]}
+- {required: [diagnostic]}
+allOf:
+- if: {properties: {operation: {const: smoke}}}
+  then:
+    properties:
+      result:
+        $ref: 'https://hirendra-rathor.github.io/continuous-assurance/schema/release-qualification/result'
+        properties: {scope: {const: runtime-smoke}}
+  else:
+    properties:
+      result: {$ref: 'https://hirendra-rathor.github.io/continuous-assurance/schema/release-qualification/journey-result'}

@@ -1,0 +1,40 @@
+%% Subordinate view; Facet rollups, not authored Facet claims.
+%% Bases: ../semantic-model.md, ../../subsystem-design/semantic-model.md, ../../verification/semantic-model.md
+%% Same-kind arcs connect distinct occurrences; they do not permit an instance self-cycle.
+%% Question: Which Facet kinds connect through registered Aspect endpoints?
+%%{init: {"theme":"base","layout":"elk","flowchart":{"htmlLabels":true,"curve":"linear","nodeSpacing":35,"rankSpacing":75},"themeVariables":{"fontFamily":"Arial, sans-serif","fontSize":"15px","edgeLabelBackground":"#ffffff"}}}%%
+flowchart LR
+    subgraph domain["Domain (referenced)"]
+        n1["Concepts"]
+    end
+    subgraph architecture["Architecture (referenced)"]
+        n0["Architectural participants"]
+    end
+    subgraph subsystem_design["Subsystem Design (referenced)"]
+        n3["Local capabilities"]
+    end
+    subgraph subsystem_interfaces["Subsystem Interfaces (local)"]
+        n4["Exchanges"]
+        n5["Interfaces"]
+    end
+    subgraph state_management["State Management (referenced)"]
+        n2["State elements"]
+    end
+    subgraph verification["Verification (referenced)"]
+        n6["Tests"]
+    end
+    n5 -.->|"is provided by"| n0
+    n5 -.->|"is consumed by"| n0
+    n4 -.->|"uses"| n5
+    n4 -.->|"carries"| n1
+    n4 -.->|"carries"| n2
+    n3 -.->|"participates in"| n4
+    n6 -.->|"targets"| n5
+    n6 -.->|"targets"| n4
+    click n0 "../../architecture/semantic-model.md#architectural-participants" "Read the subject definition"
+    click n1 "../../domain/semantic-model.md#concepts" "Read the subject definition"
+    click n2 "../../state-management/semantic-model.md#state-elements" "Read the subject definition"
+    click n3 "../../subsystem-design/semantic-model.md#local-capabilities" "Read the subject definition"
+    click n4 "../semantic-model.md#exchanges" "Read the subject definition"
+    click n5 "../semantic-model.md#interfaces" "Read the subject definition"
+    click n6 "../../verification/semantic-model.md#tests" "Read the subject definition"

@@ -1,0 +1,11 @@
+schema: https://hirendra-rathor.github.io/continuous-assurance/schema/model-source
+repository:
+- id: repo:corpus
+  title: Example source repository
+  url: https://example.invalid/queue
+  name: corpus
+binding:
+  repository: repo:corpus
+  scope: .
+  construction_source:
+    kind: non-git

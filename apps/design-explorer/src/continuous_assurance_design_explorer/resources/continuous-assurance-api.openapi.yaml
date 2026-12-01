@@ -1,0 +1,807 @@
+openapi: 3.1.0
+info:
+  title: Design Explorer Read API
+  # OpenAPI requires this field; internal exchanges have no independent release.
+  version: unversioned
+  summary: Read-only API for Design Explorer.
+  description: Read-only projections of one selected model’s captured current files. Shared services own capture,
+    compilation, validation, graph queries, and lens semantics; Design Explorer owns HTTP envelopes and presentation.
+servers:
+- url: /
+  description: The origin bound by this invocation of ca browse.
+security:
+- explorerSession: []
+tags:
+- name: Corpus snapshot
+- name: Corpus reading
+- name: Supporting content
+- name: Connected views
+paths:
+  /api/design-explorer/session:
+    post:
+      operationId: redeemLaunchTicket
+      summary: Exchange the launch ticket for a session on this origin.
+      security:
+      - launchTicket: []
+      responses:
+        '200':
+          description: Bearer credential for the lifetime of this server.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [credential]
+                properties:
+                  credential: {type: string}
+        '400': {$ref: '#/components/responses/InvalidRequest'}
+        '401': {$ref: '#/components/responses/AccessRequired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+  /api/design-explorer/workspace:
+    get:
+      operationId: getDesignExplorerWorkspace
+      summary: Read the fixed process binding and latest reload state.
+      responses:
+        '401': {$ref: '#/components/responses/AccessRequired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+        '200':
+          description: Process context, including any unavailable workspace configuration.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceResult'}
+        '400': {$ref: '#/components/responses/InvalidRequest'}
+        '500': {$ref: '#/components/responses/InvalidResponse'}
+  /api/design-explorer/reload:
+    post:
+      operationId: reloadDesignExplorerWorkspace
+      summary: Replace retained captures of the same fixed model workspace.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, additionalProperties: false}
+      responses:
+        '401': {$ref: '#/components/responses/AccessRequired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+        '200':
+          description: Replacement completed; process context and reload state are current.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceResult'}
+        '400': {$ref: '#/components/responses/InvalidRequest'}
+        '503':
+          description: The valid reload request could not replace the retained capture.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApiError'}
+        '500': {$ref: '#/components/responses/InvalidResponse'}
+  /api/design-explorer/continuous-assurance/system-map:
+    get:
+      operationId: getContinuousAssuranceSystemMap
+      summary: Discover captured Facets, Aspects, kind definitions, and relationships with explicit coverage.
+      tags: [Corpus reading]
+      parameters:
+      - $ref: '#/components/parameters/SnapshotId'
+      - name: operation
+        in: query
+        schema: {type: string, enum: [overview, focus, children, neighbors], default: overview}
+      - name: focus_id
+        in: query
+        description: Required except for overview. Select a Perspective, Facet, or Aspect.
+        schema: {type: string, minLength: 1}
+      - name: limit
+        in: query
+        description: Page bound for focus, children, and neighbors. Overview rejects pagination options.
+        schema: {type: integer, minimum: 1, maximum: 100, default: 20}
+      - $ref: '#/components/parameters/Cursor'
+      - name: direction
+        in: query
+        description: Accepted only for neighbors; original claim direction is retained.
+        schema: {type: string, enum: [incoming, outgoing, both], default: both}
+      responses:
+        '401': {$ref: '#/components/responses/AccessRequired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+        '200':
+          description: Overview includes all discovered subjects, claims, captured kind definitions, and per-Perspective qualifications. Other operations return Graph Access pages with canonical owners.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MapResult'}
+        '400': {$ref: '#/components/responses/InvalidRequest'}
+        '404': {$ref: '#/components/responses/ResourceNotFound'}
+        '409': {$ref: '#/components/responses/ScopeUnavailable'}
+        '503': {$ref: '#/components/responses/SnapshotUnavailable'}
+        '500': {$ref: '#/components/responses/InvalidResponse'}
+  /api/design-explorer/continuous-assurance/facet:
+    get:
+      operationId: readCapturedFacet
+      summary: Read a Facet and its ordered Aspects from the active shared snapshot.
+      parameters:
+      - $ref: '#/components/parameters/SnapshotId'
+      - name: facet_id
+        in: query
+        required: true
+        schema:
+          type: string
+          minLength: 1
+      responses:
+        '401': {$ref: '#/components/responses/AccessRequired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+        '200':
+          description: Captured Facet article, evidence, navigation, and source disclosures.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadingResult'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '409':
+          $ref: '#/components/responses/ScopeUnavailable'
+        '500':
+          $ref: '#/components/responses/InvalidResponse'
+        '404':
+          $ref: '#/components/responses/ResourceNotFound'
+        '503':
+          $ref: '#/components/responses/SnapshotUnavailable'
+      tags:
+      - Corpus reading
+  /api/design-explorer/continuous-assurance/system:
+    get:
+      tags:
+      - Corpus snapshot
+      operationId: getContinuousAssuranceSystem
+      summary: Load the selected local model and read its availability evidence.
+      responses:
+        '401': {$ref: '#/components/responses/AccessRequired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+        '200':
+          description: Captured loading, compilation, validation, and Perspective availability, with reader
+            links for usable scopes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SystemResult'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '404':
+          $ref: '#/components/responses/ResourceNotFound'
+        '503':
+          $ref: '#/components/responses/SnapshotUnavailable'
+        '500':
+          $ref: '#/components/responses/InvalidResponse'
+  /api/design-explorer/continuous-assurance/perspective:
+    get:
+      tags:
+      - Corpus reading
+      operationId: getContinuousAssurancePerspective
+      summary: Read an available Perspective grouped by Facet Kind, with ordered Facets and Aspects.
+      parameters:
+      - $ref: '#/components/parameters/SnapshotId'
+      - $ref: '#/components/parameters/PerspectiveId'
+      responses:
+        '401': {$ref: '#/components/responses/AccessRequired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+        '200':
+          description: The selected Perspective, its publication context, and graph-query completeness.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadingResult'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '404':
+          $ref: '#/components/responses/ResourceNotFound'
+        '409':
+          $ref: '#/components/responses/ScopeUnavailable'
+        '503':
+          $ref: '#/components/responses/SnapshotUnavailable'
+        '500':
+          $ref: '#/components/responses/InvalidResponse'
+  /api/design-explorer/continuous-assurance/facet-connection:
+    get:
+      tags:
+      - Connected views
+      operationId: getContinuousAssuranceFacetConnection
+      summary: Read captured connections and inspectable Facet summaries for a corpus focus.
+      parameters:
+      - $ref: '#/components/parameters/SnapshotId'
+      - $ref: '#/components/parameters/FocusId'
+      - $ref: '#/components/parameters/Cursor'
+      - name: aggregate
+        in: query
+        schema:
+          type: boolean
+          default: false
+      - name: direction
+        in: query
+        schema:
+          type: string
+          enum:
+          - incoming
+          - outgoing
+          - both
+          default: both
+      - name: category
+        in: query
+        schema:
+          type: string
+          enum:
+          - all
+          - claims
+          - references
+          default: all
+      - $ref: '#/components/parameters/Limit'
+      - name: support_limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 2000
+          default: 200
+      responses:
+        '401': {$ref: '#/components/responses/AccessRequired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+        '200':
+          description: One bounded page of connections or Facet summaries with supporting records.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadingResult'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '404':
+          $ref: '#/components/responses/ResourceNotFound'
+        '409':
+          $ref: '#/components/responses/ScopeUnavailable'
+        '503':
+          $ref: '#/components/responses/SnapshotUnavailable'
+        '500':
+          $ref: '#/components/responses/InvalidResponse'
+  /api/design-explorer/continuous-assurance/source-document:
+    get:
+      tags:
+      - Supporting content
+      operationId: getContinuousAssuranceSourceDocument
+      summary: Read one snapshot-captured repository target reached by an authored link.
+      parameters:
+      - $ref: '#/components/parameters/SnapshotId'
+      - $ref: '#/components/parameters/SourceDocumentId'
+      responses:
+        '401': {$ref: '#/components/responses/AccessRequired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+        '200':
+          description: Sanitized Markdown or escaped text from a captured file, selected through an opaque
+            handle issued by this snapshot reader.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadingResult'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '404':
+          $ref: '#/components/responses/ResourceNotFound'
+        '409':
+          $ref: '#/components/responses/ScopeUnavailable'
+        '503':
+          $ref: '#/components/responses/SnapshotUnavailable'
+        '500':
+          $ref: '#/components/responses/InvalidResponse'
+  /api/design-explorer/continuous-assurance/diagram:
+    get:
+      tags:
+      - Supporting content
+      operationId: getContinuousAssuranceDiagram
+      summary: Render one snapshot-captured Mermaid diagram as sanitized SVG.
+      parameters:
+      - $ref: '#/components/parameters/SnapshotId'
+      - $ref: '#/components/parameters/DiagramId'
+      responses:
+        '401': {$ref: '#/components/responses/AccessRequired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+        '200':
+          description: Captured Mermaid source and sanitized SVG, or local rendering diagnostics.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadingResult'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '404':
+          $ref: '#/components/responses/ResourceNotFound'
+        '409':
+          $ref: '#/components/responses/ScopeUnavailable'
+        '503':
+          $ref: '#/components/responses/SnapshotUnavailable'
+        '500':
+          $ref: '#/components/responses/InvalidResponse'
+  /api/design-explorer/continuous-assurance/connected-model:
+    get:
+      tags:
+      - Connected views
+      operationId: getContinuousAssuranceConnectedModel
+      summary: Read applicable lenses and one deterministic one-hop result page.
+      parameters:
+      - $ref: '#/components/parameters/SnapshotId'
+      - $ref: '#/components/parameters/FocusId'
+      - $ref: '#/components/parameters/LensId'
+      - $ref: '#/components/parameters/Cursor'
+      - name: aggregate
+        in: query
+        schema:
+          type: boolean
+          default: false
+      - $ref: '#/components/parameters/Limit'
+      - name: support_limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 2000
+          default: 200
+      responses:
+        '401': {$ref: '#/components/responses/AccessRequired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+        '200':
+          description: Applicable reviewed lenses and one selected lens's canonical one-hop Relationship
+            matches.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadingResult'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '404':
+          $ref: '#/components/responses/ResourceNotFound'
+        '409':
+          $ref: '#/components/responses/ScopeUnavailable'
+        '503':
+          $ref: '#/components/responses/SnapshotUnavailable'
+        '500':
+          $ref: '#/components/responses/InvalidResponse'
+components:
+  securitySchemes:
+    explorerSession:
+      type: http
+      scheme: bearer
+      description: Process-local session returned by the ticket exchange.
+    launchTicket:
+      type: http
+      scheme: bearer
+      description: Short-lived one-use ticket in the private launch file.
+  parameters:
+    SnapshotId:
+      name: snapshot_id
+      in: query
+      required: true
+      description: Opaque active snapshot identity returned by the system operation.
+      schema:
+        type: string
+        minLength: 1
+    PerspectiveId:
+      name: perspective_id
+      in: query
+      required: true
+      description: Snapshot-local Perspective identity returned by the system overview.
+      schema:
+        type: string
+        minLength: 1
+    SourceDocumentId:
+      name: source_document_id
+      in: query
+      required: true
+      description: Opaque snapshot-local identity emitted in sanitized authored content.
+      schema:
+        type: string
+        minLength: 1
+    DiagramId:
+      name: diagram_id
+      in: query
+      required: true
+      description: Snapshot-local Mermaid diagram placement identity.
+      schema:
+        type: string
+        minLength: 1
+    FocusId:
+      name: focus_id
+      in: query
+      required: true
+      description: Canonical identity of the selected Perspective, Facet, or Aspect.
+      schema:
+        type: string
+        minLength: 1
+    LensId:
+      name: lens_id
+      in: query
+      required: true
+      description: Reviewed question identity returned by the active corpus reader.
+      schema:
+        type: string
+        minLength: 1
+    Limit:
+      name: limit
+      in: query
+      required: false
+      description: Aggregate Relationship page size; default 50, maximum 200.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 200
+        default: 50
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      description: Opaque snapshot- and selector-bound continuation cursor.
+      schema:
+        type: string
+        minLength: 1
+  responses:
+    AccessRequired:
+      description: Start a new session with ca browse.
+      headers:
+        WWW-Authenticate:
+          schema: {type: string}
+          example: 'Bearer realm="Design Explorer"'
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ApiError'}
+    Forbidden:
+      description: The Host, browser origin metadata, or connection peer failed the local access check.
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ApiError'}
+    MethodNotAllowed:
+      description: The resource does not support this method.
+      headers:
+        Allow:
+          description: The supported method for this resource.
+          schema: {type: string, enum: [GET, POST]}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ApiError'}
+    ScopeUnavailable:
+      description: The selected identity belongs to an unavailable Perspective. The system response retains
+        its validation diagnostics.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    InvalidRequest:
+      description: Required selectors are missing, malformed, repeated, or unsupported.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+          examples:
+            invalidRequest:
+              value:
+                kind: continuous-assurance-api-error
+                error:
+                  code: invalid-request
+                  message: The Continuous Assurance request is invalid.
+                  system_api_href: /api/design-explorer/continuous-assurance/system
+    ResourceNotFound:
+      description: The active snapshot does not expose the selected resource or lens.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    SnapshotUnavailable:
+      description: No detail snapshot is active; the system operation carries the load result.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    InvalidResponse:
+      description: The server could not produce a contract-valid sanitized response.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+  schemas:
+    WorkspaceResult:
+      description: Fixed process context; a missing model has a configuration error and no selected-model fields.
+      type: object
+      additionalProperties: false
+      required: [source_root, configuration_error, reload]
+      properties:
+        source_root: {$ref: '#/components/schemas/CorpusSnapshotStatus/properties/workspace/properties/source_root'}
+        model_root: {$ref: '#/components/schemas/CorpusSnapshotStatus/properties/workspace/properties/model_root'}
+        corpus_id: {$ref: '#/components/schemas/CorpusSnapshotStatus/properties/workspace/properties/corpus_id'}
+        system_id: {$ref: '#/components/schemas/CorpusSnapshotStatus/properties/workspace/properties/system_id'}
+        modeler: {$ref: '#/components/schemas/CorpusSnapshotStatus/properties/workspace/properties/modeler'}
+        configuration_error: {type: [string, 'null'], minLength: 1}
+        reload: {$ref: '#/components/schemas/CorpusSnapshotStatus/properties/reload'}
+      if:
+        properties:
+          configuration_error: {type: 'null'}
+      then:
+        required: [model_root, corpus_id, system_id, modeler]
+      else:
+        not:
+          anyOf:
+          - required: [model_root]
+          - required: [corpus_id]
+          - required: [system_id]
+          - required: [modeler]
+    CorpusSnapshotStatus:
+      description: The corpus runtime returns this result from the shared snapshot builder. Graph and supporting-content
+        readers consume the retained CorpusSnapshot through the application store; this response exposes loading and
+        evidence.
+      type: object
+      additionalProperties: false
+      required:
+      - kind
+      - workspace
+      - snapshot_id
+      - build_id
+      - loading
+      - compilation
+      - validation
+      - qualification
+      - availability
+      properties:
+        kind:
+          const: continuous-assurance-snapshot-status
+        source_status:
+          description: Local Git observation at capture start, separate from model qualification and captured bytes.
+          type: object
+          additionalProperties: false
+          required: [observed_at, state, working_tree, basis_records]
+          properties:
+            observed_at: {type: string, format: date-time}
+            state: {enum: [ahead, equal, behind, diverged, unknown]}
+            working_tree: {enum: [clean, modified, unknown]}
+            basis_records: {type: array, items: {type: string}}
+            basis_revision: {type: string, pattern: '^(?:[0-9a-f]{40}|[0-9a-f]{64})$'}
+            head_revision: {type: string, pattern: '^(?:[0-9a-f]{40}|[0-9a-f]{64})$'}
+            branch: {type: string}
+            ahead: {type: integer, minimum: 0}
+            behind: {type: integer, minimum: 0}
+            reason: {type: string}
+        build_id:
+          type: string
+        replacement_attempt:
+          description: Latest rejected replacement; the main response still identifies the active build.
+          type: object
+          additionalProperties: false
+          required:
+          - build_id
+          - snapshot_id
+          - loading
+          - compilation
+          - validation
+          - qualification
+          - availability
+          properties:
+            build_id:
+              type: string
+            snapshot_id:
+              type:
+              - string
+              - 'null'
+            loading:
+              $ref: '#/components/schemas/CorpusSnapshotStatus/properties/loading'
+            compilation:
+              $ref: '#/components/schemas/CorpusSnapshotStatus/properties/compilation'
+            validation:
+              $ref: '#/components/schemas/CorpusSnapshotStatus/properties/validation'
+            qualification:
+              $ref: '#/components/schemas/CorpusSnapshotStatus/properties/qualification'
+            reported_validation:
+              $ref: '#/components/schemas/CorpusSnapshotStatus/properties/reported_validation'
+            availability:
+              $ref: '#/components/schemas/CorpusSnapshotStatus/properties/availability'
+        snapshot_id:
+          type:
+          - string
+          - 'null'
+        reading:
+          description: Available Perspective links and captured system, area, and publication context, validated by
+            the design-explorer-reading overview contract.
+          type: array
+          items:
+            type: object
+            required:
+            - id
+            - label
+            - href
+        reading_diagnostics:
+          description: Presentation failures, separate from the retained corpus validation evidence.
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - code
+            - severity
+            - message
+            properties:
+              code:
+                const: reader.navigation-unavailable
+              severity:
+                const: error
+              message:
+                type: string
+                minLength: 1
+        loading:
+          enum:
+          - complete
+          - partial
+        compilation:
+          enum:
+          - complete
+          - partial
+          - unavailable
+        reported_validation:
+          description: The model author's passing claim, without independent local verification. This is not qualification.
+          type: object
+        qualification:
+          description: Locally verified historical lifecycle qualification and current preparation metadata, checked against corpus-snapshot's recordedQualification
+            definition at the HTTP boundary. Null means the capture has no trusted qualification.
+          type: [object, 'null']
+          required: [method, validation, preparation]
+          properties:
+            method: {const: recorded-model-lifecycle}
+            validation: {type: object}
+            preparation: {type: object}
+        availability:
+          description: Current snapshot's query availability, checked against corpus-snapshot's availability definition.
+            Empty when preparation produced no snapshot. Historical validation availability does not qualify current readers.
+          type: array
+          items: {type: object}
+        validation:
+          description: Locally verified producer validation, or an incomplete inspection report when no local qualification exists.
+            An imported passing claim appears separately in reported_validation.
+          type: object
+          required:
+          - schema
+          - inputs
+          - scope
+          - coverage
+          - phases
+          - outcome
+          - diagnostics
+          - perspectives
+          allOf:
+          - if: {properties: {outcome: {const: pass}}, required: [outcome]}
+            then: {required: [execution]}
+        workspace:
+          description: The fixed source directory and selected local model for this Design Explorer process.
+          type: object
+          additionalProperties: false
+          required:
+          - source_root
+          - model_root
+          - corpus_id
+          - system_id
+          - modeler
+          properties:
+            source_root:
+              type: string
+              minLength: 1
+            model_root:
+              type: string
+              minLength: 1
+            corpus_id:
+              type: string
+              minLength: 1
+            system_id:
+              type: string
+              minLength: 1
+            modeler:
+              type: object
+              additionalProperties: false
+              required:
+              - id
+              - revision
+              properties:
+                id:
+                  type: string
+                  enum:
+                  - compact
+                  - detailed
+                revision:
+                  type: integer
+                  minimum: 1
+        reload:
+          type: object
+          additionalProperties: false
+          required:
+          - state
+          - error
+          properties:
+            state:
+              enum:
+              - idle
+              - loading
+              - failed
+            error:
+              type:
+              - string
+              - 'null'
+    MapResult:
+      description: The runtime validates this response against contracts/continuous-assurance/schemas/design-explorer-map.schema.yaml, including the enclosed Graph Access result.
+      type: object
+      required: [kind, snapshot_id, operation, provenance, nodes, availability]
+      properties:
+        kind: {const: continuous-assurance-map}
+        operation: {enum: [overview, focus, children, neighbors]}
+    ReadingResult:
+      description: The runtime validates the complete response against contracts/continuous-assurance/schemas/design-explorer-reading.schema.yaml.
+        That contract reuses Graph Access records and source locations.
+      type: object
+      required:
+      - kind
+      - snapshot_id
+      - workspace
+      - view
+      - id
+      - label
+      - context
+      - complete
+      - diagnostics
+      properties:
+        kind:
+          const: continuous-assurance-reading
+        view:
+          enum:
+          - perspective
+          - facet
+          - source-document
+          - diagram
+          - connected-model
+          - facet-connection
+        workspace:
+          $ref: '#/components/schemas/CorpusSnapshotStatus/properties/workspace'
+    SystemResult:
+      $ref: '#/components/schemas/CorpusSnapshotStatus'
+    ApiErrorDetail:
+      type: object
+      additionalProperties: false
+      required:
+      - code
+      - message
+      - system_api_href
+      properties:
+        code:
+          type: string
+          enum:
+          - invalid-request
+          - resource-not-found
+          - snapshot-unavailable
+          - snapshot-load-failed
+          - reload-failed
+          - access-required
+          - forbidden
+          - view-unavailable
+          - scope-unavailable
+          - invalid-response
+        message:
+          type: string
+          minLength: 1
+        system_api_href:
+          type: string
+          const: /api/design-explorer/continuous-assurance/system
+    ApiError:
+      type: object
+      additionalProperties: false
+      required:
+      - kind
+      - error
+      properties:
+        kind:
+          type: string
+          const: continuous-assurance-api-error
+        error:
+          $ref: '#/components/schemas/ApiErrorDetail'

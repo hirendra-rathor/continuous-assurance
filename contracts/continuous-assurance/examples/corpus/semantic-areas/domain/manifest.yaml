@@ -1,0 +1,20 @@
+schema: https://hirendra-rathor.github.io/continuous-assurance/schema/semantic-area
+layout_version: 0.5.0
+id: area:domain
+version: 0.2.1
+dependencies: []
+model:
+  path: semantic-model.md
+profile:
+  path: representation-profile/main.md
+shared_profile:
+  path: example-fields.profile.md
+  fields: [evidence]
+templates:
+- path: representation-profile/lifecycle.template.md
+policies:
+- path: validation-policy/graph.rego
+  phase: graph
+  entrypoint: data.corpus_examples.domain.graph.diagnostics
+policy_tests:
+- path: validation-policy/graph_test.rego

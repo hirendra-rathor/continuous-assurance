@@ -1,0 +1,52 @@
+%% Current MCP request and projection flow for one retained snapshot.
+%% Governing contract: ../../../contracts/continuous-assurance/corpus-mcp-query.md
+sequenceDiagram
+    participant Client as MCP client
+    participant MCP as MCP adapter
+    participant Service as WorkspaceService
+    participant Graph as Retained GraphAccess
+    participant Projection as MCP projector
+    Client->>MCP: tools/list
+    MCP-->>Client: input and output schemas with local references
+    Client->>MCP: graph_query(request)
+    MCP->>MCP: validate supplied arguments before SDK conversion
+    Note over MCP: Reject malformed arguments with a field address and repair action
+    Note over MCP: Run query through response serialization in a worker
+    MCP->>Service: query_with_context(request)
+    Service->>Graph: query(decoded request)
+    opt Context operation
+        loop Candidate complete context page
+            Graph->>Graph: validate full content and support coverage
+            Graph->>Service: measure candidate
+            Service->>Graph: knowledge_context(candidate)
+            Service->>Projection: project candidate with retained metadata
+            Projection-->>Graph: serialized JSON byte count via callback
+        end
+        Note over Graph: Keep whole units within the byte bound<br/>Reject when selected content or one unit cannot fit
+    end
+    Note over Graph: Ordinary graph pages resolve endpoint metadata<br/>after pagination from the retained index
+    opt File evidence operation
+        Graph->>Graph: match explicit local-file evidence uses within work bound
+        Note over Graph: Preserve original support and requested revision qualification<br/>No file, Git, or network access
+    end
+    Graph-->>Service: bounded core result including nodes
+    Service->>Graph: knowledge_context(result)
+    Note over Service,Graph: One acquired handle retains the same snapshot across both calls
+    Graph-->>Service: metadata for returned full Aspects
+    Service-->>MCP: core payload and interpretation context
+    MCP->>Projection: project_graph_result(payload, context)
+    Note over Projection: Construct allowed structural fields<br/>Project endpoint dictionary and authored knowledge<br/>Cite explicit provenance and full definitions
+    Projection-->>MCP: detached MCP result
+    MCP->>Projection: validate_graph_result(result)
+    Note over Projection: File evidence preserves typed Source References and declaration citations<br/>Validate requested file, consumer and original support agreement
+    Note over Projection: Check schema and reuse core graph invariants<br/>Check dictionary coverage, paths and supports<br/>Context requires full endpoint content, definitions and evidence
+    alt Valid result
+        MCP->>MCP: serialize text and construct structured content
+        MCP-->>Client: matching text and structured content under advertised schema
+    else Query rejection
+        MCP->>MCP: project diagnostics, field address and recovery
+        MCP-->>Client: controlled error
+    else Missing metadata or invalid success/error projection
+        MCP->>MCP: log failure and serialize controlled error
+        MCP-->>Client: whole-page failure without partial or raw core data
+    end

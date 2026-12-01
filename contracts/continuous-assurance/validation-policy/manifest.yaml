@@ -1,0 +1,33 @@
+schema: https://hirendra-rathor.github.io/continuous-assurance/schema/policy-suite
+# Only these helpers are supplied to area policies. Universal checks receive
+# their own module and its declared dependency closure below.
+libraries:
+- value-sets.rego
+- assertion-collections.rego
+checks:
+- path: integrity/kinds.rego
+  phase: graph
+  entrypoint: data.corpus.integrity.kinds.diagnostics
+  dependencies: [integrity/facts.rego]
+  prerequisite_codes: [corpus.graph-kind-unregistered, corpus.graph-registry-invalid, corpus.graph-release-invalid]
+- path: integrity/structure.rego
+  phase: graph
+  entrypoint: data.corpus.integrity.structure.diagnostics
+  dependencies: [integrity/facts.rego, integrity/versions.rego]
+  prerequisite_codes: [corpus.graph-reference-unresolved, corpus.graph-identity-conflict]
+- path: integrity/relationships.rego
+  phase: graph
+  entrypoint: data.corpus.integrity.relationships.diagnostics
+  dependencies: [integrity/facts.rego]
+  prerequisite_codes: []
+- path: integrity/dependencies.rego
+  phase: graph
+  entrypoint: data.corpus.integrity.dependencies.diagnostics
+  dependencies: [integrity/facts.rego, integrity/versions.rego]
+  prerequisite_codes: [corpus.dependency-prerequisite-invalid]
+  requires_checks: [area-dependencies]
+- path: integrity/provenance.rego
+  phase: graph
+  entrypoint: data.corpus.integrity.provenance.diagnostics
+  dependencies: [integrity/facts.rego]
+  prerequisite_codes: [corpus.graph-location-invalid]

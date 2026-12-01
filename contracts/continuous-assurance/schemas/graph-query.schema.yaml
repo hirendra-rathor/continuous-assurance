@@ -1,0 +1,383 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://hirendra-rathor.github.io/continuous-assurance/schema/graph-query
+title: Graph Access Query
+description: In-process or serialized requests for Design Explorer and other corpus consumers. Selection
+  identifies focus nodes; traversal may reach other available scopes.
+examples:
+- schema: https://hirendra-rathor.github.io/continuous-assurance/schema/graph-query
+  snapshot_id: 00000000-0000-4000-8000-000000000000
+  operation: select
+  selection:
+    perspective: queue-system:architecture
+  direction: outgoing
+  categories:
+  - relationship-claim
+  - content-reference
+  - structural
+  predicates: []
+  max_depth: 3
+  max_work: 10000
+  limit: 50
+  content_limit: 65536
+  support_limit: 200
+type: object
+additionalProperties: false
+properties:
+  schema:
+    const: https://hirendra-rathor.github.io/continuous-assurance/schema/graph-query
+  snapshot_id:
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-snapshot#/properties/id
+  operation:
+    enum:
+    - registry
+    - lookup
+    - select
+    - containment
+    - connections
+    - dependencies
+    - paths
+    - summaries
+    - content
+    - markdown
+    - document
+    - provenance
+    - search
+    - context
+    - report
+    - file-evidence
+  source_files:
+    $ref: '#/$defs/sourceFiles'
+  report_kind:
+    description: Report retained instances, selected connections, or Facets with no matching connections.
+    enum: [kinds, connections, unconnected-facets]
+  registry_category:
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/graph-facts#/$defs/registryRecord/properties/category
+  registry_id:
+    description: Canonical definition ID within the supplied registry category.
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/kindId
+  detail:
+    description: Discovery defaults to summary. Full selection or containment returns structured nodes; full focused registry retrieval adds captured definition context. Lookup always returns full detail.
+    enum: [summary, full]
+  selection:
+    $ref: '#/$defs/selection'
+  identity:
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/qualifiedId
+  source_perspective:
+    description: Connections and connection reports; the stored source must participate in this Perspective. Omission leaves the source unrestricted.
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/qualifiedId
+  target_perspective:
+    description: Connections and connection reports; the stored target must participate in this Perspective, independently of traversal direction. Omission leaves the target unrestricted.
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/qualifiedId
+  identities:
+    description: A bounded selection of Aspects or Relationship Claims, all of one kind.
+    type: array
+    minItems: 1
+    maxItems: 20
+    uniqueItems: true
+    items:
+      $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/qualifiedId
+  include_provenance:
+    type: boolean
+    default: false
+  max_response_bytes:
+    description: Serialized context result bytes in the consumer representation, including context dictionaries and continuation.
+    type: integer
+    minimum: 1024
+    maximum: 1048576
+    default: 65536
+  target:
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/qualifiedId
+  direction:
+    enum:
+    - outgoing
+    - incoming
+    - both
+  categories:
+    type: array
+    uniqueItems: true
+    minItems: 1
+    items:
+      enum:
+      - structural
+      - content-reference
+      - relationship-claim
+  predicates:
+    type: array
+    uniqueItems: true
+    items:
+      $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/kindId
+  max_depth:
+    type: integer
+    minimum: 1
+    maximum: 8
+  max_work:
+    description: Maximum work units per query. Search charges each candidate node and each inspected chunk of at most 4096 original code points; graph traversal charges candidates and connections. Reports share one budget for population and connection inspection. Context additionally charges supporting nodes and definitions; registry queries charge inspected definitions. File evidence charges each inspected use and emitted match.
+    type: integer
+    minimum: 1
+    maximum: 50000
+  limit:
+    type: integer
+    minimum: 1
+    maximum: 200
+  content_limit:
+    description: Maximum captured bytes returned by a content page.
+    type: integer
+    minimum: 1
+    maximum: 1048576
+  markdown_limit:
+    description: Maximum Unicode code points per Markdown page; Python and service defaults use 200000. Chunks preserve original line endings, including when a page splits CRLF.
+    type: integer
+    minimum: 1
+    maximum: 1000000
+  support_limit:
+    description: Maximum nested supporting connections across one summary page.
+    type: integer
+    minimum: 1
+    maximum: 2000
+  source:
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/capture
+  cursor:
+    description: Opaque continuation bound to the full query and snapshot.
+    type: string
+    minLength: 1
+    maxLength: 2048
+  text:
+    description: Literal search phrase, normalized with NFC, case folding, and whitespace collapse.
+    type: string
+    minLength: 1
+    maxLength: 512
+    pattern: '\S'
+  search_fields:
+    $ref: '#/$defs/searchFields'
+  excerpt_limit:
+    description: Original Unicode code points per search excerpt; defaults to 400 for search only.
+    type: integer
+    minimum: 1
+    maximum: 2000
+required:
+- schema
+- snapshot_id
+- operation
+- selection
+- max_depth
+- max_work
+- limit
+- content_limit
+- support_limit
+$defs:
+  sourceFile:
+    description: Modeled source Repository and exact relative path; an optional commit qualifies the request without certifying evidence bytes.
+    type: object
+    additionalProperties: false
+    required: [repository, path]
+    properties:
+      repository:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/qualifiedId
+      path:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/relativePath
+      revision:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/repositoryRevision
+  sourceFiles:
+    type: array
+    minItems: 1
+    maxItems: 200
+    uniqueItems: true
+    items: {$ref: '#/$defs/sourceFile'}
+  searchFields:
+    description: Ordered fields; a named content field requires selection.aspect_kind and its declared top-level name.
+    type: array
+    minItems: 1
+    maxItems: 32
+    uniqueItems: true
+    items:
+      oneOf:
+      - enum: [title, heading, markdown]
+      - type: object
+        additionalProperties: false
+        required: [content_field]
+        properties:
+          content_field: {type: string, minLength: 1, pattern: '\S'}
+  selection:
+    type: object
+    additionalProperties: false
+    properties:
+      repository:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/qualifiedId
+      system:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/qualifiedId
+      area:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/qualifiedId
+      perspective:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/qualifiedId
+      facet:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/qualifiedId
+      aspect:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/qualifiedId
+      facet_kind:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/facetKindId
+      aspect_kind:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/aspectKindId
+      node_kind:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/kindId
+    required: []
+  error:
+    type: object
+    additionalProperties: false
+    properties:
+      code:
+        enum:
+        - invalid-query
+        - invalid-selection
+        - identity-not-found
+        - snapshot-mismatch
+        - scope-unavailable
+        - invalid-cursor
+        - invalid-snapshot
+        - content-unavailable
+        - response-too-large
+      message:
+        type: string
+      diagnostics:
+        type: array
+        items:
+          $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/validation-result#/$defs/diagnostic
+    required:
+    - code
+    - message
+    - diagnostics
+allOf:
+- if: {properties: {operation: {const: file-evidence}}}
+  then:
+    required: [source_files]
+    properties: {identity: false, direction: false, categories: false, predicates: false}
+  else:
+    properties: {source_files: false}
+- if:
+    anyOf:
+    - properties: {operation: {const: connections}}
+    - required: [report_kind]
+      properties: {operation: {const: report}, report_kind: {enum: [connections, unconnected-facets]}}
+  else:
+    properties:
+      source_perspective: false
+      target_perspective: false
+- if:
+    properties: {operation: {const: report}}
+  then:
+    required: [report_kind]
+    allOf:
+    - if: {properties: {report_kind: {const: kinds}}}
+      then:
+        properties: {identity: false, predicates: {maxItems: 0}}
+  else:
+    properties: {report_kind: false}
+- if:
+    properties: {operation: {const: context}}
+  then:
+    required: [identities, include_provenance, max_response_bytes]
+    properties:
+      identity: false
+  else:
+    properties:
+      identities: false
+      include_provenance: false
+      max_response_bytes: false
+    if: {properties: {operation: {const: file-evidence}}}
+    else: {required: [direction, categories, predicates]}
+- if:
+    properties:
+      operation: {const: search}
+  then:
+    required: [text]
+    properties:
+      identity: false
+      predicates: {maxItems: 0}
+  else:
+    properties:
+      text: false
+      excerpt_limit: false
+      search_fields: false
+- if:
+    required: [search_fields]
+    properties:
+      search_fields: {contains: {type: object}}
+  then:
+    properties:
+      selection: {required: [aspect_kind]}
+- if:
+    properties:
+      operation: {const: markdown}
+  then:
+    required: [identity]
+- if:
+    required: [detail]
+  then:
+    properties:
+      operation: {enum: [select, containment, registry]}
+- if:
+    properties:
+      operation:
+        const: dependencies
+  then:
+    properties:
+      categories:
+        contains:
+          const: structural
+      predicates:
+        anyOf:
+        - maxItems: 0
+        - contains:
+            const: depends-on
+- if:
+    properties:
+      operation:
+        const: paths
+  then:
+    required:
+    - target
+  else:
+    not:
+      required:
+      - target
+- if:
+    required:
+    - source
+  then:
+    properties:
+      operation:
+        enum: [content, document]
+    not:
+      required:
+      - identity
+- if:
+    properties:
+      operation:
+        const: select
+  then:
+    not:
+      required:
+      - identity
+
+- if:
+    properties:
+      operation: {const: registry}
+  then:
+    properties:
+      selection:
+        propertyNames: {const: area}
+      predicates: {maxItems: 0}
+    dependentRequired:
+      registry_id: [registry_category]
+    allOf:
+    - if:
+        required: [detail]
+        properties:
+          detail: {const: full}
+      then:
+        required: [registry_category, registry_id]
+    not:
+      required: [identity]
+  else:
+    properties:
+      registry_category: false
+      registry_id: false

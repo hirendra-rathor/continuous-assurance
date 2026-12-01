@@ -1,0 +1,286 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://hirendra-rathor.github.io/continuous-assurance/schema/agent-tools/git-changes
+title: Committed Git change observations
+description: Read-only observations bound to caller-supplied source identity and immutable commits, without baseline trust or semantic judgments.
+oneOf:
+- $ref: '#/$defs/analysis'
+- $ref: '#/$defs/before'
+$defs:
+  commit:
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/repositoryRevision
+  path:
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/relativePath
+  source:
+    type: object
+    additionalProperties: false
+    required: [repository, repository_path, root, excludes]
+    properties:
+      repository: {type: string, minLength: 1}
+      repository_path: {type: string, minLength: 1}
+      root:
+        oneOf:
+        - {const: '.'}
+        - {$ref: '#/$defs/path'}
+      excludes:
+        type: array
+        uniqueItems: true
+        items: {$ref: '#/$defs/path'}
+  limits:
+    type: object
+    additionalProperties: false
+    required: [max_records, max_history, max_blob_bytes, git_bytes, seconds, rename_candidates]
+    properties:
+      max_records: {type: integer, minimum: 1, maximum: 100000}
+      max_history: {type: integer, minimum: 1, maximum: 2000}
+      max_blob_bytes: {type: integer, minimum: 1, maximum: 16777216}
+      git_bytes: {type: integer, minimum: 1, maximum: 67108864}
+      seconds: {type: integer, minimum: 1, maximum: 120}
+      rename_candidates: {type: integer, minimum: 1, maximum: 2000}
+  qualifications:
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      required: [code, detail]
+      properties:
+        code: {enum: [change-record-limit, history-commit-limit, git-warning]}
+        detail: {type: string, minLength: 1}
+  locator:
+    type: object
+    additionalProperties: false
+    required: [path, commit, mode, object, in_scope]
+    properties:
+      path: {$ref: '#/$defs/path'}
+      commit: {$ref: '#/$defs/commit'}
+      mode: {enum: ['100644', '100755', '120000', '160000']}
+      object: {$ref: '#/$defs/commit'}
+      in_scope: {type: boolean}
+  entry:
+    type: object
+    additionalProperties: false
+    required: [kind, before, after]
+    properties:
+      kind: {enum: [added, deleted, modified, renamed, type-changed]}
+      before:
+        oneOf:
+        - {$ref: '#/$defs/locator'}
+        - {type: 'null'}
+      after:
+        oneOf:
+        - {$ref: '#/$defs/locator'}
+        - {type: 'null'}
+      similarity: {type: integer, minimum: 0, maximum: 100}
+      commit: {$ref: '#/$defs/commit'}
+      parent:
+        oneOf:
+        - {$ref: '#/$defs/commit'}
+        - {type: 'null'}
+      parents:
+        type: array
+        uniqueItems: true
+        items: {$ref: '#/$defs/commit'}
+    allOf:
+    - if:
+        properties: {kind: {const: added}}
+      then:
+        properties:
+          before: {type: 'null'}
+          after: {$ref: '#/$defs/locator'}
+      else:
+        properties:
+          before: {$ref: '#/$defs/locator'}
+    - if:
+        properties: {kind: {const: deleted}}
+      then:
+        properties:
+          after: {type: 'null'}
+      else:
+        properties:
+          after: {$ref: '#/$defs/locator'}
+    - if:
+        properties: {kind: {const: renamed}}
+      then:
+        required: [similarity]
+      else:
+        not: {required: [similarity]}
+  analysis:
+    type: object
+    additionalProperties: false
+    required: [schema, operation, source, baseline, target, relationship, limits, view, analysis_complete, qualifications, entries, total, complete, next_cursor]
+    properties:
+      schema: {const: 'https://hirendra-rathor.github.io/continuous-assurance/schema/agent-tools/git-changes'}
+      operation: {const: git.changes}
+      source: {$ref: '#/$defs/source'}
+      baseline: {$ref: '#/$defs/commit'}
+      target: {$ref: '#/$defs/commit'}
+      relationship: {enum: [same-commit, ancestor]}
+      limits: {$ref: '#/$defs/limits'}
+      view: {enum: [files, history]}
+      analysis_complete: {type: boolean}
+      qualifications: {$ref: '#/$defs/qualifications'}
+      investigation:
+        type: object
+        additionalProperties: false
+        required: [paths, reason]
+        properties:
+          paths:
+            type: array
+            minItems: 1
+            uniqueItems: true
+            items: {$ref: '#/$defs/path'}
+          reason: {type: string, minLength: 1, maxLength: 1000}
+      entries:
+        type: array
+        items: {$ref: '#/$defs/entry'}
+      total: {type: integer, minimum: 0}
+      complete: {type: boolean}
+      next_cursor: {type: [string, 'null']}
+    allOf:
+    - $ref: 'https://hirendra-rathor.github.io/continuous-assurance/schema/agent-tools/files#/$defs/continuation'
+    - if:
+        properties: {analysis_complete: {const: true}}
+      then:
+        properties: {qualifications: {maxItems: 0}}
+      else:
+        properties: {qualifications: {minItems: 1}}
+    - if:
+        properties: {view: {const: history}}
+      then:
+        required: [investigation]
+        properties:
+          entries:
+            items: {required: [commit, parent, parents]}
+      else:
+        not: {required: [investigation]}
+        properties:
+          entries:
+            items:
+              not:
+                anyOf:
+                - {required: [commit]}
+                - {required: [parent]}
+                - {required: [parents]}
+    examples:
+    - schema: https://hirendra-rathor.github.io/continuous-assurance/schema/agent-tools/git-changes
+      operation: git.changes
+      source: {repository: 'repo:example', repository_path: /work/example, root: src, excludes: []}
+      baseline: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+      target: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+      relationship: ancestor
+      limits: {max_records: 10000, max_history: 200, max_blob_bytes: 1048576, git_bytes: 16777216, seconds: 30, rename_candidates: 1000}
+      view: files
+      analysis_complete: true
+      qualifications: []
+      entries:
+      - kind: added
+        before: null
+        after: {path: src/new.py, commit: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb, mode: '100644', object: cccccccccccccccccccccccccccccccccccccccc, in_scope: true}
+      total: 1
+      complete: true
+      next_cursor: null
+  before_entry:
+    type: object
+    additionalProperties: false
+    required: [path, commit, object, mode, size, state]
+    properties:
+      path: {$ref: '#/$defs/path'}
+      commit: {$ref: '#/$defs/commit'}
+      object:
+        oneOf:
+        - {$ref: '#/$defs/commit'}
+        - {type: 'null'}
+      mode: {enum: [null, '040000', '100644', '100755', '120000', '160000']}
+      size: {type: [integer, 'null'], minimum: 0}
+      state: {enum: [text, absent, directory, symlink, submodule, unavailable, oversized, binary, non-utf8]}
+      start_line: {type: integer, minimum: 1}
+      start_column: {type: integer, minimum: 1}
+      end_line: {type: integer, minimum: 1}
+      text: {type: string}
+    allOf:
+    - if:
+        properties: {state: {const: text}}
+      then:
+        required: [start_line, start_column, end_line, text]
+        properties:
+          object: {$ref: '#/$defs/commit'}
+          mode: {enum: ['100644', '100755']}
+          size: {type: integer}
+      else:
+        not:
+          anyOf:
+          - {required: [start_line]}
+          - {required: [start_column]}
+          - {required: [end_line]}
+          - {required: [text]}
+    - if:
+        properties: {state: {const: absent}}
+      then:
+        properties:
+          object: {type: 'null'}
+          mode: {type: 'null'}
+          size: {type: 'null'}
+      else:
+        properties:
+          object: {$ref: '#/$defs/commit'}
+          mode: {type: string}
+  before:
+    type: object
+    additionalProperties: false
+    required: [schema, operation, source, baseline, target, relationship, limits, paths, content_complete, qualifications, entries, total, complete, next_cursor]
+    properties:
+      schema: {const: 'https://hirendra-rathor.github.io/continuous-assurance/schema/agent-tools/git-changes'}
+      operation: {const: git.before}
+      source: {$ref: '#/$defs/source'}
+      baseline: {$ref: '#/$defs/commit'}
+      target: {$ref: '#/$defs/commit'}
+      relationship: {enum: [same-commit, ancestor]}
+      limits: {$ref: '#/$defs/limits'}
+      paths:
+        type: array
+        minItems: 1
+        maxItems: 100
+        uniqueItems: true
+        items: {$ref: '#/$defs/path'}
+      content_complete: {type: boolean}
+      qualifications: {$ref: '#/$defs/qualifications'}
+      entries:
+        type: array
+        items: {$ref: '#/$defs/before_entry'}
+      total: {type: integer, minimum: 0}
+      complete: {type: boolean}
+      next_cursor: {type: [string, 'null']}
+    allOf:
+    - $ref: 'https://hirendra-rathor.github.io/continuous-assurance/schema/agent-tools/files#/$defs/continuation'
+    - if:
+        properties: {content_complete: {const: true}}
+      then:
+        properties:
+          qualifications: {maxItems: 0}
+          entries:
+            items:
+              properties: {state: {const: text}}
+    examples:
+    - schema: https://hirendra-rathor.github.io/continuous-assurance/schema/agent-tools/git-changes
+      operation: git.before
+      source: {repository: 'repo:example', repository_path: /work/example, root: src, excludes: []}
+      baseline: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+      target: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+      relationship: ancestor
+      limits: {max_records: 10000, max_history: 200, max_blob_bytes: 1048576, git_bytes: 16777216, seconds: 30, rename_candidates: 1000}
+      paths: [src/old.py]
+      content_complete: true
+      qualifications: []
+      entries:
+      - path: src/old.py
+        commit: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+        object: cccccccccccccccccccccccccccccccccccccccc
+        mode: '100644'
+        size: 5
+        state: text
+        start_line: 1
+        start_column: 1
+        end_line: 1
+        text: "pass\n"
+      total: 1
+      complete: true
+      next_cursor: null

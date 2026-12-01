@@ -1,0 +1,13 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://hirendra-rathor.github.io/continuous-assurance/schema/common
+title: Continuous Assurance Common Definitions
+description: >-
+  Shared names and local identifiers for corpus lens policies and queries.
+$defs:
+  displayName:
+    type: string
+    minLength: 1
+    pattern: '^\S(?:.*\S)?$'
+  localId:
+    type: string
+    pattern: '^[a-z][a-z0-9-]*$'

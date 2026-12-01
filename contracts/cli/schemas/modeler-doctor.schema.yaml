@@ -1,0 +1,64 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://hirendra-rathor.github.io/continuous-assurance/schema/cli/modeler-doctor
+title: Modeling runtime prerequisite report
+description: >-
+  Read-only observations from the selected interpreter. A wheel failure prevents
+  package and binding checks. The skill check runs only for an explicit destination.
+type: object
+additionalProperties: false
+required: [operation, python, checks, outcome]
+properties:
+  operation: {const: modeler.doctor}
+  python: {type: string, minLength: 1}
+  software_release: {type: string, minLength: 1}
+  resource_root: {type: string, minLength: 1}
+  skill_directory:
+    description: Absolute root containing every skill checked against the selected wheel.
+    type: string
+    minLength: 1
+  mcp:
+    type: object
+    additionalProperties: false
+    required: [server, config_file]
+    properties:
+      server: {const: continuous-assurance}
+      config_file: {type: string, minLength: 1}
+  opa: {type: string, minLength: 1}
+  modeler:
+    type: object
+    additionalProperties: false
+    required: [id, revision, root]
+    properties:
+      id: {enum: [compact, detailed]}
+      revision: {type: integer, minimum: 1}
+      root: {type: string, minLength: 1}
+  outcome: {enum: [pass, blocked]}
+  repair:
+    description: >-
+      Shell-quoted setup command for the selected runtime and assistant profile.
+      With an explicit skills directory, refreshes profiles registered with the
+      runtime. Omitted when no setup repair command is available for the failures.
+    type: string
+    minLength: 1
+  checks:
+    type: array
+    minItems: 3
+    items:
+      type: object
+      additionalProperties: false
+      required: [name, outcome]
+      properties:
+        name: {enum: [wheel, dependencies, opa, git, modeler, skill, mcp]}
+        outcome: {enum: [pass, fail]}
+        detail: {type: string}
+      if: {properties: {outcome: {const: fail}}}
+      then: {required: [detail]}
+allOf:
+- if: {properties: {outcome: {const: pass}}}
+  then:
+    required: [software_release, resource_root, opa, modeler]
+    properties:
+      checks: {items: {properties: {outcome: {const: pass}}}}
+  else:
+    properties:
+      checks: {contains: {properties: {outcome: {const: fail}}}}

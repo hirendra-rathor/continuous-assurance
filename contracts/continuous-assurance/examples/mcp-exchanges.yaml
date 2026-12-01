@@ -1,0 +1,1352 @@
+# Synthetic exchanges for a queue service. Bookmark strings illustrate opaque cursors.
+snapshot_context:
+  source_root: /example/source
+  model_root: /example/assurance-models/queue
+  corpus_id: corpus:example
+  system_id: example:system
+  modeler: {id: compact, revision: 1}
+  repository_ids: ['repo:example']
+graph_calls:
+  empty-discovery:
+    arguments:
+      request: {snapshot_id: 00000000-0000-4000-8000-000000000000, operation: select}
+    result:
+      snapshot_id: 00000000-0000-4000-8000-000000000000
+      operation: select
+      selection: {}
+      records: []
+      nodes: {}
+      perspectives: ['example:design']
+      unavailable_perspectives: []
+      diagnostics: []
+      complete: true
+      truncated: false
+      limit_reasons: []
+      has_more: false
+      next_cursor: null
+      offset: 0
+      returned_count: 0
+      total_records: 0
+  registry-discovery:
+    arguments:
+      request:
+        snapshot_id: 00000000-0000-4000-8000-000000000000
+        operation: registry
+        registry_category: facet-kind
+        selection: {area: 'area:example'}
+    result:
+      snapshot_id: 00000000-0000-4000-8000-000000000000
+      operation: registry
+      selection: {area: 'area:example'}
+      records:
+      - category: registry
+        registry_category: facet-kind
+        id: example:component
+        area: area:example
+        label: Component
+        concern: Which component performs the work?
+        boundary: One component with its allocated behavior.
+      nodes: {}
+      perspectives: []
+      unavailable_perspectives: []
+      diagnostics: []
+      complete: true
+      truncated: false
+      limit_reasons: []
+      has_more: false
+      next_cursor: null
+      offset: 0
+      returned_count: 1
+      total_records: 1
+  focused-definition:
+    arguments:
+      request: {snapshot_id: 00000000-0000-4000-8000-000000000000, operation: registry, registry_category: facet-kind,
+        registry_id: 'example:component', detail: full}
+    result:
+      snapshot_id: 00000000-0000-4000-8000-000000000000
+      operation: registry
+      selection: {}
+      records:
+      - category: registry
+        registry_category: facet-kind
+        id: example:component
+        area: area:example
+        label: Component
+        concern: Which component performs the work?
+        boundary: One component with its allocated behavior.
+        citation: {repository: 'repo:tooling', path: semantic-areas/example/semantic-model.md}
+        context:
+          text: |
+            # Component
+
+            Concern: Which component performs the work?
+
+            Boundary: One component with its allocated behavior.
+          offset: 0
+          total_characters: 111
+      nodes: {}
+      perspectives: []
+      unavailable_perspectives: []
+      diagnostics: []
+      complete: true
+      truncated: false
+      limit_reasons: []
+      has_more: false
+      next_cursor: null
+  predicate-definition:
+    arguments:
+      request: {snapshot_id: 00000000-0000-4000-8000-000000000000, operation: registry, registry_category: predicate,
+        registry_id: 'example:requires'}
+    result:
+      snapshot_id: 00000000-0000-4000-8000-000000000000
+      operation: registry
+      selection: {}
+      records:
+      - category: registry
+        registry_category: predicate
+        id: example:requires
+        area: area:example
+        description: The source behavior requires the target condition; this does not establish execution order.
+        outgoing_count: Zero or more; every declared target must satisfy the required condition.
+        endpoint_pairs:
+        - source:
+            node_kind: aspect
+            aspect_kinds: ['example:component:rules']
+          target:
+            node_kind: aspect
+            aspect_kinds: ['example:component:rules']
+        cross_perspective: true
+        cross_repository: false
+        cycles: forbidden
+      nodes: {}
+      perspectives: []
+      unavailable_perspectives: []
+      diagnostics: []
+      complete: true
+      truncated: false
+      limit_reasons: []
+      has_more: false
+      next_cursor: null
+      offset: 0
+      returned_count: 1
+      total_records: 1
+  universal-predicate-definition:
+    arguments:
+      request: {snapshot_id: 00000000-0000-4000-8000-000000000000, operation: registry, registry_category: predicate,
+        registry_id: contains}
+    result:
+      snapshot_id: 00000000-0000-4000-8000-000000000000
+      operation: registry
+      selection: {}
+      records:
+      - category: registry
+        registry_category: predicate
+        id: contains
+        endpoint_pairs:
+        - source: {node_kind: facet}
+          target: {node_kind: aspect}
+          description: The Facet owns this Aspect.
+        - source: {node_kind: perspective}
+          target: {node_kind: facet}
+          description: The Perspective contains this Facet.
+      nodes: {}
+      perspectives: []
+      unavailable_perspectives: []
+      diagnostics: []
+      complete: true
+      truncated: false
+      limit_reasons: []
+      has_more: false
+      next_cursor: null
+      offset: 0
+      returned_count: 1
+      total_records: 1
+  node-discovery:
+    arguments:
+      request:
+        snapshot_id: 00000000-0000-4000-8000-000000000000
+        operation: select
+        selection: {facet_kind: 'example:component'}
+    result:
+      snapshot_id: 00000000-0000-4000-8000-000000000000
+      operation: select
+      selection: {facet_kind: 'example:component'}
+      records:
+      - category: node
+        id: example:design:component/admission
+        label: Admission
+        node_kind: facet
+        facet_kind: example:component
+        owner: example:design
+      nodes: {}
+      perspectives: ['example:design']
+      unavailable_perspectives: []
+      diagnostics: []
+      complete: true
+      truncated: false
+      limit_reasons: []
+      has_more: false
+      next_cursor: null
+      offset: 0
+      returned_count: 1
+      total_records: 1
+  structured-knowledge:
+    arguments:
+      request: {snapshot_id: 00000000-0000-4000-8000-000000000000, operation: lookup, identity: 'example:design:component/admission:rules'}
+    result:
+      snapshot_id: 00000000-0000-4000-8000-000000000000
+      operation: lookup
+      selection: {}
+      records:
+      - category: node
+        id: example:design:component/admission:rules
+        label: Admission rules
+        node_kind: aspect
+        aspect_kind: example:component:rules
+        owner: example:design:component/admission
+        evidence: ['example:evidence/source']
+        content:
+          checks:
+            type: object
+            label: Required checks
+            text: These conditions apply only to released work; missing information is not approval.
+            collection:
+              type: table
+              columns: [Condition, Required, Evidence]
+              rows:
+              - Condition: Queued batch is complete
+                Required: true
+                Evidence: {$ref: 'example:evidence/source'}
+            fields:
+              predecessors:
+                type: list
+                item_type: reference
+                items: []
+              accepted: {type: boolean, value: false}
+              note: {type: string, value: ''}
+              follow-up:
+                type: reference
+                value: {$ref: 'example:design:component/validation:rules'}
+      nodes: {}
+      perspectives: ['example:design']
+      unavailable_perspectives: []
+      diagnostics: []
+      complete: true
+      truncated: false
+      limit_reasons: []
+      has_more: false
+      next_cursor: null
+      offset: 0
+      returned_count: 1
+      total_records: 1
+  labeled-path:
+    arguments:
+      request: {snapshot_id: 00000000-0000-4000-8000-000000000000, operation: paths, identity: 'example:design:component/validation:rules',
+        target: 'example:design:component/admission:rules', direction: incoming}
+    result:
+      snapshot_id: 00000000-0000-4000-8000-000000000000
+      operation: paths
+      selection: {}
+      records:
+      - category: path
+        nodes: ['example:design:component/validation:rules', 'example:design:component/admission:rules']
+        connections:
+        - category: relationship-claim
+          id: example:claim/admission-requires-validation
+          source: example:design:component/admission:rules
+          target: example:design:component/validation:rules
+          predicate: example:requires
+          context: A dependency of the admission decision, not a temporal sequence.
+          conditions: [Only for released work]
+          evidence: ['example:evidence/source']
+        directions: [incoming]
+      nodes:
+        example:design:component/admission:rules: {label: Admission rules, node_kind: aspect, owner: 'example:design:component/admission',
+          owner_label: Admission, aspect_kind: 'example:component:rules'}
+        example:design:component/validation:rules: {label: Validation rules, node_kind: aspect, owner: 'example:design:component/validation',
+          owner_label: Validation, aspect_kind: 'example:component:rules'}
+        example:design:component/admission: {label: Admission, node_kind: facet, owner: 'example:design', facet_kind: 'example:component'}
+        example:design:component/validation: {label: Validation, node_kind: facet, owner: 'example:design', facet_kind: 'example:component'}
+      perspectives: ['example:design']
+      unavailable_perspectives: []
+      diagnostics: []
+      complete: true
+      truncated: false
+      limit_reasons: []
+      has_more: false
+      next_cursor: null
+      offset: 0
+      returned_count: 1
+      total_records: 1
+  connections:
+    arguments:
+      request: {snapshot_id: 00000000-0000-4000-8000-000000000000, operation: connections,
+        identity: 'example:design:component/admission:rules', source_perspective: 'example:design', target_perspective: 'example:design'}
+    result:
+      snapshot_id: 00000000-0000-4000-8000-000000000000
+      operation: connections
+      selection: {}
+      connection_scope:
+        focus: example:design:component/admission:rules
+        source_perspective: example:design
+        target_perspective: example:design
+        direction: outgoing
+        categories: [relationship-claim, content-reference, structural]
+        predicates: []
+      records:
+      - category: relationship-claim
+        id: example:claim/admission-requires-validation
+        source: example:design:component/admission:rules
+        target: example:design:component/validation:rules
+        predicate: example:requires
+        context: A dependency of the admission decision, not a temporal sequence.
+        conditions: [Only for released work]
+        evidence: ['example:evidence/source']
+      - category: content-reference
+        source: example:design:component/admission:rules
+        target: example:design:component/validation:rules
+        pointer: /content/checks/_sections/follow-up/_value
+        context: Validation rules
+      nodes:
+        example:design:component/admission:rules: {label: Admission rules, node_kind: aspect, owner: 'example:design:component/admission',
+          owner_label: Admission, aspect_kind: 'example:component:rules'}
+        example:design:component/validation:rules: {label: Validation rules, node_kind: aspect, owner: 'example:design:component/validation',
+          owner_label: Validation, aspect_kind: 'example:component:rules'}
+        example:design:component/admission: {label: Admission, node_kind: facet, owner: 'example:design', facet_kind: 'example:component'}
+        example:design:component/validation: {label: Validation, node_kind: facet, owner: 'example:design', facet_kind: 'example:component'}
+      perspectives: ['example:design']
+      unavailable_perspectives: []
+      diagnostics: []
+      complete: true
+      truncated: false
+      limit_reasons: []
+      has_more: false
+      next_cursor: null
+      offset: 0
+      returned_count: 2
+      total_records: 2
+  empty-cross-perspective-connections:
+    arguments:
+      request: {snapshot_id: 00000000-0000-4000-8000-000000000000, operation: connections,
+        identity: 'example:design', source_perspective: 'example:domain', target_perspective: 'example:design',
+        direction: incoming, categories: [relationship-claim]}
+    result:
+      snapshot_id: 00000000-0000-4000-8000-000000000000
+      operation: connections
+      selection: {}
+      connection_scope:
+        focus: example:design
+        source_perspective: example:domain
+        target_perspective: example:design
+        direction: incoming
+        categories: [relationship-claim]
+        predicates: []
+      records: []
+      nodes: {}
+      perspectives: ['example:design', 'example:domain']
+      unavailable_perspectives: []
+      diagnostics: []
+      complete: true
+      truncated: false
+      limit_reasons: []
+      has_more: false
+      next_cursor: null
+      offset: 0
+      returned_count: 0
+      total_records: 0
+  focused-context:
+    arguments:
+      request:
+        snapshot_id: 00000000-0000-4000-8000-000000000000
+        operation: context
+        identities:
+        - example:design:component/admission:rules
+        include_provenance: true
+        max_response_bytes: 65536
+    result:
+      snapshot_id: 00000000-0000-4000-8000-000000000000
+      operation: context
+      selection: {}
+      records:
+      - category: relationship-claim
+        id: example:claim/admission-requires-validation
+        source: example:design:component/admission:rules
+        target: example:design:component/validation:rules
+        predicate: example:requires
+        context: A dependency of the admission decision, not a temporal sequence.
+        conditions:
+        - Only for released work
+        evidence:
+        - example:evidence/source
+      - category: content-reference
+        source: example:design:component/admission:rules
+        target: example:design:component/validation:rules
+        pointer: /content/checks/_sections/follow-up/_value
+        context: Validation rules
+      nodes:
+        example:design:component/admission:rules:
+          label: Admission rules
+          node_kind: aspect
+          aspect_kind: example:component:rules
+          owner: example:design:component/admission
+          evidence:
+          - example:evidence/source
+          content:
+            checks:
+              type: object
+              label: Required checks
+              text: These conditions apply only to released work; missing information is not approval.
+              collection:
+                type: table
+                columns:
+                - Condition
+                - Required
+                - Evidence
+                rows:
+                - Condition: Queued batch is complete
+                  Required: true
+                  Evidence:
+                    $ref: example:evidence/source
+              fields:
+                predecessors:
+                  type: list
+                  item_type: reference
+                  items: []
+                accepted:
+                  type: boolean
+                  value: false
+                note:
+                  type: string
+                  value: ''
+                follow-up:
+                  type: reference
+                  value:
+                    $ref: example:design:component/validation:rules
+          owner_label: Admission
+        example:design:component/validation:rules:
+          label: Validation rules
+          node_kind: aspect
+          owner: example:design:component/validation
+          owner_label: Validation
+          aspect_kind: example:component:rules
+          evidence:
+          - example:evidence/source
+          content:
+            acceptance:
+              type: string
+              value: Validation records its findings; unavailable evidence blocks acceptance.
+            qualifications:
+              type: string
+              value: Applies only to released work; a completed check is not approval.
+        example:design:component/admission:
+          label: Admission
+          node_kind: facet
+          owner: example:design
+          facet_kind: example:component
+        example:design:component/validation:
+          label: Validation
+          node_kind: facet
+          owner: example:design
+          facet_kind: example:component
+      perspectives:
+      - example:design
+      unavailable_perspectives: []
+      diagnostics: []
+      complete: true
+      truncated: false
+      limit_reasons: []
+      has_more: false
+      next_cursor: null
+      offset: 0
+      returned_count: 2
+      total_records: 2
+      requested_identities:
+      - example:design:component/admission:rules
+      predicates:
+        example:requires:
+          category: registry
+          registry_category: predicate
+          id: example:requires
+          area: area:example
+          description: The source behavior requires the target condition; this does not establish execution
+            order.
+          outgoing_count: Zero or more; every declared target must satisfy the required condition.
+          endpoint_pairs:
+          - source:
+              node_kind: aspect
+              aspect_kinds:
+              - example:component:rules
+            target:
+              node_kind: aspect
+              aspect_kinds:
+              - example:component:rules
+          cross_perspective: true
+          cross_repository: false
+          cycles: forbidden
+      evidence:
+        example:evidence/source:
+          category: node
+          id: example:evidence/source
+          label: Acceptance policy
+          node_kind: source-reference
+          content:
+            title:
+              type: string
+              value: Acceptance policy
+            uri:
+              type: string
+              value: https://example.test/acceptance-policy
+            revision:
+              type: string
+              value: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+      provenance:
+        example:design:component/admission:rules:
+          repository: repo:example
+          path: components/admission.md
+        example:design:component/validation:rules:
+          repository: repo:example
+          path: components/validation.md
+        example:claim/admission-requires-validation:
+          repository: repo:example
+          path: components/admission.md
+        example:evidence/source:
+          repository: repo:example
+          path: context.yaml
+  perspective-dependencies:
+    arguments:
+      request: {snapshot_id: 00000000-0000-4000-8000-000000000000, operation: dependencies, identity: 'example:design'}
+    result:
+      snapshot_id: 00000000-0000-4000-8000-000000000000
+      operation: dependencies
+      selection: {}
+      records:
+      - category: structural
+        source: example:design
+        target: example:requirements
+        predicate: depends-on
+      nodes:
+        example:design: {label: Design, node_kind: perspective}
+        example:requirements: {label: Requirements, node_kind: perspective}
+      perspectives: ['example:design', 'example:requirements']
+      unavailable_perspectives: []
+      diagnostics: []
+      complete: true
+      truncated: false
+      limit_reasons: []
+      has_more: false
+      next_cursor: null
+      offset: 0
+      returned_count: 1
+      total_records: 1
+  rollup:
+    arguments:
+      request: {snapshot_id: 00000000-0000-4000-8000-000000000000, operation: summaries, identity: 'example:design:component/admission',
+        support_limit: 1}
+    result:
+      snapshot_id: 00000000-0000-4000-8000-000000000000
+      operation: summaries
+      selection: {}
+      records:
+      - category: derived
+        derivation: facet-connections
+        source: example:design:component/admission
+        target: example:design:component/validation
+        connection_category: relationship-claim
+        predicate: example:requires
+        count: 1
+        support_offset: 0
+        total_supports: 2
+        supports:
+        - category: relationship-claim
+          id: example:claim/admission-requires-validation
+          source: example:design:component/admission:rules
+          target: example:design:component/validation:rules
+          predicate: example:requires
+          context: A dependency of the admission decision, not a temporal sequence.
+          conditions: [Only for released work]
+          evidence: ['example:evidence/source']
+      nodes:
+        example:design:component/admission:rules: {label: Admission rules, node_kind: aspect, owner: 'example:design:component/admission',
+          owner_label: Admission, aspect_kind: 'example:component:rules'}
+        example:design:component/validation:rules: {label: Validation rules, node_kind: aspect, owner: 'example:design:component/validation',
+          owner_label: Validation, aspect_kind: 'example:component:rules'}
+        example:design:component/admission: {label: Admission, node_kind: facet, owner: 'example:design', facet_kind: 'example:component'}
+        example:design:component/validation: {label: Validation, node_kind: facet, owner: 'example:design', facet_kind: 'example:component'}
+      perspectives: ['example:design']
+      unavailable_perspectives: []
+      diagnostics: []
+      complete: false
+      truncated: false
+      limit_reasons: []
+      has_more: true
+      next_cursor: illustrative-support-bookmark
+      offset: 0
+      returned_count: 1
+      total_records: 1
+  text-discovery:
+    arguments:
+      request:
+        snapshot_id: 00000000-0000-4000-8000-000000000000
+        operation: search
+        text: queued batch
+        selection: {perspective: 'example:design'}
+        excerpt_limit: 120
+    result:
+      snapshot_id: 00000000-0000-4000-8000-000000000000
+      operation: search
+      search_fields: [title, heading, markdown]
+      selection: {perspective: 'example:design'}
+      records:
+      - category: match
+        identity: example:design:component/admission:rules
+        label: Admission rules
+        node_kind: aspect
+        perspectives: [example:design]
+        field: markdown
+        facet_id: example:design:component/admission
+        # The illustrative extent begins "## Rules\n\n### Admission\n\nA ".
+        excerpt_offset: 27
+        citation: {repository: 'repo:corpus', path: model/design/component/admission.md}
+        excerpt: queued batch must be complete before admission is considered.
+        excerpt_complete: false
+      nodes: {}
+      perspectives: ['example:design']
+      unavailable_perspectives: []
+      diagnostics: []
+      complete: true
+      truncated: false
+      limit_reasons: []
+      has_more: false
+      next_cursor: null
+      offset: 0
+      returned_count: 1
+      total_records: 1
+      total_facets: 1
+  field-scoped-discovery:
+    arguments:
+      request:
+        snapshot_id: 00000000-0000-4000-8000-000000000000
+        operation: search
+        text: queued batch
+        selection: {perspective: 'example:design', aspect_kind: 'example:component:rules'}
+        search_fields: [{content_field: admission}]
+        excerpt_limit: 120
+    result:
+      snapshot_id: 00000000-0000-4000-8000-000000000000
+      operation: search
+      search_fields: [{content_field: admission}]
+      selection: {perspective: 'example:design', aspect_kind: 'example:component:rules'}
+      records:
+      - category: match
+        identity: example:design:component/admission:rules
+        label: Admission rules
+        node_kind: aspect
+        perspectives: [example:design]
+        field: content
+        content_field: admission
+        facet_id: example:design:component/admission
+        # The raw field body begins "\nA ", after the heading line ending.
+        excerpt_offset: 3
+        citation: {repository: 'repo:corpus', path: model/design/component/admission.md}
+        excerpt: queued batch must be complete before admission is considered.
+        excerpt_complete: false
+      nodes: {}
+      perspectives: ['example:design']
+      unavailable_perspectives: []
+      diagnostics: []
+      complete: true
+      truncated: false
+      limit_reasons: []
+      has_more: false
+      next_cursor: null
+      offset: 0
+      returned_count: 1
+      total_records: 1
+      total_facets: 1
+  # This synthetic snapshot has a Content Reference from Validation rules to
+  # Admission rules, which have an example:requires claim to Review rules.
+  # The broad path search reaches its depth limit at Admission rules. Restricting
+  # predicates excludes the Content Reference and completes with no path for the
+  # narrower question. It leaves the original broader question unresolved.
+  empty-depth-cutoff:
+    arguments:
+      request:
+        snapshot_id: 11111111-1111-4111-8111-111111111111
+        operation: paths
+        identity: example:design:component/validation:rules
+        target: example:design
+        selection:
+          perspective: example:design
+        direction: outgoing
+        categories:
+        - relationship-claim
+        - content-reference
+        - structural
+        max_depth: 1
+        max_work: 100
+    result:
+      snapshot_id: 11111111-1111-4111-8111-111111111111
+      operation: paths
+      selection:
+        perspective: example:design
+      records: []
+      nodes: {}
+      perspectives:
+      - example:design
+      unavailable_perspectives: []
+      diagnostics: []
+      complete: false
+      truncated: true
+      limit_reasons:
+      - max-depth
+      has_more: false
+      next_cursor: null
+      offset: 0
+      returned_count: 0
+      total_records: null
+  empty-predicate-scope:
+    arguments:
+      request:
+        snapshot_id: 11111111-1111-4111-8111-111111111111
+        operation: paths
+        identity: example:design:component/validation:rules
+        target: example:design
+        selection:
+          perspective: example:design
+        direction: outgoing
+        categories:
+        - relationship-claim
+        - content-reference
+        - structural
+        max_depth: 1
+        max_work: 100
+        predicates:
+        - example:requires
+    result:
+      snapshot_id: 11111111-1111-4111-8111-111111111111
+      operation: paths
+      selection:
+        perspective: example:design
+      records: []
+      nodes: {}
+      perspectives:
+      - example:design
+      unavailable_perspectives: []
+      diagnostics: []
+      complete: true
+      truncated: false
+      limit_reasons: []
+      has_more: false
+      next_cursor: null
+      offset: 0
+      returned_count: 0
+      total_records: 0
+  first-page:
+    arguments:
+      request: {snapshot_id: 00000000-0000-4000-8000-000000000000, operation: select, limit: 1}
+    result:
+      snapshot_id: 00000000-0000-4000-8000-000000000000
+      operation: select
+      selection: {}
+      records:
+      - category: node
+        id: example:design:component/admission
+        label: Admission
+        node_kind: facet
+        facet_kind: example:component
+        owner: example:design
+      nodes: {}
+      perspectives: ['example:design']
+      unavailable_perspectives: []
+      diagnostics: []
+      complete: false
+      truncated: false
+      limit_reasons: []
+      has_more: true
+      next_cursor: illustrative-record-bookmark
+      offset: 0
+      returned_count: 1
+      total_records: 2
+  continuation:
+    arguments:
+      request: {snapshot_id: 00000000-0000-4000-8000-000000000000, operation: select, limit: 1, cursor: illustrative-record-bookmark}
+    result:
+      snapshot_id: 00000000-0000-4000-8000-000000000000
+      operation: select
+      selection: {}
+      records:
+      - category: node
+        id: example:design:component/validation
+        label: Validation
+        node_kind: facet
+        facet_kind: example:component
+        owner: example:design
+      nodes: {}
+      perspectives: ['example:design']
+      unavailable_perspectives: []
+      diagnostics: []
+      complete: true
+      truncated: false
+      limit_reasons: []
+      has_more: false
+      next_cursor: null
+      offset: 1
+      returned_count: 1
+      total_records: 2
+  # This separate synthetic snapshot orders Design, Admission, then further
+  # records. The computation finds the first two before max_work stops it.
+  # Both pages remain truncated. The last cursor is null because paging is over,
+  # while complete stays false and total_records stays unknown. A larger limit
+  # would return these same records together without extending the computation.
+  truncated-first-page:
+    arguments:
+      request:
+        snapshot_id: 22222222-2222-4222-8222-222222222222
+        operation: select
+        limit: 1
+        max_work: 2
+    result:
+      snapshot_id: 22222222-2222-4222-8222-222222222222
+      operation: select
+      selection: {}
+      records:
+      - category: node
+        id: example:design
+        label: Design
+        node_kind: perspective
+      nodes: {}
+      perspectives:
+      - example:design
+      unavailable_perspectives: []
+      diagnostics: []
+      complete: false
+      truncated: true
+      limit_reasons:
+      - max-work
+      has_more: true
+      next_cursor: illustrative-truncated-bookmark
+      offset: 0
+      returned_count: 1
+      total_records: null
+  truncated-continuation:
+    arguments:
+      request:
+        snapshot_id: 22222222-2222-4222-8222-222222222222
+        operation: select
+        limit: 1
+        max_work: 2
+        cursor: illustrative-truncated-bookmark
+    result:
+      snapshot_id: 22222222-2222-4222-8222-222222222222
+      operation: select
+      selection: {}
+      records:
+      - category: node
+        id: example:design:component/admission
+        label: Admission
+        node_kind: facet
+        facet_kind: example:component
+        owner: example:design
+      nodes: {}
+      perspectives:
+      - example:design
+      unavailable_perspectives: []
+      diagnostics: []
+      complete: false
+      truncated: true
+      limit_reasons:
+      - max-work
+      has_more: false
+      next_cursor: null
+      offset: 1
+      returned_count: 1
+      total_records: null
+  computation-cutoff:
+    arguments:
+      request: {snapshot_id: 00000000-0000-4000-8000-000000000000, operation: search, text: admission, max_work: 1}
+    result:
+      snapshot_id: 00000000-0000-4000-8000-000000000000
+      operation: search
+      search_fields: [title, heading, markdown]
+      selection: {}
+      records: []
+      nodes: {}
+      perspectives: ['example:design']
+      unavailable_perspectives: []
+      diagnostics: []
+      complete: false
+      truncated: true
+      limit_reasons: [max-work]
+      has_more: false
+      next_cursor: null
+      offset: 0
+      returned_count: 0
+      total_records: null
+      total_facets: null
+  # In this independent snapshot, Design is available with a retained validation
+  # warning. The query exhausts its scope: the warning remains visible without
+  # turning the complete result or its known total into a query limitation.
+  complete-with-validation-warning:
+    arguments:
+      request:
+        snapshot_id: 33333333-3333-4333-8333-333333333333
+        operation: select
+        selection:
+          perspective: example:design
+          node_kind: perspective
+    result:
+      snapshot_id: 33333333-3333-4333-8333-333333333333
+      operation: select
+      selection:
+        perspective: example:design
+        node_kind: perspective
+      records:
+      - category: node
+        id: example:design
+        label: Design
+        node_kind: perspective
+      nodes: {}
+      perspectives:
+      - example:design
+      unavailable_perspectives: []
+      diagnostics:
+      - code: example.review-warning
+        severity: warning
+        owner: area:example
+        subject: example:design
+        message: Review the authored design assumptions.
+        citation:
+          repository: repo:corpus
+          path: model/corpus-context.yaml
+      complete: true
+      truncated: false
+      limit_reasons: []
+      has_more: false
+      next_cursor: null
+      offset: 0
+      returned_count: 1
+      total_records: 1
+  unavailable-scope:
+    arguments:
+      request: {snapshot_id: 00000000-0000-4000-8000-000000000000, operation: select}
+    result:
+      snapshot_id: 00000000-0000-4000-8000-000000000000
+      operation: select
+      selection: {}
+      records: []
+      nodes: {}
+      perspectives: ['example:design']
+      unavailable_perspectives: ['example:missing']
+      diagnostics:
+      - {code: corpus.graph-scope-unavailable, subject: 'example:missing', message: This Perspective did not qualify
+          for consumption.}
+      complete: false
+      truncated: false
+      limit_reasons: []
+      has_more: false
+      next_cursor: null
+      offset: 0
+      returned_count: 0
+      total_records: null
+  captured-bytes:
+    arguments:
+      request: {snapshot_id: 00000000-0000-4000-8000-000000000000, operation: content, identity: 'example:design:component/admission'}
+    result:
+      snapshot_id: 00000000-0000-4000-8000-000000000000
+      operation: content
+      selection: {}
+      records:
+      - category: content
+        identity: example:design:component/admission
+        roles: [corpus]
+        encoding: base64
+        bytes: IyBBZG1pc3Npb24K
+        offset: 0
+        total_bytes: 12
+      nodes: {}
+      perspectives: ['example:design']
+      unavailable_perspectives: []
+      diagnostics: []
+      complete: true
+      truncated: false
+      limit_reasons: []
+      has_more: false
+      next_cursor: null
+  captured-markdown:
+    arguments:
+      request: {snapshot_id: 00000000-0000-4000-8000-000000000000, operation: markdown, identity: 'example:design:component/admission'}
+    result:
+      snapshot_id: 00000000-0000-4000-8000-000000000000
+      operation: markdown
+      selection: {}
+      records:
+      - category: markdown
+        identity: example:design:component/admission
+        text: |
+          # Admission
+        offset: 0
+        total_characters: 12
+      nodes: {}
+      perspectives: ['example:design']
+      unavailable_perspectives: []
+      diagnostics: []
+      complete: true
+      truncated: false
+      limit_reasons: []
+      has_more: false
+      next_cursor: null
+  rejected-document:
+    arguments:
+      request: {snapshot_id: 00000000-0000-4000-8000-000000000000, operation: document, identity: 'example:design:component/admission'}
+    request_valid: false
+    result:
+      error:
+        code: invalid-query
+        argument: /request/operation
+        message: The document operation is not supported by MCP.
+        recovery: {action: revise-query, message: Use read_facet or read_aspect with a discovered identity.}
+        diagnostics: []
+  rejected-file-source:
+    arguments:
+      request:
+        snapshot_id: 00000000-0000-4000-8000-000000000000
+        operation: content
+        selection: {perspective: 'example:design'}
+        source: {repository: 'repo:corpus', path: model/design/component/admission.md}
+    request_valid: false
+    result:
+      error:
+        code: invalid-query
+        argument: /request/source
+        message: The source argument is not supported by MCP.
+        recovery: {action: revise-query, message: Use a discovered semantic identity or concrete focus selector.}
+        diagnostics: []
+  provenance:
+    arguments:
+      request: {snapshot_id: 00000000-0000-4000-8000-000000000000, operation: provenance, identity: 'example:design:component/admission:rules'}
+    result:
+      snapshot_id: 00000000-0000-4000-8000-000000000000
+      operation: provenance
+      selection: {}
+      records:
+      - category: provenance
+        identity: example:design:component/admission:rules
+        citation: {repository: 'repo:corpus', path: model/design/component/admission.md}
+        evidence: ['example:evidence/source']
+      nodes: {}
+      perspectives: ['example:design']
+      unavailable_perspectives: []
+      diagnostics: []
+      complete: true
+      truncated: false
+      limit_reasons: []
+      has_more: false
+      next_cursor: null
+      offset: 0
+      returned_count: 1
+      total_records: 1
+  invalid-bound:
+    arguments:
+      request: {snapshot_id: 00000000-0000-4000-8000-000000000000, operation: select, limit: 201}
+    request_valid: false
+    result:
+      error:
+        code: invalid-query
+        argument: /request/limit
+        message: limit must be an integer from 1 through 200.
+        recovery: {action: revise-query, message: Choose a limit in that range and start without the old cursor.}
+        diagnostics: []
+  unknown-definition:
+    arguments:
+      request: {snapshot_id: 00000000-0000-4000-8000-000000000000, operation: registry, registry_category: predicate,
+        registry_id: 'example:missing'}
+    result:
+      error:
+        code: identity-not-found
+        argument: /request/registry_id
+        message: No captured predicate has this identity.
+        recovery: {action: discover-identity, message: Query registry with registry_category predicate and reuse
+            a returned ID.}
+        diagnostics: []
+  stale-snapshot:
+    arguments:
+      request: {snapshot_id: retired-snapshot, operation: select}
+    result:
+      error:
+        code: snapshot-mismatch
+        argument: /request/snapshot_id
+        message: The requested capture is no longer retained.
+        recovery: {action: restart-investigation, message: Call corpus_snapshot and restart all related queries
+            with its snapshot_id.}
+        diagnostics: []
+  populated-kinds-report:
+    arguments:
+      request:
+        snapshot_id: 00000000-0000-4000-8000-000000000000
+        operation: report
+        report_kind: kinds
+        selection: {perspective: 'example:design', node_kind: facet}
+    result:
+      snapshot_id: 00000000-0000-4000-8000-000000000000
+      operation: report
+      selection: {perspective: 'example:design', node_kind: facet}
+      report_scope: {report_kind: kinds}
+      denominators: {nodes: 2, facets: 2, aspects: 0}
+      measurement_complete: true
+      records:
+      - {category: kind-count, kind_category: facet-kind, kind: 'example:component', count: 2}
+      - {category: kind-count, kind_category: node-kind, kind: facet, count: 2}
+      nodes: {}
+      perspectives: ['example:design']
+      unavailable_perspectives: []
+      diagnostics: []
+      complete: true
+      truncated: false
+      limit_reasons: []
+      has_more: false
+      next_cursor: null
+      offset: 0
+      returned_count: 2
+      total_records: 2
+  connection-count-report:
+    arguments:
+      request:
+        snapshot_id: 00000000-0000-4000-8000-000000000000
+        operation: report
+        report_kind: connections
+        identity: example:design
+        source_perspective: example:design
+        target_perspective: example:design
+        direction: outgoing
+        categories: [relationship-claim]
+        predicates: ['example:requires']
+    result:
+      snapshot_id: 00000000-0000-4000-8000-000000000000
+      operation: report
+      selection: {}
+      report_scope:
+        report_kind: connections
+        focus: example:design
+        source_perspective: example:design
+        target_perspective: example:design
+        direction: outgoing
+        categories: [relationship-claim]
+        predicates: ['example:requires']
+      denominators: {connections: 3, aspect_pair_connections: 3, facet_pair_connections: 3}
+      measurement_complete: true
+      records:
+      - {category: connection-count, connection_category: relationship-claim, predicate: 'example:requires', occurrences: 3,
+        distinct_aspect_pairs: 1, distinct_facet_pairs: 1, non_aspect_occurrences: 0, non_facet_occurrences: 0}
+      nodes: {}
+      perspectives: ['example:design']
+      unavailable_perspectives: []
+      diagnostics: []
+      complete: true
+      truncated: false
+      limit_reasons: []
+      has_more: false
+      next_cursor: null
+      offset: 0
+      returned_count: 1
+      total_records: 1
+  unconnected-facets-report:
+    arguments:
+      request:
+        snapshot_id: 00000000-0000-4000-8000-000000000000
+        operation: report
+        report_kind: unconnected-facets
+        identity: example:design
+        source_perspective: example:design
+        target_perspective: example:design
+        direction: outgoing
+        categories: [relationship-claim]
+        predicates: ['example:requires']
+    result:
+      snapshot_id: 00000000-0000-4000-8000-000000000000
+      operation: report
+      selection: {}
+      report_scope:
+        report_kind: unconnected-facets
+        focus: example:design
+        source_perspective: example:design
+        target_perspective: example:design
+        direction: outgoing
+        categories: [relationship-claim]
+        predicates: ['example:requires']
+      denominators: {facets: 2}
+      measurement_complete: true
+      records:
+      - {category: unconnected-facet, facet_id: 'example:design:component/validation', matching_connections: 0}
+      nodes: {}
+      perspectives: ['example:design']
+      unavailable_perspectives: []
+      diagnostics: []
+      complete: true
+      truncated: false
+      limit_reasons: []
+      has_more: false
+      next_cursor: null
+      offset: 0
+      returned_count: 1
+      total_records: 1
+  incomplete-absence-report:
+    arguments:
+      request:
+        snapshot_id: 00000000-0000-4000-8000-000000000000
+        operation: report
+        report_kind: unconnected-facets
+        identity: example:design
+        source_perspective: example:design
+        target_perspective: example:design
+        direction: outgoing
+        categories: [relationship-claim]
+        predicates: ['example:requires']
+        max_work: 1
+    result:
+      snapshot_id: 00000000-0000-4000-8000-000000000000
+      operation: report
+      selection: {}
+      report_scope:
+        report_kind: unconnected-facets
+        focus: example:design
+        source_perspective: example:design
+        target_perspective: example:design
+        direction: outgoing
+        categories: [relationship-claim]
+        predicates: ['example:requires']
+      denominators: {facets: null}
+      measurement_complete: false
+      records: []
+      nodes: {}
+      perspectives: ['example:design']
+      unavailable_perspectives: []
+      diagnostics: []
+      complete: false
+      truncated: true
+      limit_reasons: [max-work]
+      has_more: false
+      next_cursor: null
+      offset: 0
+      returned_count: 0
+      total_records: null
+  file-evidence:
+    arguments:
+      request:
+        snapshot_id: 00000000-0000-4000-8000-000000000000
+        operation: file-evidence
+        source_files:
+        - &evidence_file
+          repository: repo:source
+          path: src/worker.py
+          revision: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+    result:
+      snapshot_id: 00000000-0000-4000-8000-000000000000
+      operation: file-evidence
+      selection: {}
+      source_files: [*evidence_file]
+      records:
+      - category: file-evidence
+        source_file: *evidence_file
+        locator: {repository: 'repo:source', path: src/worker.py}
+        revision_status: unverified
+        source_reference: &local_evidence
+          category: node
+          id: example:evidence/worker
+          label: Worker implementation
+          node_kind: source-reference
+          content:
+            title: {type: string, value: Worker implementation}
+            source: {type: string, value: local-files}
+            repository: {type: string, value: 'repo:source'}
+            path: {type: string, value: src/worker.py}
+            lines:
+              type: object
+              fields:
+                start: {type: number, value: 12}
+                end: {type: number, value: 24}
+        source_reference_citation: {repository: 'repo:corpus', path: model/corpus-context.yaml}
+        consumer_kind: aspect
+        consumer_id: example:design:component/admission:rules
+        evidence_index: 0
+        evidence_pointer: /evidence/0
+        support:
+          category: structural
+          source: example:design:component/admission:rules
+          target: example:evidence/worker
+          predicate: grounded-by
+        support_citation: {repository: 'repo:corpus', path: model/components/admission.md}
+      - category: file-evidence
+        source_file: *evidence_file
+        locator: {repository: 'repo:source', path: src/worker.py}
+        revision_status: unverified
+        source_reference: *local_evidence
+        source_reference_citation: {repository: 'repo:corpus', path: model/corpus-context.yaml}
+        consumer_kind: relationship-claim
+        consumer_id: example:design:component/admission:requires-validation
+        evidence_index: 0
+        evidence_pointer: /evidence/0
+        support:
+          category: relationship-claim
+          id: example:design:component/admission:requires-validation
+          source: example:design:component/admission:rules
+          target: example:design:component/validation
+          predicate: example:requires
+          conditions: []
+          evidence: ['example:evidence/worker']
+        support_citation: {repository: 'repo:corpus', path: model/components/admission.md}
+      nodes:
+        example:design:component/admission:rules:
+          label: Admission rules
+          node_kind: aspect
+          owner: example:design:component/admission
+          owner_label: Admission
+          aspect_kind: example:component:rules
+        example:design:component/admission:
+          label: Admission
+          node_kind: facet
+          owner: example:design
+          facet_kind: example:component
+        example:design:component/validation:
+          label: Validation
+          node_kind: facet
+          owner: example:design
+          facet_kind: example:component
+        example:evidence/worker:
+          label: Worker implementation
+          node_kind: source-reference
+      perspectives: ['example:design']
+      unavailable_perspectives: []
+      diagnostics: []
+      complete: true
+      truncated: false
+      limit_reasons: []
+      has_more: false
+      next_cursor: null
+      offset: 0
+      returned_count: 2
+      total_records: 2
+reading_calls:
+  facet:
+    tool: read_facet
+    arguments: {snapshot_id: 00000000-0000-4000-8000-000000000000, facet_id: 'example:design:component/admission'}
+    authored_text: |
+      # Admission
+    metadata:
+      snapshot_id: 00000000-0000-4000-8000-000000000000
+      identity: example:design:component/admission
+      offset: 0
+      total_characters: 12
+      complete: true
+      next_cursor: null
+  aspect:
+    tool: read_aspect
+    arguments: {snapshot_id: 00000000-0000-4000-8000-000000000000, aspect_id: 'example:design:component/admission:rules'}
+    authored_text: |
+      ## Rules
+    metadata:
+      snapshot_id: 00000000-0000-4000-8000-000000000000
+      identity: example:design:component/admission:rules
+      offset: 0
+      total_characters: 9
+      complete: true
+      next_cursor: null

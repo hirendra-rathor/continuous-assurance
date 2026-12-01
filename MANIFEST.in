@@ -1,0 +1,5 @@
+# Isolated sdist builds need these checkout backends, which are not wheel packages.
+include tools/__init__.py
+include tools/package_build.py
+include tools/opa_wheel.py
+include tools/package_backend.py

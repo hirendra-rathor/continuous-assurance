@@ -1,0 +1,34 @@
+%% Derived from main.md: the assistant owns one stdio process.
+%% Application and Graph Access dependencies; general utilities are omitted.
+flowchart LR
+    Assistant[Assistant MCP client]
+    subgraph S[corpus_mcp]
+        Stdio[stdio.py / process entry]
+        Workspace[workspace.py / retained workspace]
+        MCP[mcp.py / shared MCP adapter]
+        Contracts[mcp_contracts.py / tool schemas]
+        Guidance[mcp_guidance.py / live query guidance]
+        Queries[queries.py / snapshot queries]
+        Projection[mcp_projection.py]
+        Knowledge[mcp_knowledge.py]
+        Registry[registry_presentation.py]
+        Search[search_presentation.py]
+        Stdio --> Workspace
+        Stdio --> MCP
+        MCP --> Workspace
+        MCP --> Contracts
+        MCP --> Guidance
+        Workspace --> Queries
+        MCP --> Projection
+        Projection --> Knowledge
+        Projection --> Registry
+        Projection --> Search
+    end
+    Runtime[Shared Corpus Runtime]
+    Graph[Graph Access]
+    Assistant -.->|starts process and exchanges MCP| Stdio
+    Workspace --> Runtime
+    Workspace --> Graph
+    Queries --> Graph
+    MCP --> Graph
+    Projection --> Graph

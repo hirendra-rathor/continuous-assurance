@@ -1,0 +1,4 @@
+# Fictional compiler example package; it does not supply an authoring workflow.
+schema: https://hirendra-rathor.github.io/continuous-assurance/schema/modeler
+id: compact
+revision: 1

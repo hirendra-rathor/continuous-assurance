@@ -1,0 +1,729 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common
+title: Corpus Common Values
+description: Shared engineering values for corpus declarations and exchange payloads. Domain
+  content is governed by its registered kind.
+$defs:
+  capturedCorpusContext:
+    description: Corpus identity, governing releases and every declared member from one captured context, regardless of query availability.
+    type: object
+    additionalProperties: false
+    required: [corpus, source, perspectives]
+    properties:
+      modeler:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/modeler#/$defs/packageReference
+      corpus: {$ref: '#/$defs/qualifiedId'}
+      source: {$ref: '#/$defs/capture'}
+      perspectives:
+        type: array
+        items:
+          type: object
+          additionalProperties: false
+          required: [id, semantic_area, version]
+          properties:
+            id: {$ref: '#/$defs/perspectiveId'}
+            semantic_area: {$ref: '#/$defs/semanticAreaId'}
+            version: {$ref: '#/$defs/version'}
+  qualifiedId:
+    type: string
+    pattern: ^[a-z][a-z0-9]*(?:-[a-z0-9]+)*:[a-z][a-z0-9]*(?:-[a-z0-9]+)*(?:/[a-z][a-z0-9]*(?:-[a-z0-9]+)*)*(?::[a-z][a-z0-9]*(?:-[a-z0-9]+)*(?:/[a-z][a-z0-9]*(?:-[a-z0-9]+)*)*){0,2}(?![\s\S])
+  facetKindId:
+    type: string
+    pattern: ^[a-z][a-z0-9]*(?:-[a-z0-9]+)*:[a-z][a-z0-9]*(?:-[a-z0-9]+)*(?![\s\S])
+  aspectKindId:
+    type: string
+    pattern: ^[a-z][a-z0-9]*(?:-[a-z0-9]+)*:[a-z][a-z0-9]*(?:-[a-z0-9]+)*:[a-z][a-z0-9]*(?:-[a-z0-9]+)*(?![\s\S])
+  perspectiveId:
+    type: string
+    pattern: ^[a-z][a-z0-9]*(?:-[a-z0-9]+)*:[a-z][a-z0-9]*(?:-[a-z0-9]+)*(?![\s\S])
+  facetId:
+    type: string
+    pattern: ^[a-z][a-z0-9]*(?:-[a-z0-9]+)*:[a-z][a-z0-9]*(?:-[a-z0-9]+)*:[a-z][a-z0-9]*(?:-[a-z0-9]+)*/[a-z][a-z0-9]*(?:-[a-z0-9]+)*(?![\s\S])
+  aspectId:
+    type: string
+    pattern: ^[a-z][a-z0-9]*(?:-[a-z0-9]+)*:[a-z][a-z0-9]*(?:-[a-z0-9]+)*:[a-z][a-z0-9]*(?:-[a-z0-9]+)*/[a-z][a-z0-9]*(?:-[a-z0-9]+)*:[a-z][a-z0-9]*(?:-[a-z0-9]+)*(?![\s\S])
+  semanticAreaId:
+    type: string
+    description: The globally allocated area name also qualifies its kinds, predicates, and diagnostic codes.
+    pattern: ^area:[a-z][a-z0-9]*(?:-[a-z0-9]+)*(?![\s\S])
+  kindId:
+    type: string
+    pattern: ^[a-z][a-z0-9]*(?:-[a-z0-9]+)*(?::[a-z][a-z0-9]*(?:-[a-z0-9]+)*(?:/[a-z][a-z0-9]*(?:-[a-z0-9]+)*)*){0,2}(?![\s\S])
+  version:
+    type: string
+    pattern: ^(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?![\s\S])
+  versionRange:
+    type: string
+    description: A bare version accepts only that release. A range explicitly includes
+      its lower bound and excludes its upper bound; there is no implicit expansion.
+    pattern: ^(?:(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)|>=(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)
+      <(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*))(?![\s\S])
+  relativePath:
+    type: string
+    description: A relative file path with UTF-8 names, including spaces and Unicode.
+      Slash separates nonempty segments; absolute paths, drive prefixes, dot
+      segments, backslashes, ASCII control characters, and surrogate code points
+      are excluded.
+    pattern: ^(?![A-Za-z]:)(?!.*(?:^|/)\.{1,2}(?:/|$))[^/\\\x00-\x1f\x7f\ud800-\udfff]+(?:/[^/\\\x00-\x1f\x7f\ud800-\udfff]+)*(?![\s\S])
+  repositoryRevision:
+    type: string
+    description: Full Git commit object ID identifying the selected repository snapshot.
+      Use the repository's existing 40-character SHA-1 or 64-character SHA-256 ID.
+    pattern: ^(?:[0-9a-f]{40}|[0-9a-f]{64})(?![\s\S])
+  text:
+    type: string
+    minLength: 1
+  span:
+    type: object
+    additionalProperties: false
+    properties:
+      start:
+        type: object
+        additionalProperties: false
+        properties:
+          line:
+            type: integer
+            minimum: 1
+          column:
+            type: integer
+            minimum: 1
+        required:
+        - line
+        - column
+      end:
+        type: object
+        additionalProperties: false
+        properties:
+          line:
+            type: integer
+            minimum: 1
+          column:
+            type: integer
+            minimum: 1
+        required:
+        - line
+        - column
+    required:
+    - start
+    - end
+  location:
+    type: object
+    additionalProperties: false
+    properties:
+      repository:
+        $ref: '#/$defs/qualifiedId'
+      path:
+        $ref: '#/$defs/relativePath'
+      span:
+        $ref: '#/$defs/span'
+    required:
+    - repository
+    - path
+    - span
+  fileBinding:
+    type: object
+    additionalProperties: false
+    properties:
+      path:
+        $ref: '#/$defs/relativePath'
+    required:
+    - path
+  capture:
+    type: object
+    description: A consumed file in a committed repository or local corpus or tooling resources
+      identified in inputs.repositories.
+    additionalProperties: false
+    properties:
+      repository:
+        $ref: '#/$defs/qualifiedId'
+      path:
+        $ref: '#/$defs/relativePath'
+    required:
+    - repository
+    - path
+  dependency:
+    type: object
+    additionalProperties: false
+    properties:
+      target:
+        $ref: '#/$defs/semanticAreaId'
+      accepts:
+        $ref: '#/$defs/versionRange'
+    required:
+    - target
+    - accepts
+  jsonValue:
+    oneOf:
+    - enum:
+      - null
+    - type: boolean
+    - type: number
+    - type: string
+    - type: array
+      items:
+        $ref: '#/$defs/jsonValue'
+    - type: object
+      if:
+        required: [_type]
+      then:
+        $ref: '#/$defs/section'
+      else:
+        additionalProperties:
+          $ref: '#/$defs/jsonValue'
+        if:
+          required: [$ref]
+        then:
+          $ref: '#/$defs/typedReference'
+  content:
+    type: object
+    propertyNames:
+      not:
+        const: $ref
+    additionalProperties:
+      $ref: '#/$defs/jsonValue'
+  inputs:
+    type: object
+    additionalProperties: false
+    properties:
+      modeler:
+        description: Package resolved for this capture; absent for standalone area-directory inputs.
+        type: object
+        additionalProperties: false
+        required: [id, revision, manifest]
+        properties:
+          id:
+            $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/modeler#/$defs/modelerId
+          revision:
+            $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/modeler#/$defs/packageRevision
+          manifest: {$ref: '#/$defs/capture'}
+      contexts:
+        type: array
+        items: {$ref: '#/$defs/capturedCorpusContext'}
+      repositories:
+        type: array
+        items:
+          oneOf:
+          - $ref: '#/$defs/committedRepository'
+          - $ref: '#/$defs/localTooling'
+          - $ref: '#/$defs/localRepository'
+      files:
+        type: array
+        items:
+          $ref: '#/$defs/capture'
+      areas:
+        type: array
+        items:
+          type: object
+          additionalProperties: false
+          properties:
+            id:
+              $ref: '#/$defs/semanticAreaId'
+            version:
+              $ref: '#/$defs/version'
+            layout_version:
+              $ref: '#/$defs/version'
+            manifest:
+              $ref: '#/$defs/capture'
+            members:
+              type: array
+              items:
+                $ref: '#/$defs/capture'
+          required:
+          - id
+          - version
+          - layout_version
+          - manifest
+          - members
+      systems:
+        type: array
+        items:
+          $ref: '#/$defs/capture'
+      registries:
+        type: array
+        items:
+          $ref: '#/$defs/capture'
+    required:
+    - repositories
+    - files
+    - areas
+    - registries
+  committedRepository:
+    type: object
+    additionalProperties: false
+    properties:
+      id:
+        allOf:
+        - $ref: '#/$defs/qualifiedId'
+        - not: {const: 'repo:semantic-areas'}
+      revision:
+        $ref: '#/$defs/repositoryRevision'
+    required: [id, revision]
+  localTooling:
+    type: object
+    description: Current Continuous Assurance code, schemas and shared policy assets.
+      This input is mutable and supplies no immutable replay or publication identity.
+    additionalProperties: false
+    properties:
+      id:
+        const: repo:tooling
+      source:
+        const: local-files
+    required: [id, source]
+  localRepository:
+    type: object
+    description: Local corpus or Semantic Area files captured from a directory.
+      No Git revision, immutable replay identity, or publication provenance is claimed.
+    additionalProperties: false
+    properties:
+      id:
+        allOf:
+        - $ref: '#/$defs/qualifiedId'
+        - not: {const: 'repo:tooling'}
+      source:
+        const: local-files
+    required: [id, source]
+  declaration:
+    description: A normalized context node, Facet, Aspect, or Relationship Claim.
+    examples:
+    - form: aspect
+      id: queue-system:domain:lifecycle/work:state
+      aspect_kind: domain:lifecycle:state
+      owner: queue-system:domain:lifecycle/work
+      content:
+        label: Waiting
+        terminal: false
+      evidence: []
+    oneOf:
+    - type: object
+      additionalProperties: false
+      properties:
+        form:
+          const: node
+        id:
+          $ref: '#/$defs/qualifiedId'
+        node_kind:
+          allOf:
+          - $ref: '#/$defs/kindId'
+          - not:
+              enum:
+              - facet
+              - aspect
+              - facet-entry
+        content:
+          $ref: '#/$defs/content'
+      required:
+      - form
+      - id
+      - node_kind
+      - content
+    - type: object
+      additionalProperties: false
+      properties:
+        form:
+          const: facet
+        heading:
+          $ref: '#/$defs/headingMetadata'
+        id:
+          $ref: '#/$defs/facetId'
+        facet_kind:
+          $ref: '#/$defs/facetKindId'
+        owner:
+          $ref: '#/$defs/perspectiveId'
+        content:
+          $ref: '#/$defs/content'
+      required:
+      - form
+      - id
+      - facet_kind
+      - owner
+      - content
+    - type: object
+      additionalProperties: false
+      properties:
+        form:
+          const: aspect
+        heading:
+          $ref: '#/$defs/headingMetadata'
+        id:
+          $ref: '#/$defs/aspectId'
+        aspect_kind:
+          $ref: '#/$defs/aspectKindId'
+        owner:
+          $ref: '#/$defs/facetId'
+        content:
+          $ref: '#/$defs/content'
+        evidence:
+          type: array
+          items:
+            $ref: '#/$defs/qualifiedId'
+          uniqueItems: true
+      required:
+      - form
+      - id
+      - aspect_kind
+      - owner
+      - content
+      - evidence
+    - type: object
+      additionalProperties: false
+      properties:
+        form:
+          const: relationship
+        id:
+          $ref: '#/$defs/qualifiedId'
+        predicate:
+          $ref: '#/$defs/kindId'
+        source:
+          $ref: '#/$defs/qualifiedId'
+        target:
+          $ref: '#/$defs/qualifiedId'
+        context:
+          description: Authored Markdown explaining the relationship's meaning, extent, or limitations. Omission means no context was supplied.
+          type: string
+          pattern: \S
+        conditions:
+          type: array
+          items:
+            $ref: '#/$defs/jsonValue'
+        evidence:
+          type: array
+          items:
+            $ref: '#/$defs/qualifiedId'
+          uniqueItems: true
+      required:
+      - form
+      - id
+      - predicate
+      - source
+      - target
+      - conditions
+      - evidence
+  headingMetadata:
+    type: object
+    additionalProperties: false
+    properties:
+      name:
+        type: string
+        minLength: 1
+      text:
+        type: string
+        minLength: 1
+      level:
+        type: integer
+        minimum: 1
+        maximum: 6
+      location:
+        $ref: '#/$defs/location'
+    required:
+    - name
+    - text
+    - level
+    - location
+  typedReference:
+    type: object
+    additionalProperties: false
+    properties:
+      $ref:
+        $ref: '#/$defs/qualifiedId'
+    required:
+    - $ref
+  sectionScalar:
+    oneOf:
+    - type: string
+    - type: boolean
+    - $ref: '#/$defs/typedReference'
+  section:
+    type: object
+    additionalProperties: false
+    properties:
+      _name:
+        type: string
+        minLength: 1
+        pattern: ^[^_]
+      _heading:
+        type: string
+        minLength: 1
+      _level:
+        type: integer
+        minimum: 3
+        maximum: 6
+      _type:
+        enum:
+        - string
+        - boolean
+        - reference
+        - strings
+        - booleans
+        - references
+        - records
+        - object
+      _location:
+        $ref: '#/$defs/location'
+      _text:
+        type: string
+      _value:
+        $ref: '#/$defs/sectionScalar'
+      _items:
+        type: array
+        items:
+          $ref: '#/$defs/sectionScalar'
+      _rows:
+        type: array
+        items:
+          type: object
+          additionalProperties:
+            $ref: '#/$defs/sectionScalar'
+      _sections:
+        type: object
+        additionalProperties:
+          $ref: '#/$defs/section'
+    required:
+    - _name
+    - _heading
+    - _level
+    - _type
+    - _location
+    allOf:
+    - if:
+        properties:
+          _type:
+            enum:
+            - string
+        required:
+        - _type
+      then:
+        required:
+        - _text
+        not:
+          anyOf:
+          - required:
+            - _items
+          - required:
+            - _rows
+          - required:
+            - _sections
+          - required:
+            - _value
+    - if:
+        properties:
+          _type:
+            enum:
+            - boolean
+            - reference
+        required:
+        - _type
+      then:
+        required:
+        - _value
+        not:
+          anyOf:
+          - required:
+            - _items
+          - required:
+            - _rows
+          - required:
+            - _sections
+          - required:
+            - _text
+    - if:
+        properties:
+          _type:
+            enum:
+            - strings
+            - booleans
+            - references
+        required:
+        - _type
+      then:
+        required:
+        - _items
+        not:
+          anyOf:
+          - required:
+            - _rows
+          - required:
+            - _sections
+          - required:
+            - _text
+          - required:
+            - _value
+    - if:
+        properties:
+          _type:
+            enum:
+            - records
+        required:
+        - _type
+      then:
+        required:
+        - _rows
+        not:
+          anyOf:
+          - required:
+            - _items
+          - required:
+            - _sections
+          - required:
+            - _text
+          - required:
+            - _value
+    - if:
+        properties:
+          _type:
+            enum:
+            - object
+        required:
+        - _type
+      then:
+        required:
+        - _text
+        - _sections
+        not:
+          anyOf:
+          - required:
+            - _value
+    - not:
+        required:
+        - _items
+        - _rows
+    - if:
+        properties:
+          _type:
+            const: boolean
+      then:
+        properties:
+          _value:
+            type: boolean
+    - if:
+        properties:
+          _type:
+            const: reference
+      then:
+        properties:
+          _value:
+            $ref: '#/$defs/typedReference'
+    - if:
+        properties:
+          _type:
+            const: strings
+      then:
+        properties:
+          _items:
+            items:
+              type: string
+    - if:
+        properties:
+          _type:
+            const: booleans
+      then:
+        properties:
+          _items:
+            items:
+              type: boolean
+    - if:
+        properties:
+          _type:
+            const: references
+      then:
+        properties:
+          _items:
+            items:
+              $ref: '#/$defs/typedReference'
+    - if:
+        properties:
+          _level:
+            const: 6
+      then:
+        properties:
+          _sections:
+            maxProperties: 0
+    - if:
+        properties:
+          _level:
+            const: 3
+      then:
+        properties:
+          _sections:
+            additionalProperties:
+              properties:
+                _level:
+                  const: 4
+    - if:
+        properties:
+          _level:
+            const: 4
+      then:
+        properties:
+          _sections:
+            additionalProperties:
+              properties:
+                _level:
+                  const: 5
+    - if:
+        properties:
+          _level:
+            const: 5
+      then:
+        properties:
+          _sections:
+            additionalProperties:
+              properties:
+                _level:
+                  const: 6
+
+  gitCommit:
+    description: Full Git object ID, supporting SHA-1 and SHA-256 repositories.
+    type: string
+    pattern: ^(?:[0-9a-f]{40}|[0-9a-f]{64})(?![\s\S])
+  sourceRevision:
+    description: Producer-declared modeled source baseline. The repository is a source
+      Repository declared in source.yaml; commit identifies its committed source, never the
+      external repository containing the model and this record.
+    type: object
+    additionalProperties: false
+    required:
+    - repository
+    - commit
+    properties:
+      repository:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/qualifiedId
+      commit:
+        $ref: '#/$defs/gitCommit'
+    examples:
+    - repository: repo:example
+      commit: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+  modelStorage:
+    description: Storage observed by the producer. External base_commit identifies HEAD
+      before this attempt, not the later commit publishing its records. Readers obtain
+      the containing model commit from Git independently.
+    oneOf:
+    - type: object
+      additionalProperties: false
+      required:
+      - kind
+      properties:
+        kind:
+          const: local
+    - type: object
+      additionalProperties: false
+      required:
+      - kind
+      - base_commit
+      - path
+      properties:
+        kind:
+          const: external-git
+        base_commit:
+          $ref: '#/$defs/gitCommit'
+        path:
+          oneOf:
+          - const: .
+          - $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/relativePath
+    examples:
+    - kind: local
+    - kind: external-git
+      base_commit: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+      path: repositories/example/model
+    - kind: external-git
+      base_commit: cccccccccccccccccccccccccccccccccccccccc
+      path: .

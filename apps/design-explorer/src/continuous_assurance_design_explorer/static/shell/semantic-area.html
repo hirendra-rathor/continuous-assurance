@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark light" />
+    <script src="/assets/design-explorer/appearance.js"></script>
+    <title>Design vocabulary · Design Explorer</title>
+    <link rel="stylesheet" href="/assets/design-explorer/design-explorer.css" />
+    <link rel="stylesheet" href="/assets/semantic-model/styles/definitions.css" />
+    <link rel="stylesheet" href="/assets/design-explorer/area-reader.css" />
+    <link rel="stylesheet" href="/mermaid-core/canvas.css" />
+    <link rel="stylesheet" href="/assets/design-explorer/area-graphs.css" />
+    <link rel="stylesheet" href="/assets/design-explorer/theme-shell.css" data-design-explorer-theme-styles />
+  </head>
+  <body class="semantic-area-page">
+    <main data-design-explorer-navigation="browse" class="page-shell">
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <a href="/semantic-areas/">Design vocabulary</a>
+        <span aria-hidden="true">/</span>
+        <span id="areaBreadcrumb" aria-current="page">Loading</span>
+      </nav>
+
+      <header class="hero compact area-hero">
+        <div class="eyebrow">Reusable definitions</div>
+        <h1 id="areaTitle">Loading semantic area</h1>
+        <p id="areaDescription">
+          Loading the configured semantic-area workspace.
+        </p>
+        <div class="hero-actions">
+          <a
+            id="openAreaExplorer"
+            class="primary-link"
+            href="/semantic-areas/explorer/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Explore in a graph
+          </a>
+          <span id="areaStatus" class="status" role="status">Loading</span>
+        </div>
+      </header>
+
+      <section class="workspace-panel" aria-labelledby="areaTitle">
+        <div class="tab-list" role="tablist" aria-label="Semantic area views">
+          <button
+            id="areaModelTab"
+            class="tab-button"
+            type="button"
+            role="tab"
+            aria-selected="true"
+            aria-controls="areaModelPanel"
+            tabindex="0"
+            data-view="area-model"
+          >
+            Area definition
+          </button>
+          <button id="areaGraphsTab" class="tab-button" type="button" role="tab"
+            aria-selected="false" aria-controls="areaGraphsPanel" tabindex="-1" data-view="graphs">Graphs</button>
+        </div>
+
+        <div
+          id="areaModelPanel"
+          class="tab-panel"
+          role="tabpanel"
+          aria-labelledby="areaModelTab"
+        >
+          <div class="panel-heading" id="areaDefinitionHeading">
+            <div>
+              <div class="section-kicker">Reusable modeling lens</div>
+              <h2>Area definition</h2>
+            </div>
+          </div>
+          <div class="area-definition-layout">
+            <aside class="area-definition-intro">
+              <p>The Semantic Model defines meaning.</p>
+              <p>The Representation Profile declares the fields used to express
+                that meaning in a corpus.</p>
+            </aside>
+            <div id="areaDefinition"></div>
+          </div>
+          <section id="areaReader" class="area-reader" aria-label="Facet definition reader" hidden></section>
+        </div>
+
+        <div id="areaGraphsPanel" class="tab-panel" role="tabpanel" aria-labelledby="areaGraphsTab" hidden>
+          <div class="area-graphs-layout">
+            <nav id="areaGraphsList" class="area-graphs-list" aria-label="Explanation graphs"></nav>
+            <div class="area-graph-main">
+              <p id="areaGraphsStatus" role="status" aria-live="polite"></p>
+              <div id="areaGraphView" hidden>
+                <h2 id="areaGraphTitle"></h2>
+                <p id="areaGraphQuestion"></p>
+                <div class="area-graph-tools" role="group" aria-label="Graph controls">
+                  <button type="button" id="areaGraphFit">Fit</button>
+                  <button type="button" id="areaGraphFitSelection">Fit selection</button>
+                  <button type="button" id="areaGraphClear">Clear selection</button>
+                  <button type="button" id="areaGraphRestore">Restore layout</button>
+                  <button type="button" id="areaGraphEnlarge" aria-pressed="false">Enlarge</button>
+                  <button type="button" id="areaGraphCopy">Copy link</button>
+                </div>
+                <div id="areaGraphCanvas" class="area-graph-canvas">
+                  <svg id="diagramCanvas" data-area-diagram role="img" aria-label="Explanation graph"></svg>
+                </div>
+                <p id="areaGraphHelp" class="area-graph-help">Scroll to zoom. Drag the background to pan, or drag a node to arrange the view.</p>
+                <div id="areaGraphSelection" class="area-graph-selection" aria-live="polite"></div>
+                <div id="areaGraphBasis"></div>
+                <details class="area-graph-source"><summary>Graph source</summary><pre><code id="areaGraphSource"></code></pre></details>
+              </div>
+              <div id="areaGraphDocument" hidden>
+                <a id="areaGraphReturn" href="?view=graphs">Return to graph</a>
+                <h2 id="areaGraphDocumentTitle"></h2>
+                <article id="areaGraphArticle" class="definition-content"></article>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </section>
+    </main>
+    <script type="module" src="/assets/design-explorer/theme-shell.js"></script>
+    <script type="module" src="/assets/design-explorer/semantic-area.js"></script>
+  </body>
+</html>

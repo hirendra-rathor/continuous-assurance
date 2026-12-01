@@ -1,0 +1,6 @@
+schema: https://hirendra-rathor.github.io/continuous-assurance/schema/source-references
+source_reference:
+- id: demo:evidence/design
+  title: Fictional design assumption
+  uri: https://example.invalid/design
+  revision: example-1

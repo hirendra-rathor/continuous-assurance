@@ -1,0 +1,40 @@
+---
+title: Integrity evaluation — captured inputs and phase outcomes
+config:
+  theme: neutral
+  layout: elk
+---
+flowchart TB
+    selection["Caller<br/>compilation_selection + integrity_selection"]
+    loader["corpus_sources.load_sources<br/>Capture corpus commits and local policy members"]
+    captured["LoadedSources<br/>CapturedFile · ResolvedArea · ResolvedPolicySuite"]
+    parser["corpus_markdown.parse_sources"]
+    source["SourceFacts<br/>Same selected inputs<br/>Markdown documents + system metadata"]
+    compiler["corpus_compiler.compile_sources<br/>Declaration extraction and graph construction"]
+    graphFacts["GraphFacts or None<br/>Projection completeness + compiler diagnostics"]
+    plan["integrity_engine.prepare_policies<br/>Captured module closures + qualified bindings<br/>Shared decisions combine binding prerequisites"]
+    sourceChecks["evaluate_source<br/>Verify captured text<br/>Decode structural declarations + area policies"]
+    graphChecks["evaluate_graph<br/>Bindings + existing ownership checks<br/>Universal and area policies"]
+    runtime["contract_validation.policy_runtime<br/>Restricted OPA evaluation of captured modules<br/>Findings retain their decision's prerequisite meaning"]
+    phases["PhaseResult<br/>Ordered diagnostics<br/>Completed checks + blocked prerequisites"]
+    result["validation_result<br/>Same inputs and scope required<br/>Complete coverage + no errors → pass"]
+    failure["Unusable schema or OPA environment<br/>Caller reports tooling prerequisite failure"]
+    selection --> loader
+    loader --> captured
+    captured --> parser
+    parser --> source
+    captured --> plan
+    captured --> compiler
+    source --> compiler
+    compiler --> graphFacts
+    source --> sourceChecks
+    graphFacts --> graphChecks
+    plan --> sourceChecks
+    plan --> graphChecks
+    sourceChecks -.->|evaluates usable bindings| runtime
+    graphChecks -.->|blocks shared decisions with failed native requirements| runtime
+    runtime -.->|raises| failure
+    sourceChecks --> phases
+    graphChecks --> phases
+    phases --> result
+    graphFacts -->|compiler status and diagnostics| result

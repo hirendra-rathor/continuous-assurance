@@ -1,0 +1,135 @@
+.graph-svg {
+  width: 100%;
+  height: 100%;
+  background:
+    linear-gradient(var(--line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--line) 1px, transparent 1px);
+  background-color: #f8fafc;
+  background-size: 28px 28px;
+  cursor: grab;
+}
+
+.graph-svg.panning {
+  cursor: grabbing;
+}
+
+.graph-svg.dragging-node {
+  cursor: move;
+}
+
+.edge-path {
+  fill: none;
+  stroke: #7a8798;
+  stroke-width: 2.4;
+}
+
+.edge-path.cross-region {
+  stroke: #475569;
+}
+
+.edge-path.highlighted {
+  stroke: var(--accent);
+  stroke-width: 4;
+}
+
+.edge-path.selected {
+  stroke: var(--accent-2);
+  stroke-width: 4;
+}
+
+.edge-path.muted,
+.edge-label.muted {
+  opacity: 0.18;
+}
+
+.edge-label {
+  cursor: pointer;
+}
+
+.edge-label rect {
+  fill: #ffffff;
+  stroke: var(--line);
+  rx: 4;
+}
+
+.edge-label text {
+  fill: var(--muted);
+  font-size: 11px;
+  pointer-events: none;
+}
+
+.edge-label.highlighted text,
+.edge-label.selected text {
+  fill: var(--accent);
+  font-weight: 700;
+}
+
+.region-frame {
+  pointer-events: none;
+}
+
+.region-frame rect {
+  fill: rgb(255 255 255 / 48%);
+  stroke: #94a3b8;
+  stroke-dasharray: 8 7;
+  stroke-width: 2;
+  rx: 8;
+}
+
+.region-frame text {
+  fill: #475569;
+  font-size: 13px;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.region-frame.selected rect {
+  stroke: var(--accent-2);
+  stroke-width: 3;
+}
+
+.region-frame.context rect {
+  fill: rgb(243 244 246 / 55%);
+  stroke: #9ca3af;
+}
+
+.node {
+  cursor: move;
+}
+
+.node rect {
+  fill: var(--node-fill, #e8f3ff);
+  stroke: var(--node-stroke, #2b6cb0);
+  stroke-width: 1.5;
+  rx: 8;
+}
+
+.node.highlighted rect {
+  filter: drop-shadow(0 0 4px rgb(15 118 110 / 32%));
+  stroke-width: 4;
+}
+
+.node.selected rect {
+  stroke: var(--accent-2);
+  stroke-width: 4;
+}
+
+.node.muted {
+  opacity: 0.28;
+}
+
+.node text {
+  fill: var(--text);
+  font-size: 12px;
+  pointer-events: none;
+}
+
+.node .node-title {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.node .node-detail {
+  fill: var(--muted);
+  font-size: 11px;
+}

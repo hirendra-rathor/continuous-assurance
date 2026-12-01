@@ -1,0 +1,52 @@
+# Terminal outcomes returned by one authoring-workflow run.
+
+schema: https://hirendra-rathor.github.io/continuous-assurance/schema/workflows/run-outcomes
+kind: workflow-run-outcome-vocabulary
+status: active
+description: >-
+  Reusable terminal outcomes for authoring workflows. These values describe a
+  completed run, not the lifecycle or review status of a durable artifact. An
+  authoring workflow emits one outcome in its run handoff. Review workflows
+  instead emit the gate recorded in their review report. The two contracts
+  describe different subjects and have no automatic one-to-one mapping: a run
+  outcome describes workflow execution, while a review gate judges the
+  reviewed artifact.
+
+outcomes:
+- id: produced
+  label: Produced
+  description: The workflow created or revised its owned artifacts and required deterministic validation passed.
+- id: no-change
+  label: No change
+  description: The requested objective was already satisfied and no durable artifact change was required.
+- id: external-dependency-required
+  label: External dependency required
+  description: >-
+    A named non-owned artifact or completed workflow result must exist or be
+    independently produced before this workflow can continue.
+- id: human-input-required
+  label: Human input required
+  description: >-
+    The workflow cannot safely proceed because required factual data, target
+    identity, selector, locator, or other directly human-supplied input is
+    missing or ambiguous. The input can be supplied without a separate
+    artifact-producing workflow, and the handoff names the exact value needed.
+- id: human-decision-required
+  label: Human decision required
+  description: >-
+    Available evidence and inputs do not determine a load-bearing scope,
+    priority, risk, or disposition choice. The handoff names the decision and
+    the work that cannot proceed until a human makes it.
+- id: scope-split-required
+  label: Scope split required
+  description: The request contains multiple independently reviewable objectives that require separate workflow runs.
+- id: execution-failed
+  label: Execution failed
+  description: >-
+    The workflow encountered a tool, runtime, or internal execution failure not
+    represented by external-dependency-required, human-input-required,
+    human-decision-required, scope-split-required, or validation-failed. Any
+    partial output is not ready for downstream use.
+- id: validation-failed
+  label: Validation failed
+  description: Deterministic validation did not pass, so the artifacts are not ready for independent semantic review.

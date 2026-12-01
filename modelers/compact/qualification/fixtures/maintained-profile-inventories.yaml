@@ -1,0 +1,692 @@
+# Fixed expectations for the reviewed area releases.
+# Tests compare these expectations; they must not regenerate them.
+area:architecture:
+  version: 0.9.0
+  aspects:
+    architecture:architectural-participants:role-and-scope:
+      classifications: strings
+      role: string
+      scope: string
+      references: references
+      qualifications: strings
+      implementation-mapping: string
+    architecture:runtime-units:execution-context:
+      runtime-kind: string
+      execution-unit: string
+      execution-environment: string
+      references: references
+      qualifications: strings
+    architecture:system-context:system-boundary-and-context:
+      system-boundary: string
+      external-context: string
+      references: references
+      qualifications: strings
+  predicates:
+    architecture:allocates-capability:
+      label: is responsible for
+      outgoing_count: Zero or more independently supported claims.
+      cross_perspective: true
+      cross_repository: false
+      cycles: forbidden
+      source_kinds:
+      - aspect
+      source_aspect_kinds:
+      - architecture:architectural-participants:role-and-scope
+      target_kinds:
+      - aspect
+      target_aspect_kinds:
+      - domain:required-capabilities:capability-description
+    architecture:corresponds-to-domain-participant:
+      label: corresponds to
+      outgoing_count: Zero or more independently supported claims.
+      cross_perspective: true
+      cross_repository: false
+      cycles: forbidden
+      source_kinds:
+      - aspect
+      source_aspect_kinds:
+      - architecture:architectural-participants:role-and-scope
+      target_kinds:
+      - aspect
+      target_aspect_kinds:
+      - domain:domain-participants:role-and-contribution
+    architecture:hosts-participant:
+      label: hosts
+      outgoing_count: Zero or more independently supported claims.
+      cross_perspective: false
+      cross_repository: false
+      cycles: forbidden
+      source_kinds:
+      - aspect
+      source_aspect_kinds:
+      - architecture:runtime-units:execution-context
+      target_kinds:
+      - aspect
+      target_aspect_kinds:
+      - architecture:architectural-participants:role-and-scope
+    architecture:nested-in-runtime:
+      label: is nested in
+      outgoing_count: Zero or more independently supported claims.
+      cross_perspective: false
+      cross_repository: false
+      cycles: forbidden
+      source_kinds:
+      - aspect
+      source_aspect_kinds:
+      - architecture:runtime-units:execution-context
+      target_kinds:
+      - aspect
+      target_aspect_kinds:
+      - architecture:runtime-units:execution-context
+    architecture:occurs-in-context:
+      label: occurs in
+      outgoing_count: Zero or more independently supported claims.
+      cross_perspective: false
+      cross_repository: false
+      cycles: forbidden
+      source_kinds:
+      - aspect
+      source_aspect_kinds:
+      - architecture:runtime-units:execution-context
+      target_kinds:
+      - aspect
+      target_aspect_kinds:
+      - architecture:system-context:system-boundary-and-context
+    architecture:part-of-participant:
+      label: is part of
+      outgoing_count: Zero or more independently supported claims.
+      cross_perspective: false
+      cross_repository: false
+      cycles: forbidden
+      source_kinds:
+      - aspect
+      source_aspect_kinds:
+      - architecture:architectural-participants:role-and-scope
+      target_kinds:
+      - aspect
+      target_aspect_kinds:
+      - architecture:architectural-participants:role-and-scope
+    architecture:participates-in-context:
+      label: participates in
+      outgoing_count: Zero or more independently supported claims.
+      cross_perspective: false
+      cross_repository: false
+      cycles: forbidden
+      source_kinds:
+      - aspect
+      source_aspect_kinds:
+      - architecture:architectural-participants:role-and-scope
+      target_kinds:
+      - aspect
+      target_aspect_kinds:
+      - architecture:system-context:system-boundary-and-context
+    architecture:serves-pursuit:
+      label: supports
+      outgoing_count: Zero or more independently supported claims.
+      cross_perspective: true
+      cross_repository: false
+      cycles: forbidden
+      source_kinds:
+      - aspect
+      source_aspect_kinds:
+      - architecture:system-context:system-boundary-and-context
+      target_kinds:
+      - aspect
+      target_aspect_kinds:
+      - domain:purpose-and-scope:purpose-and-context
+  value_sets:
+    architecture:runtime-kind:
+    - process
+    - thread
+    - concurrent task
+    architecture:participant-classification:
+    - internal
+    - external dependency
+    - external consumer
+area:domain:
+  version: 0.9.0
+  aspects:
+    domain:domain-concepts:concept-definition:
+      definition: string
+      references: references
+      qualifications: strings
+    domain:domain-participants:role-and-contribution:
+      role-kind: string
+      role: string
+      contribution: string
+      references: references
+      qualifications: strings
+    domain:domain-rules:rule-definition:
+      rule-statement: string
+      scope-and-conditions: string
+      references: references
+      qualifications: strings
+    domain:intentions:intended-outcome:
+      desired-outcome: string
+      references: references
+      qualifications: strings
+    domain:purpose-and-scope:purpose-and-context:
+      purpose: string
+      scope-and-exclusions: string
+      references: references
+      qualifications: strings
+    domain:required-capabilities:capability-description:
+      capability: string
+      expected-result: string
+      references: references
+      qualifications: strings
+  predicates:
+    domain:applies-to:
+      label: applies to
+      outgoing_count: Zero or more independently supported claims.
+      cross_perspective: false
+      cross_repository: false
+      cycles: forbidden
+      source_kinds:
+      - aspect
+      source_aspect_kinds:
+      - domain:domain-rules:rule-definition
+      target_kinds:
+      - aspect
+      target_aspect_kinds:
+      - domain:domain-concepts:concept-definition
+      - domain:domain-participants:role-and-contribution
+      - domain:required-capabilities:capability-description
+      - domain:purpose-and-scope:purpose-and-context
+    domain:builds-upon:
+      label: builds upon
+      outgoing_count: Zero or more independently supported claims.
+      cross_perspective: false
+      cross_repository: false
+      cycles: forbidden
+      source_kinds:
+      - aspect
+      source_aspect_kinds:
+      - domain:domain-concepts:concept-definition
+      target_kinds:
+      - aspect
+      target_aspect_kinds:
+      - domain:domain-concepts:concept-definition
+    domain:concerns-concept:
+      label: concerns
+      outgoing_count: Zero or more independently supported claims.
+      cross_perspective: false
+      cross_repository: false
+      cycles: forbidden
+      source_kinds:
+      - aspect
+      source_aspect_kinds:
+      - domain:required-capabilities:capability-description
+      - domain:intentions:intended-outcome
+      target_kinds:
+      - aspect
+      target_aspect_kinds:
+      - domain:domain-concepts:concept-definition
+    domain:contributes-to-intent:
+      label: contributes to
+      outgoing_count: Zero or more independently supported claims.
+      cross_perspective: false
+      cross_repository: false
+      cycles: forbidden
+      source_kinds:
+      - aspect
+      source_aspect_kinds:
+      - domain:required-capabilities:capability-description
+      target_kinds:
+      - aspect
+      target_aspect_kinds:
+      - domain:intentions:intended-outcome
+    domain:has-stake-in-intention:
+      label: has a stake in
+      outgoing_count: Zero or more independently supported claims.
+      cross_perspective: false
+      cross_repository: false
+      cycles: forbidden
+      source_kinds:
+      - aspect
+      source_aspect_kinds:
+      - domain:domain-participants:role-and-contribution
+      target_kinds:
+      - aspect
+      target_aspect_kinds:
+      - domain:intentions:intended-outcome
+    domain:is-concerned-with-concept:
+      label: is concerned with
+      outgoing_count: Zero or more independently supported claims.
+      cross_perspective: false
+      cross_repository: false
+      cycles: forbidden
+      source_kinds:
+      - aspect
+      source_aspect_kinds:
+      - domain:domain-participants:role-and-contribution
+      target_kinds:
+      - aspect
+      target_aspect_kinds:
+      - domain:domain-concepts:concept-definition
+    domain:is-refined-by-intention:
+      label: is refined by
+      outgoing_count: Zero or more independently supported claims.
+      cross_perspective: false
+      cross_repository: false
+      cycles: forbidden
+      source_kinds:
+      - aspect
+      source_aspect_kinds:
+      - domain:purpose-and-scope:purpose-and-context
+      target_kinds:
+      - aspect
+      target_aspect_kinds:
+      - domain:intentions:intended-outcome
+    domain:protects-intent:
+      label: protects
+      outgoing_count: Zero or more independently supported claims.
+      cross_perspective: false
+      cross_repository: false
+      cycles: forbidden
+      source_kinds:
+      - aspect
+      source_aspect_kinds:
+      - domain:domain-rules:rule-definition
+      target_kinds:
+      - aspect
+      target_aspect_kinds:
+      - domain:intentions:intended-outcome
+    domain:requires-capability:
+      label: requires
+      outgoing_count: Zero or more independently supported claims.
+      cross_perspective: false
+      cross_repository: false
+      cycles: forbidden
+      source_kinds:
+      - aspect
+      source_aspect_kinds:
+      - domain:domain-participants:role-and-contribution
+      target_kinds:
+      - aspect
+      target_aspect_kinds:
+      - domain:required-capabilities:capability-description
+  value_sets:
+    domain:participant-role:
+    - End user
+    - System architect
+    - System implementer
+    - Operator
+    - Test author
+    - AppSec engineer
+area:state-management:
+  version: 0.7.0
+  aspects:
+    state-management:state-elements:state-definition:
+      state-description: string
+      references: references
+      qualifications: strings
+    state-management:state-elements:state-implementation:
+      structure-and-representation: string
+      state-operations: string
+      references: references
+      qualifications: strings
+  predicates:
+    state-management:maintained-by:
+      label: is maintained by
+      outgoing_count: Zero or more independently supported claims.
+      cross_perspective: true
+      cross_repository: false
+      cycles: forbidden
+      source_kinds:
+      - aspect
+      source_aspect_kinds:
+      - state-management:state-elements:state-implementation
+      target_kinds:
+      - aspect
+      target_aspect_kinds:
+      - architecture:architectural-participants:role-and-scope
+    state-management:represents-concept:
+      label: represents
+      outgoing_count: Zero or more independently supported claims.
+      cross_perspective: true
+      cross_repository: false
+      cycles: forbidden
+      source_kinds:
+      - aspect
+      source_aspect_kinds:
+      - state-management:state-elements:state-definition
+      target_kinds:
+      - aspect
+      target_aspect_kinds:
+      - domain:domain-concepts:concept-definition
+    state-management:used-by-participant:
+      label: is used by
+      outgoing_count: Zero or more independently supported claims.
+      cross_perspective: true
+      cross_repository: false
+      cycles: forbidden
+      source_kinds:
+      - aspect
+      source_aspect_kinds:
+      - state-management:state-elements:state-implementation
+      target_kinds:
+      - aspect
+      target_aspect_kinds:
+      - architecture:architectural-participants:role-and-scope
+  value_sets: {}
+area:subsystem-design:
+  version: 0.8.0
+  aspects:
+    subsystem-design:components:role-and-implementation:
+      role-kind: string
+      role: string
+      implementation-mapping: string
+      references: references
+      qualifications: strings
+    subsystem-design:configuration-controls:configuration-description:
+      configuration: string
+      usage-and-effect: string
+      references: references
+      qualifications: strings
+    subsystem-design:local-capabilities:capability-description:
+      implementation-mapping: string
+      references: references
+      qualifications: strings
+      capability: string
+  predicates:
+    subsystem-design:part-of:
+      label: is part of
+      outgoing_count: Zero or more independently supported claims.
+      cross_perspective: false
+      cross_repository: false
+      cycles: forbidden
+      source_kinds:
+      - aspect
+      source_aspect_kinds:
+      - subsystem-design:components:role-and-implementation
+      target_kinds:
+      - aspect
+      target_aspect_kinds:
+      - subsystem-design:components:role-and-implementation
+    subsystem-design:specializes:
+      label: specializes
+      outgoing_count: Zero or more independently supported claims.
+      cross_perspective: false
+      cross_repository: false
+      cycles: forbidden
+      source_kinds:
+      - aspect
+      source_aspect_kinds:
+      - subsystem-design:components:role-and-implementation
+      target_kinds:
+      - aspect
+      target_aspect_kinds:
+      - subsystem-design:components:role-and-implementation
+    subsystem-design:delegates-to:
+      label: delegates to
+      outgoing_count: Zero or more independently supported claims.
+      cross_perspective: false
+      cross_repository: false
+      cycles: allowed
+      source_kinds:
+      - aspect
+      source_aspect_kinds:
+      - subsystem-design:components:role-and-implementation
+      target_kinds:
+      - aspect
+      target_aspect_kinds:
+      - subsystem-design:components:role-and-implementation
+    subsystem-design:belongs-to-participant:
+      label: belongs to
+      outgoing_count: Zero or more independently supported claims.
+      cross_perspective: true
+      cross_repository: false
+      cycles: forbidden
+      source_kinds:
+      - aspect
+      source_aspect_kinds:
+      - subsystem-design:components:role-and-implementation
+      target_kinds:
+      - aspect
+      target_aspect_kinds:
+      - architecture:architectural-participants:role-and-scope
+    subsystem-design:contributes-to-required-capability:
+      label: contributes to
+      outgoing_count: Zero or more independently supported claims.
+      cross_perspective: true
+      cross_repository: false
+      cycles: forbidden
+      source_kinds:
+      - aspect
+      source_aspect_kinds:
+      - subsystem-design:local-capabilities:capability-description
+      target_kinds:
+      - aspect
+      target_aspect_kinds:
+      - domain:required-capabilities:capability-description
+    subsystem-design:maintains-state:
+      label: maintains
+      outgoing_count: Zero or more independently supported claims.
+      cross_perspective: true
+      cross_repository: false
+      cycles: forbidden
+      source_kinds:
+      - aspect
+      source_aspect_kinds:
+      - subsystem-design:components:role-and-implementation
+      target_kinds:
+      - aspect
+      target_aspect_kinds:
+      - state-management:state-elements:state-definition
+    subsystem-design:offers-capability:
+      label: offers
+      outgoing_count: Zero or more independently supported claims.
+      cross_perspective: false
+      cross_repository: false
+      cycles: forbidden
+      source_kinds:
+      - aspect
+      source_aspect_kinds:
+      - subsystem-design:components:role-and-implementation
+      target_kinds:
+      - aspect
+      target_aspect_kinds:
+      - subsystem-design:local-capabilities:capability-description
+    subsystem-design:participates-in-exchange:
+      label: participates in
+      outgoing_count: Zero or more independently supported claims.
+      cross_perspective: true
+      cross_repository: false
+      cycles: forbidden
+      source_kinds:
+      - aspect
+      source_aspect_kinds:
+      - subsystem-design:local-capabilities:capability-description
+      target_kinds:
+      - aspect
+      target_aspect_kinds:
+      - subsystem-interfaces:exchanges:exchange-behavior
+    subsystem-design:qualifies-capability:
+      label: qualifies
+      outgoing_count: Zero or more independently supported claims.
+      cross_perspective: false
+      cross_repository: false
+      cycles: forbidden
+      source_kinds:
+      - aspect
+      source_aspect_kinds:
+      - subsystem-design:configuration-controls:configuration-description
+      target_kinds:
+      - aspect
+      target_aspect_kinds:
+      - subsystem-design:local-capabilities:capability-description
+    subsystem-design:used-by-component:
+      label: is used by
+      outgoing_count: Zero or more independently supported claims.
+      cross_perspective: false
+      cross_repository: false
+      cycles: forbidden
+      source_kinds:
+      - aspect
+      source_aspect_kinds:
+      - subsystem-design:configuration-controls:configuration-description
+      target_kinds:
+      - aspect
+      target_aspect_kinds:
+      - subsystem-design:components:role-and-implementation
+    subsystem-design:uses-state:
+      label: uses
+      outgoing_count: Zero or more independently supported claims.
+      cross_perspective: true
+      cross_repository: false
+      cycles: forbidden
+      source_kinds:
+      - aspect
+      source_aspect_kinds:
+      - subsystem-design:local-capabilities:capability-description
+      target_kinds:
+      - aspect
+      target_aspect_kinds:
+      - state-management:state-elements:state-definition
+  value_sets:
+    subsystem-design:component-role:
+    - internal
+    - external dependency
+area:subsystem-interfaces:
+  version: 0.8.0
+  aspects:
+    subsystem-interfaces:exchanges:exchange-behavior:
+      exchange-description: string
+      sender-and-receiver: string
+      references: references
+      qualifications: strings
+      implementation-mapping: string
+    subsystem-interfaces:interfaces:interface-definition:
+      interface-kind: string
+      process-locality: strings
+      purpose-and-boundary: string
+      providers-and-consumers: string
+      references: references
+      qualifications: strings
+  predicates:
+    subsystem-interfaces:binds-consumer:
+      label: is consumed by
+      outgoing_count: Zero or more independently supported claims.
+      cross_perspective: true
+      cross_repository: false
+      cycles: forbidden
+      source_kinds:
+      - aspect
+      source_aspect_kinds:
+      - subsystem-interfaces:interfaces:interface-definition
+      target_kinds:
+      - aspect
+      target_aspect_kinds:
+      - architecture:architectural-participants:role-and-scope
+    subsystem-interfaces:binds-provider:
+      label: is provided by
+      outgoing_count: Zero or more independently supported claims.
+      cross_perspective: true
+      cross_repository: false
+      cycles: forbidden
+      source_kinds:
+      - aspect
+      source_aspect_kinds:
+      - subsystem-interfaces:interfaces:interface-definition
+      target_kinds:
+      - aspect
+      target_aspect_kinds:
+      - architecture:architectural-participants:role-and-scope
+    subsystem-interfaces:carries-concept:
+      label: carries
+      outgoing_count: Zero or more independently supported claims.
+      cross_perspective: true
+      cross_repository: false
+      cycles: forbidden
+      source_kinds:
+      - aspect
+      source_aspect_kinds:
+      - subsystem-interfaces:exchanges:exchange-behavior
+      target_kinds:
+      - aspect
+      target_aspect_kinds:
+      - domain:domain-concepts:concept-definition
+    subsystem-interfaces:carries-state:
+      label: carries
+      outgoing_count: Zero or more independently supported claims.
+      cross_perspective: true
+      cross_repository: false
+      cycles: forbidden
+      source_kinds:
+      - aspect
+      source_aspect_kinds:
+      - subsystem-interfaces:exchanges:exchange-behavior
+      target_kinds:
+      - aspect
+      target_aspect_kinds:
+      - state-management:state-elements:state-definition
+    subsystem-interfaces:uses-interface:
+      label: uses
+      outgoing_count: Zero or one distinct interface; unresolved correspondence stays
+        explicit.
+      cross_perspective: false
+      cross_repository: false
+      cycles: forbidden
+      source_kinds:
+      - aspect
+      source_aspect_kinds:
+      - subsystem-interfaces:exchanges:exchange-behavior
+      target_kinds:
+      - aspect
+      target_aspect_kinds:
+      - subsystem-interfaces:interfaces:interface-definition
+  value_sets:
+    subsystem-interfaces:interface-kind:
+    - API
+    - callback
+    - command line
+    - RPC
+    - HTTP API
+    - REST-style HTTP API
+    - GraphQL
+    - messaging
+    subsystem-interfaces:process-locality:
+    - in-process
+    - cross-process
+area:verification:
+  version: 0.8.0
+  aspects:
+    verification:tests:verification-approach:
+      test-description: string
+      test-kind: string
+      intended-focus: string
+      references: references
+  predicates:
+    verification:targets-for-testing:
+      label: targets
+      outgoing_count: Zero or more independently supported claims.
+      cross_perspective: true
+      cross_repository: false
+      cycles: forbidden
+      source_kinds:
+      - aspect
+      source_aspect_kinds:
+      - verification:tests:verification-approach
+      target_kinds:
+      - aspect
+      target_aspect_kinds:
+      - domain:intentions:intended-outcome
+      - domain:domain-concepts:concept-definition
+      - domain:domain-participants:role-and-contribution
+      - domain:required-capabilities:capability-description
+      - domain:domain-rules:rule-definition
+      - architecture:system-context:system-boundary-and-context
+      - architecture:architectural-participants:role-and-scope
+      - architecture:runtime-units:execution-context
+      - subsystem-interfaces:interfaces:interface-definition
+      - subsystem-interfaces:exchanges:exchange-behavior
+      - subsystem-design:components:role-and-implementation
+      - subsystem-design:local-capabilities:capability-description
+      - subsystem-design:configuration-controls:configuration-description
+  value_sets:
+    verification:test-kind:
+    - unit
+    - component
+    - integration
+    - end-to-end

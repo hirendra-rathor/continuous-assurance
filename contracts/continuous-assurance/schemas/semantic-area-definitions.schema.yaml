@@ -1,0 +1,309 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://hirendra-rathor.github.io/continuous-assurance/schema/semantic-area-definitions
+title: Captured Semantic Area Definitions
+description: A derived definition exchange for Design Explorer exploration and governing-release readers. Semantic
+  Models own meaning; captured Representation Profiles and templates supply fields. Array order preserves
+  authored Facet, Aspect, and field order. Inputs identify local Semantic Area assets, with no corpus commit
+  or instance knowledge.
+type: object
+additionalProperties: false
+properties:
+  schema:
+    const: https://hirendra-rathor.github.io/continuous-assurance/schema/semantic-area-definitions
+  inputs:
+    allOf:
+    - $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/inputs
+    - properties:
+        repositories:
+          type: array
+          minItems: 1
+          maxItems: 1
+          items:
+            allOf:
+            - $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/localRepository
+            - properties:
+                id: {const: 'repo:semantic-areas'}
+        files:
+          items:
+            properties:
+              repository:
+                const: repo:semantic-areas
+        systems:
+          maxItems: 0
+  complete:
+    type: boolean
+  definitions:
+    type: array
+    items:
+      $ref: '#/$defs/definition'
+  diagnostics:
+    type: array
+    items:
+      $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/validation-result#/$defs/diagnostic
+required:
+- schema
+- inputs
+- complete
+- definitions
+- diagnostics
+allOf:
+- if:
+    properties:
+      complete:
+        const: true
+  then:
+    properties:
+      diagnostics:
+        maxItems: 0
+$defs:
+  definition:
+    type: object
+    additionalProperties: false
+    properties:
+      id:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/semanticAreaId
+      version:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/version
+      label:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/text
+      purpose:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/text
+      purpose_location:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/location
+      competency_questions:
+        type: array
+        items:
+          type: object
+          additionalProperties: false
+          properties:
+            question:
+              $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/text
+            answering_concepts:
+              $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/text
+            location:
+              $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/location
+          required:
+          - question
+          - answering_concepts
+          - location
+      dependencies:
+        type: array
+        items:
+          $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/dependency
+      facet_kinds:
+        type: array
+        items:
+          $ref: '#/$defs/facet'
+      predicates:
+        type: array
+        items:
+          $ref: '#/$defs/predicate'
+      value_sets:
+        type: array
+        items:
+          allOf:
+          - $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/graph-facts#/$defs/registryRecord
+          - properties:
+              category:
+                const: value-set
+      explanations:
+        type: array
+        items:
+          type: object
+          additionalProperties: false
+          properties:
+            source:
+              $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/capture
+            markdown:
+              $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/text
+          required:
+          - source
+          - markdown
+    required:
+    - id
+    - version
+    - label
+    - purpose
+    - purpose_location
+    - competency_questions
+    - dependencies
+    - facet_kinds
+    - predicates
+    - value_sets
+    - explanations
+  facet:
+    type: object
+    additionalProperties: false
+    properties:
+      id:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/facetKindId
+      label:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/text
+      concern:
+        type: string
+      boundary:
+        type: string
+      location:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/location
+      aspects:
+        type: array
+        items:
+          $ref: '#/$defs/aspect'
+    required:
+    - id
+    - label
+    - concern
+    - boundary
+    - location
+    - aspects
+  aspect:
+    type: object
+    additionalProperties: false
+    properties:
+      id:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/aspectKindId
+      label:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/text
+      meaning:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/text
+      multiplicity:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/text
+      required:
+        type: boolean
+      allow_empty_evidence:
+        type: boolean
+      location:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/location
+      fields:
+        type: array
+        items:
+          $ref: '#/$defs/field'
+    required:
+    - id
+    - label
+    - meaning
+    - multiplicity
+    - required
+    - allow_empty_evidence
+    - location
+    - fields
+  predicate:
+    type: object
+    additionalProperties: false
+    properties:
+      id:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/kindId
+      label:
+        description: Reader-facing verb phrase supplied by the governing layout.
+        type: string
+        pattern: \S
+      source_kinds:
+        description: Qualified source Facet or Aspect Kind identities; graph registry source_kinds instead names the node family.
+        type: array
+        minItems: 1
+        uniqueItems: true
+        items:
+          $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/kindId
+      target_kinds:
+        description: Qualified target Facet or Aspect Kind identities; graph registry target_kinds instead names the node family.
+        type: array
+        minItems: 1
+        uniqueItems: true
+        items:
+          $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/kindId
+      meaning:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/text
+      outgoing_count:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/text
+      cross_perspective:
+        type: boolean
+      cross_repository:
+        type: boolean
+      cycles:
+        enum:
+        - allowed
+        - forbidden
+      location:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/location
+    required:
+    - id
+    - source_kinds
+    - target_kinds
+    - meaning
+    - outgoing_count
+    - cross_perspective
+    - cross_repository
+    - cycles
+    - location
+  field:
+    type: object
+    additionalProperties: false
+    properties:
+      name:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/text
+      label:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/text
+      description:
+        type: string
+      type:
+        enum:
+        - string
+        - boolean
+        - reference
+        - strings
+        - booleans
+        - references
+        - records
+        - object
+      required:
+        type: boolean
+      minimum:
+        type: integer
+        minimum: 0
+      location:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/location
+      fields:
+        type: array
+        items:
+          $ref: '#/$defs/field'
+      columns:
+        type: array
+        items:
+          $ref: '#/$defs/field'
+      target:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/kindId
+      values:
+        type: array
+        minItems: 1
+        uniqueItems: true
+        items:
+          $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/text
+      content_type:
+        enum:
+        - strings
+        - booleans
+        - references
+        - records
+    required:
+    - name
+    - label
+    - description
+    - type
+    - required
+    - minimum
+    - location
+    - fields
+    - columns
+examples:
+- schema: https://hirendra-rathor.github.io/continuous-assurance/schema/semantic-area-definitions
+  inputs:
+    repositories:
+    - id: repo:semantic-areas
+      source: local-files
+    files: []
+    areas: []
+    registries: []
+    systems: []
+  complete: true
+  definitions: []
+  diagnostics: []

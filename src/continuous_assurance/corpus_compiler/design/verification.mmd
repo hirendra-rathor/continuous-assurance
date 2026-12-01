@@ -1,0 +1,28 @@
+---
+title: Corpus compiler — verification at the package boundary
+config:
+  theme: neutral
+  layout: elk
+  flowchart:
+    wrappingWidth: 335
+    nodeSpacing: 25
+    rankSpacing: 30
+---
+%% Human verification design; operational projection: main.md.
+flowchart LR
+    fixtures["Disposable Git repositories<br/>Earlier example releases and current profile areas<br/>Captured universal registry<br/>Additional area and cross-repository variants"]
+    pipeline["Real loader → Markdown front end → compiler<br/>No legacy compiler or synthetic graph assembler"]
+    positive["C1–C4, C7–C8<br/>Expected identities, typed content, Claims, edges and registries<br/>H6 display headings, paragraph boundaries and typed record cells<br/>Nested failures retain their authored cell locations"]
+    negative["C1–C6<br/>Missing input, malformed declaration/model, duplicate identities<br/>Unregistered kinds, missing or ambiguous references, duplicate edges<br/>Diagnostics identify source rows and check phases<br/>Independent failures aggregate; fatal prerequisites stop dependents"]
+    repeat["C1, C5, C7–C8<br/>Canonical JSON repeats across reordered selections<br/>Captured model and profile bytes ignore later filesystem edits<br/>System-root moves preserve identities and change locations"]
+    reuse["302-row record field within one Aspect<br/>One whole-document parse; ordered records retain all rows<br/>Schema reads do not grow with edge or registry-cell counts<br/>Parser state does not cross document boundaries"]
+    consumer["Existing graph schema, Facet validator and area Rego policies<br/>Consume actual compiler output"]
+    validity["Completeness and validity remain separate<br/>Complete graph can contain a semantically invalid lifecycle transition<br/>Compilation-only coverage cannot produce validation pass"]
+    sources["tests/integration/compiler/test_corpus_compiler.py<br/>test_compiler_failures.py<br/>test_compiler_registries.py<br/>test_compiler_fidelity.py<br/>test_compiler_structural.py<br/>test_compiler_reuse.py<br/>tests/integration/corpus_cli/test_profile_compilation.py"]
+    fixtures --> pipeline
+    pipeline --> positive
+    pipeline --> negative
+    pipeline --> repeat
+    pipeline --> reuse
+    pipeline --> consumer --> validity
+    sources -.->|exercises| pipeline

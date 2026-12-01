@@ -1,0 +1,57 @@
+%% Subordinate view; registered Aspect endpoints.
+%% Bases: ../semantic-model.md
+%% Same-kind arcs connect distinct occurrences; they do not permit an instance self-cycle.
+%% Question: Which registered connections involve tests?
+%%{init: {"theme":"base","layout":"elk","flowchart":{"htmlLabels":true,"curve":"linear","nodeSpacing":35,"rankSpacing":75},"themeVariables":{"fontFamily":"Arial, sans-serif","fontSize":"15px","edgeLabelBackground":"#ffffff"}}}%%
+flowchart LR
+    subgraph domain["Domain (referenced)"]
+        n4["Concepts / concept definition"]
+        n5["Participants / role and contribution"]
+        n6["Rules / rule definition"]
+        n7["Intentions / intended outcome"]
+        n8["Required capabilities / capability description"]
+    end
+    subgraph architecture["Architecture (referenced)"]
+        n0["Architectural participants / role and scope"]
+        n2["Runtime units / execution context"]
+        n3["System context / system boundary and context"]
+    end
+    subgraph subsystem_design["Subsystem Design (referenced)"]
+        n11["Components / role and implementation"]
+        n12["Configuration controls / configuration description"]
+        n13["Local capabilities / capability description"]
+    end
+    subgraph subsystem_interfaces["Subsystem Interfaces (referenced)"]
+        n15["Exchanges / exchange behavior"]
+        n17["Interfaces / interface definition"]
+    end
+    subgraph verification["Verification (local)"]
+        n18["Tests / verification approach"]
+    end
+    n18 -->|"targets"| n7
+    n18 -->|"targets"| n4
+    n18 -->|"targets"| n5
+    n18 -->|"targets"| n8
+    n18 -->|"targets"| n6
+    n18 -->|"targets"| n3
+    n18 -->|"targets"| n0
+    n18 -->|"targets"| n2
+    n18 -->|"targets"| n17
+    n18 -->|"targets"| n15
+    n18 -->|"targets"| n11
+    n18 -->|"targets"| n13
+    n18 -->|"targets"| n12
+    click n0 "../../architecture/semantic-model.md#architectural-participants" "Read the subject definition"
+    click n2 "../../architecture/semantic-model.md#runtime-units" "Read the subject definition"
+    click n3 "../../architecture/semantic-model.md#system-context" "Read the subject definition"
+    click n4 "../../domain/semantic-model.md#concepts" "Read the subject definition"
+    click n5 "../../domain/semantic-model.md#participants" "Read the subject definition"
+    click n6 "../../domain/semantic-model.md#rules" "Read the subject definition"
+    click n7 "../../domain/semantic-model.md#intentions" "Read the subject definition"
+    click n8 "../../domain/semantic-model.md#required-capabilities" "Read the subject definition"
+    click n11 "../../subsystem-design/semantic-model.md#components" "Read the subject definition"
+    click n12 "../../subsystem-design/semantic-model.md#configuration-controls" "Read the subject definition"
+    click n13 "../../subsystem-design/semantic-model.md#local-capabilities" "Read the subject definition"
+    click n15 "../../subsystem-interfaces/semantic-model.md#exchanges" "Read the subject definition"
+    click n17 "../../subsystem-interfaces/semantic-model.md#interfaces" "Read the subject definition"
+    click n18 "../semantic-model.md#tests" "Read the subject definition"

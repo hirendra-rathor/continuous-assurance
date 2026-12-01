@@ -1,0 +1,10 @@
+{
+  "schema": "https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-context",
+  "layout_version": "0.8.0",
+  "corpus": "corpus:smoke",
+  "namespace": "smoke",
+  "system": "smoke:system",
+  "modeler": {"id": "compact", "revision": 14},
+  "modeled_system": [{"id": "smoke:system", "title": "Smoke fixture", "repositories": ["repo:smoke"]}],
+  "perspective": [{"id": "smoke:domain", "title": "Domain", "system": "smoke:system", "semantic_area": "area:domain", "version": "0.9.0", "depends_on": []}]
+}

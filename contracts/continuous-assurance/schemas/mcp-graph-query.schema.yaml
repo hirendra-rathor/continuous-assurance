@@ -1,0 +1,247 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://hirendra-rathor.github.io/continuous-assurance/schema/mcp-graph-query
+title: Corpus MCP Server Graph Arguments
+description: >-
+  Client arguments advertised through tools/list. Validate supplied
+  arguments before applying defaults, then validate the normalized Graph Access
+  request. Identities and vocabulary are resolved against the retained snapshot.
+type: object
+additionalProperties: false
+required: [request]
+properties:
+  request: {$ref: '#/$defs/query'}
+$defs:
+  sourceFile:
+    type: object
+    additionalProperties: false
+    required: [repository, path]
+    properties:
+      repository:
+        $ref: '#/$defs/id'
+        description: Modeled source Repository identity, independent of model storage and catalog identities.
+      path:
+        type: string
+        description: Exact repository-relative path. This local definition follows corpus-common.relativePath; case and Unicode are preserved.
+        pattern: ^(?![A-Za-z]:)(?!.*(?:^|/)\.{1,2}(?:/|$))[^/\\\x00-\x1f\x7f\ud800-\udfff]+(?:/[^/\\\x00-\x1f\x7f\ud800-\udfff]+)*(?![\s\S])
+      revision:
+        type: string
+        description: Optional full Git commit ID qualifying the request. Local evidence remains unverified and candidates are not filtered by revision.
+        pattern: ^(?:[0-9a-f]{40}|[0-9a-f]{64})(?![\s\S])
+  sourceFiles:
+    type: array
+    minItems: 1
+    maxItems: 200
+    uniqueItems: true
+    items: {$ref: '#/$defs/sourceFile'}
+  searchFields:
+    description: Ordered fields; a named content field requires selection.aspect_kind and its declared top-level name.
+    type: array
+    minItems: 1
+    maxItems: 32
+    uniqueItems: true
+    items:
+      oneOf:
+      - enum: [title, heading, markdown]
+      - type: object
+        additionalProperties: false
+        required: [content_field]
+        properties:
+          content_field: {type: string, minLength: 1, pattern: '\S'}
+  id:
+    type: string
+    minLength: 1
+    description: Canonical identity returned by discovery, never a display label.
+  selection:
+    type: object
+    additionalProperties: false
+    description: Conjunctive filters; traversal can reach other available scopes.
+    properties:
+      repository:
+        $ref: '#/$defs/id'
+        description: Graph repository selector, not the catalog selection ID.
+      system: {$ref: '#/$defs/id'}
+      area: {$ref: '#/$defs/id'}
+      perspective: {$ref: '#/$defs/id'}
+      facet: {$ref: '#/$defs/id'}
+      aspect: {$ref: '#/$defs/id'}
+      facet_kind: {$ref: '#/$defs/id'}
+      aspect_kind: {$ref: '#/$defs/id'}
+      node_kind: {$ref: '#/$defs/id'}
+  focus:
+    description: Kind filters alone cannot supply focus. Selection fallback order is aspect, facet, perspective, system, area, repository.
+    anyOf:
+    - required: [identity]
+    - required: [selection]
+      properties:
+        selection:
+          anyOf:
+          - required: [aspect]
+          - required: [facet]
+          - required: [perspective]
+          - required: [system]
+          - required: [area]
+          - required: [repository]
+  query:
+    type: object
+    additionalProperties: false
+    required: [snapshot_id, operation]
+    properties:
+      schema:
+        description: Optional internal Graph Access schema identity, supplied by the adapter when omitted.
+        const: https://hirendra-rathor.github.io/continuous-assurance/schema/graph-query
+      snapshot_id: {$ref: '#/$defs/id', description: Opaque retained snapshot ID from corpus_snapshot.}
+      operation:
+        enum: [registry, select, lookup, containment, connections, context, dependencies, paths, summaries, content, markdown, provenance, search, report, file-evidence]
+      source_files: {$ref: '#/$defs/sourceFiles', description: Required for file-evidence. Match explicit local-files Source References and retain authored Aspect or claim evidence uses.}
+      report_kind:
+        enum: [kinds, connections, unconnected-facets]
+        description: Required for report. Kinds counts selected instances; connections counts occurrences and directed pairs; unconnected-facets lists Facets with zero matching connections only when measurement is complete.
+      selection: {$ref: '#/$defs/selection', default: {}}
+      identity: {$ref: '#/$defs/id'}
+      source_perspective:
+        $ref: '#/$defs/id'
+        description: Connections and connection reports. Filter the stored source by this available Perspective; omission leaves it unrestricted. Reuse a discovered Perspective ID.
+      target_perspective:
+        $ref: '#/$defs/id'
+        description: Connections and connection reports. Filter the stored target by this available Perspective, independently of traversal direction; omission leaves it unrestricted.
+      identities:
+        type: array
+        minItems: 1
+        maxItems: 20
+        uniqueItems: true
+        items: {$ref: '#/$defs/id'}
+        description: Context roots; select only Aspects or only Relationship Claims. Claims reject explicit direction, categories, and predicates.
+      include_provenance:
+        type: boolean
+        description: Include repository/path citations for full context nodes, claims, and evidence.
+      max_response_bytes:
+        type: integer
+        minimum: 1024
+        maximum: 1048576
+        description: Serialized structured JSON bytes for one context page, including its envelope and cursor. Whole content units must fit.
+      target: {$ref: '#/$defs/id', description: Destination node for paths only.}
+      registry_category:
+        enum: [node-kind, facet-kind, aspect-kind, predicate, value-set]
+      registry_id:
+        $ref: '#/$defs/id'
+        description: Definition identity within registry_category; distinct from a corpus node identity.
+      detail:
+        enum: [summary, full]
+        description: Applies to select, containment, or registry. Full registry context requires category and registry_id. Lookup always returns full knowledge without this argument.
+      direction: {enum: [outgoing, incoming, both], description: Omit for selected claims. Aspect context uses both when omitted; other operations use outgoing.}
+      categories:
+        type: array
+        minItems: 1
+        uniqueItems: true
+        items: {enum: [relationship-claim, content-reference, structural]}
+        description: Omit for selected claims. Aspect context uses relationship-claim and content-reference when omitted; other operations use all categories.
+      predicates:
+        type: array
+        uniqueItems: true
+        items: {$ref: '#/$defs/id'}
+        description: Omit for selected claims. Omission or an empty list means no predicate filter for Aspect context and other operations; typed content references have no predicate.
+      limit: {type: integer, minimum: 1, maximum: 200, default: 50, description: Records per page.}
+      max_work:
+        type: integer
+        minimum: 1
+        maximum: 50000
+        default: 10000
+        description: Candidate work units including rejected candidates; context also charges node and definition inspection, and search charges inspected text chunks.
+      max_depth: {type: integer, minimum: 1, maximum: 8, default: 3, description: Edges in path and dependency traversal.}
+      content_limit: {type: integer, minimum: 1, maximum: 1048576, default: 65536, description: Bytes per content page.}
+      markdown_limit: {type: integer, minimum: 1, maximum: 1000000, default: 200000, description: Unicode code points per Markdown or focused registry-context page.}
+      support_limit: {type: integer, minimum: 1, maximum: 2000, default: 200, description: Supporting connections across a summary page.}
+      text:
+        type: string
+        minLength: 1
+        maxLength: 512
+        pattern: '\S'
+        description: Literal search phrase; Unicode normalization and matching follow the MCP exchange contract.
+      search_fields: {$ref: '#/$defs/searchFields'}
+      excerpt_limit: {type: integer, minimum: 1, maximum: 2000, description: Maximum Unicode code points in a search match excerpt.}
+      cursor:
+        type: string
+        minLength: 1
+        maxLength: 2048
+        description: Continue the same snapshot and request, preserving every supplied option.
+    allOf:
+    - if: {properties: {operation: {const: file-evidence}}}
+      then:
+        required: [source_files]
+        properties: {identity: false, direction: false, categories: false, predicates: false}
+      else: {properties: {source_files: false}}
+    - if:
+        anyOf:
+        - properties: {operation: {const: connections}}
+        - required: [report_kind]
+          properties: {operation: {const: report}, report_kind: {enum: [connections, unconnected-facets]}}
+      else: {properties: {source_perspective: false, target_perspective: false}}
+    - if: {properties: {operation: {const: report}}}
+      then:
+        required: [report_kind]
+        allOf:
+        - if: {properties: {report_kind: {const: kinds}}}
+          then: {properties: {identity: false, predicates: {maxItems: 0}}}
+          else: {$ref: '#/$defs/focus'}
+      else: {properties: {report_kind: false}}
+    - if: {properties: {operation: {const: context}}}
+      then:
+        required: [identities]
+        properties:
+          identity: false
+          include_provenance: {$ref: '#/$defs/query/properties/include_provenance', default: false}
+          max_response_bytes: {$ref: '#/$defs/query/properties/max_response_bytes', default: 65536}
+      else:
+        properties:
+          identities: false
+          include_provenance: false
+          max_response_bytes: false
+        if: {properties: {operation: {const: file-evidence}}}
+        else:
+          properties:
+            direction: {$ref: '#/$defs/query/properties/direction', default: outgoing}
+            categories: {$ref: '#/$defs/query/properties/categories', default: [relationship-claim, content-reference, structural]}
+            predicates: {$ref: '#/$defs/query/properties/predicates', default: []}
+    - if: {properties: {operation: {const: paths}}}
+      then: {required: [target]}
+      else: {properties: {target: {not: {}}}}
+    - if: {properties: {operation: {enum: [lookup, containment, connections, dependencies, paths, summaries, provenance, content]}}}
+      then: {$ref: '#/$defs/focus'}
+    - if: {properties: {operation: {const: markdown}}}
+      then: {required: [identity]}
+    - if: {properties: {operation: {enum: [select, containment, registry]}}}
+      then: {properties: {detail: {$ref: '#/$defs/query/properties/detail', default: summary}}}
+      else: {properties: {detail: {not: {}}}}
+    - if: {properties: {operation: {enum: [select, registry, search]}}}
+      then: {properties: {identity: {not: {}}}}
+    - if: {properties: {operation: {const: dependencies}}}
+      then:
+        properties:
+          categories: {contains: {const: structural}}
+          predicates: {anyOf: [{maxItems: 0}, {contains: {const: depends-on}}]}
+    - if: {properties: {operation: {const: registry}}}
+      then:
+        properties:
+          selection: {propertyNames: {const: area}}
+          predicates: {maxItems: 0}
+        dependentRequired: {registry_id: [registry_category]}
+        allOf:
+        - if: {required: [detail], properties: {detail: {const: full}}}
+          then: {required: [registry_category, registry_id]}
+      else: {properties: {registry_category: {not: {}}, registry_id: {not: {}}}}
+    - if: {properties: {operation: {const: search}}}
+      then:
+        required: [text]
+        properties:
+          predicates: {maxItems: 0}
+          excerpt_limit: {$ref: '#/$defs/query/properties/excerpt_limit', default: 400}
+          search_fields: {$ref: '#/$defs/searchFields', default: [title, heading, markdown]}
+      else: {properties: {text: {not: {}}, excerpt_limit: {not: {}}, search_fields: false}}
+    - if:
+        required: [search_fields]
+        properties:
+          search_fields: {contains: {type: object}}
+      then:
+        required: [selection]
+        properties:
+          selection: {required: [aspect_kind]}

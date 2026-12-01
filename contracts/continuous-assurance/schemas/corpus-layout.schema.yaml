@@ -1,0 +1,12 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-layout
+title: Corpus Layout
+description: Validates a corpus layout definition. Member YAML files retain their
+  own schemas.
+allOf:
+- $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/layout-definition#/$defs/layout
+- properties:
+    schema:
+      const: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-layout
+    id:
+      const: corpus-layout

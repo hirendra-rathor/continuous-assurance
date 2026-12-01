@@ -1,0 +1,39 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://hirendra-rathor.github.io/continuous-assurance/schema/model-lifecycle-state
+title: Model Lifecycle State
+type: object
+additionalProperties: false
+required:
+- schema
+- phases
+- last_invocation
+properties:
+  schema:
+    const: https://hirendra-rathor.github.io/continuous-assurance/schema/model-lifecycle-state
+  source_change:
+    description: Observed source change during unfinished work. Only a fresh construction can replace this model.
+    type: string
+    minLength: 1
+  phases:
+    type: object
+    additionalProperties: false
+    required: []
+    properties:
+      state-and-subsystem:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/model-lifecycle-common#/$defs/phase
+      architecture:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/model-lifecycle-common#/$defs/phase
+      domain:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/model-lifecycle-common#/$defs/phase
+      verification:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/model-lifecycle-common#/$defs/phase
+      reconciliation:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/model-lifecycle-common#/$defs/phase
+      review:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/model-lifecycle-common#/$defs/phase
+  attempt:
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/model-lifecycle-common#/$defs/attempt
+  last_invocation:
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/model-lifecycle-common#/$defs/invocation
+  last_success:
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/model-lifecycle-common#/$defs/baseline

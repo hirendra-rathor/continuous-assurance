@@ -1,0 +1,65 @@
+schema: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-context
+layout_version: 0.8.0
+corpus: corpus:fictional-parcel-desk-compact
+modeler:
+  id: compact
+  revision: 14
+namespace: parcel-desk
+system: parcel-desk:system
+modeled_system:
+- id: parcel-desk:system
+  title: Fictional parcel desk
+  repositories:
+  - repo:fixture
+perspective:
+- id: parcel-desk:domain
+  title: Domain
+  system: parcel-desk:system
+  semantic_area: area:domain
+  version: 0.9.0
+  depends_on: []
+- id: parcel-desk:architecture
+  title: Architecture
+  system: parcel-desk:system
+  semantic_area: area:architecture
+  version: 0.9.0
+  depends_on:
+  - target: parcel-desk:domain
+- id: parcel-desk:state-management
+  title: State Management
+  system: parcel-desk:system
+  semantic_area: area:state-management
+  version: 0.7.0
+  depends_on:
+  - target: parcel-desk:domain
+  - target: parcel-desk:architecture
+- id: parcel-desk:subsystem-interfaces
+  title: Subsystem Interfaces
+  system: parcel-desk:system
+  semantic_area: area:subsystem-interfaces
+  version: 0.8.0
+  depends_on:
+  - target: parcel-desk:domain
+  - target: parcel-desk:architecture
+  - target: parcel-desk:state-management
+- id: parcel-desk:subsystem-design
+  title: Subsystem Design
+  system: parcel-desk:system
+  semantic_area: area:subsystem-design
+  version: 0.8.0
+  depends_on:
+  - target: parcel-desk:domain
+  - target: parcel-desk:architecture
+  - target: parcel-desk:state-management
+  - target: parcel-desk:subsystem-interfaces
+- id: parcel-desk:verification
+  title: Verification
+  system: parcel-desk:system
+  semantic_area: area:verification
+  version: 0.8.0
+  depends_on:
+  - target: parcel-desk:domain
+  - target: parcel-desk:architecture
+  - target: parcel-desk:subsystem-interfaces
+  - target: parcel-desk:subsystem-design
+documents: []

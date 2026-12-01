@@ -1,0 +1,87 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://hirendra-rathor.github.io/continuous-assurance/schema/mcp-knowledge
+title: Detailed MCP Knowledge Validation
+description: >-
+  Implementation contract for a full node's content. This recursive grammar is
+  not expanded into tools/list. Field names and labels come from captured
+  knowledge; the governing Semantic Area still owns their meanings and allowed
+  structures. Named fields retain hierarchy; lists and table columns retain order.
+type: object
+additionalProperties: {$ref: '#/$defs/field'}
+$defs:
+  reference:
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/mcp-graph-result#/$defs/knowledgeReference
+  atom:
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/mcp-graph-result#/$defs/knowledgeValue
+  field:
+    allOf:
+    - $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/mcp-graph-result#/$defs/knowledgeField
+    - if: {properties: {type: {enum: [string, boolean, number, 'null', reference]}}}
+      then:
+        required: [value]
+        properties: {text: false, items: false, item_type: false, columns: false, rows: false, fields: false, collection: false}
+      else: {properties: {value: false}}
+    - if: {properties: {type: {const: string}}}
+      then: {properties: {value: {type: string}}}
+    - if: {properties: {type: {const: boolean}}}
+      then: {properties: {value: {type: boolean}}}
+    - if: {properties: {type: {const: number}}}
+      then: {properties: {value: {type: number}}}
+    - if: {properties: {type: {const: 'null'}}}
+      then: {properties: {value: {type: 'null'}}}
+    - if: {properties: {type: {const: reference}}}
+      then: {properties: {value: {$ref: '#/$defs/reference'}}}
+    - if: {properties: {type: {const: list}}}
+      then:
+        required: [items, item_type]
+        properties:
+          text: false
+          columns: false
+          rows: false
+          fields: false
+          collection: false
+          items:
+            items:
+              oneOf:
+              - {$ref: '#/$defs/atom'}
+              - allOf:
+                - {$ref: '#/$defs/field'}
+                - {properties: {type: {enum: [list, table, object]}}}
+        allOf:
+        - if: {properties: {item_type: {const: string}}}
+          then: {properties: {items: {items: {type: string}}}}
+        - if: {properties: {item_type: {const: boolean}}}
+          then: {properties: {items: {items: {type: boolean}}}}
+        - if: {properties: {item_type: {const: number}}}
+          then: {properties: {items: {items: {type: number}}}}
+        - if: {properties: {item_type: {const: 'null'}}}
+          then: {properties: {items: {items: {type: 'null'}}}}
+        - if: {properties: {item_type: {const: reference}}}
+          then: {properties: {items: {items: {$ref: '#/$defs/reference'}}}}
+        - if: {properties: {item_type: {const: list}}}
+          then: {properties: {items: {items: {type: object, required: [type], properties: {type: {const: list}}}}}}
+        - if: {properties: {item_type: {const: table}}}
+          then: {properties: {items: {items: {type: object, required: [type], properties: {type: {const: table}}}}}}
+        - if: {properties: {item_type: {const: object}}}
+          then: {properties: {items: {items: {type: object, required: [type], properties: {type: {const: object}}}}}}
+      else: {properties: {items: false, item_type: false}}
+    - if: {properties: {type: {const: table}}}
+      then:
+        required: [columns, rows]
+        properties:
+          text: false
+          fields: false
+          collection: false
+          columns: {minItems: 1}
+          rows: {items: {additionalProperties: {$ref: '#/$defs/atom'}}}
+      else: {properties: {columns: false, rows: false}}
+    - if: {properties: {type: {const: object}}}
+      then:
+        required: [fields]
+        properties:
+          fields: {additionalProperties: {$ref: '#/$defs/field'}}
+          collection:
+            allOf:
+            - {$ref: '#/$defs/field'}
+            - {properties: {type: {enum: [list, table]}}}
+      else: {properties: {fields: false, text: false, collection: false}}

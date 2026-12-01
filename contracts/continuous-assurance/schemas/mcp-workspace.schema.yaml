@@ -1,0 +1,22 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://hirendra-rathor.github.io/continuous-assurance/schema/mcp-workspace
+title: MCP workspace lifecycle
+description: Connection-owned handles obtained after verification of the registered model binding and deterministic capture.
+oneOf:
+- $ref: '#/$defs/open'
+- $ref: '#/$defs/close'
+$defs:
+  open:
+    type: object
+    additionalProperties: false
+    required: [workspace_id, status]
+    properties:
+      workspace_id: {type: string, format: uuid}
+      status: {$ref: 'https://hirendra-rathor.github.io/continuous-assurance/schema/workspace-service-status'}
+  close:
+    type: object
+    additionalProperties: false
+    required: [workspace_id, closed]
+    properties:
+      workspace_id: {type: string, format: uuid}
+      closed: {const: true}

@@ -1,0 +1,88 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://hirendra-rathor.github.io/continuous-assurance/schema/workspace-preparation
+title: Model Workspace Preparation Result
+description: >-
+  Invocation-local setup result for tools and skills. Ready means that setup
+  checks passed, not that the model conforms, is complete, or is published.
+  Paths remain valid only while the operator keeps inputs and bindings stable.
+oneOf:
+- $ref: '#/$defs/ready'
+- $ref: '#/$defs/failure'
+$defs:
+  path:
+    description: Absolute invocation path; the producer resolves and checks the filesystem boundary.
+    type: string
+    minLength: 1
+  ready:
+    type: object
+    additionalProperties: false
+    required: [operation, outcome, source, model_root, context_path,
+               modeler, modeler_root, area_root, corpus, namespace, system, created]
+    properties:
+      operation: {const: workspace.prepare}
+      outcome: {const: ready}
+      source:
+        type: object
+        additionalProperties: false
+        required: [repository, repository_path, root]
+        properties:
+          repository:
+            $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/qualifiedId
+          repository_path: {$ref: '#/$defs/path'}
+          root:
+            description: Approved coverage relative to repository_path.
+            $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/model-source#/$defs/modelingScope
+      model_root: {$ref: '#/$defs/path'}
+      context_path: {$ref: '#/$defs/path'}
+      modeler:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/modeler#/$defs/packageReference
+      modeler_root: {$ref: '#/$defs/path'}
+      area_root: {$ref: '#/$defs/path'}
+      corpus:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/qualifiedId
+      namespace: {type: string, minLength: 1}
+      system:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/qualifiedId
+      started:
+        description: First group begun in the same invocation, after source admission and before semantic writes.
+        type: object
+        additionalProperties: false
+        required: [operation, outcome, attempt, record]
+        properties:
+          operation: {const: lifecycle.begin}
+          outcome: {const: in-progress}
+          attempt: {type: string, minLength: 1}
+          record: {const: construction/state-and-subsystem/handoff.md}
+          source_checkout: {$ref: 'https://hirendra-rathor.github.io/continuous-assurance/schema/model-source#/$defs/checkout'}
+          source_note: {type: string, minLength: 1}
+      created:
+        description: Setup entries created by this invocation, relative to model_root; empty on an unchanged rerun.
+        type: array
+        uniqueItems: true
+        items:
+          enum: [model, construction, review, validation, model/corpus-context.yaml, model/source.yaml]
+    examples:
+    - operation: workspace.prepare
+      outcome: ready
+      source: {repository: 'repo:example', repository_path: /source, root: .}
+      model_root: /models/example
+      context_path: /models/example/model/corpus-context.yaml
+      modeler: {id: compact, revision: 1}
+      modeler_root: /tooling/modelers/compact
+      area_root: /tooling/modelers/compact/semantic-areas
+      corpus: corpus:example
+      namespace: example
+      system: example:system
+      created: []
+  failure:
+    type: object
+    additionalProperties: false
+    required: [operation, outcome, diagnostics]
+    properties:
+      operation: {const: workspace.prepare}
+      outcome: {const: error}
+      diagnostics:
+        type: array
+        minItems: 1
+        items:
+          $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/validation-result#/$defs/diagnostic

@@ -1,0 +1,66 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://hirendra-rathor.github.io/continuous-assurance/schema/policy-suite
+title: Shared Integrity Policy Suite
+description: The integrity engine uses explicit module closures and entrypoints from one tooling release.
+examples:
+- schema: https://hirendra-rathor.github.io/continuous-assurance/schema/policy-suite
+  libraries: []
+  checks:
+  - path: integrity/dependencies.rego
+    phase: graph
+    entrypoint: data.corpus.integrity.dependencies.diagnostics
+    dependencies: [integrity/facts.rego, integrity/versions.rego]
+    prerequisite_codes: [corpus.dependency-prerequisite-invalid]
+    requires_checks: [area-dependencies]
+type: object
+additionalProperties: false
+properties:
+  schema:
+    const: https://hirendra-rathor.github.io/continuous-assurance/schema/policy-suite
+  libraries:
+    type: array
+    uniqueItems: true
+    items:
+      $ref: '#/$defs/module'
+  checks:
+    type: array
+    minItems: 1
+    items:
+      type: object
+      additionalProperties: false
+      properties:
+        path:
+          $ref: '#/$defs/module'
+        phase:
+          enum: [source, graph]
+        entrypoint:
+          type: string
+          pattern: ^data\.corpus\.integrity\.[a-z_]+\.diagnostics(?![\s\S])
+        requires_checks:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/$defs/nativeCheckName'
+        dependencies:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/$defs/module'
+        prerequisite_codes:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+            pattern: ^corpus\.[a-z][a-z0-9-]*(?![\s\S])
+      required: [path, phase, entrypoint, dependencies, prerequisite_codes]
+required: [schema, libraries, checks]
+$defs:
+  nativeCheckName:
+    enum: [facet-ownership, area-dependencies, source-locations, content-references]
+  module:
+    allOf:
+    - $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/relativePath
+    - type: string
+      pattern: \.rego(?![\s\S])
+      not:
+        pattern: _test\.rego(?![\s\S])

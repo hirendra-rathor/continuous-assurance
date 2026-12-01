@@ -1,0 +1,32 @@
+---
+title: Reading a workspace using recorded validation
+config:
+  theme: neutral
+  layout: elk
+---
+%% Current implementation: corpus_runtime/reader.py and corpus_snapshots/recorded.py.
+%% Governed by recorded-reader.md; arrows carry inputs or preparation outcomes.
+flowchart TD
+    W["WorkspaceSelection"] --> M6["Load current lifecycle metadata<br/>Require regular members<br/>Refresh the fixed workspace selection"]
+    M6 --> P6["prepare_graph<br/>Captured context, source and catalogue<br/>One compilation; no OPA"]
+    P6 --> H6["verify_recorded<br/>Completed attempt and compact checks<br/>Candidate, resource basis and record receipts"]
+    H6 --> LOCAL["Independent private local receipt<br/>Bound to selected directories, state and validation"]
+    LOCAL -->|locally verified| E6["Source identity and storage checks<br/>Clean checkout at the modeled commit<br/>Then governing resource applicability<br/>External members committed"]
+    E6 --> Q
+    E6 -.->|eligible drift and caller supplies warning| HIST["Use historical validation and observed resources"]
+    HIST --> Q
+    H6 -.->|missing, incomplete or stale evidence| X
+    LOCAL -.->|no matching local receipt| CLAIM["Unverified author-reported claim<br/>Strict read refuses; inspection may continue"]
+    CLAIM -->|inspection requested| I
+    E6 -.->|source or storage mismatch| X
+    Q["qualify_recorded_graph<br/>Current graph, content and definitions<br/>Recorded validation kept separately"]
+    Q --> B["Final source and external Git checks<br/>Recheck lifecycle receipts"]
+    B --> R["CorpusBuildResult<br/>Current preparation and producer report"]
+    R -->|complete preparation| S["Immutable CorpusSnapshot<br/>Graph Access uses retained bytes"]
+    R -->|incomplete preparation| F["Diagnostics; no new snapshot"]
+    X["Actionable input error<br/>Existing snapshots remain independent"]
+    B -.->|changed Git state| X
+    M6 -.->|invalid metadata or changed selection| X
+    X -->|inspection requested| I["Reuse usable preparation<br/>Capture failures retain coded diagnostics"]
+    F -->|inspection requested| I
+    I --> IC["InspectionCapture<br/>Readable scopes or diagnostics without a snapshot"]

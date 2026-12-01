@@ -1,0 +1,48 @@
+%% Subordinate view; registered Aspect endpoints.
+%% Bases: ../semantic-model.md, ../../verification/semantic-model.md
+%% Same-kind arcs connect distinct occurrences; they do not permit an instance self-cycle.
+%% Question: Which Aspects are the authored endpoints, including local Aspects without an edge?
+%%{init: {"theme":"base","layout":"elk","flowchart":{"htmlLabels":true,"curve":"linear","nodeSpacing":35,"rankSpacing":75},"themeVariables":{"fontFamily":"Arial, sans-serif","fontSize":"15px","edgeLabelBackground":"#ffffff"}}}%%
+flowchart LR
+    subgraph domain["Domain (referenced)"]
+        n1["Required capabilities / capability description"]
+    end
+    subgraph architecture["Architecture (referenced)"]
+        n0["Architectural participants / role and scope"]
+    end
+    subgraph subsystem_design["Subsystem Design (local)"]
+        n3["Components / role and implementation"]
+        n4["Configuration controls / configuration description"]
+        n5["Local capabilities / capability description"]
+    end
+    subgraph subsystem_interfaces["Subsystem Interfaces (referenced)"]
+        n7["Exchanges / exchange behavior"]
+    end
+    subgraph state_management["State Management (referenced)"]
+        n2["State elements / state definition"]
+    end
+    subgraph verification["Verification (referenced)"]
+        n8["Tests / verification approach"]
+    end
+    n3 -->|"is part of"| n3
+    n3 -->|"specializes"| n3
+    n3 -->|"delegates to"| n3
+    n3 -->|"belongs to"| n0
+    n3 -->|"offers"| n5
+    n5 -->|"contributes to"| n1
+    n5 -->|"uses"| n2
+    n5 -->|"participates in"| n7
+    n4 -->|"is used by"| n3
+    n4 -->|"qualifies"| n5
+    n3 -->|"maintains"| n2
+    n8 -->|"targets"| n3
+    n8 -->|"targets"| n5
+    n8 -->|"targets"| n4
+    click n0 "../../architecture/semantic-model.md#architectural-participants" "Read the subject definition"
+    click n1 "../../domain/semantic-model.md#required-capabilities" "Read the subject definition"
+    click n2 "../../state-management/semantic-model.md#state-elements" "Read the subject definition"
+    click n3 "../semantic-model.md#components" "Read the subject definition"
+    click n4 "../semantic-model.md#configuration-controls" "Read the subject definition"
+    click n5 "../semantic-model.md#local-capabilities" "Read the subject definition"
+    click n7 "../../subsystem-interfaces/semantic-model.md#exchanges" "Read the subject definition"
+    click n8 "../../verification/semantic-model.md#tests" "Read the subject definition"

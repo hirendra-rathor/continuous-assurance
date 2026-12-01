@@ -1,0 +1,32 @@
+%% Subordinate view; registered Aspect endpoints.
+%% Bases: ../semantic-model.md, ../../architecture/semantic-model.md, ../../verification/semantic-model.md
+%% Same-kind arcs connect distinct occurrences; they do not permit an instance self-cycle.
+%% Question: Which registered connections involve domain participants?
+%%{init: {"theme":"base","layout":"elk","flowchart":{"htmlLabels":true,"curve":"linear","nodeSpacing":35,"rankSpacing":75},"themeVariables":{"fontFamily":"Arial, sans-serif","fontSize":"15px","edgeLabelBackground":"#ffffff"}}}%%
+flowchart LR
+    subgraph domain["Domain (local)"]
+        n1["Concepts / concept definition"]
+        n2["Participants / role and contribution"]
+        n3["Rules / rule definition"]
+        n4["Intentions / intended outcome"]
+        n5["Required capabilities / capability description"]
+    end
+    subgraph architecture["Architecture (referenced)"]
+        n0["Architectural participants / role and scope"]
+    end
+    subgraph verification["Verification (referenced)"]
+        n6["Tests / verification approach"]
+    end
+    n2 -->|"requires"| n5
+    n3 -->|"applies to"| n2
+    n2 -->|"has a stake in"| n4
+    n2 -->|"is concerned with"| n1
+    n0 -->|"corresponds to"| n2
+    n6 -->|"targets"| n2
+    click n0 "../../architecture/semantic-model.md#architectural-participants" "Read the subject definition"
+    click n1 "../semantic-model.md#concepts" "Read the subject definition"
+    click n2 "../semantic-model.md#participants" "Read the subject definition"
+    click n3 "../semantic-model.md#rules" "Read the subject definition"
+    click n4 "../semantic-model.md#intentions" "Read the subject definition"
+    click n5 "../semantic-model.md#required-capabilities" "Read the subject definition"
+    click n6 "../../verification/semantic-model.md#tests" "Read the subject definition"

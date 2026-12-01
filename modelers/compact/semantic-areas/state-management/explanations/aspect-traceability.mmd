@@ -1,0 +1,36 @@
+%% Subordinate view; registered Aspect endpoints.
+%% Bases: ../semantic-model.md, ../../subsystem-design/semantic-model.md, ../../subsystem-interfaces/semantic-model.md
+%% Same-kind arcs connect distinct occurrences; they do not permit an instance self-cycle.
+%% Question: Which Aspects are the authored endpoints, including local Aspects without an edge?
+%%{init: {"theme":"base","layout":"elk","flowchart":{"htmlLabels":true,"curve":"linear","nodeSpacing":35,"rankSpacing":75},"themeVariables":{"fontFamily":"Arial, sans-serif","fontSize":"15px","edgeLabelBackground":"#ffffff"}}}%%
+flowchart LR
+    subgraph domain["Domain (referenced)"]
+        n1["Concepts / concept definition"]
+    end
+    subgraph architecture["Architecture (referenced)"]
+        n0["Architectural participants / role and scope"]
+    end
+    subgraph subsystem_design["Subsystem Design (referenced)"]
+        n4["Components / role and implementation"]
+        n5["Local capabilities / capability description"]
+    end
+    subgraph subsystem_interfaces["Subsystem Interfaces (referenced)"]
+        n6["Exchanges / exchange behavior"]
+    end
+    subgraph state_management["State Management (local)"]
+        n2["State elements / state definition"]
+        n3["State elements / state implementation"]
+    end
+    n2 -->|"represents"| n1
+    n3 -->|"is maintained by"| n0
+    n3 -->|"is used by"| n0
+    n6 -->|"carries"| n2
+    n5 -->|"uses"| n2
+    n4 -->|"maintains"| n2
+    click n0 "../../architecture/semantic-model.md#architectural-participants" "Read the subject definition"
+    click n1 "../../domain/semantic-model.md#concepts" "Read the subject definition"
+    click n2 "../semantic-model.md#state-elements" "Read the subject definition"
+    click n3 "../semantic-model.md#state-elements" "Read the subject definition"
+    click n4 "../../subsystem-design/semantic-model.md#components" "Read the subject definition"
+    click n5 "../../subsystem-design/semantic-model.md#local-capabilities" "Read the subject definition"
+    click n6 "../../subsystem-interfaces/semantic-model.md#exchanges" "Read the subject definition"

@@ -1,0 +1,137 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://hirendra-rathor.github.io/continuous-assurance/schema/semantic-area
+title: Semantic Area Manifest
+description: One version groups the Markdown model, profile, templates, and all policy modules
+  and tests. Member paths identify files; dependencies state accepted upstream versions.
+# One graph policy is sufficient for this example. A source policy uses phase:
+# source and its own entrypoint; both phases share this area's version.
+examples:
+- schema: https://hirendra-rathor.github.io/continuous-assurance/schema/semantic-area
+  id: area:domain
+  version: 0.1.0
+  dependencies: []
+  model: {path: semantic-model.md}
+  profile: {path: representation-profile/main.md}
+  layout_version: 0.5.0
+  shared_profile: {path: example-fields.profile.md, fields: [evidence]}
+  templates:
+  - path: representation-profile/lifecycle.template.md
+  policies:
+  - path: validation-policy/graph.rego
+    phase: graph
+    entrypoint: data.corpus_examples.domain.graph.diagnostics
+  policy_tests:
+  - path: validation-policy/graph_test.rego
+type: object
+additionalProperties: false
+properties:
+  schema:
+    const: https://hirendra-rathor.github.io/continuous-assurance/schema/semantic-area
+  layout_version:
+    description: >-
+      Semantic Area Layout Contract version, independent of this area's release.
+      Declare it explicitly; the layout reader checks support before loading members.
+      Never infer it from the area release.
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/version
+  id:
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/semanticAreaId
+  version:
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/version
+  dependencies:
+    type: array
+    items:
+      $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/dependency
+  model:
+    allOf:
+    - $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/fileBinding
+    - properties:
+        path:
+          type: string
+          pattern: ^semantic-model\.md(?![\s\S])
+  profile:
+    allOf:
+    - $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/fileBinding
+    - properties:
+        path:
+          type: string
+          pattern: ^representation-profile/main\.md(?![\s\S])
+  shared_profile:
+    description: The selected declaration file at the area-set root and the fields every Aspect in this area uses.
+    type: object
+    additionalProperties: false
+    required: [path, fields]
+    properties:
+      path:
+        type: string
+        pattern: '^[a-z][a-z0-9-]*\.profile\.md(?![\s\S])'
+      fields:
+        type: array
+        uniqueItems: true
+        contains: {const: evidence}
+        items: {type: string, pattern: '^[a-z][a-z0-9-]*(?![\s\S])'}
+  templates:
+    type: array
+    items:
+      allOf:
+      - $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/fileBinding
+      - properties:
+          path:
+            type: string
+            pattern: ^representation-profile/[a-z][a-z0-9-]*\.template\.md(?![\s\S])
+    minItems: 1
+  policies:
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      properties:
+        path:
+          type: string
+          pattern: ^validation-policy/[a-z][a-z0-9_-]*\.rego(?![\s\S])
+          not:
+            pattern: _test\.rego(?![\s\S])
+        phase:
+          enum:
+          - source
+          - graph
+        prerequisite_codes:
+          description: Diagnostics identifying unavailable prerequisites and skipped dependent checks.
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+            pattern: ^[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*(?![\s\S])
+        requires_checks:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/policy-suite#/$defs/nativeCheckName
+        entrypoint:
+          type: string
+          pattern: ^data\.[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+(?![\s\S])
+      required:
+      - path
+      - phase
+      - entrypoint
+    minItems: 1
+  policy_tests:
+    type: array
+    items:
+      allOf:
+      - $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/fileBinding
+      - properties:
+          path:
+            type: string
+            pattern: ^validation-policy/[a-z][a-z0-9_-]*_test\.rego(?![\s\S])
+    minItems: 1
+required:
+- shared_profile
+- schema
+- id
+- version
+- dependencies
+- model
+- profile
+- templates
+- policies
+- policy_tests

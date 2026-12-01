@@ -1,0 +1,29 @@
+---
+title: Design Explorer — one source checkout and one selected model
+config:
+  theme: neutral
+---
+%% Governed by workspace-snapshots.md and the shared snapshot-replacement.md.
+%% Update with selection or cache changes; render for visual review.
+flowchart TD
+    SOURCE["Calling source directory<br/>Git clone association or explicit non-Git model"] --> SELECTION["WorkspaceSelection<br/>Fixed source and model roots"]
+    RESOURCES["Running installation<br/>Same modeler and matching area releases<br/>Supported layouts; package revision may differ"] --> SELECTION
+    SELECTION --> STORE["Shared SnapshotStore<br/>One generation, pending build and retained resources"]
+    BASIS["Recorded source commit + local source Git"] --> OBSERVATION["Source-status observation<br/>Distance and working tree are separate"]
+    OBSERVATION -->|"Retained with the build"| STORE
+    STORE --> ADMIT["Shared read_workspace<br/>Recorded validation and source evidence<br/>Check any claimed storage revision"]
+    ADMIT --> BUILD["Filesystem capture → compile<br/>Recorded validation retained separately<br/>No OPA during reads"]
+    ADMIT -->|"Lifecycle qualification no longer current"| PRESERVED["Verify unchanged candidate + historical records<br/>Reuse prepared graph with a stale warning<br/>No source-evidence reads or policy execution"]
+    PRESERVED --> CHECK
+    PRESERVED -->|"Changed model or invalid records"| REJECT
+    ADMIT -->|"Other rejected prerequisite"| REJECT["Report prerequisite diagnostic<br/>Retain any active snapshot unchanged<br/>No attempt build"]
+    BUILD --> CHECK{"Usable replacement preserves<br/>available Perspectives?"}
+    CHECK -->|Yes| ACTIVE["Activate snapshot and readers together"]
+    CHECK -->|No| KEEP["Retain any active snapshot<br/>Show preparation diagnostics"]
+    ACTIVE --> CAPTURE["Acquire build, navigation, metadata and status<br/>One generation or a retryable response"]
+    CAPTURE --> UI["System overview, readers and System Map"]
+    KEEP --> CAPTURE
+    REJECT --> UI
+    API["Snapshot replacement API"] --> STORE
+    RESOURCES --> DEFINITIONS["Semantic Areas<br/>Definitions and explanation graphs"]
+    UI -.->|"Stale link"| OVERVIEW["Explain retirement and open active overview"]

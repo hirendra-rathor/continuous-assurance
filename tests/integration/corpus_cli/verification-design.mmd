@@ -1,0 +1,22 @@
+---
+config:
+  theme: neutral
+  flowchart:
+    wrappingWidth: 360
+    nodeSpacing: 30
+    rankSpacing: 40
+---
+flowchart TB
+    git["Disposable local Git repositories<br/>Committed Markdown and corpus-context.yaml<br/>Separate current tooling resources"] --> api["tests/integration/corpus_cli/test_check.py<br/>tests/end_to_end/authoring/test_authoring_cli.py<br/>Public check_corpus and real CLI process"]
+    api --> behavior["Assert commit-bound metadata and Markdown<br/>Typed declarations, deterministic reports, and unchanged Git state<br/>Nested system roots, directory membership, version selection and exit status"]
+    models["Explicit model and Facet Markdown fixtures"] --> decoder["tests/component/markdown<br/>parse_sources, read_model_definition,<br/>decode_structural_declarations"]
+    decoder --> values["Assert headings, types, flat lists, record objects and cell locations<br/>Preserve Unicode lines and literal table-cell text<br/>Reject ambiguous definitions, nested collections and bad references<br/>Keep original errors when cell locations are unavailable<br/>Reuse indexes and parsed string blocks"]
+    corpus["Populated example templates and context"] --> integration["tests/integration/compiler and tests/integration/markdown/test_structural_context.py<br/>decode_corpus, declaration and graph schemas, area Rego policies"]
+    integration --> contracts["Assert one Aspect per kind, typed record references and rationale<br/>Reject bad context, dependencies, missing fields and unresolved targets"]
+    pins["Fixed maintained-profile-inventories.yaml fixture"] --> policy["test_profile_inventories.py<br/>Bind authored profiles and query manifest-bound Rego fields"]
+    policy --> drift["Detect changes to accepted field names and types<br/>Check that each policy selects its own area"]
+    layouts["Changed directory and Markdown definitions<br/>Missing versions, malformed members and new named kinds"] --> adoption["test_production_layouts.py<br/>Compile through the selected reusable readers"]
+    adoption --> preservation["Preserve semantic identities and authored locations<br/>Retain independent declarations after faults"]
+    integration --> prerequisites["Reject unusable profiles without false kind findings<br/>Preserve diagnostics from independent checks and other areas"]
+    links["Selected model root and separately captured supporting material"] --> navigation["apps/design-explorer/tests/test_corpus_reading.py<br/>Resolve corpus:/ links through existing application routes"]
+    navigation --> containment["Assert root-relative destinations and canonical fragments<br/>Reject escaped paths, authorities, dot segments and queries"]

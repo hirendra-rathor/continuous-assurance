@@ -1,0 +1,25 @@
+---
+config:
+  theme: neutral
+  layout: elk
+  flowchart:
+    wrappingWidth: 360
+    nodeSpacing: 30
+    rankSpacing: 40
+---
+flowchart TB
+    captured["CapturedFile<br/>repository/path, original bytes, roles"] --> parse["corpus_markdown.normalization.parse_sources<br/>Use source_markdown.parse_document for each capture<br/>Keep system metadata text separately"]
+    parse --> parser["source_markdown.parser.markdown_parser<br/>CommonMark and pipe tables<br/>Instrument block, inline, and cell positions"]
+    parser --> facts["SourceFacts<br/>inputs, complete, documents, metadata<br/>Original text and syntax spans"]
+    facts --> boundary["validate_source_facts<br/>Check schema, input bindings, ancestry, and coordinates"]
+    boundary --> composition["corpus_preparation.declarations.prepare_checked_sources<br/>Join captured models, profiles and templates<br/>Read selected context<br/>Inventory addresses and resolve dependencies"]
+    composition --> grammar["source_layouts.read_document<br/>Selected area grammar classifies headings and claim tables<br/>Retain record and field spans"]
+    grammar --> decode["structural_declarations.decode_structural_declarations<br/>Consume layout-selected Facets, Aspects and fields<br/>Decode typed heading children through H6<br/>Retain display labels and normalized names"]
+    decode --> values["values.decode_value / decode_evidence<br/>Simple values, flat lists, typed record tables<br/>Explicit Source Reference links"]
+    values --> context["SystemContext.resolve<br/>Same-Facet fragments, corpus:/ paths,<br/>qualified identities, target kinds and dependencies"]
+    context --> located["LocatedDeclaration<br/>value, location, heading_id, locations<br/>Nested section and row pointers map to authored spans"]
+    decode --> located
+    boundary --> errors["Ordered diagnostics<br/>Fatal prerequisites stop dependent checks<br/>Independent usable declarations continue"]
+    values --> errors
+    context --> errors
+    composition --> errors
