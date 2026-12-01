@@ -71,9 +71,12 @@ def test_hosted_lanes_cover_one_checkpoint_and_preserve_attempt_evidence():
                for step in coverage["steps"])
 
 
-def test_only_manual_dispatch_selects_native_wheels_and_windows_source():
+def test_nightly_schedule_and_manual_dispatch_run_native_wheels_and_windows_source():
     nightly = workflow("nightly.yml")
-    assert nightly["on"] == {"workflow_dispatch": None}
+    assert nightly["on"] == {
+        "schedule": [{"cron": "17 3 * * *", "timezone": "America/New_York"}],
+        "workflow_dispatch": None,
+    }
     assert nightly["permissions"] == {"contents": "read"}
     wheels = nightly["jobs"]["wheels"]
     assert wheels["uses"] == "./.github/workflows/platform-wheels.yml"

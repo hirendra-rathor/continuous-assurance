@@ -127,13 +127,14 @@ whose state SVG did not pass the browser adapter check. Run
    in the `main` ruleset to require it before merge. To collect combined Python
    coverage, run **Continuous integration** in Actions with checkpoint `coverage`.
 
-5. **On-demand platform checks.** In Actions, select
-   [**Nightly platform checks**](.github/workflows/nightly.yml), choose
-   **Run workflow**, and select a branch. To qualify a tag, use
-   `gh workflow run nightly.yml --ref TAG`. This workflow has no schedule.
-   It builds and verifies the five platform wheels and runs the Windows source
-   cases on NTFS. Inspect the wheel jobs and the Windows source report for the
-   selected revision. GitHub retains their artifacts for seven days.
+5. **Nightly platform checks.** GitHub schedules
+   [**Nightly platform checks**](.github/workflows/nightly.yml) for 3:17 a.m.
+   Eastern every day on the latest commit on `main`. It builds and verifies
+   the five platform wheels and runs the Windows source cases on NTFS.
+   To qualify another revision in Actions, choose **Run workflow** and select
+   a branch, or run `gh workflow run nightly.yml --ref TAG` for a tag. Inspect
+   the wheel jobs and the Windows source report for that revision. GitHub
+   retains their artifacts for seven days.
 
 The [release qualification driver](tools/release_qualification/operations.md)
 checks a published wheel when invoked explicitly. For a local wheel, use the

@@ -7,8 +7,8 @@ product qualification. These checks exercise software and bounded fixtures;
 they do not establish the correctness of an external Assurance Corpus.
 
 The [Linux CI workflow](../../.github/workflows/ci.yml) uses the same test
-selector as the local Make checkpoints. Maintainers dispatch
-[native platform checks](../../.github/workflows/nightly.yml) for a selected revision.
+selector as the local Make checkpoints. The [nightly workflow](../../.github/workflows/nightly.yml)
+qualifies native platforms on the default branch and also accepts manual runs.
 
 ## Test Classification
 
@@ -196,13 +196,14 @@ delivery before merge. Linux CI runs the full software suite on each push to
 `main`. The manual `coverage` checkpoint also measures Python line and branch
 coverage across that suite.
 
-Maintainers choose when to qualify native installations because each run
-builds wheels for all five supported targets and verifies them on matching
-hosts. **Nightly platform checks** starts only by manual dispatch and runs
-the wheel matrix alongside the [Windows source tests](windows-source.yaml)
-on Server 2025 x64. Its NTFS results qualify the same source tests for Windows
-11 x64. The job retains these results independently of installed-wheel smoke
-and Linux coverage.
+**Nightly platform checks** builds wheels for all five supported targets and
+verifies them on matching hosts. The daily run checks the latest revision on
+`main` without making each PR or merge wait for every platform. Maintainers
+can also dispatch it on a candidate revision. The workflow runs the wheel
+matrix alongside the [Windows source tests](windows-source.yaml) on Server
+2025 x64. Its NTFS results qualify the same source tests for Windows 11 x64.
+The job retains these results independently of installed-wheel smoke and Linux
+coverage.
 
 Software PR checks collect the selected pytest IDs, including their parameter
 names, so a renamed or removed case is reported before merge.
