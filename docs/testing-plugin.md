@@ -1,4 +1,4 @@
-# Test the plugin locally
+# Build, review, and release the skills-only plugin
 
 Use the Codex CLI and Claude Code to check that the repository marketplace installs both skills in disposable profiles. Git, Make, and Python 3 are also needed to build the ZIP for directory submission. These checks run locally and require no model API keys.
 
@@ -16,6 +16,23 @@ The build checks the [repository catalog](../.claude-plugin/marketplace.json) an
 - `dist/marketplace/` contains the repository catalog and the plugin extracted from the verified ZIP. Use this directory as the marketplace source to test the archive.
 
 When releasing changed plugin contents, update the version in both `.claude-plugin/plugin.json` and `plugin.json` inside the plugin folder. The build checks that their shared metadata agrees. A Git tag on that commit lets users install the same release by name.
+
+## Review and publish a GitHub Release
+
+After merging the intended plugin version, open **Actions → Release skills-only plugin → Run workflow**. Both runs use `main` in `hirendra-rathor/continuous-assurance`. [Release workflow](../.github/workflows/release-plugin.yml)
+
+1. **Build and review.** Choose `build`. The run calls `make plugin` and retains the versioned ZIP as an Actions artifact for 30 days. The build summary links to the download and lists the source commit, run ID, attempt, and SHA-256. Open the artifact and inspect the ZIP inside it. It contains the two plugin manifests and the complete Design Proposal and Explore Design skills.
+2. **Publish the reviewed ZIP.** Run the workflow again and choose `publish`. Enter the build summary's `candidate_run_id`, `candidate_attempt`, and the `zip_sha256` you verified. The workflow retrieves that attempt's ZIP, checks its SHA-256, then attaches it to a GitHub Release. The tag `skills-plugin-v<version>` points to the build commit, including when `main` has advanced. Users can [install the marketplace at that tag](../README.md#install-from-a-git-tag). Directory submission remains a separate maintainer operation.
+
+To inspect the artifact from a terminal, set `build_run_id` and `build_attempt` to the reviewed values. Download into a fresh directory and compare the printed SHA-256 with the build summary.
+
+```sh
+gh run download "$build_run_id" --name "skills-plugin-$build_run_id-$build_attempt" --dir reviewed
+shasum -a 256 reviewed/*.zip
+unzip -l reviewed/*.zip
+```
+
+After an interrupted publication, select the same run, attempt, and checksum. The workflow resumes its matching draft or links to an already published release with the same tag, commit, and ZIP. A conflicting tag, draft, or asset stops publication for inspection. If the Actions artifact has expired, build and review a new candidate.
 
 ## Prepare disposable profiles
 

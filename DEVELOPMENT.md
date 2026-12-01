@@ -143,8 +143,8 @@ To publish a reviewed set of platform wheels, follow the
 published, the [manual release qualification workflow](tools/release_qualification/operations.md#run-the-manual-github-workflow)
 checks the selected version against the reviewed hashes. For a local wheel, use the
 [development installation procedure](docs/modeling-development.md).
-To verify the public skills-only plugin or build its ZIP for directory submission,
-follow the [local plugin testing guide](docs/testing-plugin.md).
+To verify the public skills-only plugin locally or publish a reviewed ZIP to
+GitHub Releases, follow the [plugin build and release guide](docs/testing-plugin.md).
 
 The generated [supported-version guide](VERSIONS.md) links to the authoritative
 layout and package declarations. Run `make validate-versions` after changing a

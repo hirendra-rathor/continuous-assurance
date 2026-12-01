@@ -1,0 +1,134 @@
+"""Publish the retained skills-only ZIP after verifying its build, tag and release asset."""
+
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+
+from scripts.build_plugin import MANIFEST, NAME, PLUGIN
+
+
+def github_api(endpoint, *options):
+    return json.loads(subprocess.check_output(["gh", "api", f"repos/{{owner}}/{{repo}}/{endpoint}", *options]))
+
+
+def reviewed_revision(repository, run_id, attempt, main_revision):
+    if not all(re.fullmatch(r"[1-9][0-9]*", value) for value in (run_id, attempt)):
+        raise ValueError("Supply the run ID and attempt from the reviewed build.")
+    run = github_api(f"actions/runs/{run_id}/attempts/{attempt}")
+    expected = {
+        "id": int(run_id), "run_attempt": int(attempt),
+        "display_title": "Skills-only plugin build", "event": "workflow_dispatch", "head_branch": "main",
+        "status": "completed", "conclusion": "success",
+    }
+    revision = run["head_sha"]
+    # GitHub may qualify the workflow path with @main in run-attempt responses.
+    workflow = run["path"].partition("@")[0]
+    if (any(run.get(key) != value for key, value in expected.items())
+            or workflow != ".github/workflows/release-plugin.yml"
+            or run["repository"]["full_name"] != repository or not re.fullmatch(r"[0-9a-f]{40}", revision)):
+        raise ValueError("Select a successful main build attempt from the skills-only plugin workflow.")
+    if subprocess.run(["git", "merge-base", "--is-ancestor", revision, main_revision]).returncode:
+        raise ValueError("The reviewed build commit must belong to the publishing main branch's history.")
+    return revision
+
+
+def check_tag(tag, revision):
+    """Return whether the remote tag exists, resolving annotated tags to their commits."""
+    ref = f"refs/tags/{tag}"
+    peeled = f"{ref}^{{}}"
+    output = subprocess.check_output(["git", "ls-remote", "origin", ref, peeled], text=True)
+    refs = {name: sha for sha, name in (line.split() for line in output.splitlines())}
+    target = refs.get(peeled, refs.get(ref))
+    if target is not None and target != revision:
+        raise ValueError(f"Tag {tag} points to {target}. The reviewed build is {revision}.")
+    return target is not None
+
+
+def check_asset(release, archive, digest):
+    assets = release["assets"]
+    expected = {"name": archive.name, "state": "uploaded", "digest": f"sha256:{digest}"}
+    if len(assets) != 1 or any(assets[0].get(key) != value for key, value in expected.items()):
+        raise ValueError(f"Inspect the release assets. Expected only {archive.name} with SHA-256 {digest}.")
+
+
+def check_draft(release, tag, revision, notes, tagged):
+    # GitHub uses target_commitish only while the release has no tag.
+    if (not release["draft"] or release["tag_name"] != tag
+            or (not tagged and release["target_commitish"] != revision) or release["body"] != notes):
+        raise ValueError(f"Inspect the existing draft for {tag}. It does not identify this reviewed build.")
+
+
+def publish(archive, version, revision, digest, build_url, repository):
+    tag = f"skills-plugin-v{version}"
+    notes = ("Design Proposal and Explore Design for Codex and Claude Code.\n\n"
+             f"[Install from this tag](https://github.com/{repository}/blob/{tag}/README.md#install-from-a-git-tag).\n\n"
+             f"[Reviewed build]({build_url}) at commit `{revision}`.\n\n"
+             f"SHA-256 of `{archive.name}` is `{digest}`.")
+    tagged = check_tag(tag, revision)
+    # Listing releases includes drafts and distinguishes a missing release from a failed lookup.
+    pages = github_api("releases?per_page=100", "--paginate", "--slurp")
+    matches = [release for page in pages for release in page if release["tag_name"] == tag]
+    if len(matches) > 1:
+        raise ValueError(f"Inspect the multiple releases for {tag} before publishing.")
+    if matches:
+        release = matches[0]
+    else:
+        prerelease = "-" in version.partition("+")[0]
+        release = github_api("releases", "--method", "POST", "-f", f"tag_name={tag}",
+                             "-f", f"target_commitish={revision}", "-f", f"name=Continuous Assurance skills {version}",
+                             "-f", f"body={notes}", "-F", "draft=true", "-F", f"prerelease={str(prerelease).lower()}")
+
+    if not release["draft"]:
+        check_asset(release, archive, digest)
+        if not tagged:
+            raise ValueError(f"The published release is missing its tag {tag}.")
+        return release["html_url"]
+
+    endpoint = f"releases/{release['id']}"
+    if not release["assets"]:
+        check_draft(release, tag, revision, notes, tagged)
+        subprocess.run(["gh", "release", "upload", tag, str(archive)], check=True)
+        release = github_api(endpoint)
+    check_draft(release, tag, revision, notes, tagged)
+    check_asset(release, archive, digest)
+
+    # Create only a missing ref. A competing creation fails without moving anyone's tag.
+    if not check_tag(tag, revision):
+        github_api("git/refs", "--method", "POST", "-f", f"ref=refs/tags/{tag}", "-f", f"sha={revision}")
+    published = github_api(endpoint, "--method", "PATCH", "-F", "draft=false", "-f", "make_latest=false")
+    return published["html_url"]
+
+
+def main():
+    repository = os.environ["GH_REPO"]
+    run_id = os.environ["CANDIDATE_RUN_ID"].strip()
+    attempt = os.environ["CANDIDATE_ATTEMPT"].strip()
+    digest = os.environ["ZIP_SHA256"].strip().lower()
+    if not re.fullmatch(r"[0-9a-f]{64}", digest):
+        raise ValueError("Supply the 64-digit SHA-256 of the reviewed plugin ZIP.")
+    revision = reviewed_revision(repository, run_id, attempt, os.environ["GITHUB_SHA"])
+    manifest = subprocess.check_output(["git", "show", f"{revision}:{(PLUGIN / MANIFEST).as_posix()}"])
+    version = json.loads(manifest)["version"]
+    build_url = f"https://github.com/{repository}/actions/runs/{run_id}/attempts/{attempt}"
+    with TemporaryDirectory() as directory:
+        subprocess.run(["gh", "run", "download", run_id, "--name", f"skills-plugin-{run_id}-{attempt}",
+                        "--dir", directory], check=True)
+        archive = Path(directory) / f"{NAME}-plugin-{version}.zip"
+        if not archive.is_file() or hashlib.sha256(archive.read_bytes()).hexdigest() != digest:
+            raise ValueError("The retained plugin ZIP does not match the reviewed filename and SHA-256.")
+        url = publish(archive, version, revision, digest, build_url, repository)
+    with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a") as summary:
+        print(f"[Continuous Assurance skills {version}]({url}) · [Reviewed build]({build_url})\n\n"
+              f"`{archive.name}` · SHA-256 `{digest}`", file=summary)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as error:
+        sys.exit(f"Plugin publication failed: {error}")

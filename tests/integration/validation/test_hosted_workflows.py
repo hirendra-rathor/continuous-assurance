@@ -22,6 +22,7 @@ def workflow(filename):
 
 
 @pytest.mark.parametrize("filename,entry_jobs,instruction", [
+    ("release-plugin.yml", ["build", "publish"], "build or publish"),
     ("publish-testpypi.yml", ["build", "prepare"], "build or publish"),
     ("release-qualification.yml", ["plan"], "enable windows_smoke_only"),
 ])
@@ -36,6 +37,27 @@ def test_unsupported_release_dispatch_fails_when_all_entry_jobs_were_skipped(fil
     assert result.returncode == 1 and "::error::" in result.stdout
     assert "main branch" in result.stdout and "hirendra-rathor/continuous-assurance" in result.stdout
     assert instruction in result.stdout
+
+
+def test_plugin_publication_requires_a_separate_manual_run():
+    release = workflow("release-plugin.yml")
+    assert list(release["on"]) == ["workflow_dispatch"]
+    inputs = release["on"]["workflow_dispatch"]["inputs"]
+    assert inputs["mode"]["default"] == "build" and inputs["mode"]["options"] == ["build", "publish"]
+    assert release["permissions"] == {"contents": "read"}
+    for mode in ("build", "publish"):
+        job = release["jobs"][mode]
+        assert "github.ref == 'refs/heads/main'" in job["if"] and f"inputs.mode == '{mode}'" in job["if"]
+        assert "github.repository == 'hirendra-rathor/continuous-assurance'" in job["if"]
+    build = release["jobs"]["build"]
+    assert "permissions" not in build
+    assert any("make plugin" in step.get("run", "") for step in build["steps"])
+    artifact = next(step["with"] for step in build["steps"] if "upload-artifact@" in step.get("uses", ""))
+    assert artifact["name"] == "skills-plugin-${{ github.run_id }}-${{ github.run_attempt }}"
+    publish = release["jobs"]["publish"]
+    assert publish["permissions"] == {"actions": "read", "contents": "write"}
+    assert publish["concurrency"]["cancel-in-progress"] is False
+    assert publish["steps"][-1]["run"] == "python3 -m scripts.publish_plugin"
 
 
 def test_linux_ci_events_and_pr_selection():

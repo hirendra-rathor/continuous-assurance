@@ -75,7 +75,7 @@ In a new session, type `$` and search for `design-proposal` or `explore-design` 
 
 ### Install from a Git tag
 
-Choose a tag that contains the [marketplace catalog](.claude-plugin/marketplace.json). Replace `TAG_NAME` with that tag in the marketplace command for your assistant, then run its plugin install command above.
+Skills-only plugin releases use tags of the form `skills-plugin-v<version>`. You can also use any tag that contains the [marketplace catalog](.claude-plugin/marketplace.json). Replace `TAG_NAME` with the selected tag in the marketplace command for your assistant, then run its plugin install command above.
 
 | Assistant | Add the marketplace at the selected tag |
 | --- | --- |

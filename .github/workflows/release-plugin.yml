@@ -1,0 +1,100 @@
+name: Release skills-only plugin
+run-name: Skills-only plugin ${{ inputs.mode }}
+
+'on':
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Build the plugin for review, or publish a reviewed build
+        type: choice
+        options: [build, publish]
+        default: build
+        required: true
+      candidate_run_id:
+        description: Reviewed build run ID (publish only)
+        type: string
+      candidate_attempt:
+        description: Reviewed build attempt (publish only)
+        type: string
+      zip_sha256:
+        description: SHA-256 of the reviewed plugin ZIP (publish only)
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.repository == 'hirendra-rathor/continuous-assurance' && github.ref == 'refs/heads/main' && inputs.mode == 'build'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build and verify the skills-only plugin
+        id: build
+        run: |
+          make plugin
+          version=$(jq -er .version plugins/continuous-assurance/.claude-plugin/plugin.json)
+          archive="dist/continuous-assurance-plugin-$version.zip"
+          echo "archive=$archive" >> "$GITHUB_OUTPUT"
+          sha256sum "$archive" > "$RUNNER_TEMP/plugin.sha256"
+      - name: Retain the plugin ZIP for review
+        id: upload
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: skills-plugin-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ steps.build.outputs.archive }}
+          if-no-files-found: error
+          retention-days: 30
+      - name: Show the values needed to publish this ZIP
+        env:
+          ARTIFACT_URL: ${{ steps.upload.outputs.artifact-url }}
+        run: |
+          read -r digest archive < "$RUNNER_TEMP/plugin.sha256"
+          {
+            printf '## Review the skills-only plugin\n\n'
+            printf '[Download `%s`](%s) to inspect Design Proposal and Explore Design.\n\n' "${archive##*/}" "$ARTIFACT_URL"
+            printf '| Publish input | Value |\n| --- | --- |\n'
+            printf '| `candidate_run_id` | `%s` |\n' "$GITHUB_RUN_ID"
+            printf '| `candidate_attempt` | `%s` |\n' "$GITHUB_RUN_ATTEMPT"
+            printf '| `zip_sha256` | `%s` |\n\n' "$digest"
+            printf 'Source commit `%s`\n' "$GITHUB_SHA"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  publish:
+    if: github.repository == 'hirendra-rathor/continuous-assurance' && github.ref == 'refs/heads/main' && inputs.mode == 'publish'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    concurrency:
+      group: publish-skills-plugin
+      cancel-in-progress: false
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify the reviewed build and publish its ZIP to GitHub Releases
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          CANDIDATE_RUN_ID: ${{ inputs.candidate_run_id }}
+          CANDIDATE_ATTEMPT: ${{ inputs.candidate_attempt }}
+          ZIP_SHA256: ${{ inputs.zip_sha256 }}
+        run: python3 -m scripts.publish_plugin
+
+  reject-dispatch:
+    name: Reject unsupported plugin dispatch
+    needs: [build, publish]
+    if: ${{ !cancelled() && needs.build.result == 'skipped' && needs.publish.result == 'skipped' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 1
+    permissions: {}
+    steps:
+      - run: |
+          echo "::error::Select the main branch in hirendra-rathor/continuous-assurance and choose build or publish."
+          exit 1
