@@ -1,0 +1,6 @@
+# Select the candidate explicitly; this example does not claim it is published.
+package: continuous-assurance
+version: 0.3.0rc1
+index: testpypi
+# Exercise each minor on at least one target, without an OS/Python cross product.
+python_versions: ['3.11', '3.12', '3.13', '3.14', '3.15']

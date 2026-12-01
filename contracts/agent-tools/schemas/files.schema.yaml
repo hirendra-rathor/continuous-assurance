@@ -1,0 +1,44 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://hirendra-rathor.github.io/continuous-assurance/schema/agent-tools/files
+title: Agent file operation responses
+$ref: '#/$defs/read'
+$defs:
+  read:
+    type: object
+    additionalProperties: false
+    required: [operation, root, segments, complete, next_cursor]
+    properties:
+      operation: {const: files.read}
+      root: {type: string}
+      segments:
+        type: array
+        items:
+          type: object
+          additionalProperties: false
+          required: [path, start_line, start_column, end_line, text]
+          properties:
+            path: {type: string, minLength: 1}
+            start_line: {type: integer, minimum: 1}
+            start_column: {type: integer, minimum: 1}
+            end_line: {type: integer, minimum: 1}
+            text: {type: string}
+      complete: {type: boolean}
+      next_cursor: {type: [string, 'null']}
+    allOf:
+      - $ref: '#/$defs/continuation'
+    examples:
+      - operation: files.read
+        root: /repo
+        segments: [{path: main.py, start_line: 1, start_column: 1, end_line: 1, text: "pass\n"}]
+        complete: true
+        next_cursor: null
+  continuation:
+    if:
+      properties:
+        complete: {const: true}
+    then:
+      properties:
+        next_cursor: {type: 'null'}
+    else:
+      properties:
+        next_cursor: {type: string, minLength: 1}

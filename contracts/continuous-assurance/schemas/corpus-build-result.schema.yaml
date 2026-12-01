@@ -1,0 +1,49 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-build-result
+title: Corpus Build Result
+description: Loading and compilation states with validation evidence, even when no graph is usable.
+type: object
+additionalProperties: false
+properties:
+  schema:
+    const: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-build-result
+  id:
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-snapshot#/properties/id
+  graph_facts:
+    oneOf:
+    - type: 'null'
+    - $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/graph-facts
+  loading:
+    enum: [complete, partial]
+  compilation:
+    enum: [complete, partial, unavailable]
+  validation_result:
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/validation-result
+  qualification:
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-snapshot#/$defs/recordedQualification
+  loading_diagnostics:
+    type: array
+    items:
+      $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/validation-result#/$defs/diagnostic
+  snapshot:
+    oneOf:
+    - type: 'null'
+    - $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-snapshot
+required: [schema, id, loading, compilation, graph_facts, validation_result, loading_diagnostics, snapshot]
+allOf:
+- if:
+    properties:
+      compilation: {const: unavailable}
+  then:
+    properties:
+      snapshot: {type: 'null'}
+      graph_facts: {type: 'null'}
+  else:
+    properties:
+      graph_facts: {type: object}
+- if:
+    properties:
+      loading: {const: complete}
+  then:
+    properties:
+      loading_diagnostics: {maxItems: 0}

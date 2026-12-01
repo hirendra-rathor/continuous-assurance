@@ -1,0 +1,472 @@
+schema: https://hirendra-rathor.github.io/continuous-assurance/schema/validation-result#/$defs/catalog
+owner: corpus
+diagnostics:
+  corpus.input-limit-exceeded:
+    severity: error
+    check: source
+    condition: A selected input exceeds the supported file size, combined capture bytes, member inventory, or Git output bound; reduce the selected inputs before retrying. Partial captures do not establish completeness.
+  corpus.source-revision-invalid:
+    severity: error
+    check: binding
+    condition: The declared source Repository, commit, checkout root, model binding, local tracking, or external storage provenance is unusable or changed; correct the source basis before validation.
+  corpus.source-dirty:
+    severity: error
+    check: binding
+    condition: Git reports source changes outside the selected managed output; commit or resolve them before qualifying the model.
+  corpus.source-index-flags:
+    severity: error
+    check: binding
+    condition: Source index flags can hide edits; clear assume-unchanged and skip-worktree before qualifying committed filesystem evidence.
+  corpus.source-line-endings:
+    severity: error
+    check: binding
+    condition: Committed and working-tree line endings differ; use a checkout with unconverted bytes before qualifying source evidence.
+  corpus.source-transformation:
+    severity: error
+    check: binding
+    condition: Source attributes configure filters, identifier expansion, or encoding conversion; use a checkout without these transformations before qualifying source evidence.
+  corpus.workspace-tooling-invalid:
+    severity: error
+    check: binding
+    condition: Tooling schemas or required resources cannot support preparation; repair the selected resources before retrying.
+  corpus.workspace-input-invalid:
+    severity: error
+    check: binding
+    condition: Preparation lacks an explicit valid source scope, modeler choice, identity, or new-context metadata; supply the requested values before retrying.
+  corpus.modeling-scope-invalid:
+    severity: error
+    check: binding
+    condition: A named source scope lacks distinct responsibilities or selects unusable locations. Supply existing repository-relative source files or directories for each responsibility.
+  corpus.workspace-unassociated:
+    severity: error
+    check: binding
+    condition: The Git clone has no active model or a non-Git source needs an explicit model directory. Create or associate a model for a clone, or supply the non-Git source and model paths.
+  corpus.workspace-layout-unsupported:
+    severity: error
+    check: binding
+    condition: The supplied Git pointer names a registered clone, but bounded local metadata cannot verify its main worktree. Open a registered linked worktree or configure core.worktree in the clone's local Git config.
+  corpus.workspace-ambiguous:
+    severity: error
+    check: binding
+    condition: Multiple verified registry entries identify the selected worktree. Correct the duplicate association before reopening the workspace.
+  corpus.workspace-registry-busy:
+    severity: error
+    check: binding
+    condition: Another CA operation holds the configuration lock, or a concurrent edit removed config.json or changed the clone associations during preparation. Check the current selection and retry when the file is stable.
+  corpus.workspace-registry-invalid:
+    severity: error
+    check: binding
+    condition: CA cannot read, validate, or safely update the user's config.json. Repair the reported configuration, path, or access problem before retrying.
+  corpus.workspace-root-unavailable:
+    severity: error
+    check: binding
+    condition: A source or model directory is missing, inaccessible, not a directory, or reached through a broken or looping root link; the operator must prepare the root.
+  corpus.workspace-access-denied:
+    severity: error
+    check: binding
+    condition: A capture cannot acquire a file within its authorized directories, an authorized root was replaced, or an operation would bypass the read boundary. Check the registered worktree and model directories, then reopen the workspace.
+  corpus.workspace-repository-mismatch:
+    severity: error
+    check: binding
+    condition: The selected model's recorded repository URL disagrees with the project's local repository URL; select the matching model or project.
+  corpus.workspace-source-changed:
+    severity: error
+    check: binding
+    condition: Local repository metadata changed during model capture; stabilize the selection and reopen the workspace.
+  corpus.checkout-unverified:
+    severity: warning
+    check: binding
+    condition: Bounded capture checked the recorded model without running Git against the live checkout; current source revision and cleanliness remain unverified.
+  corpus.workspace-path-invalid:
+    severity: error
+    check: binding
+    condition: A source scope or setup member escapes its root, includes Git metadata, overlaps another setup role, or places source inside the model; correct the path or binding.
+  corpus.workspace-context-invalid:
+    severity: error
+    check: binding
+    condition: The selected model has an unreadable or malformed context, or contains model data without context; correct the existing data without guessing its identity.
+  corpus.workspace-identity-mismatch:
+    severity: error
+    check: binding
+    condition: Context identity declarations, the source Repository association, or supplied labels disagree with the intended selection; correct the selection or context explicitly.
+  corpus.workspace-shape-invalid:
+    severity: error
+    check: binding
+    condition: The operator bound a container holding nested compact or detailed model payloads instead of one selected model directory.
+  corpus.workspace-write-failed:
+    severity: error
+    check: binding
+    condition: Preparation could not create a missing directory, install a complete context without replacement, or remove its temporary file; preserve completed additions, correct the reported cause, and retry.
+  corpus.context-selection-incomplete:
+    severity: error
+    check: binding
+    condition: A context query cannot assemble all selected Aspect content and its evidence within the shared work budget or available scopes, so it returns no selected content.
+  corpus.context-response-too-large:
+    severity: error
+    check: binding
+    condition: Complete selected content or one connection with its supporting context cannot fit within the response byte bound; narrow the selection or raise the bound.
+  corpus.graph-scope-unavailable:
+    severity: error
+    check: binding
+    condition: A graph query cannot establish Perspective availability for a retained identity or the snapshot supplies no browsing availability evidence.
+  corpus.graph-file-evidence-unsupported:
+    severity: error
+    check: binding
+    condition: A potentially relevant evidence use has no explicit local-files locator; file lookup cannot resolve URI-based Source References.
+  corpus.graph-file-evidence-incomplete:
+    severity: error
+    check: binding
+    condition: A potentially relevant file evidence use lacks a unique valid Source Reference, consumer, or original support, so retrieval cannot be declared complete.
+  corpus.snapshot-input-invalid:
+    severity: error
+    check: binding
+    condition: A snapshot mixes input identities, omits or changes captured bytes, or retains validation evidence for another projection.
+  corpus.model-structure-invalid:
+    severity: error
+    check: source
+    condition: A Semantic Model has an invalid outline, table, qualified definition, or declaration relationship.
+  corpus.profile-structure-invalid:
+    severity: error
+    check: source
+    condition: A Representation Profile has an invalid outline, declaration rules, or template coverage.
+  corpus.template-structure-invalid:
+    severity: error
+    check: source
+    condition: A bound template has an invalid declaration, kind, ownership, identity, or Facet coverage.
+  corpus.policy-evaluation-failed:
+    severity: error
+    check: binding
+    condition: A bound policy cannot be evaluated with the deterministic capabilities and execution limits.
+  corpus.policy-result-invalid:
+    severity: error
+    check: binding
+    condition: A bound policy returns undefined, duplicate, malformed, or incorrectly owned diagnostics.
+  corpus.compilation-input-invalid:
+    severity: error
+    check: compilation
+    condition: Source facts disagree with captured inputs or bytes, a captured document is unavailable, or an upstream area object disagrees with its release.
+  corpus.registry-input-invalid:
+    severity: error
+    check: compilation
+    condition: A selected registry lacks captured and parsed definitions under the universal or area-model binding, or an area's model lacks one title.
+  corpus.registry-definition-invalid:
+    severity: error
+    check: compilation
+    condition: Designated registry tables contain malformed, repeated, out-of-scope, or ambiguous definitions.
+  corpus.kind-unregistered:
+    severity: error
+    check: compilation
+    condition: A used node kind, Facet Kind, Aspect Kind, predicate, or predicate endpoint classification lacks one governing registration.
+  corpus.node-declaration-duplicate:
+    severity: error
+    check: compilation
+    condition: A compiled node identity is declared more than once or collides with an authored Relationship Claim identity.
+  corpus.claim-identity-duplicate:
+    severity: error
+    check: compilation
+    condition: An authored Relationship Claim identity is declared more than once or collides with a node identity.
+  corpus.reference-unresolved:
+    severity: error
+    check: compilation
+    condition: An explicit semantic reference has no node target or an ambiguous target among the selected declarations.
+  corpus.structural-field-invalid:
+    severity: error
+    check: compilation
+    condition: A declared structural field is malformed or repeats a directed edge's predicate, source, and target.
+  corpus.source-facts-invalid:
+    severity: error
+    check: source
+    condition: Normalized facts contain ambiguous identities, invalid ancestry, uncaptured files,
+      or invalid source spans.
+  corpus.document-structure-invalid:
+    severity: error
+    check: source
+    condition: A Facet file does not start with exactly one document-level H1 title.
+  corpus.markdown-unusable:
+    severity: error
+    check: source
+    condition: Selected Markdown cannot be decoded, parsed within the nesting limit, or mapped to
+      its captured source text.
+  corpus.repository-unavailable:
+    severity: error
+    check: source
+    condition: A selected local repository is unavailable or the supplied location is not its Git
+      worktree root.
+  corpus.revision-unavailable:
+    severity: error
+    check: source
+    condition: A selected revision cannot be resolved to the checked-out local Git commit.
+  corpus.source-changed:
+    severity: error
+    check: source
+    condition: A corpus checkout is dirty at acquisition or completion, its commit changed,
+      or its state cannot be verified at completion. The operation returns no accepted result.
+  corpus.input-path-invalid:
+    severity: error
+    check: source
+    condition: A selected path is unsafe, crosses a repository boundary, or traverses a symlink cycle
+      or an undeclared submodule.
+  corpus.source-unavailable:
+    severity: error
+    check: source
+    condition: A selected file cannot be read from its corpus commit or local tooling resources.
+  corpus.input-selection-invalid:
+    severity: error
+    check: source
+    condition: Source selection is empty, ambiguous, duplicated, or refers to an unavailable repository.
+  corpus.modeler-unavailable:
+    severity: error
+    check: source
+    condition: The required modeler package cannot be read at the selected installation path.
+  corpus.modeler-invalid:
+    severity: error
+    check: source
+    condition: The modeler manifest or its contained area directory is invalid.
+  corpus.modeler-mismatch:
+    severity: error
+    check: source
+    condition: The installed package identity or revision differs from the corpus reference.
+  corpus.modeler-selection-invalid:
+    severity: error
+    check: source
+    condition: A load mixes modeler references or layouts, or adds definitions outside the selected package.
+  corpus.area-selection-invalid:
+    severity: error
+    check: source
+    condition: Selected Semantic Area releases disagree with their manifests, fail a dependency range,
+      or contain a dependency cycle.
+  corpus.node-identity-duplicate:
+    severity: error
+    check: graph
+    condition: More than one graph node declares the same identity.
+  corpus.facet-owner-invalid:
+    severity: error
+    check: graph
+    condition: A Facet or Aspect lacks a unique available owner of the required node kind.
+  corpus.identity-scope-invalid:
+    severity: error
+    check: graph
+    condition: A Facet or Aspect identity does not extend its declared owner's identity with one
+      local name.
+  corpus.kind-scope-invalid:
+    severity: error
+    check: graph
+    condition: A Perspective, Facet, or Aspect classification disagrees with its Semantic Area or
+      Facet Kind scope.
+  corpus.facet-file-invalid:
+    severity: error
+    check: graph
+    condition: A facet file contains multiple Facets or context nodes, or an Aspect is outside its
+      Facet's file.
+  corpus.schema-invalid:
+    severity: error
+    check: schema
+    condition: A payload violates its exchange schema or declaration shape.
+  corpus.non-json-value:
+    severity: error
+    check: schema
+    condition: A payload contains non-string object keys, cycles, non-finite numbers, or another
+      non-JSON value.
+  corpus.manifest-unreadable:
+    severity: error
+    check: binding
+    condition: The Semantic Area manifest cannot be read or decoded as a YAML mapping.
+  corpus.validation-depth-exceeded:
+    severity: error
+    check: schema
+    condition: Payload nesting exceeds the validator's evaluation capacity; validation cannot complete.
+  corpus.validation-size-exceeded:
+    severity: error
+    check: schema
+    condition: The expanded node count or character cost exceeds the validator's capacity; reduce the payload before retrying. Validation cannot complete.
+  corpus.member-duplicate:
+    severity: error
+    check: binding
+    condition: A release declares a member path more than once or two paths resolve to the same file.
+  corpus.member-outside-package:
+    severity: error
+    check: binding
+    condition: A manifest or member resolves outside its Semantic Area package.
+  corpus.member-unreadable:
+    severity: error
+    check: binding
+    condition: A declared release member cannot be read as a regular file.
+  corpus.member-unlisted:
+    severity: error
+    check: binding
+    condition: A file in the representation-profile or validation-policy directory is not bound by
+      the manifest.
+  corpus.dependency-invalid:
+    severity: error
+    check: binding
+    condition: An area dependency is duplicated, refers to its own area, or has an empty or reversed
+      version interval.
+  corpus.policy-binding-invalid:
+    severity: error
+    check: binding
+    condition: Bound phase modules cannot compile, a declared entrypoint is not a decision, or OPA
+      exceeds the binding-check timeout.
+  corpus.value-set-input-invalid:
+    severity: error
+    check: compilation
+    condition: Value-set projection lacks one completely parsed model, a valid area identity, unique
+      fact identities, or the Value Definitions section.
+  corpus.value-set-definition-invalid:
+    severity: error
+    check: compilation
+    condition: A value-set heading, table, identity, value, or meaning violates the shared definition
+      convention.
+  corpus.aspect-required:
+    severity: error
+    check: source
+    condition: A Facet lacks an Aspect required by its Semantic Model.
+  corpus.conditions-unsupported:
+    severity: error
+    check: source
+    condition: A Relationship Claim supplies conditions without a supported Markdown encoding.
+  corpus.content-unassigned:
+    severity: error
+    check: source
+    condition: Authored content appears outside an Aspect field or Relationship Claim.
+  corpus.context-invalid:
+    severity: error
+    check: source
+    condition: Selected system metadata is missing, malformed, inconsistent, or has unusable dependencies.
+  corpus.declaration-duplicate:
+    severity: error
+    check: source
+    condition: More than one structural declaration has the same normalized address.
+  corpus.evidence-required:
+    severity: error
+    check: source
+    condition: An Aspect omits Evidence or supplies an empty collection when support is required.
+  corpus.facet-path-invalid:
+    severity: error
+    check: source
+    condition: A Facet path does not match its selected root and registered area/kind/subject layout.
+  corpus.field-duplicate:
+    severity: error
+    check: source
+    condition: An Aspect supplies the same field name more than once after normalization.
+  corpus.field-required:
+    severity: error
+    check: source
+    condition: A model-required field is absent from an Aspect.
+  corpus.field-type-unsupported:
+    severity: error
+    check: source
+    condition: A field type has no supported structural Markdown encoding.
+  corpus.field-unknown:
+    severity: error
+    check: source
+    condition: An Aspect field is not defined in its selected model.
+  corpus.field-value-invalid:
+    severity: error
+    check: source
+    condition: A field, collection, record cell, or evidence value violates its declared encoding
+      or constraint.
+  corpus.model-definition-invalid:
+    severity: error
+    check: source
+    condition: A selected Semantic Model has missing, ambiguous, or unsupported structural definitions.
+  corpus.profile-definition-invalid:
+    severity: error
+    check: source
+    condition: Captured profile bindings or declaration comments cannot define a complete, bounded field contract for the selected model.
+  corpus.section-structure-invalid:
+    severity: error
+    check: source
+    condition: A section violates declared heading nesting, supported Markdown forms, scalar collection members, or the ordering of prose, collection, and child sections.
+  corpus.predicate-unregistered:
+    severity: error
+    check: source
+    condition: A Relationship Claim predicate is absent from the selected model.
+  corpus.reference-dependency-invalid:
+    severity: error
+    check: source
+    condition: A typed reference crosses Perspectives without a declared dependency.
+  corpus.reference-invalid:
+    severity: error
+    check: source
+    condition: A typed reference does not use a canonical fragment, corpus-root path, or qualified
+      identity.
+  corpus.reference-kind-invalid:
+    severity: error
+    check: source
+    condition: A typed reference resolves to a kind other than the field requires.
+  corpus.relationship-key-invalid:
+    severity: error
+    check: source
+    condition: A Relationship Claim key is not a unique lowercase slug within its Facet.
+  corpus.relationship-table-invalid:
+    severity: error
+    check: source
+    condition: A Relationship Claim table has invalid columns, blank cells, inconsistent row widths, or omits Source for a predicate requiring an Aspect source.
+  corpus.policy-selection-invalid:
+    severity: error
+    check: binding
+    condition: Policy preparation lacks an unambiguous captured suite, area manifest, release, or required module binding.
+  corpus.integrity-input-invalid:
+    severity: error
+    check: graph
+    condition: Policy selection, source facts, graph facts, or phase results disagree on captured inputs, source text, or validation scope.
+  corpus.graph-location-invalid:
+    severity: error
+    check: graph
+    condition: A graph record or registry endpoint location refers outside the selected files or captured source text.
+  corpus.graph-registry-invalid:
+    severity: error
+    check: graph
+    condition: A registration is ambiguous, comes from an unselected registry source, or lacks its governing area release.
+  corpus.graph-kind-unregistered:
+    severity: error
+    check: graph
+    condition: A graph node, classification, or predicate lacks one usable governing registration.
+  corpus.graph-release-invalid:
+    severity: error
+    check: graph
+    condition: A Perspective or Semantic Area disagrees with its selected governing release or manifest binding.
+  corpus.graph-identity-conflict:
+    severity: error
+    check: graph
+    condition: A node or Relationship Claim identity has repeated declarations, or the same identity identifies both kinds of record.
+  corpus.graph-reference-unresolved:
+    severity: error
+    check: graph
+    condition: An explicit reference has no unique node target in the supplied graph.
+  corpus.graph-structure-invalid:
+    severity: error
+    check: graph
+    condition: Context content or a typed reference violates the shared convention, or projected structural edges or content references disagree with declarations or repeat an address.
+  corpus.relationship-endpoint-invalid:
+    severity: error
+    check: graph
+    condition: Claim or structural-edge endpoints violate their predicate’s directed node-kind, Facet-kind, or Aspect-kind constraints.
+  corpus.relationship-scope-invalid:
+    severity: error
+    check: graph
+    condition: A Relationship Claim crosses a Perspective or repository boundary prohibited by its predicate.
+  corpus.relationship-cycle:
+    severity: error
+    check: graph
+    condition: A Relationship Claim participates in a cycle forbidden by its own predicate.
+  corpus.area-dependency-cycle:
+    severity: error
+    check: graph
+    condition: A Semantic Area dependency participates in a self-dependency or directed cycle.
+  corpus.dependency-direction-invalid:
+    severity: error
+    check: graph
+    condition: A Perspective dependency has no unique direct area dependency authorizing its consuming-to-upstream direction.
+  corpus.dependency-version-invalid:
+    severity: error
+    check: graph
+    condition: A selected Semantic Area release, including the release governing an upstream Perspective, fails the consuming area's accepted range.
+  corpus.evidence-invalid:
+    severity: error
+    check: graph
+    condition: A resolved evidence target is not a Source Reference node.
+  corpus.dependency-prerequisite-invalid:
+    severity: error
+    check: graph
+    condition: An upstream Perspective has an unavailable or malformed version, or conflicting area dependency ranges prevent checking its governing release.

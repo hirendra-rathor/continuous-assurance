@@ -1,0 +1,34 @@
+flowchart TB
+    request["Operator request<br/>Candidate, index, Python minors, targets"]
+    manifest["OPA release manifest<br/>Packaged platform claims"]
+    plan["plan.py<br/>Immutable cases and exclusions"]
+    install["install.py<br/>One matching host and case"]
+    sandbox["sandbox.py<br/>Fresh venv, profiles, working directory<br/>Bounded child processes"]
+    acquire["acquisition.py<br/>Download exact wheel without dependencies<br/>Check metadata, platform, SHA-256"]
+    source["Selected PyPI or TestPyPI index"]
+    dependencies["PyPI<br/>Dependency source"]
+    resolve["pip install<br/>Verified wheel plus resolved dependencies"]
+    verify["Installed identity<br/>Version and paths inside fresh venv"]
+    smoke["Optional smoke operation<br/>Package identity, dependencies, CLI, resources<br/>Bundled OPA identity, version, Rego evaluation"]
+    skills["Assistant smoke checks<br/>Fresh Codex profile; Claude on Linux x64 native<br/>Bundled skill bytes, bindings, saved registration, doctor"]
+    mcp["MCP client in driver<br/>Launch saved candidate registration<br/>Initialize, tools, fixture status, close, natural EOF exit"]
+    evidence["Retained evidence<br/>Plan, result, wheel, commands, logs, pip report<br/>Per-check observations for smoke runs"]
+    coverage["plan.py coverage<br/>One result for every required case<br/>Installation scope only"]
+    request --> plan
+    manifest --> plan
+    plan --> install
+    install --> sandbox
+    sandbox --> acquire
+    source --> acquire
+    acquire -->|Verified local wheel| resolve
+    dependencies --> resolve
+    resolve --> verify
+    verify -->|Install success: cleanup| evidence
+    verify -->|Smoke requested, before cleanup| smoke
+    smoke --> skills
+    skills -->|Valid registration| mcp
+    mcp -->|Pass: cleanup; failure: retain workspace| evidence
+    smoke -->|Independent failures retained| evidence
+    skills -->|Failed or blocked checks| evidence
+    sandbox -->|Any failed stage: retain workspace| evidence
+    evidence -->|Installation scope only| coverage

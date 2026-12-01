@@ -1,0 +1,51 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://hirendra-rathor.github.io/continuous-assurance/schema/agent-tools/workflow-tools
+title: Bounded response for an inventory policy proposal
+$ref: '#/$defs/inventory-proposal'
+$defs:
+  page:
+    type: object
+    required:
+    - operation
+    - entries
+    - total
+    - complete
+    - next_cursor
+    properties:
+      operation:
+        type: string
+      entries:
+        type: array
+        items:
+          type: object
+      total:
+        type: integer
+        minimum: 0
+      complete:
+        type: boolean
+        description: All result entries delivered; this does not imply semantic completion.
+      next_cursor:
+        type:
+        - string
+        - 'null'
+  inventory-proposal:
+    allOf:
+    - $ref: '#/$defs/page'
+    - type: object
+      required:
+      - policy_path
+      - draft_written
+      - inventory_updated
+      - enumeration_complete
+      properties:
+        operation:
+          const: inventory.propose
+        policy_path:
+          type: string
+        draft_written:
+          const: true
+        inventory_updated:
+          const: false
+        enumeration_complete:
+          const: false
+    unevaluatedProperties: false

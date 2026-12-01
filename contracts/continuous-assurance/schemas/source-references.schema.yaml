@@ -1,0 +1,15 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://hirendra-rathor.github.io/continuous-assurance/schema/source-references
+title: Model Source Reference Catalogue
+description: Captured evidence anchors used by Aspects, Relationship Claims, or unfinished work.
+type: object
+additionalProperties: false
+required: [schema, source_reference]
+properties:
+  schema: {const: https://hirendra-rathor.github.io/continuous-assurance/schema/source-references}
+  source_reference:
+    type: array
+    items:
+      oneOf:
+      - $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-context#/$defs/source_reference
+      - $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-context#/$defs/local_source_reference

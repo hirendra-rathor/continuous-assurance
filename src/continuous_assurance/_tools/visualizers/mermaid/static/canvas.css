@@ -1,0 +1,196 @@
+:root {
+  --focus-upstream: #2563eb;
+  --focus-downstream: #059669;
+  --focus-attachment: #64748b;
+  --focus-cycle: #7c3aed;
+  --focus-selected: #d94645;
+  --diagram-region-fill: rgb(241 245 249 / 72%);
+  --diagram-region-stroke: #a8b6c6;
+  --diagram-region-label: #475569;
+  --diagram-default-node-fill: #fff;
+  --diagram-default-node-stroke: #94a3b8;
+}
+
+.diagram-svg {
+  width: 100%;
+  height: 100%;
+  max-width: none !important;
+  background-color: #f8fafc !important;
+  background-image: radial-gradient(circle, rgb(148 163 184 / 42%) 0.75px, transparent 0.8px);
+  background-position: 0 0;
+  background-size: 20px 20px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.diagram-svg.panning {
+  cursor: grabbing;
+}
+
+.diagram-svg.dragging-node,
+.diagram-svg .node {
+  cursor: move;
+}
+
+.diagram-svg.mindmapDiagram .node {
+  cursor: pointer;
+}
+
+.diagram-svg .node,
+.diagram-svg .flowchart-link,
+.diagram-svg .edgeLabel,
+.diagram-svg .edge,
+.diagram-svg .cluster {
+  transition: opacity 120ms ease, filter 120ms ease;
+}
+
+.diagram-svg .cluster > rect {
+  pointer-events: stroke;
+}
+
+.diagram-svg .cluster.diagram-region-default > rect {
+  fill: var(--diagram-region-fill) !important;
+  stroke: var(--diagram-region-stroke) !important;
+  stroke-width: 1.25px !important;
+  rx: 16px;
+  ry: 16px;
+}
+
+.diagram-svg .cluster.diagram-region-title-default .cluster-label :is(text, span, p) {
+  fill: var(--diagram-region-label) !important;
+  color: var(--diagram-region-label) !important;
+  font-size: 18px !important;
+  font-weight: 750 !important;
+  line-height: 1.25 !important;
+  letter-spacing: 0.01em;
+}
+
+.diagram-svg .node.diagram-node-default > :is(rect, circle, ellipse, polygon, path) {
+  fill: var(--diagram-default-node-fill) !important;
+  stroke: var(--diagram-default-node-stroke) !important;
+  stroke-width: 1.25px !important;
+}
+
+.diagram-svg .node.diagram-node-default > rect {
+  rx: 8px;
+  ry: 8px;
+}
+
+.diagram-svg .node:hover > :is(rect, circle, ellipse, polygon, path) {
+  filter: drop-shadow(0 3px 5px rgb(15 23 42 / 16%));
+}
+
+.diagram-svg .flowchart-link,
+.diagram-svg .transition,
+.diagram-svg .edge {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.diagram-svg .diagram-source-dot {
+  fill: #64748b;
+  stroke: #fff;
+  stroke-width: 2px;
+  pointer-events: none;
+  transition: fill 120ms ease, opacity 120ms ease;
+}
+
+.diagram-svg .diagram-source-dot.diagram-incoming {
+  fill: var(--focus-upstream);
+}
+
+.diagram-svg .diagram-source-dot.diagram-outgoing {
+  fill: var(--focus-downstream);
+}
+
+.diagram-svg .diagram-source-dot.diagram-cycle {
+  fill: var(--focus-cycle);
+}
+
+.diagram-svg .diagram-source-dot.diagram-selected {
+  fill: var(--focus-selected);
+}
+
+.diagram-svg .edgeLabel p {
+  border-radius: 4px;
+  background: rgb(255 255 255 / 88%) !important;
+  color: #475569;
+  padding: 1px 4px;
+}
+
+.diagram-svg .edgeLabel rect {
+  fill: rgb(255 255 255 / 88%) !important;
+}
+
+.diagram-edge-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 16;
+  cursor: pointer;
+  pointer-events: stroke;
+}
+
+.diagram-svg .diagram-muted {
+  opacity: 0.16 !important;
+}
+
+.diagram-svg .diagram-edge-hit.diagram-muted {
+  opacity: 1 !important;
+}
+
+.diagram-svg .node.diagram-focused > :is(rect, circle, ellipse, polygon, path),
+.diagram-svg .cluster.diagram-focused > rect {
+  filter: drop-shadow(0 0 7px rgb(15 118 110 / 24%));
+}
+
+.diagram-svg .node.diagram-attachment > :is(rect, circle, ellipse, polygon, path),
+.diagram-svg .flowchart-link.diagram-attachment,
+.diagram-svg .transition.diagram-attachment,
+.diagram-svg .edge.diagram-attachment {
+  stroke: var(--focus-attachment) !important;
+  stroke-width: 4px !important;
+}
+
+.diagram-svg .node.diagram-incoming > :is(rect, circle, ellipse, polygon, path),
+.diagram-svg .flowchart-link.diagram-incoming,
+.diagram-svg .transition.diagram-incoming,
+.diagram-svg .edge.diagram-incoming {
+  stroke: var(--focus-upstream) !important;
+  stroke-width: 4px !important;
+}
+
+.diagram-svg .node.diagram-outgoing > :is(rect, circle, ellipse, polygon, path),
+.diagram-svg .flowchart-link.diagram-outgoing,
+.diagram-svg .transition.diagram-outgoing,
+.diagram-svg .edge.diagram-outgoing {
+  stroke: var(--focus-downstream) !important;
+  stroke-width: 4px !important;
+}
+
+.diagram-svg .node.diagram-cycle > :is(rect, circle, ellipse, polygon, path),
+.diagram-svg .flowchart-link.diagram-cycle,
+.diagram-svg .transition.diagram-cycle,
+.diagram-svg .edge.diagram-cycle {
+  stroke: var(--focus-cycle) !important;
+  stroke-width: 5px !important;
+}
+
+.diagram-svg .node.diagram-selected > :is(rect, circle, ellipse, polygon, path),
+.diagram-svg .flowchart-link.diagram-selected,
+.diagram-svg .transition.diagram-selected,
+.diagram-svg .edge.diagram-selected,
+.diagram-svg .cluster.diagram-selected > rect {
+  stroke: var(--focus-selected) !important;
+  stroke-width: 5px !important;
+  filter: drop-shadow(0 0 7px rgb(217 70 69 / 30%));
+}
+
+.diagram-svg .edgeLabel.diagram-attachment,
+.diagram-svg .edgeLabel.diagram-incoming,
+.diagram-svg .edgeLabel.diagram-outgoing,
+.diagram-svg .edgeLabel.diagram-cycle,
+.diagram-svg .edgeLabel.diagram-selected {
+  filter: drop-shadow(0 1px 4px rgb(15 23 42 / 22%));
+  font-weight: 800;
+}

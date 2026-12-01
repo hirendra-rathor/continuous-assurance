@@ -1,3 +1,7 @@
 # Keep text used by the plugin build consistent across Git checkouts.
 /LICENSE text eol=lf
 /distribution/** text=auto eol=lf
+/plugins/** text=auto eol=lf
+
+# MCP contract tests measure the exact byte sizes of these populated examples.
+/contracts/continuous-assurance/examples/corpus/model/**/*.md whitespace=-blank-at-eol

@@ -1,0 +1,42 @@
+---
+title: Corpus compiler — declared sources to a diagnostic or complete projection
+config:
+  theme: neutral
+  layout: elk
+  flowchart:
+    wrappingWidth: 330
+    nodeSpacing: 25
+    rankSpacing: 35
+---
+%% Human design authority; operational projection: main.md.
+flowchart TB
+    request["compile_corpus(SourceSelection, tooling_root)<br/>compilation_selection adds the universal registry request"]
+    load["corpus_sources.load_sources<br/>Resolve corpus commits and local area bindings<br/>Capture bytes; retain decoded manifests and resolved model paths"]
+    parse["corpus_markdown.parse_sources<br/>Normalize captured Markdown once"]
+    input["prepare_corpus(LoadedSources, SourceFacts, diagnostics)<br/>Bind preparation to captured inputs<br/>Retain schema-valid context roots for scope attribution even when layout selection fails"]
+    boundary["Validate source-fact structure before inspecting captured bindings"]
+    prepare["PreparedCorpus<br/>Remove every colliding context declaration; keep usable siblings<br/>Resolve governing definitions once<br/>Share preparation with source validation and registry projection"]
+    bind["Check captured Markdown and context bytes, and input bindings<br/>Account for every captured Markdown document"]
+    registries["registries + registry_tables<br/>Project designated universal and area tables<br/>Reuse resolved profile declarations and value sets<br/>Expose field_types<br/>An unusable model stops its dependent registration checks"]
+    materialize["materialization + structural<br/>Build nodes and authored Claims<br/>Retain typed sections, H1–H6 display headings and ordered rows<br/>Validate explicit structural fields through one builder<br/>Reject duplicate edges; keep authored locations"]
+    resolve["references<br/>Index all identities before resolving targets<br/>Reject repeated identities; choose no winner<br/>Resolve owners, endpoints, evidence, dependencies and nested refs<br/>Check registration availability; leave semantic permission to policies"]
+    output["Order records and validate graph-facts shape<br/>Expose typed content references with field and member locations<br/>Preserve declaration, row, edge and registry locations"]
+    none["CompilationResult.graph_facts = None<br/>Unusable boundary or graph envelope<br/>Ordered diagnostics explain the prerequisite failure"]
+    partial["GraphFacts.complete = false<br/>An input, declaration, registry or resolution condition failed<br/>Decoded siblings remain available for diagnosis"]
+    complete["GraphFacts.complete = true<br/>All projection conditions hold<br/>Semantic content or source-policy errors may still exist"]
+    integrity["Integrity Engine / downstream caller<br/>Evaluate source and graph policies and coverage<br/>Compilation alone supplies no validation pass or publication authority"]
+    request --> load --> parse --> input --> boundary
+    boundary -->|usable facts| bind
+    boundary -->|unusable envelope| none
+    bind -->|mixed inputs or text| none
+    bind -->|consistent capture| prepare
+    prepare --> registries
+    prepare --> materialize
+    registries --> resolve
+    materialize --> resolve --> output
+    output -->|invalid output envelope| none
+    output -->|any unmet C1–C8 condition| partial
+    output -->|C1–C8 established| complete
+    partial -->|diagnostic use| integrity
+    complete -->|candidate graph| integrity
+    none -->|prerequisite failure| integrity

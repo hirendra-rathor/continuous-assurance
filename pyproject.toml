@@ -1,0 +1,179 @@
+[project]
+name = "continuous-assurance"
+version = "0.3.0-rc.1"
+description = "Build, explore, and validate source-backed software design graphs with Design Graph."
+maintainers = [{ name = "Hirendra Rathor" }]
+readme = "docs/README.md"
+license-files = ["LICENSE", "distribution/opa/OPA-LICENSE.txt", "distribution/opa/THIRD-PARTY-NOTICES.txt"]
+requires-python = ">=3.11"
+dependencies = [
+  "tomlkit>=0.13.3,<1",
+  "anyio>=4.0,<5",
+  "jsonschema>=4.25.0,<5",
+  "markdown-it-py==4.3.0",
+  "mcp>=2.2.0,<3",
+  "packaging>=24.2,<27",
+  "pywin32>=312; sys_platform == 'win32'",
+  "pyyaml>=6.0.2,<7",
+  "referencing>=0.36.0,<1",
+  "tinycss2>=1.4,<2",
+]
+
+[project.urls]
+Source = "https://github.com/hirendra-rathor/continuous-assurance"
+
+[project.scripts]
+ca = "continuous_assurance.cli:main"
+agent-tools = "agent_tools.__main__:main"
+corpus-mcp = "corpus_mcp.stdio:main"
+
+[dependency-groups]
+# Release checks run without installing or executing the candidate package.
+release = ["packaging>=24.2,<27", "twine==6.2.0"]
+dev = [
+  "mypy==2.4.1",
+  "pytest>=8.4.0",
+  "pytest-cov>=7.0.0",
+  "pytest-xdist>=3.8.0",
+  "ruff==0.17.4",
+  "types-jsonschema>=4.26.0.20261006",
+  "types-pyyaml>=6.0.12.20261111",
+]
+
+[build-system]
+requires = ["setuptools==84.2.1"]
+build-backend = "package_backend"
+backend-path = ["tools"]
+
+[tool.setuptools]
+include-package-data = false
+# The core and application share one distribution and locked environment. Keep
+# their import namespaces separate; include the visualization packages used by
+# the application.
+# Construction measurement runs from a pinned source checkout and is not shipped.
+packages = [
+  "continuous_assurance_resources",
+  "agent_tools",
+  "agent_tools.construction",
+  "agent_tools.model_lifecycle",
+  "continuous_assurance",
+  "continuous_assurance.cli",
+  "continuous_assurance.model_workspace",
+  "continuous_assurance.model_lifecycle",
+  "continuous_assurance.source_boundaries",
+  "continuous_assurance.corpus_sources",
+  "continuous_assurance.repository_sources",
+  "continuous_assurance.source_markdown",
+  "continuous_assurance.source_layouts",
+  "continuous_assurance.semantic_areas",
+  "continuous_assurance.corpus_snapshots",
+  "continuous_assurance.corpus_runtime",
+  "continuous_assurance.corpus_markdown",
+  "continuous_assurance.corpus_compiler",
+  "continuous_assurance.corpus_preparation",
+  "continuous_assurance.graph_access",
+  "continuous_assurance.corpus_lenses",
+  "continuous_assurance.integrity_engine",
+  "continuous_assurance.contract_validation",
+  "continuous_assurance.contract_validation.repository",
+  "continuous_assurance.contract_validation.corpus",
+  "continuous_assurance_design_explorer",
+  "corpus_mcp",
+  "continuous_assurance_design_explorer.features",
+  "continuous_assurance_design_explorer.features.continuous_assurance",
+  "continuous_assurance_design_explorer.features.semantic_areas",
+  "continuous_assurance._tools",
+  "continuous_assurance._tools.visualizers",
+  "continuous_assurance._tools.visualizers.core",
+  "continuous_assurance._tools.visualizers.graph",
+  "continuous_assurance._tools.visualizers.mermaid",
+]
+
+[tool.setuptools.package-dir]
+continuous_assurance_resources = "."
+agent_tools = "apps/agent-tools/src/agent_tools"
+"" = "src"
+# Checkout build backends use this directory; tools is not a wheel package.
+tools = "tools"
+continuous_assurance_design_explorer = "apps/design-explorer/src/continuous_assurance_design_explorer"
+corpus_mcp = "apps/corpus-mcp/src/corpus_mcp"
+
+[tool.setuptools.package-data]
+continuous_assurance_resources = [
+  "contracts/**/*.yaml", "contracts/**/*.md", "contracts/**/*.rego", "contracts/**/*.json",
+  "contracts/agent-tools/git-change-flow.mmd",
+  "guidance/**/*.md", "guidance/**/*.yaml",
+  "modelers/compact/*.md", "modelers/compact/modeler.yaml",
+  "modelers/compact/methodology/**/*", "modelers/compact/semantic-areas/**/*",
+  "modelers/compact/workflows/**/*", "modelers/shared/*.md",
+  "modelers/shared/vocabulary/*.md",
+  "modelers/shared/system-model-maintenance/*",
+  "apps/agent-tools/*.md",
+  "product/*.md", "product/design/*.md",
+  "docs/model-workspace.md", "docs/corpus-integrity.md",
+  "docs/modeling-skills.md", "docs/authoring-checks.md",
+  "docs/install-skills.md", "LICENSE",
+  "distribution/opa/release.json",
+  "plugins/continuous-assurance-mcp/skills/design-graph/**/*",
+  "plugins/continuous-assurance-mcp/skills/explore-design/**/*",
+  "plugins/continuous-assurance-mcp/skills/design-proposal/**/*",
+  "plugins/continuous-assurance-mcp/skills/trace-modeling/**/*",
+  "plugins/continuous-assurance-mcp/skills/*/.continuous-assurance-install-owner",
+]
+continuous_assurance_design_explorer = ["resources/*.yaml", "resources/*.md", "static/**/*"]
+"continuous_assurance._tools.visualizers.core" = ["static/**/*"]
+"continuous_assurance._tools.visualizers.graph" = ["static/**/*"]
+"continuous_assurance._tools.visualizers.mermaid" = ["static/**/*"]
+
+[tool.ruff]
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["F", "B"]
+# MCP guidance uses en dashes in numeric ranges; retain that authored text if
+# Unicode-confusable checks are enabled later.
+allowed-confusables = ["–"]
+
+[tool.mypy]
+python_version = "3.11"
+# Follow imported signatures without expanding this initial error baseline to
+# every dependency. Explicit files remain checked, including all Corpus MCP.
+follow_imports = "silent"
+warn_unused_ignores = true
+files = [
+  "src/continuous_assurance/source_models.py",
+  "src/continuous_assurance/corpus_compiler/references.py",
+  "src/continuous_assurance/corpus_compiler/compiler.py",
+  "src/continuous_assurance/corpus_snapshots/validation.py",
+  "apps/agent-tools/src/agent_tools/paths.py",
+  "apps/agent-tools/src/agent_tools/errors.py",
+  "apps/design-explorer/src/continuous_assurance_design_explorer/resources.py",
+  "apps/design-explorer/src/continuous_assurance_design_explorer/navigation.py",
+  "apps/corpus-mcp/src/corpus_mcp",
+]
+
+[tool.setuptools.cmdclass]
+sdist = "tools.package_backend.SourceArchive"
+build_py = "tools.package_build.RuntimeResourcesBuild"
+install_lib = "tools.package_build.RuntimePackageInstall"
+bdist_wheel = "tools.opa_wheel.OpaWheel"
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "apps/design-explorer/tests", "apps/corpus-mcp/tests", "apps/agent-tools/tests"]
+pythonpath = [".", "tests"]
+addopts = "-q --strict-markers"
+python_files = ["test_*.py", "*_test.py", "*_smoke.py"]
+
+[tool.coverage.run]
+branch = true
+source = ["continuous_assurance", "continuous_assurance_design_explorer", "corpus_mcp", "agent_tools", "tools"]
+patch = ["subprocess"]
+
+# Subprocess fixtures copy the current runtime and unpack the current wheel.
+# Attribute those unchanged copies, and other runners' checkouts, to local sources.
+[tool.coverage.paths]
+core = ["src/continuous_assurance", "*/src/continuous_assurance", "*/installed/continuous_assurance"]
+design_explorer = ["apps/design-explorer/src/continuous_assurance_design_explorer", "*/src/continuous_assurance_design_explorer", "*/installed/continuous_assurance_design_explorer"]
+corpus_mcp = ["apps/corpus-mcp/src/corpus_mcp", "*/src/corpus_mcp", "*/installed/corpus_mcp"]
+agent_tools = ["apps/agent-tools/src/agent_tools", "*/src/agent_tools", "*/installed/agent_tools"]
+tools = ["tools", "*/tools"]

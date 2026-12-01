@@ -1,0 +1,796 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://hirendra-rathor.github.io/continuous-assurance/schema/graph-result
+title: Graph Access Result
+description: A detached bounded answer that retains snapshot identity, scope availability, and
+  evidence for derived connections.
+examples:
+- schema: https://hirendra-rathor.github.io/continuous-assurance/schema/graph-result
+  snapshot_id: 00000000-0000-4000-8000-000000000000
+  operation: select
+  selection:
+    perspective: queue-system:architecture
+  records: []
+  nodes: {}
+  perspectives:
+  - queue-system:architecture
+  unavailable_perspectives: []
+  diagnostics: []
+  complete: true
+  truncated: false
+  limit_reasons: []
+  has_more: false
+  next_cursor: null
+  offset: 0
+  returned_count: 0
+  total_records: 0
+type: object
+additionalProperties: false
+properties:
+  schema:
+    const: https://hirendra-rathor.github.io/continuous-assurance/schema/graph-result
+  snapshot_id:
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-snapshot#/properties/id
+  operation:
+    enum:
+    - registry
+    - lookup
+    - select
+    - containment
+    - connections
+    - dependencies
+    - paths
+    - summaries
+    - content
+    - markdown
+    - document
+    - provenance
+    - search
+    - context
+    - report
+    - file-evidence
+  source_files:
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/graph-query#/$defs/sourceFiles
+  selection:
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/graph-query#/$defs/selection
+  connection_scope:
+    $ref: '#/$defs/connectionScope'
+  report_scope:
+    $ref: '#/$defs/reportScope'
+  denominators:
+    description: Population totals before paging; all values are null when measurement is incomplete.
+    type: object
+  measurement_complete:
+    description: All selected population and connection candidates were inspected in available scope, independently of report paging.
+    type: boolean
+  records:
+    type: array
+    items:
+      oneOf:
+      - $ref: '#/$defs/registry'
+      - $ref: '#/$defs/connection'
+      - $ref: '#/$defs/node'
+      - $ref: '#/$defs/path'
+      - $ref: '#/$defs/derived'
+      - $ref: '#/$defs/content'
+      - $ref: '#/$defs/markdown'
+      - $ref: '#/$defs/documentFact'
+      - $ref: '#/$defs/provenance'
+      - $ref: '#/$defs/match'
+      - $ref: '#/$defs/kindCount'
+      - $ref: '#/$defs/connectionCount'
+      - $ref: '#/$defs/unconnectedFacet'
+      - $ref: '#/$defs/fileEvidence'
+  nodes:
+    description: Canonical endpoint IDs mapped to navigation records for this page and required owning Facets, including file evidence Source References and support endpoints. Empty when the page has no graph endpoints; content and later-page support are not included.
+    type: object
+    propertyNames:
+      $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/qualifiedId
+    additionalProperties: {type: object}
+  requested_identities:
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/graph-query#/properties/identities
+  predicates:
+    type: object
+    additionalProperties:
+      $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/graph-facts#/$defs/registryRecord
+  evidence:
+    type: object
+    additionalProperties:
+      $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/graph-facts#/$defs/node
+  provenance:
+    type: object
+    additionalProperties:
+      $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/location
+  perspectives:
+    type: array
+    items:
+      $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/perspectiveId
+    uniqueItems: true
+  unavailable_perspectives:
+    type: array
+    items:
+      $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/perspectiveId
+    uniqueItems: true
+  diagnostics:
+    type: array
+    items:
+      $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/validation-result#/$defs/diagnostic
+  complete:
+    type: boolean
+  truncated:
+    type: boolean
+  limit_reasons:
+    type: array
+    uniqueItems: true
+    items:
+      enum:
+      - max-depth
+      - max-work
+  has_more:
+    type: boolean
+  next_cursor:
+    type:
+    - string
+    - 'null'
+  offset:
+    description: Zero-based position of the first outer record. A partially read summary group can recur at the same position.
+    type: integer
+    minimum: 0
+  returned_count:
+    description: Number of outer records on this page, including partially read summary groups.
+    type: integer
+    minimum: 0
+  search_fields:
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/graph-query#/$defs/searchFields
+  total_facets:
+    description: Distinct Facets represented by matching Facets and Aspects across this search; null when computation or scope is incomplete.
+    type: [integer, 'null']
+    minimum: 0
+  total_records:
+    description: Total matching outer records when computation and scope are complete, even on earlier pages; null when unknown.
+    type: [integer, 'null']
+    minimum: 0
+required:
+- schema
+- snapshot_id
+- operation
+- selection
+- records
+- nodes
+- perspectives
+- unavailable_perspectives
+- diagnostics
+- complete
+- truncated
+- limit_reasons
+- has_more
+- next_cursor
+$defs:
+  fileEvidence:
+    description: One authored evidence-list use of an explicit local file, retaining its original Source Reference and supporting edge or claim.
+    type: object
+    additionalProperties: false
+    required: [category, source_file, locator, revision_status, source_reference, consumer_kind, consumer_id, evidence_index, evidence_pointer, support]
+    properties:
+      category: {const: file-evidence}
+      source_file:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/graph-query#/$defs/sourceFile
+      locator:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/capture
+      revision_status: {enum: [not-requested, unverified]}
+      source_reference:
+        allOf:
+        - $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/graph-facts#/$defs/node
+        - properties: {node_kind: {const: source-reference}}
+      consumer_kind: {enum: [aspect, relationship-claim]}
+      consumer_id:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/qualifiedId
+      evidence_index: {type: integer, minimum: 0}
+      evidence_pointer: {type: string, pattern: '^/evidence/(0|[1-9][0-9]*)$'}
+      support: {$ref: '#/$defs/connection'}
+    allOf:
+    - if: {properties: {consumer_kind: {const: aspect}}}
+      then: {properties: {support: {properties: {category: {const: structural}, edge: {properties: {predicate: {const: grounded-by}}}}}}}
+      else: {properties: {support: {properties: {category: {const: relationship-claim}}}}}
+    - if: {properties: {source_file: {required: [revision]}}}
+      then: {properties: {revision_status: {const: unverified}}}
+      else: {properties: {revision_status: {const: not-requested}}}
+  reportScope:
+    oneOf:
+    - type: object
+      additionalProperties: false
+      required: [report_kind]
+      properties:
+        report_kind: {const: kinds}
+    - type: object
+      additionalProperties: false
+      required: [report_kind, focus, source_perspective, target_perspective, direction, categories, predicates]
+      properties:
+        report_kind: {enum: [connections, unconnected-facets]}
+        focus: {$ref: '#/$defs/connectionScope/properties/focus'}
+        source_perspective: {$ref: '#/$defs/connectionScope/properties/source_perspective'}
+        target_perspective: {$ref: '#/$defs/connectionScope/properties/target_perspective'}
+        direction: {$ref: '#/$defs/connectionScope/properties/direction'}
+        categories: {$ref: '#/$defs/connectionScope/properties/categories'}
+        predicates: {$ref: '#/$defs/connectionScope/properties/predicates'}
+  nullableCount:
+    type: [integer, 'null']
+    minimum: 0
+  kindDenominators:
+    type: object
+    additionalProperties: false
+    required: [nodes, facets, aspects]
+    properties:
+      nodes: {$ref: '#/$defs/nullableCount'}
+      facets: {$ref: '#/$defs/nullableCount'}
+      aspects: {$ref: '#/$defs/nullableCount'}
+  connectionDenominators:
+    type: object
+    additionalProperties: false
+    required: [connections, aspect_pair_connections, facet_pair_connections]
+    properties:
+      connections: {$ref: '#/$defs/nullableCount'}
+      aspect_pair_connections: {$ref: '#/$defs/nullableCount'}
+      facet_pair_connections: {$ref: '#/$defs/nullableCount'}
+  facetDenominators:
+    type: object
+    additionalProperties: false
+    required: [facets]
+    properties:
+      facets: {$ref: '#/$defs/nullableCount'}
+  kindCount:
+    type: object
+    additionalProperties: false
+    required: [category, kind_category, kind, count]
+    properties:
+      category: {const: kind-count}
+      kind_category: {enum: [node-kind, facet-kind, aspect-kind]}
+      kind:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/kindId
+      count: {type: integer, minimum: 1}
+  connectionCount:
+    description: Counts within one category and predicate. Pair counts use stored direction; non-eligible occurrences are disclosed separately.
+    type: object
+    additionalProperties: false
+    required: [category, connection_category, predicate, occurrences, distinct_aspect_pairs, distinct_facet_pairs, non_aspect_occurrences, non_facet_occurrences]
+    properties:
+      category: {const: connection-count}
+      connection_category: {enum: [relationship-claim, content-reference, structural]}
+      predicate:
+        anyOf:
+        - {$ref: 'https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/kindId'}
+        - {type: 'null'}
+      occurrences: {type: integer, minimum: 1}
+      distinct_aspect_pairs: {type: integer, minimum: 0}
+      distinct_facet_pairs: {type: integer, minimum: 0}
+      non_aspect_occurrences: {type: integer, minimum: 0}
+      non_facet_occurrences: {type: integer, minimum: 0}
+    allOf:
+    - if: {properties: {connection_category: {const: content-reference}}}
+      then: {properties: {predicate: {type: 'null'}}}
+      else: {properties: {predicate: {type: string}}}
+  unconnectedFacet:
+    type: object
+    additionalProperties: false
+    required: [category, facet_id, matching_connections]
+    properties:
+      category: {const: unconnected-facet}
+      facet_id:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/qualifiedId
+      matching_connections: {const: 0}
+  connectionScope:
+    description: Effective connection selection, retained on empty, paginated, and incomplete results. Null endpoints are unrestricted.
+    type: object
+    additionalProperties: false
+    required: [focus, source_perspective, target_perspective, direction, categories, predicates]
+    properties:
+      focus:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/qualifiedId
+      source_perspective:
+        anyOf:
+        - {$ref: 'https://hirendra-rathor.github.io/continuous-assurance/schema/graph-query#/properties/source_perspective'}
+        - {type: 'null'}
+      target_perspective:
+        anyOf:
+        - {$ref: 'https://hirendra-rathor.github.io/continuous-assurance/schema/graph-query#/properties/target_perspective'}
+        - {type: 'null'}
+      direction:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/graph-query#/properties/direction
+      categories:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/graph-query#/properties/categories
+      predicates:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/graph-query#/properties/predicates
+  match:
+    description: One lexical match in a retained node field, with an unchanged bounded excerpt.
+    type: object
+    additionalProperties: false
+    required: [category, identity, label, node_kind, perspectives, location, field, excerpt, excerpt_complete, facet_id, excerpt_offset]
+    properties:
+      category: {const: match}
+      identity:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/qualifiedId
+      facet_id:
+        description: The matching Facet or an Aspect's owning Facet; null for other node kinds.
+        anyOf:
+        - {$ref: 'https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/facetId'}
+        - {type: 'null'}
+      excerpt_offset: {type: integer, minimum: 0, description: Unicode code-point offset in the original searched field or reading extent.}
+      label: {type: string, minLength: 1}
+      node_kind:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/kindId
+      perspectives:
+        type: array
+        minItems: 1
+        uniqueItems: true
+        items:
+          $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/perspectiveId
+      location:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/location
+      field: {enum: [title, heading, markdown, content]}
+      content_field: {type: string, minLength: 1}
+      excerpt: {type: string, minLength: 1, maxLength: 2000}
+      excerpt_complete: {type: boolean, description: True only when the excerpt covers the entire matched field.}
+    allOf:
+    - if: {properties: {field: {const: content}}}
+      then: {required: [content_field]}
+      else: {properties: {content_field: false}}
+    - if: {properties: {node_kind: {enum: [facet, aspect]}}}
+      then: {properties: {facet_id: {type: string}}}
+      else: {properties: {facet_id: {type: 'null'}}}
+    - if: {properties: {excerpt_complete: {const: true}}}
+      then: {properties: {excerpt_offset: {const: 0}}}
+  markdown:
+    description: One unchanged chunk of a prepared Facet file or Aspect section. Location identifies the whole selected extent; offsets count Unicode code points within it.
+    type: object
+    additionalProperties: false
+    required: [category, identity, location, text, offset, total_characters]
+    properties:
+      category: {const: markdown}
+      identity:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/qualifiedId
+      location:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/location
+      text: {type: string, minLength: 1}
+      offset: {type: integer, minimum: 0}
+      total_characters: {type: integer, minimum: 1}
+  markdownReadResult:
+    description: Captured authored Markdown with its semantic identity and continuation metadata for MCP clients.
+    type: object
+    additionalProperties: false
+    required: [snapshot_id, identity, text, offset, total_characters, complete, next_cursor]
+    properties:
+      snapshot_id:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-snapshot#/properties/id
+      identity:
+        $ref: '#/$defs/markdown/properties/identity'
+      text:
+        $ref: '#/$defs/markdown/properties/text'
+      offset:
+        $ref: '#/$defs/markdown/properties/offset'
+      total_characters:
+        $ref: '#/$defs/markdown/properties/total_characters'
+      complete: {type: boolean}
+      next_cursor:
+        type: [string, 'null']
+        minLength: 1
+    allOf:
+    - if:
+        properties:
+          complete: {const: true}
+      then:
+        properties:
+          next_cursor: {type: 'null'}
+      else:
+        properties:
+          next_cursor: {type: string}
+  registry:
+    type: object
+    additionalProperties: false
+    required: [category, definition]
+    properties:
+      category: {const: registry}
+      definition:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/graph-facts#/$defs/registryRecord
+      context:
+        description: Unchanged captured defining text, only for focused full retrieval.
+        type: object
+        additionalProperties: false
+        required: [text, offset, total_characters]
+        properties:
+          text: {type: string}
+          offset: {type: integer, minimum: 0}
+          total_characters: {type: integer, minimum: 0}
+  documentFact:
+    description: Captured Markdown syntax for reading, in source order. Links and code never assert graph relationships.
+    type: object
+    additionalProperties: false
+    properties:
+      category:
+        const: document-fact
+      source:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/capture
+      target_identity:
+        description: Available canonical destination of an explicit corpus address. Omission leaves the authored target unresolved and asserts no relationship.
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/qualifiedId
+      fact:
+        allOf:
+        - $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/source-facts#/$defs/fact
+        - properties:
+            kind:
+              enum: [heading, link, code]
+    required: [category, source, fact]
+    allOf:
+    - if: {required: [target_identity]}
+      then:
+        properties:
+          fact:
+            properties: {kind: {const: link}}
+  connection:
+    oneOf:
+    - type: object
+      additionalProperties: false
+      properties:
+        category:
+          const: structural
+        edge:
+          $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/graph-facts#/$defs/structuralEdge
+      required:
+      - category
+      - edge
+    - type: object
+      additionalProperties: false
+      properties:
+        category:
+          const: relationship-claim
+        claim:
+          $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/graph-facts#/$defs/claim
+      required:
+      - category
+      - claim
+    - type: object
+      additionalProperties: false
+      properties:
+        category:
+          const: content-reference
+        reference:
+          $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/graph-facts#/$defs/contentReference
+        context:
+          type: string
+      required:
+      - category
+      - reference
+      - context
+  node:
+    type: object
+    additionalProperties: false
+    properties:
+      category:
+        const: node
+      node:
+        oneOf:
+        - $ref: '#/$defs/nodeSummary'
+        - $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/graph-facts#/$defs/node
+    required:
+    - category
+    - node
+  nodeSummary:
+    description: Identity, classification, ownership and captured navigation coordinates. No claim content or evidence is implied by this discovery record; use lookup or full discovery for structured knowledge.
+    type: object
+    additionalProperties: false
+    required: [id, node_kind, label, location]
+    properties:
+      id:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/qualifiedId
+      node_kind:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/graph-facts#/$defs/node/properties/node_kind
+      label: {type: string}
+      owner:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/qualifiedId
+      facet_kind:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/facetKindId
+      aspect_kind:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/aspectKindId
+      heading:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/headingMetadata
+      location:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/location
+    allOf:
+    - if:
+        properties: {node_kind: {const: facet}}
+      then:
+        required: [owner, facet_kind]
+      else:
+        properties: {facet_kind: false}
+    - if:
+        properties: {node_kind: {const: aspect}}
+      then:
+        required: [owner, aspect_kind]
+      else:
+        properties: {aspect_kind: false}
+  path:
+    type: object
+    additionalProperties: false
+    properties:
+      category:
+        const: path
+      nodes:
+        type: array
+        items:
+          $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/qualifiedId
+        minItems: 2
+      connections:
+        type: array
+        items:
+          $ref: '#/$defs/connection'
+        minItems: 1
+      directions:
+        type: array
+        items:
+          enum:
+          - outgoing
+          - incoming
+        minItems: 1
+    required:
+    - category
+    - nodes
+    - connections
+    - directions
+  derived:
+    type: object
+    additionalProperties: false
+    properties:
+      category:
+        const: derived
+      derivation:
+        const: facet-connections
+      source:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/facetId
+      target:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/facetId
+      connection_category:
+        enum:
+        - relationship-claim
+        - content-reference
+      predicate:
+        type:
+        - string
+        - 'null'
+      count:
+        type: integer
+        minimum: 1
+      support_offset:
+        description: Zero-based offset of this chunk within the summary's bounded support set.
+        type: integer
+        minimum: 0
+      total_supports:
+        description: Supporting connections found for this group by the bounded computation.
+        type: integer
+        minimum: 1
+      supports:
+        type: array
+        minItems: 1
+        items:
+          $ref: '#/$defs/connection'
+    required:
+    - category
+    - derivation
+    - source
+    - target
+    - connection_category
+    - predicate
+    - count
+    - support_offset
+    - total_supports
+    - supports
+  content:
+    type: object
+    additionalProperties: false
+    properties:
+      category:
+        const: content
+      source:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/capture
+      location:
+        oneOf:
+        - $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/location
+        - type: 'null'
+      roles:
+        type: array
+        items:
+          type: string
+      encoding:
+        const: base64
+      bytes:
+        type: string
+        contentEncoding: base64
+      offset:
+        type: integer
+        minimum: 0
+      total_bytes:
+        type: integer
+        minimum: 0
+    required:
+    - category
+    - source
+    - location
+    - roles
+    - encoding
+    - bytes
+    - offset
+    - total_bytes
+  provenance:
+    type: object
+    additionalProperties: false
+    properties:
+      category:
+        const: provenance
+      identity:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/qualifiedId
+      location:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/location
+      evidence:
+        type: array
+        items:
+          $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/qualifiedId
+    required:
+    - category
+    - identity
+    - location
+    - evidence
+allOf:
+- if: {properties: {operation: {const: file-evidence}}}
+  then:
+    required: [source_files]
+    properties:
+      records: {items: {$ref: '#/$defs/fileEvidence'}}
+  else:
+    properties:
+      source_files: false
+      records: {items: {not: {properties: {category: {const: file-evidence}}}}}
+- if: {properties: {operation: {const: report}}}
+  then:
+    required: [report_scope, denominators, measurement_complete]
+    properties:
+      nodes: {maxProperties: 0}
+    allOf:
+    - if: {properties: {report_scope: {properties: {report_kind: {const: kinds}}}}}
+      then:
+        properties:
+          records: {items: {$ref: '#/$defs/kindCount'}}
+          denominators: {$ref: '#/$defs/kindDenominators'}
+    - if: {properties: {report_scope: {properties: {report_kind: {const: connections}}}}}
+      then:
+        properties:
+          records: {items: {$ref: '#/$defs/connectionCount'}}
+          denominators: {$ref: '#/$defs/connectionDenominators'}
+    - if: {properties: {report_scope: {properties: {report_kind: {const: unconnected-facets}}}}}
+      then:
+        properties:
+          records: {items: {$ref: '#/$defs/unconnectedFacet'}}
+          denominators: {$ref: '#/$defs/facetDenominators'}
+        allOf:
+        - if: {properties: {measurement_complete: {const: false}}}
+          then: {properties: {records: {maxItems: 0}}}
+    - if: {properties: {measurement_complete: {const: true}}}
+      then:
+        properties:
+          denominators: {additionalProperties: {type: integer}}
+          total_records: {type: integer}
+          truncated: {const: false}
+          unavailable_perspectives: {maxItems: 0}
+      else:
+        properties:
+          denominators: {additionalProperties: {type: 'null'}}
+          total_records: {type: 'null'}
+          complete: {const: false}
+  else:
+    properties:
+      report_scope: false
+      denominators: false
+      measurement_complete: false
+      records:
+        items:
+          not: {properties: {category: {enum: [kind-count, connection-count, unconnected-facet]}}}
+- if: {properties: {operation: {const: connections}}}
+  then: {required: [connection_scope]}
+  else: {properties: {connection_scope: false}}
+- if:
+    properties: {operation: {const: context}}
+  then:
+    required: [requested_identities, predicates, evidence]
+    properties:
+      records:
+        items: {$ref: '#/$defs/connection'}
+      nodes:
+        additionalProperties:
+          oneOf:
+          - $ref: '#/$defs/nodeSummary'
+          - $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/graph-facts#/$defs/node
+  else:
+    properties:
+      nodes:
+        additionalProperties: {$ref: '#/$defs/nodeSummary'}
+      requested_identities: false
+      predicates: false
+      evidence: false
+      provenance: false
+- if:
+    anyOf:
+    - properties: {operation: {enum: [content, markdown]}}
+    - properties:
+        operation: {const: registry}
+        records: {contains: {required: [context]}}
+  then:
+    properties: {offset: false, returned_count: false, total_records: false}
+  else:
+    required: [offset, returned_count, total_records]
+    allOf:
+    - if: {properties: {complete: {const: true}}}
+      then: {properties: {total_records: {type: integer}}}
+- if:
+    anyOf:
+    - properties: {truncated: {const: true}}
+    - properties: {unavailable_perspectives: {minItems: 1}}
+  then:
+    properties: {total_records: {type: 'null'}}
+- if:
+    properties:
+      operation: {const: search}
+  then:
+    properties:
+      records:
+        items: {$ref: '#/$defs/match'}
+- if:
+    properties:
+      operation: {const: markdown}
+  then:
+    properties:
+      records:
+        minItems: 1
+        maxItems: 1
+        items:
+          $ref: '#/$defs/markdown'
+- if:
+    properties:
+      complete:
+        const: true
+  then:
+    properties:
+      truncated:
+        const: false
+      has_more:
+        const: false
+      unavailable_perspectives:
+        maxItems: 0
+- if:
+    properties:
+      has_more:
+        const: false
+  then:
+    properties:
+      next_cursor:
+        type: 'null'
+  else:
+    properties:
+      next_cursor:
+        type: string
+        minLength: 1
+- if:
+    properties:
+      truncated:
+        const: false
+  then:
+    properties:
+      limit_reasons:
+        maxItems: 0
+  else:
+    properties:
+      limit_reasons:
+        minItems: 1
+- if: {properties: {operation: {const: search}}}
+  then:
+    required: [search_fields, total_facets]
+    allOf:
+    - if: {properties: {total_records: {type: 'null'}}}
+      then: {properties: {total_facets: {type: 'null'}}}
+      else: {properties: {total_facets: {type: integer}}}
+  else: {properties: {search_fields: false, total_facets: false}}

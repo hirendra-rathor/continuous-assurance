@@ -1,0 +1,21 @@
+%% Subordinate view; registered Aspect endpoints.
+%% Bases: ../semantic-model.md, ../../verification/semantic-model.md
+%% Same-kind arcs connect distinct occurrences; they do not permit an instance self-cycle.
+%% Question: Which registered connections involve configuration controls?
+%%{init: {"theme":"base","layout":"elk","flowchart":{"htmlLabels":true,"curve":"linear","nodeSpacing":35,"rankSpacing":75},"themeVariables":{"fontFamily":"Arial, sans-serif","fontSize":"15px","edgeLabelBackground":"#ffffff"}}}%%
+flowchart LR
+    subgraph subsystem_design["Subsystem Design (local)"]
+        n0["Components / role and implementation"]
+        n1["Configuration controls / configuration description"]
+        n2["Local capabilities / capability description"]
+    end
+    subgraph verification["Verification (referenced)"]
+        n3["Tests / verification approach"]
+    end
+    n1 -->|"is used by"| n0
+    n1 -->|"qualifies"| n2
+    n3 -->|"targets"| n1
+    click n0 "../semantic-model.md#components" "Read the subject definition"
+    click n1 "../semantic-model.md#configuration-controls" "Read the subject definition"
+    click n2 "../semantic-model.md#local-capabilities" "Read the subject definition"
+    click n3 "../../verification/semantic-model.md#tests" "Read the subject definition"

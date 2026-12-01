@@ -1,0 +1,510 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://hirendra-rathor.github.io/continuous-assurance/schema/layout-definition
+title: Layout Definition Language
+description: Closed operations for directory discovery and Markdown extraction. Descriptions and entity
+  glosses are explanatory; selectors, cardinalities, decoders, and rejection policies are executable data.
+  The consumer is continuous_assurance.source_layouts; compilation and semantic validation are separate.
+$ref: '#/$defs/layout'
+$defs:
+  layout:
+    type: object
+    additionalProperties: false
+    required:
+    - schema
+    - id
+    - version
+    - status
+    - description
+    - entities
+    - path_variables
+    - roles
+    - tree
+    - markdown
+    properties:
+      schema:
+        type: string
+        minLength: 1
+      id:
+        type: string
+        minLength: 1
+      version:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/version
+        description: Version of the described source layout selected by the entrypoint layout_version.
+          It is independent of the software release and Semantic Area release.
+      status:
+        const: active
+      description:
+        type: string
+        minLength: 1
+      entities:
+        type: object
+        additionalProperties:
+          type: string
+          minLength: 1
+        description: Entity categories emitted from directory or Markdown rules. YAML members describe
+          their own content through their declared schemas.
+      path_variables:
+        type: object
+        additionalProperties:
+          type: string
+          minLength: 1
+        description: Named regular-expression fragments used only for one basename component. A capture
+          cannot shadow an ancestor capture.
+        propertyNames:
+          pattern: ^[a-z][a-z0-9_]*$
+      roles:
+        type: object
+        additionalProperties:
+          type: string
+          minLength: 1
+        description: File and directory classifications referenced by tree rules. These describe a member's
+          purpose; an entity identifies a represented unit. Every used role must be declared here.
+      tree:
+        type: object
+        additionalProperties: false
+        required:
+        - path
+        - symlinks
+        - unmatched
+        - children
+        properties:
+          path:
+            type: string
+            minLength: 1
+            description: Directory relative to the caller-selected base. A corpus generation uses model;
+              an area uses its selected root, dot. Other siblings are outside this layout. Apart from
+              dot, use a canonical relative path without dot segments or drive prefixes.
+          symlinks:
+            enum:
+            - reject
+            - within-root
+            description: Reject all symlinks, or permit only targets within the selected tree. Cycles
+              and escaping targets are errors.
+          ignore_basenames:
+            type: array
+            uniqueItems: true
+            items:
+              type: string
+              minLength: 1
+              pattern: ^[^/\\]+$
+            description: Case-sensitive basename globs excluded at every depth before rule matching.
+              Uses shell-style *, ?, and bracket classes, without path separators. Ignored directories
+              are not traversed; ignored entries do not contribute to cardinality. Omission ignores none.
+          unmatched:
+            enum:
+            - reject
+            - ignore
+          children:
+            type: array
+            items:
+              $ref: '#/$defs/node'
+      markdown:
+        type: object
+        additionalProperties:
+          $ref: '#/$defs/grammar'
+        description: Local grammars by name. @facet-profile in a file binding requests a supplied selected-area
+          grammar; it never consults a YAML member field.
+  count:
+    type: object
+    additionalProperties: false
+    required:
+    - min
+    - max
+    properties:
+      min:
+        type: integer
+        minimum: 0
+      max:
+        type:
+        - integer
+        - 'null'
+        minimum: 0
+    description: Bounds on matching direct children, headings per scope, or table rows. Null max means
+      unbounded. Minimum must not exceed a finite maximum.
+  node:
+    oneOf:
+    - $ref: '#/$defs/directory'
+    - $ref: '#/$defs/file'
+  directory:
+    type: object
+    additionalProperties: false
+    required:
+    - name
+    - role
+    - count
+    - kind
+    - unmatched
+    - children
+    properties:
+      name:
+        $ref: '#/$defs/basename'
+      role:
+        type: string
+        minLength: 1
+      count:
+        $ref: '#/$defs/count'
+      entity:
+        type: string
+        minLength: 1
+      kind:
+        const: directory
+      unmatched:
+        enum:
+        - reject
+        - ignore
+        description: Reject reports an undeclared child; ignore leaves it outside the consumed layout.
+      children:
+        type: array
+        items:
+          $ref: '#/$defs/node'
+        description: Allowed immediate children. Exactly one rule must match each consumed entry; ambiguous
+          matches are errors.
+  file:
+    type: object
+    additionalProperties: false
+    required:
+    - name
+    - role
+    - count
+    - kind
+    - content
+    properties:
+      name:
+        $ref: '#/$defs/basename'
+      role:
+        type: string
+        minLength: 1
+      count:
+        $ref: '#/$defs/count'
+      entity:
+        type: string
+        minLength: 1
+      kind:
+        const: file
+      content:
+        $ref: '#/$defs/content'
+  content:
+    oneOf:
+    - type: object
+      additionalProperties: false
+      required:
+      - format
+      - reader
+      properties:
+        format:
+          const: yaml
+        reader:
+          const: declared-schema
+    - type: object
+      additionalProperties: false
+      required:
+      - format
+      - grammar
+      properties:
+        format:
+          const: markdown
+        grammar:
+          type: string
+          minLength: 1
+    - type: object
+      additionalProperties: false
+      required:
+      - format
+      - reader
+      properties:
+        format:
+          enum:
+          - markdown
+          - rego
+          - mermaid
+        reader:
+          const: opaque
+  grammar:
+    type: object
+    additionalProperties: false
+    required:
+    - unmatched_headings
+    - rules
+    properties:
+      unmatched_headings:
+        enum:
+        - reject
+        - preserve
+        description: Reject unclassified structural headings or preserve them as explanatory content.
+          Headings inside fences, lists, and quotes are not structural headings.
+      rules:
+        type: array
+        items:
+          $ref: '#/$defs/rule'
+        minItems: 1
+  rule:
+    type: object
+    additionalProperties: false
+    required:
+    - id
+    - select
+    - count
+    - read
+    properties:
+      id:
+        type: string
+        minLength: 1
+      entity:
+        type: string
+        minLength: 1
+        description: Category of extracted records; omission makes this rule a structural anchor without
+          public records.
+      within:
+        type: string
+        minLength: 1
+        description: Restrict selection to descendants of headings matched by an earlier rule. When matched
+          owners nest, each descendant belongs only to its nearest matched owner.
+      for_each:
+        type: string
+        minLength: 1
+        description: Evaluate once per record emitted by an earlier rule; select.title_from reads that
+          record. It cannot be combined with within.
+      select:
+        type: object
+        additionalProperties: false
+        required:
+        - levels
+        properties:
+          levels:
+            type: array
+            items:
+              type: integer
+              minimum: 1
+              maximum: 6
+            minItems: 1
+            uniqueItems: true
+          title:
+            type: string
+            minLength: 1
+          title_from:
+            type: string
+            minLength: 1
+          exclude:
+            type: array
+            items:
+              type: string
+              minLength: 1
+            uniqueItems: true
+        description: Match document-level headings by level and normalized name. Title and title_from
+          are mutually exclusive. Exclude lists reserved headings.
+      count:
+        $ref: '#/$defs/count'
+      read:
+        oneOf:
+        - $ref: '#/$defs/section'
+        - $ref: '#/$defs/table'
+        - $ref: '#/$defs/comment'
+      unique_by:
+        type: array
+        items:
+          type: string
+          minLength: 1
+        minItems: 1
+        uniqueItems: true
+        description: Declared scalar data fields or section metadata fields whose combined value must
+          be unique among records emitted by this rule. Data fields cannot shadow section metadata.
+      unmatched_descendants:
+        const: reject
+        description: Reject descendant headings not selected by any rule, only inside sections selected
+          by this rule. Other explanatory headings may still be preserved.
+  section:
+    type: object
+    additionalProperties: false
+    required:
+    - kind
+    properties:
+      kind:
+        const: section
+    description: Retain heading, normalized name, level, parent heading line (null at root), heading_line,
+      direct Markdown body, and source line. A row line locates the row; heading_line locates its owner.
+      Parent lines refer to structural source headings, including anchors that emit no records.
+  table:
+    type: object
+    additionalProperties: false
+    required:
+    - kind
+    - columns
+    - rows
+    - column_order
+    - extra_columns
+    - other_tables
+    - emit
+    properties:
+      kind:
+        const: table
+      columns:
+        type: array
+        items:
+          $ref: '#/$defs/column'
+        minItems: 1
+      rows:
+        $ref: '#/$defs/count'
+      column_order:
+        enum:
+        - declared
+        - any
+      extra_columns:
+        enum:
+        - reject
+        - preserve
+      other_tables:
+        enum:
+        - reject
+        - preserve
+      emit:
+        enum:
+        - rows
+        - section
+      tables:
+        type: object
+        additionalProperties: false
+        required:
+        - min
+        - max
+        properties:
+          min:
+            enum:
+            - 0
+            - 1
+          max:
+            const: 1
+        description: Number of matching tables per heading. Defaults to exactly one. An optional table
+          requires match_columns so malformed declaration tables cannot be ignored as prose.
+      match_columns:
+        type: array
+        minItems: 1
+        uniqueItems: true
+        items:
+          type: string
+          minLength: 1
+        description: Declared column labels that identify a candidate table before validating its complete
+          header. Applied to each accepted alias group as well.
+      column_aliases:
+        type: array
+        items:
+          type: object
+          minProperties: 1
+          additionalProperties:
+            type: string
+            minLength: 1
+        description: Alternative header groups mapping declared column labels to accepted labels. Each
+          group applies together; partial mixtures of canonical and aliased headers are invalid.
+    description: Read direct tables owned by selected headings. By default, exactly one table must match
+      the required column labels. Field names are stable output keys independent of authored labels. Preserved
+      extra columns use the reserved extra output map.
+  comment:
+    type: object
+    additionalProperties: false
+    required:
+    - kind
+    - attributes
+    - column_attributes
+    - unknown_attributes
+    properties:
+      kind:
+        const: declaration-comment
+      attributes:
+        type: object
+        additionalProperties:
+          $ref: '#/$defs/attribute'
+      column_attributes:
+        type: object
+        additionalProperties:
+          $ref: '#/$defs/attribute'
+      unknown_attributes:
+        const: reject
+    description: 'Read the adjacent HTML declaration comment: a descriptive paragraph, then unique Key:
+      value lines, with or without a blank line before the attributes. The first line beginning with
+      a space-free key and colon starts the attributes. Column.<name>.<attribute> uses column_attributes.
+      Only whitespace may separate comment and heading. Output fields must be unique within each attribute map. Top-level attributes cannot
+      overwrite the reserved description or columns outputs.'
+  column:
+    type: object
+    additionalProperties: false
+    required:
+    - heading
+    - field
+    - decode
+    - required
+    properties:
+      heading:
+        type: string
+        minLength: 1
+      field:
+        type: string
+        minLength: 1
+      decode:
+        $ref: '#/$defs/decoder'
+      required:
+        type: boolean
+      allowed:
+        type: array
+        items:
+          type:
+          - string
+          - boolean
+          - integer
+        uniqueItems: true
+        description: Permitted decoded values. Boolean and integer decoders require values of those types;
+          other decoders require nonblank strings.
+  attribute:
+    type: object
+    additionalProperties: false
+    required:
+    - field
+    - decode
+    properties:
+      field:
+        type: string
+        minLength: 1
+      decode:
+        $ref: '#/$defs/decoder'
+      required:
+        type: boolean
+      allowed:
+        type: array
+        items:
+          type:
+          - string
+          - boolean
+          - integer
+        uniqueItems: true
+        description: Permitted decoded values. Boolean and integer decoders require values of those types;
+          other decoders require nonblank strings.
+  decoder:
+    enum:
+    - text
+    - scalar
+    - json-string
+    - link
+    - boolean
+    - integer
+    description: text retains stripped Markdown; scalar unwraps one code span; json-string requires a
+      nonempty JSON string in one code span; link requires one Markdown link; boolean accepts true/false;
+      integer accepts a nonnegative integer.
+  basename:
+    type: string
+    minLength: 1
+    pattern: ^[^/\\]+$
+    description: One immediate basename. Literal text matches itself; {variable} captures a name using
+      path_variables. No recursion or path separators.
+examples:
+- schema: https://hirendra-rathor.github.io/continuous-assurance/schema/layout-definition
+  id: example-layout
+  version: 0.1.0
+  status: active
+  description: An empty selected directory; undeclared entries are rejected.
+  entities: {}
+  roles: {}
+  path_variables: {}
+  tree:
+    path: .
+    symlinks: within-root
+    unmatched: reject
+    children: []
+  markdown: {}

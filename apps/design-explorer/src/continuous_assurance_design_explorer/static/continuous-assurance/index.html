@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark light" />
+    <script src="/assets/design-explorer/appearance.js"></script>
+    <title>Design Explorer</title>
+    <link
+      rel="stylesheet"
+      href="/assets/continuous-assurance/continuous-assurance.css"
+    />
+    <link
+      rel="stylesheet"
+      href="/mermaid-core/canvas.css"
+    />
+    <link rel="stylesheet" href="/assets/semantic-model/styles/graph.css" />
+    <link rel="stylesheet" href="/assets/continuous-assurance/map/map.css" />
+    <link rel="stylesheet" href="/assets/design-explorer/theme-shell.css" data-design-explorer-theme-styles />
+  </head>
+  <body>
+    <a class="ca-skip-link" href="#continuousAssuranceApp">Skip to content</a>
+    <main
+      id="continuousAssuranceApp"
+      class="ca-app"
+      aria-busy="true"
+    >
+      <p class="ca-loading" role="status">Loading Design Explorer</p>
+    </main>
+    <script type="module" src="/assets/design-explorer/theme-shell.js"></script>
+    <script
+      type="module"
+      src="/assets/continuous-assurance/app.mjs"
+    ></script>
+  </body>
+</html>

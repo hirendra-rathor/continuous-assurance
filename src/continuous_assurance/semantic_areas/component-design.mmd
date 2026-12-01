@@ -1,0 +1,31 @@
+---
+title: Semantic Area interpretation
+config:
+  theme: neutral
+  layout: elk
+---
+flowchart TB
+    selections["One local Semantic Area directory"] --> acquisition["repository_sources.load_areas"]
+    files["LocalFiles<br/>all discovered area manifests and members"] --> acquisition
+    acquisition --> selection["source_layouts.select_layout and inspect_source_tree<br/>Captured manifest selects directory and Markdown rules"]
+    selection --> captured["LoadedAreaSources<br/>ResolvedArea with selected layout<br/>CapturedFile + diagnostics"]
+    standalone["Standalone caller supplies captured areas and files"] --> catalog["SemanticAreaCatalog.from_captured"]
+    captured --> catalog
+    catalog --> syntax["source_markdown.parse_document"]
+    syntax --> grammar["source_layouts.read_document<br/>Model inventories, value sets, local templates and shared profile declarations"]
+    grammar --> resolver["resolve_model_definition<br/>Explanations + dependency authorization<br/>Model meanings + profile field structures"]
+    prepared["Corpus preparation<br/>Captured syntax and cached definition resolution"] --> retained["SemanticAreaCatalog.from_prepared"]
+    resolver --> retained
+    retained --> model["ModelDefinition<br/>FacetKindDefinition · AspectDefinition<br/>FieldDefinition · PredicateDefinition<br/>Permitted source and target kind collections"]
+    syntax --> explanation["CapturedDefinitions caches read_explanation<br/>title · purpose · competency questions"]
+    explanation --> resolver
+    model --> result["SemanticAreaDefinition<br/>release + meanings + explanations"]
+    explanation --> result
+    result --> exchange["semantic-area-definitions exchange<br/>local-file provenance + diagnostics"]
+    exchange --> snapshot["CorpusSnapshot retains definition exchange"]
+    snapshot --> designExplorer["Design Explorer selects governing releases<br/>No repeated parsing or resolution"]
+    exchange --> explorer["Standalone Semantic Area Explorer"]
+    resolver --> compiler["Corpus Compiler registries"]
+    resolver --> validation["Corpus and repository validators"]
+    prepared --> compiler
+    prepared --> validation

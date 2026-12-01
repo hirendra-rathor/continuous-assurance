@@ -1,0 +1,51 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://hirendra-rathor.github.io/continuous-assurance/schema/release-qualification/execution
+title: Qualification execution manifest
+description: >-
+  The shared plan remains authoritative for requirements. This manifest binds its
+  runner placements and unavailable cases to one driver commit and workflow attempt.
+  The finish job requires every runnable job and preserves all blocked cases.
+type: object
+additionalProperties: false
+required: [execution_id, plan, revision, run_id, attempt, origin, jobs, blocked]
+properties:
+  execution_id: {$ref: 'https://hirendra-rathor.github.io/continuous-assurance/schema/release-qualification/request#/$defs/digest'}
+  plan: {$ref: 'https://hirendra-rathor.github.io/continuous-assurance/schema/release-qualification/plan'}
+  revision: {type: string, pattern: '^[0-9a-f]{40}(?![\s\S])'}
+  origin: {enum: [github, local]}
+  run_id: {type: string, minLength: 1}
+  attempt: {type: integer, minimum: 1}
+  jobs:
+    type: array
+    minItems: 1
+    items:
+      type: object
+      additionalProperties: false
+      required: [id, operation, case_id, runner, python, container]
+      properties:
+        id: {type: string, pattern: '^[A-Za-z0-9_.-]+(?![\s\S])'}
+        operation: {enum: [smoke, journey]}
+        case_id: {type: string, minLength: 1}
+        runner: {enum: [ubuntu-24.04, ubuntu-24.04-arm, macos-15-intel, macos-15, windows-2025]}
+        python: {type: string, pattern: '^3\.[1-9][0-9]*(?![\s\S])'}
+        container:
+          type: string
+          pattern: '^(|quay\.io/pypa/[a-z0-9_]+@sha256:[0-9a-f]{64})(?![\s\S])'
+  blocked:
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      required: [case_id, reason]
+      properties:
+        case_id: {type: string, minLength: 1}
+        reason: {type: string, minLength: 1}
+allOf:
+- if: {properties: {origin: {const: github}}}
+  then:
+    properties:
+      run_id: {pattern: '^[1-9][0-9]*(?![\s\S])'}
+  else:
+    properties:
+      run_id: {pattern: '^local-[0-9a-f]{32}(?![\s\S])'}
+      attempt: {const: 1}

@@ -1,0 +1,26 @@
+export const state = {
+  diagram: null,
+  selected: null,
+  currentFocus: null,
+  bounds: { x: 0, y: 0, width: 1000, height: 700 },
+  viewBox: null,
+  positions: new Map(),
+  originalPositions: new Map(),
+  manualPositions: new Map(),
+  nodeSizes: new Map(),
+  annotationPositions: new Map(),
+  originalAnnotationPositions: new Map(),
+  annotationSizes: new Map(),
+  originalEdgePaths: new Map(),
+  originalEdgeLabels: new Map(),
+  elementsByDomId: new Map(),
+  edgeLabelElements: new Map(),
+  edgeHitElements: new Map(),
+  sourceDotElements: new Map(),
+  dragging: null,
+  suppressNextClick: false,
+  isFit: true,
+  layoutChanged: false,
+};
+
+export const graphSvg = document.getElementById("diagramCanvas");

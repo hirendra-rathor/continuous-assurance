@@ -1,0 +1,73 @@
+schema: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-layout
+id: corpus-layout
+version: 0.8.0
+status: active
+description: >-
+  Repository-bound model with separate captured source declarations and evidence
+  catalogue. Current workflow state and compact qualification live outside model/.
+  Contexts record corpus membership without publication counters.
+  Lifecycle receipts retain method identity without a separate method version.
+  Lifecycle receipts identify released resources by contract version and bind local overrides to their bytes.
+entities:
+  perspective: One Semantic Area applied to the modeled system.
+  facet: One modeled subject, stored in one Markdown file.
+  aspect: A Facet section recognized by the selected area's grammar.
+  field: An Aspect or nested field section recognized by the selected area's grammar.
+  relationship-claim: A relationship table row recognized by the selected area's grammar.
+roles:
+  corpus-context: YAML entrypoint declaring corpus metadata and the layout version.
+  model-source: YAML Repository declarations and one local source binding.
+  source-references: YAML catalogue of cited or currently needed evidence anchors.
+  perspective: Directory containing the instances governed by one Semantic Area.
+  facet-kind: Directory grouping subjects of one Facet kind; it contains no kind definition.
+  facet: Markdown file containing one subject's Facet and its Aspects.
+path_variables:
+  perspective: &slug '[a-z][a-z0-9]*(?:-[a-z0-9]+)*'
+  facet_kind: *slug
+  subject: *slug
+
+# Every children list applies to one directory level, not to arbitrary descendants.
+tree:
+  path: model
+  symlinks: within-root
+  # Exclude OS and editor metadata and the lifecycle writer’s staging file at every depth.
+  ignore_basenames: [.git, .DS_Store, '._*', '.#*']
+  unmatched: reject
+  children:
+    - name: corpus-context.yaml
+      kind: file
+      role: corpus-context
+      count: {min: 1, max: 1}
+      content: {format: yaml, reader: declared-schema}
+    - name: source.yaml
+      kind: file
+      role: model-source
+      count: {min: 1, max: 1}
+      content: {format: yaml, reader: declared-schema}
+    - name: source-references.yaml
+      kind: file
+      role: source-references
+      count: {min: 0, max: 1}
+      content: {format: yaml, reader: declared-schema}
+    - name: '{perspective}'
+      kind: directory
+      role: perspective
+      entity: perspective
+      count: {min: 1, max: null}
+      unmatched: reject
+      children:
+        - name: '{facet_kind}'
+          kind: directory
+          role: facet-kind
+          count: {min: 1, max: null}
+          unmatched: reject
+          children:
+            - name: '{subject}.md'
+              kind: file
+              role: facet
+              entity: facet
+              count: {min: 1, max: null}
+              content: {format: markdown, grammar: '@facet-profile'}
+
+# Corpus layout owns no Markdown grammar; the selected area supplies it.
+markdown: {}

@@ -1,0 +1,39 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://hirendra-rathor.github.io/continuous-assurance/schema/agent-tools/records
+title: Paged validation diagnostics
+description: Bounded read-only delivery of saved corpus validation diagnostics.
+$defs:
+  count: {type: integer, minimum: 0}
+  diagnostics:
+    description: Whole saved diagnostics, including source locations when present.
+    type: array
+    items:
+      type: object
+      required: [code, severity, message]
+      properties:
+        code: {type: string}
+        severity: {enum: [error, warning]}
+        message: {type: string}
+  diagnostic_page:
+    type: object
+    additionalProperties: false
+    required: [operation, report, diagnostics, fragments, total, complete, next_cursor]
+    properties:
+      operation: {const: validation.diagnostics}
+      report: {type: string}
+      diagnostics: {$ref: '#/$defs/diagnostics'}
+      fragments:
+        description: Concatenate text by diagnostic_index and offset, then decode its JSON object.
+        type: array
+        items:
+          type: object
+          additionalProperties: false
+          required: [diagnostic_index, offset, text, complete]
+          properties:
+            diagnostic_index: {$ref: '#/$defs/count'}
+            offset: {$ref: '#/$defs/count'}
+            text: {type: string}
+            complete: {type: boolean}
+      total: {$ref: '#/$defs/count'}
+      complete: {type: boolean}
+      next_cursor: {type: [string, 'null']}

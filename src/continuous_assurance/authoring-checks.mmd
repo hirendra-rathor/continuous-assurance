@@ -1,0 +1,19 @@
+---
+config:
+  theme: neutral
+  flowchart:
+    wrappingWidth: 360
+    nodeSpacing: 30
+    rankSpacing: 40
+---
+flowchart TB
+    cli["CLI check<br/>Select repository, commit, systems, files, and one area directory"] --> sources
+    git[("Corpus Git snapshots")] --> sources
+    tooling[("Current tooling schemas")] --> sources
+    areas[("Local Semantic Area directory<br/>All discovered packages and declared members")] --> sources
+    sources["load_sources<br/>Capture contexts and manifests; select layouts<br/>Capture admitted model members and governing assets"] --> markdown
+    markdown["parse_sources<br/>SourceFacts with original document and metadata text"] --> check
+    check["decode_corpus<br/>Validate envelope, context, model definitions and dependencies<br/>Apply selected Markdown grammars<br/>Inventory addresses; interpret and resolve declarations"] --> result
+    result["AuthoringResult<br/>SourceFacts, LocatedDeclaration tuple, ValidationResult"] --> output
+    output["CLI text or canonical JSON report<br/>Partial coverage; errors return status 1<br/>No full graph or publication qualification"]
+    result -. "Reusable typed declarations and source locations" .-> compiler["Later Corpus Compiler"]

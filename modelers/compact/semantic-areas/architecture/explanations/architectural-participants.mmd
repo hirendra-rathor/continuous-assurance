@@ -1,0 +1,47 @@
+%% Subordinate view; registered Aspect endpoints.
+%% Bases: ../semantic-model.md, ../../state-management/semantic-model.md, ../../subsystem-design/semantic-model.md, ../../subsystem-interfaces/semantic-model.md, ../../verification/semantic-model.md
+%% Same-kind arcs connect distinct occurrences; they do not permit an instance self-cycle.
+%% Question: Which registered connections involve architectural participants?
+%%{init: {"theme":"base","layout":"elk","flowchart":{"htmlLabels":true,"curve":"linear","nodeSpacing":35,"rankSpacing":75},"themeVariables":{"fontFamily":"Arial, sans-serif","fontSize":"15px","edgeLabelBackground":"#ffffff"}}}%%
+flowchart LR
+    subgraph domain["Domain (referenced)"]
+        n4["Participants / role and contribution"]
+        n5["Required capabilities / capability description"]
+    end
+    subgraph architecture["Architecture (local)"]
+        n0["Architectural participants / role and scope"]
+        n2["Runtime units / execution context"]
+        n3["System context / system boundary and context"]
+    end
+    subgraph subsystem_design["Subsystem Design (referenced)"]
+        n7["Components / role and implementation"]
+    end
+    subgraph subsystem_interfaces["Subsystem Interfaces (referenced)"]
+        n8["Interfaces / interface definition"]
+    end
+    subgraph state_management["State Management (referenced)"]
+        n6["State elements / state implementation"]
+    end
+    subgraph verification["Verification (referenced)"]
+        n9["Tests / verification approach"]
+    end
+    n0 -->|"is responsible for"| n5
+    n0 -->|"corresponds to"| n4
+    n0 -->|"is part of"| n0
+    n2 -->|"hosts"| n0
+    n0 -->|"participates in"| n3
+    n6 -->|"is maintained by"| n0
+    n6 -->|"is used by"| n0
+    n8 -->|"is provided by"| n0
+    n8 -->|"is consumed by"| n0
+    n7 -->|"belongs to"| n0
+    n9 -->|"targets"| n0
+    click n0 "../semantic-model.md#architectural-participants" "Read the subject definition"
+    click n2 "../semantic-model.md#runtime-units" "Read the subject definition"
+    click n3 "../semantic-model.md#system-context" "Read the subject definition"
+    click n4 "../../domain/semantic-model.md#participants" "Read the subject definition"
+    click n5 "../../domain/semantic-model.md#required-capabilities" "Read the subject definition"
+    click n6 "../../state-management/semantic-model.md#state-elements" "Read the subject definition"
+    click n7 "../../subsystem-design/semantic-model.md#components" "Read the subject definition"
+    click n8 "../../subsystem-interfaces/semantic-model.md#interfaces" "Read the subject definition"
+    click n9 "../../verification/semantic-model.md#tests" "Read the subject definition"

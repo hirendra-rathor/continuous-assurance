@@ -1,0 +1,9 @@
+kind: design-explorer-semantic-sources
+# Order is a navigation choice. Manifests own releases and member paths.
+areas:
+  - id: area:domain
+  - id: area:architecture
+  - id: area:subsystem-design
+  - id: area:subsystem-interfaces
+  - id: area:state-management
+  - id: area:verification

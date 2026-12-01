@@ -1,0 +1,77 @@
+---
+config:
+  layout: elk
+---
+flowchart TB
+    Preparation["Structural decoding and snapshot qualification<br/>Facet files, Aspect H2 sections, and definition extents<br/>declaration locations remain separate"]
+    Snapshot["CorpusSnapshot<br/>captured graph, text, bytes, availability<br/>and identity-to-content locations"]
+    Constructor["GraphAccess<br/>reuse qualified immutable snapshot"]
+    Index["GraphIndex<br/>identity, ownership, axes, directed adjacency"]
+    Evidence["FileEvidenceIndex<br/>explicit local-file bindings and authored evidence positions<br/>original grounding edges and claims; unresolved candidates"]
+    FileQuery["file_evidence<br/>exact bindings before unresolved candidates<br/>charged candidates and matches; revision unverified<br/>bounded diagnostic examples and omission counts"]
+    Registry["RegistryIndex<br/>category/ID lookup and declared area ownership<br/>bounded inventory independent of instance visibility"]
+    Capture["CapturedContent<br/>retained bytes, document facts, and definition extents<br/>Facet/Aspect reading offsets prepared once before queries"]
+    Query["GraphQuery + GraphSelection<br/>snapshot, operation, focus, endpoint Perspectives<br/>bounds and cursor"]
+    Dispatch["GraphAccess.query<br/>validate request and continuation"]
+    Work["QueryWork + traversal<br/>filter stored endpoints using indexed participation<br/>candidate budget, depth, available scopes"]
+    Cache["QueryCache<br/>optional reuse under entry and weight bounds"]
+    Evaluation["QueryEvaluation<br/>completed records and availability evidence"]
+    Page["record_page<br/>record and support budgets; continuation"]
+    Summary["summarize<br/>Facet groups with original supports"]
+    Report["reporting<br/>populated kinds, connection counts, unconnected Facets<br/>shared candidate budget; discard temporary pair sets"]
+    Nodes["graph_nodes<br/>resolve returned endpoints and owning Facets<br/>validate dictionary, paths, and supports"]
+    Result["GraphQueryResult<br/>detached records and node dictionary<br/>scope, report denominators and measurement completion<br/>availability, limits, next cursor"]
+    Description["GraphAccess.describe<br/>snapshot and build IDs, revisions, area releases, available scope"]
+    Knowledge["KnowledgeIndex<br/>retained definitions and normalized table headers"]
+    Context["GraphAccess.knowledge_context<br/>metadata for returned full Aspects<br/>same snapshot, detached values"]
+    Projection["Consumer projection<br/>compact navigation or full detail; no input inventory"]
+    Search["search + lexical<br/>candidate and 4096-code-point chunk budgets<br/>normalization with original offsets"]
+    Excerpts["Match page<br/>slice original excerpts from retained text<br/>no further candidate scanning"]
+    Error["GraphAccessError<br/>stable code and diagnostics"]
+    Assembly["ContextAssembly<br/>selected Aspects or claims, direct connections<br/>complete endpoint content, definitions, evidence"]
+    ContextPage["Context page<br/>validate full content and support coverage<br/>whole units, consumer byte bound and continuation"]
+    Preparation --> Snapshot --> Constructor
+    Constructor --> Index
+    Index --> Evidence
+    Constructor --> Registry
+    Constructor --> Capture
+    Constructor --> Description
+    Constructor --> Knowledge
+    Knowledge -->|metadata preparation fails| Error
+    Result --> Context
+    Knowledge --> Context
+    Context -->|different snapshot or missing metadata| Error
+    Constructor -->|unqualified object| Error
+    Query --> Dispatch
+    Dispatch -->|rejected request| Error
+    Index --> Dispatch
+    Dispatch -->|registry discovery or focused definition| Registry
+    Registry -->|summary records| Evaluation
+    Registry -->|focused full context| Capture
+    Dispatch -->|reuse completed computation| Cache
+    Dispatch -->|context: one shared work budget| Assembly
+    Index --> Assembly
+    Registry --> Assembly
+    Assembly --> ContextPage --> Result
+    ContextPage -->|inconsistent support or unit cannot fit| Error
+    Dispatch -->|compute on cache miss| Work
+    Work -->|summaries only| Summary
+    Summary --> Evaluation
+    Work -->|nodes, connections, paths| Evaluation
+    Work -->|report| Report
+    Report -->|scalar rows; no absence on incomplete measurement| Evaluation
+    Work -->|search| Search
+    Work -->|file-evidence| FileQuery
+    Evidence --> FileQuery --> Evaluation
+    Capture -->|retained text ranges| Search
+    Search -->|node, field, match offset| Evaluation
+    Evaluation -->|retain when within bounds| Cache
+    Evaluation --> Page
+    Cache --> Page --> Projection --> Nodes --> Result
+    Page -->|matches| Excerpts --> Projection
+    Index -->|indexed metadata for this page only| Nodes
+    Nodes -->|inconsistent graph page| Error
+    Dispatch -->|content, markdown, and reference context| Capture
+    Capture --> Result
+    Capture -->|document facts in authored order| Evaluation
+    Dispatch -->|lookup and provenance on cache miss| Evaluation

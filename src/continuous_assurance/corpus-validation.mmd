@@ -1,0 +1,52 @@
+---
+title: Corpus preparation, build evidence and consumer snapshots
+config:
+  theme: neutral
+  layout: elk
+  flowchart:
+    wrappingWidth: 360
+    nodeSpacing: 24
+    rankSpacing: 36
+---
+%% Derived from corpus_snapshots/preparation.py, corpus_snapshots/build.py, corpus_validation.py, and cli validation adapters.
+%% Maintenance: ../../DEVELOPMENT.md#maintain-review-diagrams
+%% Solid arrows carry values; dashed arrows describe labeled relationships.
+flowchart TD
+    CLI["cli.validate / cli.validate_files / CI caller"] --> SELECT["corpus_snapshots.build_corpus<br/>Request registry and integrity policies"]
+    READER["corpus_snapshots.prepare_graph<br/>Request registry; no shared policy suite"] --> LOAD
+    SELECT --> LOAD["corpus_sources.load_sources<br/>Capture selected corpus commit or current files<br/>Capture local tooling and the supplied area directory"]
+    subgraph SHARED["prepare_loaded_graph — shared compilation without OPA"]
+        PARSE["corpus_markdown.parse_sources<br/>Source facts and diagnostics"]
+        PREPARE["corpus_preparation.prepare_corpus<br/>Retain context root inventory<br/>Decode declarations and resolve definitions once"]
+        COMPILE["corpus_compiler.compile_sources<br/>Complete, partial, or unavailable projection"]
+        PARSE --> PREPARE --> COMPILE
+    end
+    LOAD --> PARSE
+    COMPILE --> READY["GraphPreparation<br/>PreparedCorpus + CompilationResult<br/>No validation result or query availability"]
+    LOAD --> PLAN["integrity_engine.prepare_policies<br/>Captured policy bindings and modules"]
+    READY -.->|full authoring build| PLAN
+    PREPARE --> SOURCE["integrity_engine.evaluate_source<br/>Reuse declarations; retain check evidence"]
+    PLAN --> SOURCE
+    COMPILE --> GRAPH["integrity_engine.evaluate_graph<br/>Graph checks and blocked prerequisites"]
+    PLAN --> GRAPH
+    PREPARE -->|context inventory| SCOPE["Retained ScopeIndex<br/>Namespace ownership survives layout failure<br/>Trusted system repository membership attributes rejected roots<br/>Recognized Perspective prefixes isolate member faults"]
+    COMPILE --> SCOPE
+    SCOPE --> SOURCE
+    SCOPE --> GRAPH
+    SOURCE --> REPORT["validation_result + execution evidence<br/>Inputs, scope, checks, policies, counts, diagnostics"]
+    COMPILE --> REPORT
+    GRAPH --> REPORT
+    AVAIL["ScopeAvailability<br/>Reuse successful global or identical complete-scope evidence<br/>Otherwise validate each complete scope with its governing area closure<br/>Use captured records and propagate unavailable dependencies"]
+    COMPILE --> AVAIL
+    REPORT --> AVAIL
+    AVAIL --> QUALIFY["CorpusBuildResult.from_payload<br/>Check schemas, captured bytes, locations,<br/>scope evidence and build association"]
+    REPORT --> QUALIFY
+    COMPILE --> QUALIFY
+    PREPARE --> QUALIFY
+    QUALIFY --> RESULT["CorpusBuildResult<br/>Loading, compilation, candidate graph and full report<br/>Retain evidence when no scope is available"]
+    QUALIFY -->|"at least one available scope"| SNAPSHOT["Immutable CorpusSnapshot<br/>Graph records, bytes, reading syntax, definitions,<br/>provenance and query availability"]
+    SNAPSHOT --> RESULT
+    SNAPSHOT --> CONSUME["Retained Graph Access and Design Explorer readers<br/>No repeated preparation or report serialization"]
+    RESULT --> EXIT["CLI stdout and exit status<br/>0 pass / 1 fail or incomplete"]
+    CLI -.->|required executable or schema setup failure| ERROR["CLI stderr and exit 2"]
+    LOAD -.->|unavailable tooling files| ERROR

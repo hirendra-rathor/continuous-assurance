@@ -1,0 +1,41 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://hirendra-rathor.github.io/continuous-assurance/schema/modeler
+title: Modeler Package Manifest
+description: >-
+  Identifies an immutable set of packaged Semantic Areas, workflows, and
+  supporting instructions. Area manifests declare their own semantic versions
+  and dependencies; the package revision locates their distribution.
+type: object
+additionalProperties: false
+required:
+- schema
+- id
+- revision
+properties:
+  schema:
+    const: https://hirendra-rathor.github.io/continuous-assurance/schema/modeler
+  id:
+    $ref: '#/$defs/modelerId'
+  revision:
+    $ref: '#/$defs/packageRevision'
+$defs:
+  modelerId:
+    enum: [compact, detailed]
+  packageRevision:
+    type: integer
+    minimum: 1
+  packageReference:
+    description: Locates the package supplying a corpus's Semantic Areas.
+    type: object
+    additionalProperties: false
+    required: [id, revision]
+    properties:
+      id:
+        $ref: '#/$defs/modelerId'
+      revision:
+        $ref: '#/$defs/packageRevision'
+# Illustrative identity and revision; this example does not publish a package.
+examples:
+- schema: https://hirendra-rathor.github.io/continuous-assurance/schema/modeler
+  id: compact
+  revision: 1

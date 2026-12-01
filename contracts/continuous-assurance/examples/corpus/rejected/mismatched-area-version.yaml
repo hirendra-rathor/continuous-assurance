@@ -1,0 +1,28 @@
+schema: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-context
+layout_version: 0.8.0
+corpus: corpus:queue-system
+namespace: queue-system
+system: demo:queue-system
+modeled_system:
+- id: demo:queue-system
+  title: Queue system
+  repositories:
+  - repo:corpus
+perspective:
+- id: queue-system:architecture
+  title: architecture
+  system: demo:queue-system
+  semantic_area: area:architecture
+  version: 0.9.0
+  depends_on:
+  - target: queue-system:domain
+- id: queue-system:domain
+  title: domain
+  system: demo:queue-system
+  semantic_area: area:domain
+  version: 0.2.1
+  depends_on: []
+documents: []
+modeler:
+  id: compact
+  revision: 1

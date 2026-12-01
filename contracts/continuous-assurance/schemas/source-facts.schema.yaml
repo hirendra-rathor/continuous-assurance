@@ -1,0 +1,295 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://hirendra-rathor.github.io/continuous-assurance/schema/source-facts
+title: Corpus Source Facts
+description: Parser-independent syntax facts. All positions refer to captured source text; no
+  semantic Claims are inferred here.
+# This source contains only a title, so a single heading fact covers it. Other
+# fact kinds carry their own fields: a code fact has info/text, a table has
+# columns/rows, a list has ordered/items, and a link has label/target.
+examples:
+- schema: https://hirendra-rathor.github.io/continuous-assurance/schema/source-facts
+  inputs:
+    repositories:
+    # Illustrative full commit ID; shape validation does not resolve Git objects.
+    - {id: repo:example, revision: "0123456789abcdef0123456789abcdef01234567"}
+    files:
+    - repository: repo:example
+      path: example.md
+    areas: []
+    registries: []
+  complete: true
+  documents:
+  - source:
+      repository: repo:example
+      path: example.md
+    text: "# Example\n"
+    facts:
+    - id: f1
+      kind: heading
+      level: 1
+      document_level: true
+      text: Example
+      heading_path: []
+      span: {start: {line: 1, column: 1}, end: {line: 2, column: 1}}
+type: object
+additionalProperties: false
+properties:
+  schema:
+    const: https://hirendra-rathor.github.io/continuous-assurance/schema/source-facts
+  inputs:
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/inputs
+  metadata:
+    type: array
+    description: Captured context and declared YAML model-member text, kept separate from Markdown syntax facts.
+    items:
+      type: object
+      additionalProperties: false
+      properties:
+        source:
+          $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/capture
+        text:
+          type: string
+      required: [source, text]
+  complete:
+    type: boolean
+  documents:
+    type: array
+    items:
+      $ref: '#/$defs/document'
+required:
+- schema
+- inputs
+- complete
+- documents
+$defs:
+  document:
+    type: object
+    additionalProperties: false
+    properties:
+      source:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/capture
+      text:
+        type: string
+      facts:
+        type: array
+        items:
+          $ref: '#/$defs/fact'
+    required:
+    - source
+    - text
+    - facts
+  fact:
+    oneOf:
+    - type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          pattern: ^f[1-9][0-9]*(?![\s\S])
+        span:
+          $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/span
+        heading_path:
+          type: array
+          items:
+            type: string
+            pattern: ^f[1-9][0-9]*(?![\s\S])
+          uniqueItems: true
+        kind:
+          const: heading
+        level:
+          type: integer
+          minimum: 1
+          maximum: 6
+        document_level:
+          description: True when the heading is outside lists and blockquotes and can delimit a document section.
+          type: boolean
+        text:
+          type: string
+      required:
+      - id
+      - span
+      - heading_path
+      - kind
+      - level
+      - document_level
+      - text
+    - type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          pattern: ^f[1-9][0-9]*(?![\s\S])
+        span:
+          $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/span
+        heading_path:
+          type: array
+          items:
+            type: string
+            pattern: ^f[1-9][0-9]*(?![\s\S])
+          uniqueItems: true
+        kind:
+          const: paragraph
+        text:
+          type: string
+      required:
+      - id
+      - span
+      - heading_path
+      - kind
+      - text
+    - type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          pattern: ^f[1-9][0-9]*(?![\s\S])
+        span:
+          $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/span
+        heading_path:
+          type: array
+          items:
+            type: string
+            pattern: ^f[1-9][0-9]*(?![\s\S])
+          uniqueItems: true
+        kind:
+          const: code
+        info:
+          type: string
+        text:
+          type: string
+      required:
+      - id
+      - span
+      - heading_path
+      - kind
+      - info
+      - text
+    - type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          pattern: ^f[1-9][0-9]*(?![\s\S])
+        span:
+          $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/span
+        heading_path:
+          type: array
+          items:
+            type: string
+            pattern: ^f[1-9][0-9]*(?![\s\S])
+          uniqueItems: true
+        kind:
+          const: table
+        columns:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              text:
+                type: string
+              span:
+                $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/span
+            required:
+            - text
+            - span
+          minItems: 1
+        rows:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              cells:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: false
+                  properties:
+                    text:
+                      type: string
+                    span:
+                      $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/span
+                  required:
+                  - text
+                  - span
+                minItems: 1
+              span:
+                $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/span
+            required:
+            - cells
+            - span
+      required:
+      - id
+      - span
+      - heading_path
+      - kind
+      - columns
+      - rows
+    - type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          pattern: ^f[1-9][0-9]*(?![\s\S])
+        span:
+          $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/span
+        heading_path:
+          type: array
+          items:
+            type: string
+            pattern: ^f[1-9][0-9]*(?![\s\S])
+          uniqueItems: true
+        kind:
+          const: list
+        ordered:
+          type: boolean
+        items:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              text:
+                type: string
+              span:
+                $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/span
+            required:
+            - text
+            - span
+          minItems: 1
+      required:
+      - id
+      - span
+      - heading_path
+      - kind
+      - ordered
+      - items
+    - type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          pattern: ^f[1-9][0-9]*(?![\s\S])
+        span:
+          $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/span
+        heading_path:
+          type: array
+          items:
+            type: string
+            pattern: ^f[1-9][0-9]*(?![\s\S])
+          uniqueItems: true
+        kind:
+          const: link
+        label:
+          type: string
+        target:
+          # CommonMark permits an empty destination for a link to this document.
+          type: string
+      required:
+      - id
+      - span
+      - heading_path
+      - kind
+      - label
+      - target

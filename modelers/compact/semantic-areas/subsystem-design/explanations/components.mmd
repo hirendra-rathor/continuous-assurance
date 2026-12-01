@@ -1,0 +1,34 @@
+%% Subordinate view; registered Aspect endpoints.
+%% Bases: ../semantic-model.md, ../../verification/semantic-model.md
+%% Same-kind arcs connect distinct occurrences; they do not permit an instance self-cycle.
+%% Question: Which registered connections involve components?
+%%{init: {"theme":"base","layout":"elk","flowchart":{"htmlLabels":true,"curve":"linear","nodeSpacing":35,"rankSpacing":75},"themeVariables":{"fontFamily":"Arial, sans-serif","fontSize":"15px","edgeLabelBackground":"#ffffff"}}}%%
+flowchart LR
+    subgraph architecture["Architecture (referenced)"]
+        n0["Architectural participants / role and scope"]
+    end
+    subgraph subsystem_design["Subsystem Design (local)"]
+        n2["Components / role and implementation"]
+        n3["Configuration controls / configuration description"]
+        n4["Local capabilities / capability description"]
+    end
+    subgraph state_management["State Management (referenced)"]
+        n1["State elements / state definition"]
+    end
+    subgraph verification["Verification (referenced)"]
+        n5["Tests / verification approach"]
+    end
+    n2 -->|"is part of"| n2
+    n2 -->|"specializes"| n2
+    n2 -->|"delegates to"| n2
+    n2 -->|"belongs to"| n0
+    n2 -->|"offers"| n4
+    n3 -->|"is used by"| n2
+    n2 -->|"maintains"| n1
+    n5 -->|"targets"| n2
+    click n0 "../../architecture/semantic-model.md#architectural-participants" "Read the subject definition"
+    click n1 "../../state-management/semantic-model.md#state-elements" "Read the subject definition"
+    click n2 "../semantic-model.md#components" "Read the subject definition"
+    click n3 "../semantic-model.md#configuration-controls" "Read the subject definition"
+    click n4 "../semantic-model.md#local-capabilities" "Read the subject definition"
+    click n5 "../../verification/semantic-model.md#tests" "Read the subject definition"

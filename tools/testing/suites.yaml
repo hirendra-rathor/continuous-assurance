@@ -1,0 +1,911 @@
+# Component ownership and default test layers. Individual tests may override their layer.
+# Dependencies point from a consumer to the component it uses.
+# Patterns match whole repository-relative paths, so *.py includes nested Python modules.
+components:
+  version-inventory:
+    sources:
+    - tools/version_inventory.py
+    - tools/version_inventory.template.md
+    - VERSIONS.md
+    depends_on:
+    - sources
+    - layouts
+    - schemas
+    tests:
+      unit: []
+      component:
+      - tests/component/version_inventory/test_inventory.py
+      integration: []
+      e2e: []
+  release-qualification:
+    sources:
+    - tools/release_qualification/**
+    - docs/README.md
+    - install.sh
+    - src/continuous_assurance/cli/upgrade.py
+    - src/continuous_assurance/managed_release.py
+    - contracts/release-qualification/**
+    - distribution/opa/release.json  # Platform claims determine compatibility cases.
+    - tests/integration/release_qualification/index_support.py
+    - tests/integration/release_qualification/smoke_support.py
+    - tests/integration/release_qualification/packaging_support.py
+    - tests/integration/release_qualification/mcp_server_fixture.py
+    - tests/release_qualification_support.py
+    - src/continuous_assurance/runtime_resources.py
+    - src/continuous_assurance/contract_validation/policy_executable.py
+    depends_on:
+    - foundation
+    - schemas
+    - modeling-skills
+    - corpus-mcp
+    tests:
+      unit: []
+      component:
+      - tests/component/release_qualification/test_qualification_reporting.py
+      - tests/component/release_qualification/test_hosted.py
+      - tests/component/release_qualification/test_journeys.py
+      - tests/component/release_qualification/test_plan.py
+      - tests/component/release_qualification/test_identity.py
+      - tests/component/release_qualification/test_smoke_result.py
+      - tests/component/release_qualification/test_skills_smoke.py
+      integration:
+      - tests/integration/release_qualification/test_hosted_run.py
+      - tests/integration/release_qualification/test_journey_run.py
+      - tests/integration/release_qualification/test_installation.py
+      - tests/integration/release_qualification/test_package_smoke.py
+      - tests/integration/release_qualification/test_binary_smoke.py
+      - tests/integration/release_qualification/test_smoke_run.py
+      - tests/integration/release_qualification/test_mcp_smoke.py
+      e2e: []
+  skills:
+    sources:
+    - plugins/continuous-assurance-mcp/skills/design-proposal/**
+    - plugins/continuous-assurance-mcp/skills/trace-modeling/**
+    - plugins/continuous-assurance-mcp/skills/explore-design/**
+    - tools/skill_packages.py
+    - src/continuous_assurance/_tools/skill_packages.py
+    - docs/skills.md
+    - guidance/software-system-language.md
+    - guidance/using-system-models.md
+    depends_on:
+    - foundation
+    tests:
+      unit: []
+      component:
+      - tests/component/skills/test_skill_packages.py
+      integration:
+      - tests/integration/skills/test_skill_installation.py
+      e2e: []
+  modeling-deployment-fixture:
+    sources:
+    - tests/integration/modeling_deployment_fixture/fixtures/**
+    depends_on: []
+    tests:
+      unit: []
+      component: []
+      integration:
+      - tests/integration/modeling_deployment_fixture/test_job_runner.py
+      e2e: []
+  modeling-skills:
+    sources:
+    - plugins/continuous-assurance-mcp/skills/design-graph/**
+    - src/continuous_assurance/assistant_config.py
+    - src/continuous_assurance/assistant_setup.py
+    - src/continuous_assurance/assistant-setup.md
+    - src/continuous_assurance/setup_transaction.py
+    - src/continuous_assurance/windows_setup.py
+    - src/continuous_assurance/cli/setup.py
+    - src/continuous_assurance/skill_distribution.py
+    - src/continuous_assurance/cli/skills.py
+    - docs/modeling-skills.md
+    - docs/modeling-development.md
+    - src/continuous_assurance/runtime-resources.md
+    # The public bundle uses the shared package validator and replacement transaction.
+    - tools/skill_packages.py
+    - src/continuous_assurance/_tools/skill_packages.py
+    - tools/runtime_install.py
+    - src/continuous_assurance/_tools/runtime_checks.py
+    - src/continuous_assurance/cli/doctor.py
+    - contracts/cli/schemas/modeler-doctor.schema.yaml
+    depends_on:
+    - foundation
+    - corpus-cli
+    - skills
+    tests:
+      unit: []
+      component:
+      - tests/component/modeling_skills/test_runtime_install.py
+      - tests/component/modeling_skills/test_setup_transaction.py
+      integration:
+      - tests/integration/modeling_skills/test_modeling_skills.py
+      - tests/integration/modeling_skills/test_assistant_setup.py
+      e2e:
+      - tests/end_to_end/runtime_installation/test_runtime_installation.py
+  foundation:
+    sources:
+    - tools/yaml_loader.py
+    - src/continuous_assurance/yaml_loader.py
+    - src/continuous_assurance/json_values.py
+    # YAML locations share raw source coordinates with Markdown.
+    - src/continuous_assurance/source_markdown/positions.py
+    - tools/schema_uris.py
+    - tools/repository_paths.py
+    - src/continuous_assurance/windows_files.py
+    - src/continuous_assurance/file_boundary.py
+    - src/continuous_assurance/repository_files.py
+    - src/continuous_assurance/process_executable.py
+    - src/continuous_assurance/process_execution.py
+    - src/continuous_assurance/windows_process.py
+    - src/continuous_assurance/protected_state.py
+    - src/continuous_assurance/private_workspace.py
+    - src/continuous_assurance/windows_private_workspace.py
+    - src/continuous_assurance/runtime_resources.py
+    - src/continuous_assurance/source_models.py
+    - src/continuous_assurance/source_capture.py
+    - src/continuous_assurance/__init__.py
+    - src/continuous_assurance/diagnostics.py
+    depends_on: []
+    tests:
+      unit:
+      - tests/unit/foundation/test_file_boundary.py
+      - tests/unit/foundation/test_repository_paths.py
+      - tests/unit/foundation/test_runtime_resources.py
+      - tests/unit/foundation/test_software_release.py
+      - tests/unit/foundation/test_yaml_loader.py
+      component:
+      - tests/component/foundation/test_private_workspace.py
+      integration: []
+      e2e: []
+  schemas:
+    sources:
+    - src/continuous_assurance/contract_validation/schemas.py
+    - src/continuous_assurance/contract_validation/formats.py
+    - src/continuous_assurance/contract_validation/schema_dispatch.py
+    - src/continuous_assurance/contract_validation/schema_uris.py
+    - src/continuous_assurance/contract_validation/schema_references.py
+    - contracts/continuous-assurance/schemas/**
+    - contracts/agent-tools/**
+    - contracts/cli/schemas/**
+    - contracts/release-qualification/schemas/**
+    - tools/validate_schemas.py
+    - src/continuous_assurance/contract_validation/__init__.py
+    depends_on:
+    - foundation
+    tests:
+      unit:
+      - tests/unit/schemas/test_declarations.py
+      - tests/unit/schemas/test_graph_facts.py
+      - tests/unit/schemas/test_profile_exchange.py
+      - tests/unit/schemas/test_schema_dispatch.py
+      - tests/unit/schemas/test_source_facts.py
+      - tests/unit/schemas/test_validation_result.py
+      component:
+      - tests/component/schemas/test_schema_documents.py
+      - tests/component/schemas/test_schema_uris.py
+      - tests/component/schemas/test_schema_validation.py
+      - tests/component/schemas/test_schemas.py
+      integration: []
+      e2e: []
+  layouts:
+    sources:
+    - src/continuous_assurance/source_layouts/*.py
+    - contracts/continuous-assurance/*layout*
+    depends_on:
+    - schemas
+    - workspace
+    - markdown
+    - sources
+    - integrity
+    tests:
+      unit:
+      - tests/unit/layouts/test_context_documents.py
+      component:
+      - tests/component/layouts/test_evolution.py
+      - tests/component/layouts/test_filesystem_boundaries.py
+      - tests/component/layouts/test_grammar_contract.py
+      - tests/component/layouts/test_markdown_records.py
+      - tests/component/layouts/test_model_workspace.py
+      - tests/component/layouts/test_schema_boundaries.py
+      - tests/component/layouts/test_selection.py
+      integration:
+      - tests/integration/layouts/test_source_trees.py
+      e2e: []
+  markdown:
+    sources:
+    - src/continuous_assurance/source_markdown/*.py
+    - src/continuous_assurance/corpus_markdown/*.py
+    depends_on:
+    - layouts
+    - areas
+    - sources
+    tests:
+      unit: []
+      component:
+      - tests/component/markdown/test_model_definitions.py
+      - tests/component/markdown/test_normalization.py
+      - tests/component/markdown/test_profile_sections.py
+      - tests/component/markdown/test_section_content.py
+      - tests/component/markdown/test_structural_declarations.py
+      integration:
+      - tests/integration/markdown/test_markdown_front_end.py
+      - tests/integration/markdown/test_structural_context.py
+      e2e: []
+  sources:
+    sources:
+    - src/continuous_assurance/corpus_sources/*.py
+    - src/continuous_assurance/repository_git.py
+    - src/continuous_assurance/source_boundaries/*.py
+    - src/continuous_assurance/repository_sources/**
+    depends_on:
+    - layouts
+    - areas
+    - integrity
+    tests:
+      unit:
+      - tests/unit/sources/test_git_process.py
+      - tests/unit/sources/test_models.py
+      component:
+      - tests/component/sources/test_filesystem.py
+      - tests/component/sources/test_tooling_files.py
+      integration:
+      - tests/integration/sources/test_area_directory.py
+      - tests/integration/sources/test_areas.py
+      - tests/integration/sources/test_checkout_consistency.py
+      - tests/integration/sources/test_loading.py
+      - tests/integration/sources/test_paths.py
+      - tests/integration/sources/test_system_scope.py
+      e2e: []
+  areas:
+    sources:
+    - src/continuous_assurance/semantic_areas/*.py
+    - src/continuous_assurance/contract_validation/repository/**
+    # The compiler reads the universal node and edge registry from this specification.
+    - product/design/architecture-specification.md
+    - modelers/*/semantic-areas/**
+    - modelers/*/modeler.yaml
+    - modelers/*/qualification/**
+    - modelers/*/examples/**
+    - contracts/continuous-assurance/examples/**
+    depends_on:
+    - markdown
+    - sources
+    - integrity
+    tests:
+      unit:
+      - tests/unit/areas/test_registry_context.py
+      component:
+      - tests/component/areas/test_value_sets.py
+      integration:
+      - tests/integration/areas/test_area_layout_selection.py
+      - tests/integration/areas/test_model_predicates.py
+      - tests/integration/areas/test_policy_bindings.py
+      - tests/integration/areas/test_profile_inventories.py
+      - tests/integration/areas/test_reusable_area_packages.py
+      - tests/integration/areas/test_semantic_area.py
+      - tests/integration/areas/test_semantic_models.py
+      - tests/integration/areas/test_service.py
+      e2e: []
+  compiler:
+    sources:
+    - src/continuous_assurance/corpus_compiler/*.py
+    - src/continuous_assurance/corpus_preparation/**
+    depends_on:
+    - areas
+    - integrity
+    tests:
+      unit: []
+      component: []
+      integration:
+      - tests/integration/compiler/test_compiler_failures.py
+      - tests/integration/compiler/test_compiler_fidelity.py
+      - tests/integration/compiler/test_compiler_registries.py
+      - tests/integration/compiler/test_compiler_reuse.py
+      - tests/integration/compiler/test_compiler_structural.py
+      - tests/integration/compiler/test_content_reference_projection.py
+      - tests/integration/compiler/test_corpus_compiler.py
+      - tests/integration/compiler/test_example_areas.py
+      - tests/integration/compiler/test_production_layouts.py
+      e2e: []
+  integrity:
+    sources:
+    - src/continuous_assurance/integrity_engine/*.py
+    - src/continuous_assurance/contract_validation/policy*
+    - src/continuous_assurance/contract_validation/corpus/*.py
+    - contracts/continuous-assurance/validation-policy/**
+    depends_on:
+    - compiler
+    - schemas
+    tests:
+      unit:
+      - tests/unit/integrity/test_content_reference_integrity.py
+      - tests/unit/integrity/test_integrity_results.py
+      - tests/unit/integrity/test_policy_executable.py
+      component:
+      - tests/component/integrity/test_facet_files.py
+      integration:
+      - tests/integration/integrity/test_area_policies.py
+      - tests/integration/integrity/test_integrity_engine.py
+      - tests/integration/integrity/test_policy_evaluation.py
+      - tests/integration/integrity/test_policy_runtime.py
+      - tests/integration/integrity/test_policy_process.py
+      - tests/integration/integrity/test_shared_policy_library.py
+      - tests/integration/integrity/test_shared_structure_scale.py
+      e2e: []
+  snapshots:
+    sources:
+    - src/continuous_assurance/corpus_snapshots/**
+    depends_on:
+    - integrity
+    tests:
+      unit:
+      - tests/unit/snapshots/test_reading_extents.py
+      - tests/unit/snapshots/test_scope_attribution.py
+      - tests/unit/snapshots/test_scope_selection.py
+      component: []
+      integration:
+      - tests/integration/snapshots/test_area_supply.py
+      - tests/integration/snapshots/test_compact_area_packages.py
+      - tests/integration/snapshots/test_modeler_selection.py
+      - tests/integration/snapshots/test_snapshot_availability.py
+      - tests/integration/snapshots/test_validation_reuse.py
+      e2e: []
+  graph-access:
+    sources:
+    - src/continuous_assurance/graph_access/*.py
+    depends_on:
+    - snapshots
+    tests:
+      unit:
+      - tests/unit/graph_access/test_content_and_cursors.py
+      - tests/unit/graph_access/test_graph_queries.py
+      - tests/unit/graph_access/test_knowledge.py
+      - tests/unit/graph_access/test_lexical.py
+      - tests/unit/graph_access/test_markdown.py
+      - tests/unit/graph_access/test_pagination_and_cache.py
+      - tests/unit/graph_access/test_presentation.py
+      - tests/unit/graph_access/test_registry.py
+      - tests/unit/graph_access/test_request_errors.py
+      - tests/unit/graph_access/test_traversal.py
+      component:
+      - tests/component/graph_access/test_connection_scope.py
+      - tests/component/graph_access/test_context_retrieval.py
+      - tests/component/graph_access/test_file_evidence.py
+      - tests/component/graph_access/test_reporting.py
+      - tests/component/graph_access/test_result_graph.py
+      - tests/component/graph_access/test_search.py
+      integration:
+      - tests/integration/graph_access/test_captured_documents.py
+      - tests/integration/graph_access/test_corpus_snapshots.py
+      - tests/integration/graph_access/test_graph_access.py
+      - tests/integration/graph_access/test_context_metadata.py
+      - tests/integration/graph_access/test_relationship_compilation.py
+      e2e: []
+  lenses:
+    sources:
+    - src/continuous_assurance/corpus_lenses/*.py
+    depends_on:
+    - graph-access
+    tests:
+      unit: []
+      component:
+      - tests/component/lenses/test_policy.py
+      integration:
+      - tests/integration/lenses/test_corpus_lenses.py
+      - tests/integration/lenses/test_reconciled_navigation.py
+      e2e: []
+  runtime:
+    sources:
+    - src/continuous_assurance/corpus_runtime/*.py
+    - docs/corpus-compilation.md
+    - tests/integration/runtime/reader_support.py
+    - tests/component/runtime/context_support.py
+    depends_on:
+    - graph-access
+    - workspace
+    tests:
+      unit: []
+      component:
+      - tests/component/runtime/test_resources.py
+      integration:
+      - tests/integration/runtime/test_recorded_reader.py
+      - tests/integration/runtime/test_store.py
+      - tests/integration/runtime/test_workspace.py
+      - tests/integration/runtime/test_selected_capture.py
+      e2e: []
+  timing:
+    sources:
+    - tools/corpus_timing/**
+    - docs/corpus-timing.md
+    depends_on:
+    - runtime
+    tests:
+      unit: []
+      component: []
+      integration:
+      - tests/integration/timing/test_corpus_timing.py
+      e2e: []
+  workspace:
+    sources:
+    - src/continuous_assurance/model_workspace/*.py
+    - src/continuous_assurance/model_lifecycle/*.py
+    depends_on:
+    - foundation
+    - schemas
+    - sources
+    - layouts
+    tests:
+      unit: []
+      component:
+      - tests/component/workspace/test_preparation.py
+      - tests/component/workspace/test_clone_registry.py
+      - tests/component/workspace/test_local_validation.py
+      integration: []
+      e2e: []
+  corpus-cli:
+    sources:
+    # The public modeler parser and doctor load these Agent Tools entry points.
+    - apps/agent-tools/src/agent_tools/cli.py
+    - apps/agent-tools/src/agent_tools/modeler.py
+    - docs/authoring-checks.md
+    - docs/corpus-integrity.md
+    - src/continuous_assurance/cli/*.py
+    - src/continuous_assurance/shell_commands.py
+    - src/continuous_assurance/__main__.py
+    - src/continuous_assurance/authoring.py
+    - src/continuous_assurance/corpus_validation.py
+    - docs/model-workspace.md
+    depends_on:
+    - runtime
+    - snapshots
+    - sources
+    - workspace
+    tests:
+      unit:
+      - tests/unit/corpus_cli/test_workspace_cli.py
+      - tests/unit/corpus_cli/test_cli_presentation.py
+      - tests/unit/corpus_cli/test_upgrade.py
+      component: []
+      integration:
+      - tests/integration/corpus_cli/test_check.py
+      - tests/integration/corpus_cli/test_corpus_examples.py
+      - tests/integration/corpus_cli/test_corpus_validation.py
+      - tests/integration/corpus_cli/test_filesystem_validation.py
+      - tests/integration/corpus_cli/test_modeler_cli.py
+      - tests/integration/corpus_cli/test_profile_compilation.py
+      e2e:
+      - tests/end_to_end/authoring/test_authoring_cli.py
+      - tests/end_to_end/corpus_validation/test_committed_cli.py
+      - tests/end_to_end/corpus_validation/test_filesystem_cli.py
+      - tests/end_to_end/corpus_validation/test_validation_workflows.py
+      - tests/end_to_end/workspace_preparation/test_command.py
+  visualizers:
+    sources:
+    - src/continuous_assurance/_tools/visualizers/core/*.py
+    - src/continuous_assurance/_tools/visualizers/core/static/**
+    - src/continuous_assurance/_tools/visualizers/graph/**
+    - src/continuous_assurance/_tools/visualizers/mermaid/*.py
+    - src/continuous_assurance/_tools/visualizers/mermaid/static/**
+    - tests/fixtures/visualizers/**
+    - tests/integration/visualizers/svg_safety_browser.mjs
+    depends_on:
+    - foundation
+    tests:
+      unit:
+      - tests/unit/visualizers/test_mermaid_svg_safety.py
+      - tests/unit/visualizers/test_mermaid_linked_nodes.py
+      - tests/unit/visualizers/test_mermaid_render_cache.py
+      - tests/unit/visualizers/test_visualizer_browser_core.py
+      - tests/unit/visualizers/test_visualizer_graph_core.py
+      component:
+      - tests/component/visualizers/test_mermaid_visualizer.py
+      - tests/component/visualizers/test_visualizer_graph_interactions.py
+      integration:
+      - tests/integration/visualizers/mermaid_render_smoke.py
+      - tests/integration/visualizers/test_browser_smoke_support.py
+      - tests/integration/visualizers/test_visualizer_core.py
+      e2e: []
+  design-explorer:
+    sources:
+    - apps/design-explorer/src/*.py
+    - apps/design-explorer/src/continuous_assurance_design_explorer/resources/**
+    - apps/design-explorer/src/continuous_assurance_design_explorer/static/**
+    - apps/design-explorer/tests/snapshot_browser.mjs
+    - apps/design-explorer/tests/browser_session.mjs
+    - apps/design-explorer/tests/browser_session_checks.mjs
+    - apps/design-explorer/tests/diagram_safety_browser.mjs
+    depends_on:
+    - corpus-cli
+    - runtime
+    - lenses
+    - areas
+    - visualizers
+    # Current-model reader and browser cases use the lifecycle producer fixtures.
+    - agent-tools
+    tests:
+      unit:
+      - apps/design-explorer/tests/test_reading_concurrency.py
+      - apps/design-explorer/tests/test_reading_content.py
+      - apps/design-explorer/tests/test_request_validation.py
+      - apps/design-explorer/tests/test_snapshot_store.py
+      - apps/design-explorer/tests/test_design_explorer_config.py
+      - apps/design-explorer/tests/test_design_explorer_frontend.py
+      component: []
+      integration:
+      - apps/design-explorer/tests/test_diagram_browser_safety.py
+      - apps/design-explorer/tests/test_design_explorer_lifecycle_admission.py
+      - apps/design-explorer/tests/test_connected_resilience.py
+      - apps/design-explorer/tests/test_connected_views.py
+      - apps/design-explorer/tests/test_corpus_reading.py
+      - apps/design-explorer/tests/test_explanation_graphs.py
+      - apps/design-explorer/tests/test_reconciled_connections.py
+      - apps/design-explorer/tests/test_semantic_area_exploration.py
+      - apps/design-explorer/tests/test_snapshot_http_contract.py
+      - apps/design-explorer/tests/test_snapshot_qualification.py
+      - apps/design-explorer/tests/test_source_status.py
+      - apps/design-explorer/tests/test_system_map.py
+      - apps/design-explorer/tests/test_design_explorer_corpus.py
+      - apps/design-explorer/tests/test_design_explorer_modeler_selection.py
+      - apps/design-explorer/tests/test_design_explorer_server.py
+      e2e:
+      - apps/design-explorer/tests/connected_views_browser_smoke.py
+      - apps/design-explorer/tests/corpus_reading_browser_smoke.py
+      - apps/design-explorer/tests/reconciled_navigation_browser_smoke.py
+      - apps/design-explorer/tests/system_map_browser_smoke.py
+      - apps/design-explorer/tests/test_design_explorer_cli.py
+      - apps/design-explorer/tests/design_explorer_browser_smoke.py
+  corpus-mcp:
+    sources:
+    - apps/corpus-mcp/src/**
+    - apps/corpus-mcp/stdio-operations.md
+    - apps/corpus-mcp/tests/mcp_assertions.py
+    - apps/corpus-mcp/tests/stdio_probe.py
+    depends_on:
+    - corpus-cli
+    - runtime
+    # Application admission tests use the lifecycle producer.
+    - agent-tools
+    tests:
+      unit:
+      - apps/corpus-mcp/tests/test_sessions.py
+      - apps/corpus-mcp/tests/test_mcp_discovery.py
+      - apps/corpus-mcp/tests/test_mcp_context.py
+      - apps/corpus-mcp/tests/test_mcp_errors.py
+      - apps/corpus-mcp/tests/test_queries.py
+      - apps/corpus-mcp/tests/test_mcp_graph.py
+      - apps/corpus-mcp/tests/test_mcp_knowledge.py
+      - apps/corpus-mcp/tests/test_mcp_projection.py
+      - apps/corpus-mcp/tests/test_mcp_reading.py
+      - apps/corpus-mcp/tests/test_registry_presentation.py
+      - apps/corpus-mcp/tests/test_search_presentation.py
+      - tests/unit/corpus_mcp/test_mcp_contracts.py
+      component: []
+      integration:
+      - apps/corpus-mcp/tests/test_mcp_lifecycle_admission.py
+      - apps/corpus-mcp/tests/test_workspace_service.py
+      - apps/corpus-mcp/tests/test_mcp_profiles.py
+      e2e:
+      - apps/corpus-mcp/tests/stdio_process_smoke.py
+  agent-tools:
+    sources:
+    - src/continuous_assurance/cli/modeler.py
+    - src/continuous_assurance/cli/__init__.py
+    - apps/agent-tools/src/**
+    - apps/agent-tools/tests/git_support.py
+    - tests/lifecycle_test_support.py
+    - apps/agent-tools/operations.md
+    - apps/agent-tools/inventory-proposals.md
+    - apps/agent-tools/model-lifecycle-operations.md
+    - tests/integration/modeling_deployment_fixture/fixtures/job_runner_model/**
+    - apps/agent-tools/operation-flow.mmd
+    - modelers/*/workflows/system-model-reconciliation/**
+    - modelers/*/workflows/system-model-review/**
+    - modelers/*/workflows/system-model-construction/**
+    - modelers/*/workflows/system-model-maintenance/**
+    - modelers/shared/system-model-maintenance/**
+    # Runtime instructions selected by the compact workflows and phase bundles.
+    - modelers/compact/methodology/main.md
+    - modelers/compact/methodology/prose-examples.md
+    - modelers/compact/methodology/input.template.yaml
+    - modelers/shared/system-model-completion.md
+    - modelers/shared/system-model-review.md
+    - modelers/shared/prepared-model-inputs.md
+    - modelers/shared/model-lifecycle.md
+    - modelers/shared/vocabulary/**
+    - plugins/continuous-assurance-mcp/skills/design-graph/SKILL.md
+    - plugins/continuous-assurance-mcp/skills/design-graph/references/operation.md
+    # Bundled tooling text is an input to guidance resolution and delivery.
+    - guidance/foundations/core/repository-invariants.md
+    - contracts/workflows/vocabularies/run-outcomes.yaml
+    - guidance/semantic-modeling-language.md
+    - guidance/readable-technical-prose.md
+    - contracts/continuous-assurance/authoring/perspective/main.md
+    - contracts/continuous-assurance/authoring/perspective/perspective.template.md
+    - contracts/continuous-assurance/corpus-markdown-convention.md
+    - apps/agent-tools/guidance-operations.md
+    depends_on:
+    - areas
+    - corpus-cli
+    - workspace
+    - runtime
+    - modeling-deployment-fixture
+    tests:
+      unit:
+      - apps/agent-tools/tests/test_context.py
+      - apps/agent-tools/tests/test_files.py
+      - apps/agent-tools/tests/test_shared_inventory.py
+      - apps/agent-tools/tests/test_records.py
+      component:
+      - apps/agent-tools/tests/test_lifecycle_records.py
+      integration:
+      - apps/agent-tools/tests/test_agent_modeler_selection.py
+      - apps/agent-tools/tests/test_git_changes.py
+      - apps/agent-tools/tests/test_model_lifecycle.py
+      - apps/agent-tools/tests/test_lifecycle_runtime.py
+      - apps/agent-tools/tests/test_workflow_tools.py
+      - tests/integration/agent_tools/test_prepared_model_workflows.py
+      e2e:
+      - apps/agent-tools/tests/test_lifecycle_job_runner.py
+  measurement:
+    sources:
+    - tools/construction_measurement/**
+    - evaluations/system-model/**
+    depends_on:
+    - agent-tools
+    - corpus-cli
+    tests:
+      unit:
+      - tests/unit/measurement/test_tool_outputs.py
+      component:
+      - tests/component/measurement/test_analysis.py
+      integration:
+      - tests/integration/measurement/test_contracts.py
+      - tests/integration/measurement/test_validation.py
+      e2e: []
+  validation:
+    sources:
+    - tools/testing/**
+    - modelers/*/workflows/system-model-construction/guidance-bundles.yaml
+    - conftest.py
+    depends_on:
+    - foundation
+    - areas
+    tests:
+      unit: []
+      component:
+      - tests/component/validation/test_validation_selection.py
+      - tests/component/validation/test_windows_source.py
+      integration:
+      - tests/integration/validation/test_development_environment.py
+      - tests/integration/validation/test_validation_execution.py
+      - tests/integration/validation/test_validation_lifecycle.py
+      e2e: []
+  packaging:
+    sources:
+    - tools/verify_windows_wheel.py
+    - tools/windows_workflow/**
+    - tools/testpypi.py
+    - tools/wheel_artifacts.py
+    - tools/install_manifest.py
+    - src/continuous_assurance/managed_release.py
+    - distribution/build-constraints.txt
+    - distribution/macos-intel-build.txt
+    - docs/README.md
+    - install.sh
+    - tools/package_build.py
+    - tools/package_backend.py
+    - MANIFEST.in
+    - tools/opa_wheel.py
+    - distribution/opa/**
+    - modelers/compact/**
+    - modelers/shared/**
+    - docs/install-skills.md
+    - plugins/continuous-assurance-mcp/skills/explore-design/**
+    - plugins/continuous-assurance-mcp/skills/design-proposal/**
+    - plugins/continuous-assurance-mcp/skills/trace-modeling/**
+    - guidance/*.md
+    - guidance/*.yaml
+    - contracts/*.md
+    - contracts/*.yaml
+    - contracts/*.rego
+    - contracts/*.json
+    - apps/agent-tools/*.md
+    - product/*.md
+    - product/design/*.md
+    - docs/model-workspace.md
+    - docs/corpus-integrity.md
+    depends_on:
+    - release-qualification
+    - modeling-skills
+    - design-explorer
+    - corpus-mcp
+    - corpus-cli
+    - agent-tools
+    tests:
+      unit:
+      - tests/unit/packaging/test_package_build.py
+      - tests/unit/packaging/test_managed_release.py
+      - tests/unit/packaging/test_windows_workflow.py
+      component:
+      - tests/component/packaging/test_testpypi.py
+      integration:
+      - tests/integration/packaging/test_corpus_mcp_boundaries.py
+      - tests/integration/packaging/test_shell_installer.py
+      - tests/integration/packaging/test_tooling_release.py
+      e2e:
+      - apps/design-explorer/tests/test_design_explorer_packaging.py
+  diagnostics:
+    sources:
+    - contracts/continuous-assurance/vocabularies/corpus-diagnostics.yaml
+    depends_on:
+    - foundation
+    - schemas
+    - layouts
+    - markdown
+    - sources
+    - areas
+    - compiler
+    - integrity
+    - snapshots
+    - graph-access
+    - lenses
+    - runtime
+    - corpus-cli
+    - workspace
+    tests:
+      unit: []
+      component: []
+      integration:
+      - tests/integration/diagnostics/test_diagnostic_catalog.py
+      e2e: []
+journey:
+- apps/agent-tools/tests/test_lifecycle_job_runner.py
+serial:
+- apps/corpus-mcp/tests/stdio_process_smoke.py
+- apps/design-explorer/tests/connected_views_browser_smoke.py
+- apps/design-explorer/tests/corpus_reading_browser_smoke.py
+- apps/design-explorer/tests/reconciled_navigation_browser_smoke.py
+- apps/design-explorer/tests/system_map_browser_smoke.py
+- apps/design-explorer/tests/test_diagram_browser_safety.py
+# These thread scheduling assertions require an uncontended pytest session.
+- apps/design-explorer/tests/test_reading_concurrency.py
+- apps/design-explorer/tests/test_design_explorer_cli.py
+- apps/design-explorer/tests/test_design_explorer_packaging.py
+- apps/design-explorer/tests/design_explorer_browser_smoke.py
+- tests/integration/visualizers/mermaid_render_smoke.py
+# Process startup and cleanup cases have short wall-clock deadlines.
+- tests/integration/visualizers/test_browser_smoke_support.py
+smoke:
+- apps/design-explorer/tests/design_explorer_browser_smoke.py::test_default_empty_state_in_a_real_browser
+- tests/end_to_end/corpus_validation/test_committed_cli.py::test_cli_json_and_text_pass_and_actionable_failure
+broad_changes:
+# The evaluator pin affects policy execution, installation, and setup consumers.
+- distribution/opa/release.json
+- Makefile
+- pyproject.toml
+- uv.lock
+- package.json
+- package-lock.json
+- conftest.py
+- .github/**
+- .codex/**
+- tools/testing/**
+- tests/conftest.py
+- tests/**/conftest.py
+- tests/*support.py
+- apps/*/tests/*support.py
+- apps/*/tests/conftest.py
+# Package sources and resources, build and installation tools, and native probes
+# need wheel qualification. Other owned inputs keep their software checks.
+wheel_inputs:
+- src/continuous_assurance/**
+- apps/*/src/**
+- contracts/**
+- guidance/**
+- modelers/**
+- product/**
+- distribution/opa/**
+- distribution/build-constraints.txt
+- distribution/macos-intel-build.txt
+- plugins/continuous-assurance-mcp/skills/**
+- docs/README.md
+- LICENSE
+- MANIFEST.in
+- install.sh
+- docs/model-workspace.md
+- docs/corpus-integrity.md
+- docs/modeling-skills.md
+- docs/authoring-checks.md
+- docs/install-skills.md
+- apps/agent-tools/*.md
+- tools/package_build.py
+- tools/package_backend.py
+- tools/opa_wheel.py
+- tools/wheel_artifacts.py
+- tools/testpypi.py
+- tools/install_manifest.py
+- tools/runtime_install.py
+- tools/verify_windows_wheel.py
+- tools/windows_workflow/**
+- apps/agent-tools/tests/test_lifecycle_job_runner.py
+- tests/lifecycle_test_support.py
+- tests/integration/modeling_deployment_fixture/**
+documentation:
+# Component sources and shared inputs take precedence over documentation paths.
+- README.md
+- AGENTS.md
+- DEVELOPMENT.md
+- tests/README.md
+- REPOSITORY_LAYOUT.md
+- guidance/*.md
+- guidance/*.mmd
+- docs/*.md
+- docs/*.mmd
+- evaluations/*.md
+- evaluations/*.mmd
+- modeler-factory/*.md
+- modeler-factory/*.mmd
+- product/*.md
+- product/*.mmd
+- apps/*/README.md
+- apps/*/AGENTS.md
+- apps/*/operations.md
+# Design documents stay beside their implementation. Other Markdown inputs
+# require an owner or take the full-component fallback.
+- src/continuous_assurance/*/design.md
+- src/continuous_assurance/*/design/*.md
+- src/continuous_assurance/*/design/*.mmd
+- src/continuous_assurance/corpus_markdown/component-design.mmd
+- src/continuous_assurance/corpus_markdown/structural-decoding.mmd
+- src/continuous_assurance/corpus_sources/component-design.mmd
+- src/continuous_assurance/semantic_areas/component-design.mmd
+- src/continuous_assurance/corpus_lenses/design.mmd
+- src/continuous_assurance/contract_validation/corpus/authoring-checks-design.mmd
+- src/continuous_assurance/cli/installed-commands.mmd
+- apps/corpus-mcp/design/*.md
+- apps/corpus-mcp/design/*.mmd
+- apps/design-explorer/design/*.md
+- apps/design-explorer/design/*.mmd
+- apps/design-explorer/src/continuous_assurance_design_explorer/features/semantic_areas/design.md
+- apps/design-explorer/src/continuous_assurance_design_explorer/features/semantic_areas/component-design.mmd
+# Image suffixes can use either case.
+- '*.[pP][nN][gG]'
+- '*.[jJ][pP][gG]'
+- '*.[jJ][pP][eE][gG]'
+- '*.[gG][iI][fF]'
+- '*.[sS][vV][gG]'
+- '*.[wW][eE][bB][pP]'
+- '*.[aA][vV][iI][fF]'
+- '*.[bB][mM][pP]'
+- '*.[iI][cC][oO]'
+- '*.[tT][iI][fF]'
+- '*.[tT][iI][fF][fF]'
+checks:
+  versions:
+    components:
+    - version-inventory
+    target: validate-versions
+    layer: integration
+    checkpoints: true
+  lint:
+    components: []
+    target: validate-lint
+    layer: static
+    checkpoints: true
+  types:
+    components: []
+    target: validate-types
+    layer: static
+    checkpoints: true
+  schemas:
+    components:
+    - schemas
+    - layouts
+    - areas
+    - integrity
+    target: validate-schemas
+    layer: integration
+  frontend:
+    components:
+    - design-explorer
+    target: validate-design-explorer-frontend
+    layer: unit

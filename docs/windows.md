@@ -1,0 +1,202 @@
+# Use Design Graph on Windows 11 x64
+
+You need x64 CPython 3.11 or later, Git for Windows, a local NTFS directory, and
+a Windows x64 Continuous Assurance wheel. To create a model, you also need a
+working Codex or Claude Code installation with model access and sub-agents
+enabled. Run these commands in Command Prompt as your ordinary Windows user.
+
+## Install once
+
+Start outside the Continuous Assurance checkout. This example keeps the runtime
+in your user profile so every project and assistant session can use the same
+installation. Check that Python reports `win-amd64` and that Git prints its
+Windows version.
+
+```bat
+cd /d "%USERPROFILE%"
+python -c "import sys, sysconfig; print(sys.version, sysconfig.get_platform())"
+git --version
+python -m venv "%USERPROFILE%\venvs\continuous-assurance"
+call "%USERPROFILE%\venvs\continuous-assurance\Scripts\activate.bat"
+```
+
+Set `CA_WHEEL` to the full path of your downloaded wheel, replacing the example
+filename with yours. It must end in `-py3-none-win_amd64.whl`. Run the first
+two commands below and compare the printed SHA-256 with the maintainer's
+approved release record before running pip. The wheel includes the OPA
+executable used for model validation.
+
+```bat
+set "CA_WHEEL=%USERPROFILE%\Downloads\continuous_assurance-0.10.0rc1-py3-none-win_amd64.whl"
+"%SystemRoot%\System32\certutil.exe" -hashfile "%CA_WHEEL%" SHA256
+set "PIP_CONFIG_FILE=NUL"
+"%VIRTUAL_ENV%\Scripts\python.exe" -I -m pip --isolated install --only-binary=:all: "%CA_WHEEL%"
+"%VIRTUAL_ENV%\Scripts\python.exe" -I -m pip check
+where ca
+ca
+ca version
+```
+
+The first `where ca` result should be the environment's `Scripts\ca.exe`.
+`ca` prints the available starting points and `ca version` identifies the
+installed release and its source. In each new Command Prompt where you want to
+use `ca`, repeat the activation command.
+
+## Connect your assistant
+
+Run the pair for your host. You can configure both from the same environment.
+
+| Host | Install skills and register MCP | Check the installation |
+| --- | --- | --- |
+| Codex | `ca setup --assistant codex` | `ca modeler doctor --assistant codex` |
+| Claude Code | `ca setup --assistant claude` | `ca modeler doctor --assistant claude` |
+
+Doctor checks the installed wheel, bundled OPA, four skills and MCP registration.
+For a separate Codex profile, set `CODEX_HOME` to an absolute directory before
+setup. For Claude Code, use `CLAUDE_CONFIG_DIR`. Use the same profile when
+running Doctor and starting the host. The registration stores the environment's
+full Python path, so the assistant can start MCP from an ordinary shell without
+activating the environment.
+
+If setup was interrupted, close sessions using that profile and rerun the same
+setup command. Setup recovers its pending changes before installing. If it
+reports that you edited a file during recovery, inspect the named file and
+follow the printed repair command.
+
+## Build a model and maintain it
+
+To model your own repository, use a clean checkout that preserves committed
+bytes. Run `git ls-files --eol` in the project directory. An entry with
+`i/lf w/crlf` means Git converted that file's line endings on checkout. Even
+when `git status` is clean, the modeler will reject that checkout as a baseline.
+To keep existing work intact, clone into a new directory with conversion
+disabled before the first checkout. Substitute your repository's URL.
+
+```bat
+git clone --config core.autocrlf=false https://example.org/team/project.git "%USERPROFILE%\Projects\ca-model"
+cd /d "%USERPROFILE%\Projects\ca-model"
+git ls-files --eol
+```
+
+Check the index and working-tree endings again because the repository's
+`.gitattributes` can also request conversion. Changing `core.autocrlf` in an
+existing checkout leaves files already on disk as they are.
+
+For a disposable example, start in a new directory and make one commit. Git
+needs an author name and email for this step.
+
+```bat
+mkdir "%USERPROFILE%\Projects\ca-demo"
+cd /d "%USERPROFILE%\Projects\ca-demo"
+git init -b main
+git config core.autocrlf false
+echo print("Hello")>hello.py
+git add -- hello.py
+git commit -m "Greet the user"
+```
+
+Start a fresh `codex` or `claude` session in this directory. Select
+`$design-graph` in Codex or `/design-graph` in Claude Code and ask it to
+build the model.
+
+> Build a Design Graph for this repository at the current commit. Complete
+> construction and reconcile all four groups.
+
+When the assistant finishes, check the result in an activated Command Prompt
+in the project directory.
+
+```bat
+git rev-parse HEAD
+ca modeler lifecycle progress --source-root "%CD%"
+ca validate-model --source-root "%CD%" --format json
+ca browse
+```
+
+Progress should report `complete` and give the commit printed by Git as the
+baseline. Validation should report `pass` with `complete` coverage. Browse opens
+the model in your default browser. For diagrams, follow the
+[Mermaid CLI setup for Design Explorer](../apps/design-explorer/operations.md#render-diagrams).
+Press Ctrl+C in Command Prompt to stop the server. To query the model through
+your assistant, ask it to use the Continuous Assurance MCP server to explain
+how this project greets the user. If prompted, grant access to the source worktree
+and the registered model directory.
+
+Change the example's behavior and commit it.
+
+```bat
+echo print("Welcome")>hello.py
+git add -- hello.py
+git commit -m "Change the greeting"
+git rev-parse HEAD
+```
+
+Ask the Design Graph skill to **maintain the model through the current commit**.
+Run the progress command and compare its
+baseline to the new commit. Ask for maintenance once more without changing
+the source. The assistant should report the same baseline and account for
+why the existing model still applies.
+
+## Open a model copied from another checkout
+
+Keep the model files outside the source checkout. From a checkout of the same source
+revision, run `ca associate-model "C:\path\to\model"`. The model carries its author's validation record. Browse and MCP
+can show that record before you verify it. Ordinary browsing leaves the local
+receipt store alone.
+
+With the checkout and model stable and no other model writers, run the
+following commands from the receiving checkout.
+
+```bat
+ca validate-model --source-root "%CD%" --format json
+ca modeler lifecycle verify-local --source-root "%CD%" --exclusive
+```
+
+`verify-local` reruns the checks, keeps the model records intact, and writes
+receipts under `%USERPROFILE%\.continuous-assurance\state\validation\<clone_id>` by default.
+A true `baseline_verified` result means the recorded baseline can be used for
+maintenance here. If it is false, inspect the reported source and lifecycle
+conditions. A different revision or incomplete reconciliation can prevent
+baseline verification. You can inspect this clone’s active model with
+`ca modeler workspace locate`. See the
+[lifecycle operations](../apps/agent-tools/model-lifecycle-operations.md#verify-an-imported-model-locally).
+
+## Upgrade and recover
+
+Finish modeling work and close running assistant sessions, MCP servers, and
+Browse processes that use this installation. Activate the same environment.
+For a wheel installed by path, verify the new wheel as above. Run manual pip
+commands from your user profile with the activated environment's interpreter.
+Pip resolves dependencies under its own options. To use the release's complete
+hash pins, follow the [managed and manual installation guide](install-skills.md#manual-installation).
+
+```bat
+cd /d "%USERPROFILE%"
+set "PIP_CONFIG_FILE=NUL"
+"%VIRTUAL_ENV%\Scripts\python.exe" -I -m pip --isolated install --only-binary=:all: "%CA_WHEEL%"
+"%VIRTUAL_ENV%\Scripts\python.exe" -I -m pip check
+"%VIRTUAL_ENV%\Scripts\python.exe" -I -m continuous_assurance setup --refresh
+```
+
+If files are in use or a wheel installation stopped partway through, close the
+process holding the file. Restore the selected wheel and its dependencies,
+then refresh the profiles. Continue after each command succeeds.
+
+```bat
+cd /d "%USERPROFILE%"
+set "PIP_CONFIG_FILE=NUL"
+"%VIRTUAL_ENV%\Scripts\python.exe" -I -m pip --isolated install --only-binary=:all: --force-reinstall --no-deps "%CA_WHEEL%"
+"%VIRTUAL_ENV%\Scripts\python.exe" -I -m pip --isolated install --only-binary=:all: "%CA_WHEEL%"
+"%VIRTUAL_ENV%\Scripts\python.exe" -I -m pip check
+"%VIRTUAL_ENV%\Scripts\python.exe" -I -m continuous_assurance setup --refresh
+```
+
+For an installation from the package index, run `ca upgrade` from the project
+you are modeling. Use `ca upgrade --version VERSION` to select an approved
+release. The CLI verifies the release's pinned wheels before replacement, then
+refreshes the remembered profiles. If a file is in use, close the file holder
+and run the printed command in PowerShell. It uses the target environment's
+absolute interpreter and a private recovery directory containing the checked
+wheels and their hash pins. Development repair repeats the selected Git commit.
+Remove the displayed recovery directory after the command succeeds. If only a profile
+refresh failed, correct the reported settings and run `ca setup --refresh`.
+Run Doctor for the host you use and start a fresh assistant session.

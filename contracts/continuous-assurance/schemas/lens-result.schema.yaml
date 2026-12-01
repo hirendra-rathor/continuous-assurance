@@ -1,0 +1,142 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://hirendra-rathor.github.io/continuous-assurance/schema/lens-result
+title: Corpus Lens Evaluation
+type: object
+additionalProperties: false
+required:
+- schema
+- lens
+- focus
+- state
+- missing_predicates
+- snapshot_id
+- perspectives
+- unavailable_perspectives
+- diagnostics
+- complete
+- truncated
+- limit_reasons
+- has_more
+- next_cursor
+- records
+- nodes
+properties:
+  schema:
+    const: https://hirendra-rathor.github.io/continuous-assurance/schema/lens-result
+  lens:
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/lens-policy#/$defs/definition
+  focus:
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/qualifiedId
+  state:
+    enum:
+    - matched
+    - empty
+    - unsupported
+    - inapplicable
+    - incomplete
+  missing_predicates:
+    type: array
+    uniqueItems: true
+    items:
+      $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/kindId
+  snapshot_id:
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/graph-result#/properties/snapshot_id
+  perspectives:
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/graph-result#/properties/perspectives
+  unavailable_perspectives:
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/graph-result#/properties/unavailable_perspectives
+  diagnostics:
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/graph-result#/properties/diagnostics
+  complete:
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/graph-result#/properties/complete
+  truncated:
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/graph-result#/properties/truncated
+  limit_reasons:
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/graph-result#/properties/limit_reasons
+  has_more:
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/graph-result#/properties/has_more
+  next_cursor:
+    type:
+    - string
+    - 'null'
+    minLength: 1
+    maxLength: 4096
+  records:
+    type: array
+    items:
+      oneOf:
+      - $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/graph-result#/$defs/connection
+      - $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/graph-result#/$defs/derived
+  nodes:
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/graph-result#/properties/nodes
+allOf:
+- if:
+    properties:
+      complete:
+        const: true
+  then:
+    properties:
+      truncated:
+        const: false
+      has_more:
+        const: false
+      unavailable_perspectives:
+        maxItems: 0
+- if:
+    properties:
+      has_more:
+        const: false
+  then:
+    properties:
+      next_cursor:
+        type: 'null'
+  else:
+    properties:
+      next_cursor:
+        type: string
+        minLength: 1
+- if:
+    properties:
+      truncated:
+        const: false
+  then:
+    properties:
+      limit_reasons:
+        maxItems: 0
+  else:
+    properties:
+      limit_reasons:
+        minItems: 1
+- if:
+    properties:
+      state:
+        const: matched
+  then:
+    properties:
+      records:
+        minItems: 1
+  else:
+    properties:
+      records:
+        maxItems: 0
+- if:
+    properties:
+      state:
+        const: incomplete
+  then:
+    properties:
+      complete:
+        const: false
+- if:
+    properties:
+      state:
+        enum:
+        - empty
+        - unsupported
+        - inapplicable
+  then:
+    properties:
+      complete:
+        const: true
+description: A derived answer with preserved graph records and coverage. Missing predicates describe absent registrations,
+  not absent system relationships. Matched answers may still be incomplete.

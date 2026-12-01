@@ -1,0 +1,65 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://hirendra-rathor.github.io/continuous-assurance/schema/release-qualification/request
+title: Published release qualification request
+description: >-
+  Omitted targets select Linux x64 and ARM64, macOS Intel and ARM64, and Windows
+  x64. When supplied, publisher artifacts form the complete allowed wheel set.
+  Include the filename and SHA-256 for each selected target's wheel.
+  Omitted previous means no upgrade baseline.
+type: object
+additionalProperties: false
+required: [package, version, index, python_versions]
+properties:
+  package: {const: continuous-assurance}
+  version: {type: string, minLength: 1}
+  index: {enum: [pypi, testpypi]}
+  python_versions:
+    description: >-
+      Contiguous ordered CPython minors starting at 3.11. The planner assigns
+      them cyclically across selected Linux and macOS targets. In a mixed plan,
+      Windows x64 runs on 3.11. A Windows-only plan runs every listed minor.
+    type: array
+    minItems: 1
+    uniqueItems: true
+    items: {type: string, pattern: '^3\.[1-9][0-9]*(?![\s\S])'}
+  targets:
+    type: array
+    minItems: 1
+    uniqueItems: true
+    items: {$ref: '#/$defs/target'}
+  previous:
+    type: object
+    additionalProperties: false
+    required: [version, index]
+    properties:
+      version: {type: string, minLength: 1}
+      index: {enum: [pypi, testpypi]}
+  journeys:
+    description: Select documented reference-host journeys; omission selects no journey coverage.
+    type: object
+    additionalProperties: false
+    required: [upgrade]
+    properties:
+      upgrade: {enum: [first-release, previous-release]}
+      latest_stable:
+        description: Also require the unpinned installer to select this candidate as latest stable.
+        type: boolean
+  expected_artifacts:
+    type: array
+    minItems: 1
+    items:
+      type: object
+      additionalProperties: false
+      required: [filename, sha256]
+      properties:
+        filename: {type: string, pattern: '^[A-Za-z0-9_.+-]+\.whl(?![\s\S])'}
+        sha256: {$ref: '#/$defs/digest'}
+$defs:
+  target:
+    enum: [Linux-x86_64, Linux-aarch64, Darwin-x86_64, Darwin-arm64, Windows-x86_64]
+  digest: {type: string, pattern: '^[0-9a-f]{64}(?![\s\S])'}
+examples:
+- package: continuous-assurance
+  version: 0.10.0rc1
+  index: testpypi
+  python_versions: ['3.11', '3.12', '3.13', '3.14', '3.15']

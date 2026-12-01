@@ -1,0 +1,29 @@
+---
+title: Design Explorer browser launch and session lifetime
+---
+%% Current implementation of the access requirements in workspace-snapshots.md.
+sequenceDiagram
+    actor Reader
+    participant CLI as ca browse
+    participant File as Owner-only launch file
+    participant Tab as Browser tab
+    participant HTTP as Loopback server
+    participant Model as Selected workspace
+    Reader->>CLI: Open the selected model
+    CLI->>HTTP: Bind an available port
+    CLI->>File: Write one short-lived ticket
+    CLI->>Tab: Open the file by path
+    Tab->>File: Read the handoff
+    Tab->>HTTP: Post ticket in the file navigation body
+    HTTP-->>Tab: Return the submitted ticket in the launch page
+    Note over Tab: Remove the public bootstrap fragment
+    Tab->>HTTP: Redeem ticket in the Authorization header
+    HTTP-->>Tab: Issue one session credential
+    Note over Tab: Keep the credential in tab storage
+    Tab->>HTTP: Request the model with the bearer credential
+    HTTP->>Model: Read after origin and session checks
+    Model-->>HTTP: Supply the selected model
+    HTTP-->>Tab: Return the authorized response
+    Reader->>CLI: Ctrl+C
+    CLI->>HTTP: Revoke access and close the socket
+    CLI->>File: Remove the handoff

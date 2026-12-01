@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:fake="urn:fake" id="hostile" viewBox="0 0 200 100" onload="window.__svgExecuted=true" xml:base="https://svg-attack.invalid/">
+  <script>window.__svgExecuted=true</script>
+  <style>@import url(https://svg-attack.invalid/import); @font-face{font-family:evil;src:url(/capability-probe-font)} #hostile rect{fill:url(/capability-probe-fill);stroke:u\72l("https://svg-attack.invalid/stroke");cursor:url(/capability-probe-cursor),auto;background-image:image-set(url(/capability-probe-image) 1x)} body{background:red} #hostile + div{color:red} #hostile .safe{fill:#123456;stroke:rgb(1,2,3)}</style>
+  <defs><marker id="arrow"><path d="M0 0L10 5L0 10Z"/></marker></defs>
+  <g id="safe-target"><rect class="safe" width="30" height="20" marker-end="url(#arrow)" style="fill:#abcdef;filter:url(https://svg-attack.invalid/filter)"/></g>
+  <a href="javascript:window.__svgExecuted=true" xlink:href="data:text/html,active" target="_top"><text>active link</text><animate attributeName="href" values="javascript:window.__svgExecuted=true"/><set attributeName="href" to="https://svg-attack.invalid/navigate"/></a>
+  <a href="#safe-target"><text>local fragment</text></a>
+  <use href="https://svg-attack.invalid/use#shape"/>
+  <image href="/capability-probe-image"/><feImage xlink:href="/capability-probe-filter"/>
+  <fake:script>window.__svgExecuted=true</fake:script>
+  <foreignObject width="150" height="50"><div xmlns="http://www.w3.org/1999/xhtml" style="display:table-cell;color:blue" onclick="window.__svgExecuted=true">
+    <b>Readable</b><br/><span>日本語</span>
+    <iframe src="/capability-probe-frame" srcdoc="&lt;script>parent.__svgExecuted=true&lt;/script>"/>
+    <object data="/capability-probe-object"/><embed src="/capability-probe-embed"/>
+    <form action="javascript:window.__svgExecuted=true"><button formaction="/capability-probe-form">submit</button></form>
+    <img src="/capability-probe-img" onerror="window.__svgExecuted=true"/>
+    <style>body{color:red}</style><link rel="stylesheet" href="/capability-probe-style"/>
+    <svg xmlns="http://www.w3.org/2000/svg" onload="window.__svgExecuted=true"><script>window.__svgExecuted=true</script></svg>
+    <div src="/capability-probe-src" srcdoc="active" data="active" action="active" formaction="active" fake:href="active">tail label</div>
+  </div></foreignObject>
+</svg>

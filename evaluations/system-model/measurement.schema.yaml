@@ -1,0 +1,775 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+title: Construction measurement exchange
+description: Local evaluation records; these do not establish Corpus semantics or completion.
+$defs:
+  sha:
+    type: string
+    pattern: '^([a-f0-9]{40}|[a-f0-9]{64})$'
+  checkout:
+    type: object
+    additionalProperties: false
+    required: [path, revision]
+    properties:
+      path: {type: string, minLength: 1}
+      revision: {$ref: '#/$defs/sha'}
+  measurement:
+    type: object
+    additionalProperties: false
+    required: [run_id, group, basis, run_manifest, logs, process, analysis, analysis_report, output, collection_warnings]
+    properties:
+      run_id: {type: string}
+      group: {enum: [state-and-subsystem, architecture, domain, verification]}
+      basis:
+        description: Corpus-relative path to this group's canonical basis-facts.json.
+        type: string
+      run_manifest: {type: string}
+      logs: {type: string}
+      process:
+        type: object
+        required: [worker_terminated, stop_reason]
+        properties:
+          worker_terminated: {type: boolean}
+          stop_reason: {type: string}
+      analysis: {$ref: '#/$defs/analysis_summary'}
+      analysis_report: {type: string}
+      analysis_seconds: {type: number, minimum: 0}
+      total_elapsed_seconds: {type: number, minimum: 0}
+      outcome: {$ref: '#/$defs/outcome'}
+      settings: {$ref: '#/$defs/settings'}
+      output: {type: object}
+      collection_warnings: {type: array, items: {type: string}}
+  outcome:
+    type: object
+    additionalProperties: false
+    required: [execution, run_outcome, construction_status, result]
+    properties:
+      execution: {enum: [completed, interrupted, failed, budget-exhausted, incomplete]}
+      # Preserve the modeler's reported values without treating them as acceptance.
+      run_outcome: {type: [string, 'null']}
+      construction_status: {type: [string, 'null']}
+      result: {enum: [complete, incomplete, interrupted, failed]}
+  activity:
+    type: object
+    additionalProperties: false
+    required: [activity, purpose, subject, reason]
+    properties:
+      activity:
+        enum: [context-loading, investigation, authoring, inventory, validation-repair, finalization]
+      subject: {type: string, minLength: 1, maxLength: 300}
+      reason:
+        enum: [initial, context-restoration, new-question, repair, continuation]
+      # Optional batch context refines attribution without requiring per-file events.
+      batch: {type: string, minLength: 1, maxLength: 160}
+      perspective: {type: string, minLength: 1, maxLength: 160}
+      facet_kind: {type: string, minLength: 1, maxLength: 160}
+      repair_origin:
+        description: Why this repair batch started. Omission in retained evidence means unknown.
+        enum: [validation, self-review, other, unknown]
+      validation_report:
+        description: Immutable report path returned by validation, absolute or corpus-relative. Attribution only; never a read request.
+        type: string
+        minLength: 1
+        maxLength: 1024
+      purpose:
+        enum: [guidance-loading, source-investigation, inventory, initial-authoring, author-self-review, validation-execution, validation-report-inspection, semantic-correction, representation-repair, context-recovery, finalization, unknown]
+    allOf:
+    - if:
+        required: [repair_origin]
+      then:
+        properties:
+          purpose: {enum: [representation-repair, semantic-correction]}
+    - if:
+        required: [repair_origin]
+        properties: {repair_origin: {const: validation}}
+      then:
+        required: [validation_report]
+    - if:
+        required: [validation_report]
+      then:
+        required: [repair_origin]
+        properties: {repair_origin: {const: validation}}
+  analysis:
+    type: object
+    additionalProperties: false
+    required: [thread_id, turn_ids, evidence, usage, effective_settings, items, warnings, limitations]
+    properties:
+      construction: {$ref: '#/$defs/construction_analysis'}
+      thread_id: {type: [string, 'null']}
+      turn_ids: {type: array, items: {type: string}, uniqueItems: true}
+      evidence:
+        type: object
+        additionalProperties: false
+        required: [cli, rollout, receipts, end_at]
+        properties:
+          cli: {type: [string, 'null']}
+          rollout: {type: [string, 'null']}
+          receipts: {type: [string, 'null']}
+          end_at: {type: [string, 'null']}
+      usage:
+        type: object
+        additionalProperties: false
+        required: [views, conflicts, unique_response_records, counting]
+        properties:
+          views:
+            type: object
+            additionalProperties: false
+            required: [cli_turn_totals, rollout_response_sum, rollout_last_turn_totals]
+            properties:
+              cli_turn_totals: {$ref: '#/$defs/counters'}
+              rollout_response_sum: {$ref: '#/$defs/counters'}
+              rollout_last_turn_totals: {$ref: '#/$defs/counters'}
+          conflicts: {type: array, items: {type: object}}
+          unique_response_records: {type: integer, minimum: 0}
+          records: {type: array, items: {$ref: '#/$defs/usage_record'}}
+          cli_capture_sha256: {type: [string, 'null']}
+          counting: {type: string}
+      effective_settings: {type: array, items: {type: object}}
+      items:
+        type: object
+        additionalProperties: false
+        required: [source, counts, interval_union_seconds, repeated_retrieval_commands, activity_markers, invalid_activity_markers, marker_bytes, self_reported_activity_spans]
+        properties:
+          source: {enum: [cli, rollout]}
+          counts: {$ref: '#/$defs/counts'}
+          interval_union_seconds:
+            type: object
+            additionalProperties: {type: [number, 'null'], minimum: 0}
+          repeated_retrieval_commands: {type: object}
+          activity_markers: {type: array, items: {type: object}}
+          invalid_activity_markers: {type: array, items: {type: object}}
+          marker_bytes: {type: integer, minimum: 0}
+          self_reported_activity_spans: {type: object}
+      tool_outputs:
+        type: object
+        additionalProperties: false
+        required: [availability, response_count, responses_with_outer_notice, responses_with_nested_notice, command_previews_with_notice, preview_outputs_present_in_response, preview_delivery_unresolved, responses, command_previews, warnings, interpretation]
+        properties:
+          availability: {enum: [observed, unavailable]}
+          response_count: {type: integer, minimum: 0}
+          responses_with_outer_notice: {type: integer, minimum: 0}
+          responses_with_nested_notice: {type: integer, minimum: 0}
+          command_previews_with_notice: {type: integer, minimum: 0}
+          preview_outputs_present_in_response: {type: integer, minimum: 0}
+          preview_delivery_unresolved: {type: integer, minimum: 0}
+          responses: {type: array, items: {type: object}}
+          command_previews: {type: array, items: {type: object}}
+          warnings: {type: array, items: {type: object}}
+          interpretation: {type: string}
+      warnings: {type: array, items: {type: object}}
+      limitations: {type: array, items: {type: string}}
+  analysis_summary:
+    description: Aggregate observations and complete diagnostics; per-event detail remains in the linked analysis report.
+    type: object
+    additionalProperties: false
+    required: [thread_id, turn_ids, usage, items, warnings, limitations]
+    properties:
+      construction:
+        description: Aggregates only; detailed locators, requests, activities and versions stay in the external analysis.
+        type: object
+        additionalProperties: false
+        required: [context, attribution, by_purpose, timing, artifacts, validation, analysis_seconds, gap_codes]
+        properties:
+          context: {type: object}
+          attribution: {$ref: '#/$defs/activity_attribution'}
+          by_purpose: {type: array, items: {type: object}}
+          timing: {type: object}
+          artifacts: {type: object}
+          validation: {$ref: '#/$defs/validation_summary'}
+          analysis_seconds: {type: [number, 'null'], minimum: 0}
+          gap_codes: {type: array, items: {type: string}}
+      thread_id: {$ref: '#/$defs/analysis/properties/thread_id'}
+      turn_ids: {$ref: '#/$defs/analysis/properties/turn_ids'}
+      usage:
+        type: object
+        additionalProperties: false
+        required: [views, conflicts, unique_response_records, counting]
+        properties:
+          views: {$ref: '#/$defs/analysis/properties/usage/properties/views'}
+          conflicts: {$ref: '#/$defs/analysis/properties/usage/properties/conflicts'}
+          unique_response_records: {$ref: '#/$defs/analysis/properties/usage/properties/unique_response_records'}
+          counting: {$ref: '#/$defs/analysis/properties/usage/properties/counting'}
+      items:
+        type: object
+        additionalProperties: false
+        required: [source, counts, interval_union_seconds, repeated_retrieval_distinct_commands, activity_marker_count, marker_bytes, self_reported_activity_spans]
+        properties:
+          source: {$ref: '#/$defs/analysis/properties/items/properties/source'}
+          counts: {$ref: '#/$defs/counts'}
+          interval_union_seconds: {$ref: '#/$defs/analysis/properties/items/properties/interval_union_seconds'}
+          repeated_retrieval_distinct_commands: {type: integer, minimum: 0}
+          activity_marker_count: {type: integer, minimum: 0}
+          marker_bytes: {$ref: '#/$defs/analysis/properties/items/properties/marker_bytes'}
+          self_reported_activity_spans: {$ref: '#/$defs/analysis/properties/items/properties/self_reported_activity_spans'}
+      tool_outputs:
+        type: object
+        additionalProperties: false
+        required: [availability, response_count, responses_with_outer_notice, responses_with_nested_notice, command_previews_with_notice, preview_outputs_present_in_response, preview_delivery_unresolved, warnings, interpretation]
+        properties:
+          availability: {$ref: '#/$defs/analysis/properties/tool_outputs/properties/availability'}
+          response_count: {type: integer, minimum: 0}
+          responses_with_outer_notice: {type: integer, minimum: 0}
+          responses_with_nested_notice: {type: integer, minimum: 0}
+          command_previews_with_notice: {type: integer, minimum: 0}
+          preview_outputs_present_in_response: {type: integer, minimum: 0}
+          preview_delivery_unresolved: {type: integer, minimum: 0}
+          warnings: {$ref: '#/$defs/analysis/properties/tool_outputs/properties/warnings'}
+          interpretation: {$ref: '#/$defs/analysis/properties/tool_outputs/properties/interpretation'}
+      warnings: {$ref: '#/$defs/analysis/properties/warnings'}
+      limitations: {$ref: '#/$defs/analysis/properties/limitations'}
+  counts:
+    type: object
+    additionalProperties: {type: integer, minimum: 0}
+  counters:
+    type: object
+    additionalProperties: false
+    properties:
+      input_tokens: {type: integer, minimum: 0}
+      cached_input_tokens: {type: integer, minimum: 0}
+      cache_write_input_tokens: {type: integer, minimum: 0}
+      output_tokens: {type: integer, minimum: 0}
+      reasoning_output_tokens: {type: integer, minimum: 0}
+      total_tokens: {type: integer, minimum: 0}
+  usage_view:
+    enum: [cli_turn_totals, rollout_response_sum, rollout_last_turn_totals]
+  usage_record:
+    type: object
+    additionalProperties: false
+    required: [view, thread_id, turn_id, turn_identity, response_id, counters]
+    properties:
+      view: {$ref: '#/$defs/usage_view'}
+      thread_id: {type: [string, 'null']}
+      turn_id: {type: string}
+      turn_identity: {enum: [provider, cli-ordinal]}
+      response_id: {type: [string, 'null']}
+      counters: {$ref: '#/$defs/counters'}
+  requested_settings:
+    type: object
+    additionalProperties: false
+    properties:
+      model: {type: [string, 'null']}
+      effort: {type: [string, 'null']}
+      service_tier: {type: [string, 'null']}
+  settings:
+    type: object
+    additionalProperties: false
+    required: [requested, launch, observed, request_overrides, checks]
+    properties:
+      requested: {$ref: '#/$defs/requested_settings'}
+      launch: {$ref: '#/$defs/requested_settings'}
+      observed: {type: array, items: {type: object}}
+      request_overrides: {type: array, items: {enum: [model, effort, service_tier]}}
+      checks: {type: array, items: {type: object}}
+  usage_role:
+    enum: [modeler, helper, repair, comparison-analysis, development-setup]
+  accounting_input:
+    description: Operator inventory of analysis reports, including required helpers and repairs.
+    type: object
+    additionalProperties: false
+    required: [analyses]
+    properties:
+      modeling_sessions_complete: {type: boolean, default: false}
+      analyses:
+        type: array
+        items:
+          type: object
+          additionalProperties: false
+          required: [path, role, usage_view]
+          properties:
+            path: {type: string, minLength: 1}
+            role: {$ref: '#/$defs/usage_role'}
+            usage_view: {$ref: '#/$defs/usage_view'}
+            requested_settings: {$ref: '#/$defs/requested_settings'}
+            launch_settings: {$ref: '#/$defs/requested_settings'}
+      observations: {$ref: '#/$defs/observations'}
+  observations:
+    description: Operator observations; payload estimates never enter actual inference totals.
+    type: object
+    additionalProperties: false
+    properties:
+      total_elapsed_seconds: {type: [number, 'null'], minimum: 0}
+      queries:
+        type: array
+        items:
+          type: object
+          additionalProperties: false
+          required: [query_id]
+          properties:
+            query_id: {type: string, minLength: 1}
+            elapsed_seconds: {type: [number, 'null'], minimum: 0}
+            request_bytes: {type: [integer, 'null'], minimum: 0}
+            response_bytes: {type: [integer, 'null'], minimum: 0}
+            estimated_payload_tokens: {type: [number, 'null'], minimum: 0}
+            estimator: {type: [string, 'null']}
+            evidence: {type: array, items: {type: string}}
+          if:
+            required: [estimated_payload_tokens]
+            properties:
+              estimated_payload_tokens: {type: number}
+          then:
+            required: [estimator]
+            properties:
+              estimator: {type: string, minLength: 1}
+  inference_totals:
+    type: object
+    additionalProperties: false
+    required: [input_tokens, cached_input_tokens, output_tokens, reasoning_output_tokens, total_inference_tokens]
+    properties:
+      input_tokens: {type: [integer, 'null'], minimum: 0}
+      cached_input_tokens: {type: [integer, 'null'], minimum: 0}
+      output_tokens: {type: [integer, 'null'], minimum: 0}
+      reasoning_output_tokens: {type: [integer, 'null'], minimum: 0}
+      total_inference_tokens: {type: [integer, 'null'], minimum: 0}
+  accounting:
+    type: object
+    additionalProperties: false
+    required: [sessions, usage_records, totals_by_role, modeler_including_helpers_and_repairs, modeling_sessions_complete, modeler_settings, warnings, observations, counting, limitations]
+    properties:
+      sessions: {type: array, items: {type: object}}
+      usage_records: {type: array, items: {type: object}}
+      totals_by_role:
+        type: object
+        propertyNames: {$ref: '#/$defs/usage_role'}
+        additionalProperties: {$ref: '#/$defs/inference_totals'}
+      modeler_including_helpers_and_repairs: {$ref: '#/$defs/inference_totals'}
+      modeling_sessions_complete: {type: boolean}
+      modeler_settings: {type: object}
+      warnings: {type: array, items: {type: object}}
+      observations: {$ref: '#/$defs/observations'}
+      counting: {type: string}
+      limitations: {type: array, items: {type: string}}
+  resource_roots:
+    description: Operator bindings from retained invocation provenance; no filesystem traversal or content acquisition.
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      required: [name, path, role]
+      properties:
+        name: {type: string, minLength: 1}
+        path: {type: string, pattern: '^/'}
+        role: {enum: [tooling, areas, source, candidate, invocation]}
+        revision: {$ref: '#/$defs/sha'}
+        area_release: {type: string, minLength: 1}
+  activity_attribution:
+    description: Coverage of self-reported activity labels, separate from verified work or provider compaction usage.
+    type: object
+    additionalProperties: false
+    required: [markers, rows, elapsed_coverage_available, compaction_response_count, compaction_usage, interpretation]
+    properties:
+      markers:
+        type: object
+        additionalProperties: false
+        required: [valid, invalid, unknown_purpose, untimed]
+        properties:
+          valid: {type: integer, minimum: 0}
+          invalid: {type: integer, minimum: 0}
+          unknown_purpose: {type: integer, minimum: 0}
+          untimed: {type: integer, minimum: 0}
+      rows:
+        type: array
+        minItems: 3
+        maxItems: 3
+        items:
+          type: object
+          additionalProperties: false
+          required: [status, elapsed_seconds, elapsed_percent, response_count, usage, delivery_count, delivered_bytes]
+          properties:
+            status: {enum: [attributed, unknown-purpose, unattributed]}
+            elapsed_seconds: {type: [number, 'null'], minimum: 0}
+            elapsed_percent: {type: [number, 'null'], minimum: 0, maximum: 100}
+            response_count: {type: integer, minimum: 0}
+            usage: {$ref: '#/$defs/inference_totals'}
+            delivery_count: {type: integer, minimum: 0}
+            delivered_bytes: {type: integer, minimum: 0}
+      elapsed_coverage_available: {type: boolean}
+      compaction_response_count: {type: integer, minimum: 0}
+      compaction_usage: {$ref: '#/$defs/inference_totals'}
+      interpretation: {type: string}
+  construction_analysis:
+    description: External diagnostic ledgers. These records do not change inference accounting or establish model quality.
+    type: object
+    additionalProperties: false
+    required: [context, completion, attribution, calls, gaps, analysis_seconds]
+    properties:
+      attribution: {$ref: '#/$defs/activity_attribution'}
+      validation: {$ref: '#/$defs/validation_analysis'}
+      artifacts:
+        type: object
+        additionalProperties: false
+        required: [observations, changes, summary, evidence, interpretation]
+        properties:
+          observations: {type: array, items: {type: object}}
+          excluded_validation:
+            description: Report and gap observations outside selected turns, retained only to distinguish reuse and persistent capture failures.
+            type: array
+            items: {type: object, required: [evidence_line, findings, gaps]}
+          changes: {type: array, items: {type: object}}
+          summary: {type: object}
+          evidence: {type: [string, 'null']}
+          interpretation: {type: string}
+      context:
+        type: object
+        additionalProperties: false
+        required: [resources, deliveries, requests, summary, interpretation]
+        properties:
+          resources:
+            type: array
+            items:
+              type: object
+              required: [resource_id, path, category, deliveries, bytes, overlap_bytes, loading_requirement]
+              properties:
+                resource_id: {type: string, minLength: 1}
+                path: {type: string}
+                category: {type: string}
+                deliveries: {type: integer, minimum: 1}
+                bytes: {type: integer, minimum: 0}
+                overlap_bytes: {type: integer, minimum: 0}
+                repository_revision: {type: [string, 'null']}
+                loading_requirement: {type: [string, 'null']}
+          deliveries:
+            type: array
+            items: {$ref: '#/$defs/context_delivery'}
+          requests:
+            description: Parsed command intent, separate from delivered segments; unmatched requests remain inspectable.
+            type: array
+            items:
+              type: object
+              required: [paths, root, item_id, turn_id, call_id, association]
+              properties:
+                paths: {type: array, minItems: 1, items: {type: string}}
+                root: {type: string}
+                item_id: {type: [string, 'null']}
+                turn_id: {type: [string, 'null']}
+                call_id: {type: [string, 'null']}
+                association: {enum: [full-output-match, unresolved]}
+          guidance_requests:
+            description: Literal guidance command intent. A matched structured response can still be one page; success and plain-text output do not prove complete instruction delivery.
+            type: array
+            items:
+              type: object
+              required: [mode, stage, resources, item_id, turn_id, call_id, association, max_bytes, max_bytes_argument, cursor, exit_code, structured_response_observed, response_complete, response_next_cursor]
+              properties:
+                mode: {enum: [select, read]}
+                stage: {type: string}
+                resources: {type: array, items: {type: string}}
+                item_id: {type: [string, 'null']}
+                turn_id: {type: [string, 'null']}
+                max_bytes: {type: [integer, 'null']}
+                max_bytes_argument: {type: [string, 'null']}
+                cursor: {type: [string, 'null']}
+                exit_code: {type: [integer, 'null']}
+                call_id: {type: [string, 'null']}
+                association: {enum: [full-output-match, unresolved]}
+                structured_response_observed: {type: boolean}
+                response_complete: {type: [boolean, 'null']}
+                response_next_cursor: {type: [string, 'null']}
+          summary: {type: object}
+          interpretation: {type: string}
+      completion:
+        type: object
+        additionalProperties: false
+        required: [activities, responses, compactions, by_purpose, timing, provider_input_distribution]
+        properties:
+          activities:
+            type: array
+            items:
+              type: object
+              required: [activity_id, turn_id, purpose, self_reported_span_seconds]
+              properties:
+                activity_id: {type: string}
+                turn_id: {type: [string, 'null']}
+                purpose: {type: string}
+                self_reported_span_seconds: {type: [number, 'null'], minimum: 0}
+          responses:
+            type: array
+            items:
+              type: object
+              required: [thread_id, turn_id, response_id, counters, activity_id, purpose]
+              properties:
+                thread_id: {type: [string, 'null']}
+                turn_id: {type: string}
+                response_id: {type: string}
+                counters: {$ref: '#/$defs/counters'}
+                activity_id: {type: [string, 'null']}
+                purpose: {type: string}
+          compactions:
+            description: Shared observed boundaries for activity and resource history; a provider response identity is optional.
+            type: array
+            items: {type: object}
+          by_purpose:
+            type: array
+            items:
+              type: object
+              required: [purpose, response_count, usage, self_reported_span_seconds]
+              properties:
+                purpose: {type: string}
+                response_count: {type: integer, minimum: 0}
+                usage: {$ref: '#/$defs/inference_totals'}
+                self_reported_span_seconds: {type: [number, 'null'], minimum: 0}
+          timing:
+            type: object
+            additionalProperties: false
+            required: [intervals, missing_intervals, union_seconds_by_kind, selected_wall_seconds, observed_interval_union_seconds, unexplained_wall_seconds, lifecycle, turn_bounds, interpretation]
+            properties:
+              intervals:
+                type: array
+                items:
+                  type: object
+                  required: [kind, identity, turn_id, start_seconds, end_seconds, seconds, basis, line]
+                  properties:
+                    kind: {enum: [command, compaction, tool-roundtrip, provider-request, assistant-message]}
+                    seconds: {type: number, minimum: 0}
+                    start_seconds: {type: number}
+                    end_seconds: {type: number}
+                    basis: {type: string}
+              missing_intervals: {$ref: '#/$defs/counts'}
+              union_seconds_by_kind:
+                type: object
+                additionalProperties: {type: [number, 'null'], minimum: 0}
+              selected_wall_seconds: {type: [number, 'null'], minimum: 0}
+              observed_interval_union_seconds: {type: [number, 'null'], minimum: 0}
+              unexplained_wall_seconds: {type: [number, 'null'], minimum: 0}
+              lifecycle: {type: object}
+              turn_bounds: {type: array, items: {type: object, required: [turn_id]}}
+              interpretation: {type: string}
+          provider_input_distribution: {type: object}
+      calls: {type: array, items: {type: object}}
+      gaps: {type: array, items: {type: object, required: [code], properties: {code: {type: string}}}}
+      analysis_seconds: {type: [number, 'null'], minimum: 0}
+  context_delivery:
+    type: object
+    additionalProperties: false
+    required: [delivery_id, resource_id, thread_id, turn_id, call_id, line, timestamp, activity_id, purpose, range, version, bytes, characters, estimated_tokens, estimator, relation, overlap_characters, overlap_bytes, changed_overlap, post_compaction_redelivery, declared_context_restoration, context_window, reader_complete, request_observed, continuation_observed, truncation_notice_in_response, exposure]
+    properties:
+      delivery_id: {type: string, minLength: 1}
+      resource_id: {type: string, minLength: 1}
+      thread_id: {type: [string, 'null']}
+      turn_id: {type: string}
+      call_id: {type: string}
+      line: {type: integer, minimum: 1}
+      timestamp: {type: [string, 'null']}
+      activity_id: {type: [string, 'null']}
+      purpose: {type: string}
+      range:
+        type: object
+        additionalProperties: false
+        required: [start_line, start_column, end_line_exclusive, end_column_exclusive]
+        properties:
+          start_line: {type: integer, minimum: 1}
+          start_column: {type: integer, minimum: 1}
+          end_line_exclusive: {type: integer, minimum: 1}
+          end_column_exclusive: {type: integer, minimum: 1}
+      version:
+        type: object
+        additionalProperties: false
+        required: [fragment_sha256, repository_revision, file_sha256, basis]
+        properties:
+          fragment_sha256: {$ref: '#/$defs/sha'}
+          repository_revision: {type: [string, 'null']}
+          file_sha256: {type: [string, 'null']}
+          basis: {type: string}
+      bytes: {type: integer, minimum: 0}
+      characters: {type: integer, minimum: 0}
+      estimated_tokens: {type: number, minimum: 0}
+      estimator: {type: string, minLength: 1}
+      relation: {enum: [first-delivery, changed-content, pagination-continuation, overlapping-reread, new-range]}
+      overlap_characters: {type: integer, minimum: 0}
+      overlap_bytes: {type: integer, minimum: 0}
+      changed_overlap: {type: boolean}
+      post_compaction_redelivery: {type: boolean}
+      declared_context_restoration: {type: boolean}
+      context_window: {type: integer, minimum: 0}
+      reader_complete: {type: [boolean, 'null']}
+      request_observed: {type: boolean}
+      continuation_observed: {type: boolean}
+      truncation_notice_in_response: {type: boolean}
+      exposure:
+        type: object
+        additionalProperties: false
+        required: [status, subsequent_responses_before_compaction, observed_request_inclusions]
+        properties:
+          status: {const: estimated}
+          subsequent_responses_before_compaction: {type: integer, minimum: 0}
+          observed_request_inclusions: {type: 'null'}
+  observed_count:
+    description: Null when no usable observation establishes a count.
+    type: [integer, 'null']
+    minimum: 0
+  diagnostic_counts:
+    type: object
+    additionalProperties: {type: integer, minimum: 0}
+  validation_summary:
+    description: Counts of observed reports, distinct from unobserved executions and model acceptance.
+    type: object
+    additionalProperties: false
+    required: [observed_attempts, failed_attempts, model_attempts, record_attempts, rechecks_after_failure, errors_by_code, errors_by_category, error_occurrences, first_validation, repair_batches, repairs_by_origin]
+    properties:
+      observed_attempts: {$ref: '#/$defs/observed_count'}
+      failed_attempts: {$ref: '#/$defs/observed_count'}
+      model_attempts: {$ref: '#/$defs/observed_count'}
+      record_attempts: {$ref: '#/$defs/observed_count'}
+      rechecks_after_failure:
+        description: An observed report following a failed report of the same operation kind; does not prove the repair caused the recheck.
+        $ref: '#/$defs/observed_count'
+      errors_by_code: {$ref: '#/$defs/diagnostic_counts'}
+      errors_by_category: {$ref: '#/$defs/diagnostic_counts'}
+      error_occurrences: {$ref: '#/$defs/diagnostic_counts'}
+      first_validation:
+        type: object
+        additionalProperties: false
+        required: [failed_facets, passed_facets, unknown_facets, evaluated_facets, failure_rate]
+        properties:
+          failed_facets: {type: integer, minimum: 0}
+          passed_facets: {type: integer, minimum: 0}
+          unknown_facets: {type: integer, minimum: 0}
+          evaluated_facets: {type: integer, minimum: 0}
+          failure_rate: {type: [number, 'null'], minimum: 0, maximum: 1}
+      repair_batches: {$ref: '#/$defs/observed_count'}
+      repairs_by_origin: {$ref: '#/$defs/diagnostic_counts'}
+  validation_analysis:
+    type: object
+    additionalProperties: false
+    required: [attempts, first_validation, repairs, summary, interpretation]
+    properties:
+      summary: {$ref: '#/$defs/validation_summary'}
+      interpretation: {type: string}
+      attempts:
+        type: array
+        items:
+          type: object
+          additionalProperties: false
+          required: [report, sha256, timestamp, kind, outcome, coverage, diagnostics, previous_report]
+          properties:
+            report: {type: string}
+            sha256: {$ref: '#/$defs/sha'}
+            timestamp: {type: [string, 'null']}
+            kind: {enum: [model, records]}
+            outcome: {enum: [pass, fail, incomplete]}
+            coverage: {enum: [complete, partial]}
+            previous_report: {type: [string, 'null']}
+            diagnostics:
+              type: array
+              items:
+                type: object
+                additionalProperties: false
+                required: [code, severity, category, repository, path, owner, subject, pointer, occurrence]
+                properties:
+                  code: {type: string}
+                  severity: {enum: [error, warning]}
+                  category: {enum: [markdown-convention, profile-conformance, semantic-reference-evidence, tooling-contract, unknown]}
+                  repository: {type: [string, 'null']}
+                  path: {type: [string, 'null']}
+                  owner: {type: [string, 'null']}
+                  subject: {type: [string, 'null']}
+                  pointer: {type: [string, 'null']}
+                  occurrence: {enum: [first-observed, repeated, unknown]}
+      first_validation:
+        type: array
+        items:
+          type: object
+          additionalProperties: false
+          required: [path, report, result]
+          properties:
+            path: {type: string}
+            report: {type: [string, 'null']}
+            result: {enum: [pass, fail, unknown]}
+      repairs:
+        type: array
+        items:
+          type: object
+          additionalProperties: false
+          required: [batch, purpose, origin, validation_report, report_available, diagnostic_codes, activity_ids, affected_facets, self_reported_span_seconds, usage]
+          properties:
+            batch: {type: [string, 'null']}
+            purpose: {enum: [representation-repair, semantic-correction]}
+            origin: {enum: [validation, self-review, other, unknown]}
+            validation_report: {type: [string, 'null']}
+            report_available: {type: boolean}
+            diagnostic_codes: {type: array, items: {type: string}}
+            activity_ids: {type: array, items: {type: string}}
+            affected_facets: {type: array, items: {type: string}}
+            self_reported_span_seconds: {type: [number, 'null'], minimum: 0}
+            usage: {$ref: '#/$defs/inference_totals'}
+  artifact_version:
+    type: [object, 'null']
+    additionalProperties: false
+    required: [sha256, bytes, payload, sections]
+    properties:
+      sha256: {$ref: '#/$defs/sha'}
+      bytes: {type: integer, minimum: 0}
+      payload: {type: string, minLength: 1}
+      sections:
+        type: object
+        additionalProperties: {$ref: '#/$defs/sha'}
+  artifact_change:
+    type: object
+    additionalProperties: false
+    required: [path, operation, before, after, changed_sections, classification, classification_basis, logical_writes, evidence]
+    properties:
+      path: {type: string, pattern: '^model/'}
+      operation: {enum: [baseline, created, modified, deleted, recreated]}
+      before: {$ref: '#/$defs/artifact_version'}
+      after: {$ref: '#/$defs/artifact_version'}
+      changed_sections:
+        description: Heading-local content changes; an empty list with absent versions means unavailable, not unchanged.
+        type: array
+        items:
+          type: object
+          required: [section, change, before_sha256, after_sha256]
+          properties:
+            section: {type: string}
+            change: {enum: [added, removed, modified]}
+            before_sha256: {type: [string, 'null']}
+            after_sha256: {type: [string, 'null']}
+      classification: {enum: [initial-authoring, semantic-correction, representation-repair, unknown]}
+      classification_basis: {type: string, minLength: 1}
+      logical_writes:
+        description: Available only from an audit that states its logical write boundary; snapshot revisions cannot supply syscall or intermediate-write counts.
+        type: [integer, 'null']
+        minimum: 1
+      evidence: {type: array, items: {type: string, minLength: 1}}
+  artifact_observation:
+    description: One observation boundary or explicitly normalized retained audit batch. Missing versions remain null.
+    type: object
+    additionalProperties: false
+    required: [observation_id, origin, boundary, thread_id, turn_id, turn_identity, cli_item_id, line, timestamp, activity, changes, findings, collection_seconds, gaps]
+    properties:
+      observation_id: {type: string, minLength: 1}
+      origin: {enum: [collector, retained-audit]}
+      boundary: {type: string, minLength: 1}
+      thread_id: {type: [string, 'null']}
+      turn_id: {type: [string, 'null']}
+      turn_identity: {enum: [provider, cli-ordinal, unavailable]}
+      cli_item_id: {type: [string, 'null']}
+      line: {type: [integer, 'null'], minimum: 1}
+      timestamp: {type: [string, 'null']}
+      activity:
+        anyOf:
+        - {$ref: '#/$defs/activity'}
+        - {type: 'null'}
+      changes: {type: array, items: {$ref: '#/$defs/artifact_change'}}
+      findings: {type: array, items: {type: object}}
+      collection_seconds:
+        description: Snapshot processing and payload persistence, excluding this observation's append; supervisor overhead also covers append time.
+        type: [number, 'null']
+        minimum: 0
+      gaps: {type: array, items: {type: object, required: [code], properties: {code: {type: string}}}}
+    allOf:
+    - if:
+        properties: {origin: {const: retained-audit}}
+      then:
+        properties:
+          thread_id: {type: string, minLength: 1}
+          turn_id: {type: string, minLength: 1}
+          changes:
+            items:
+              properties:
+                evidence: {minItems: 1}
+    - if:
+        properties: {origin: {const: collector}}
+      then:
+        properties:
+          changes:
+            items:
+              properties:
+                logical_writes: {type: 'null'}

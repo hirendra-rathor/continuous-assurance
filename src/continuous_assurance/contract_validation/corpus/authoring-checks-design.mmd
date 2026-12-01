@@ -1,0 +1,22 @@
+---
+config:
+  theme: neutral
+  flowchart:
+    wrappingWidth: 360
+    nodeSpacing: 30
+    rankSpacing: 40
+---
+flowchart TB
+    request["check_corpus<br/>SourceSelection + tooling_root"] --> capture["load_sources and parse_sources<br/>Capture selected commits and current definitions"]
+    capture --> envelope["validate_source_facts<br/>Check schema, captured bindings and spans"]
+    envelope -->|"usable envelope"| definitions["Join captured model inventories and profile declarations<br/>Validate typed context objects and normalize declarations"]
+    definitions --> inventory["Check system roots, identities and Perspective dependencies<br/>Inventory Facet and Aspect targets from paths and headings"]
+    inventory --> decode["decode_structural_declarations<br/>Decode independently usable Facets, Aspects and claim rows"]
+    decode --> references["Verify forward references have valid target declarations"]
+    references --> result["AuthoringResult<br/>SourceFacts + located declarations + partial ValidationResult"]
+    capture -. "Unreadable files preserve usable siblings" .-> errors
+    envelope -. "Invalid envelope stops dependent decoding" .-> errors
+    definitions -. "Invalid context/model stops its dependent documents" .-> errors
+    decode -. "Independent fields and sibling declarations continue" .-> errors
+    references --> errors["ordered_diagnostics<br/>Deduplicate and sort diagnostics with authored locations"]
+    errors --> result

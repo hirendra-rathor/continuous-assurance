@@ -1,0 +1,57 @@
+%% Subordinate view; Facet rollups, not authored Facet claims.
+%% Bases: ../semantic-model.md
+%% Same-kind arcs connect distinct occurrences; they do not permit an instance self-cycle.
+%% Question: Which Facet kinds connect through registered Aspect endpoints?
+%%{init: {"theme":"base","layout":"elk","flowchart":{"htmlLabels":true,"curve":"linear","nodeSpacing":35,"rankSpacing":75},"themeVariables":{"fontFamily":"Arial, sans-serif","fontSize":"15px","edgeLabelBackground":"#ffffff"}}}%%
+flowchart LR
+    subgraph domain["Domain (referenced)"]
+        n3["Concepts"]
+        n4["Participants"]
+        n5["Rules"]
+        n6["Intentions"]
+        n7["Required capabilities"]
+    end
+    subgraph architecture["Architecture (referenced)"]
+        n0["Architectural participants"]
+        n1["Runtime units"]
+        n2["System context"]
+    end
+    subgraph subsystem_design["Subsystem Design (referenced)"]
+        n9["Components"]
+        n10["Configuration controls"]
+        n11["Local capabilities"]
+    end
+    subgraph subsystem_interfaces["Subsystem Interfaces (referenced)"]
+        n12["Exchanges"]
+        n13["Interfaces"]
+    end
+    subgraph verification["Verification (local)"]
+        n14["Tests"]
+    end
+    n14 -.->|"targets"| n6
+    n14 -.->|"targets"| n3
+    n14 -.->|"targets"| n4
+    n14 -.->|"targets"| n7
+    n14 -.->|"targets"| n5
+    n14 -.->|"targets"| n2
+    n14 -.->|"targets"| n0
+    n14 -.->|"targets"| n1
+    n14 -.->|"targets"| n13
+    n14 -.->|"targets"| n12
+    n14 -.->|"targets"| n9
+    n14 -.->|"targets"| n11
+    n14 -.->|"targets"| n10
+    click n0 "../../architecture/semantic-model.md#architectural-participants" "Read the subject definition"
+    click n1 "../../architecture/semantic-model.md#runtime-units" "Read the subject definition"
+    click n2 "../../architecture/semantic-model.md#system-context" "Read the subject definition"
+    click n3 "../../domain/semantic-model.md#concepts" "Read the subject definition"
+    click n4 "../../domain/semantic-model.md#participants" "Read the subject definition"
+    click n5 "../../domain/semantic-model.md#rules" "Read the subject definition"
+    click n6 "../../domain/semantic-model.md#intentions" "Read the subject definition"
+    click n7 "../../domain/semantic-model.md#required-capabilities" "Read the subject definition"
+    click n9 "../../subsystem-design/semantic-model.md#components" "Read the subject definition"
+    click n10 "../../subsystem-design/semantic-model.md#configuration-controls" "Read the subject definition"
+    click n11 "../../subsystem-design/semantic-model.md#local-capabilities" "Read the subject definition"
+    click n12 "../../subsystem-interfaces/semantic-model.md#exchanges" "Read the subject definition"
+    click n13 "../../subsystem-interfaces/semantic-model.md#interfaces" "Read the subject definition"
+    click n14 "../semantic-model.md#tests" "Read the subject definition"

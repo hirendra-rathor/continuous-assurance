@@ -1,0 +1,14 @@
+%% Derived from the offline analysis and accounting procedures in measurement.md.
+sequenceDiagram
+    participant O as Operator
+    participant E as Retained evidence
+    participant A as Offline analyzer
+    participant C as Session accounting
+    O->>A: Select logs, session, turns, and optional evidence bindings
+    A->>E: Read captured logs and referenced version payloads
+    A->>A: Deduplicate records and retain coverage gaps
+    A-->>O: Analysis YAML and optional Markdown report
+    O->>C: Inventory selected analysis reports and session roles
+    C->>C: Deduplicate inference and check settings and coverage
+    C-->>O: Attributed totals, observations, and unresolved gaps
+    Note over A,C: No command execution<br/>or modeling-session launch

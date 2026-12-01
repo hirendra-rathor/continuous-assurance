@@ -1,0 +1,26 @@
+%% Subordinate view; registered Aspect endpoints.
+%% Bases: ../semantic-model.md, ../../verification/semantic-model.md
+%% Same-kind arcs connect distinct occurrences; they do not permit an instance self-cycle.
+%% Question: Which registered connections involve system context?
+%%{init: {"theme":"base","layout":"elk","flowchart":{"htmlLabels":true,"curve":"linear","nodeSpacing":35,"rankSpacing":75},"themeVariables":{"fontFamily":"Arial, sans-serif","fontSize":"15px","edgeLabelBackground":"#ffffff"}}}%%
+flowchart LR
+    subgraph domain["Domain (referenced)"]
+        n3["Purpose and Scope / purpose and context"]
+    end
+    subgraph architecture["Architecture (local)"]
+        n0["Architectural participants / role and scope"]
+        n1["Runtime units / execution context"]
+        n2["System context / system boundary and context"]
+    end
+    subgraph verification["Verification (referenced)"]
+        n4["Tests / verification approach"]
+    end
+    n2 -->|"supports"| n3
+    n0 -->|"participates in"| n2
+    n1 -->|"occurs in"| n2
+    n4 -->|"targets"| n2
+    click n0 "../semantic-model.md#architectural-participants" "Read the subject definition"
+    click n1 "../semantic-model.md#runtime-units" "Read the subject definition"
+    click n2 "../semantic-model.md#system-context" "Read the subject definition"
+    click n3 "../../domain/semantic-model.md#system-purpose-and-scope" "Read the subject definition"
+    click n4 "../../verification/semantic-model.md#tests" "Read the subject definition"

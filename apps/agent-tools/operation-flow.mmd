@@ -1,0 +1,34 @@
+%% Current Agent Tools operations; governed by contracts/agent-tools/design.md.
+flowchart LR
+  Agent[Agent] --> CLI[agent-tools CLI]
+  CLI --> Files[Bounded file reads]
+  Source[Prepared source checkout] --> Files
+  CLI --> Guidance[Resolve selected workflow and area resources]
+  Package[Modeler package and area manifests] --> Guidance
+  Guidance --> Paths[Existing path-based guidance]
+  Paths --> Agent
+  CLI --> Changes[Read committed changes and baseline evidence]
+  Source --> Changes
+  CLI --> Begin[Begin fixed-record lifecycle]
+  Source --> Guard[Verify branch, commit, binding and checkout fidelity]
+  Begin --> Guard
+  Guard --> State[state.yaml authority and checkpoint]
+  CLI --> Inventory[Expand shared eligibility and query bounded pages]
+  Source --> Inventory
+  Inventory --> Policy[source-inventory.yaml selectors and boundaries]
+  Agent --> Authoring[Discover, examine and author model content]
+  Authoring --> Candidate[Model Markdown and semantic handoffs]
+  CLI --> Validation[Validate current candidate and records]
+  Candidate --> Validation
+  CLI --> Propose[Draft initial inventory policy]
+  Source --> Propose
+  Propose --> Draft[Transient policy for agent review]
+  Draft --> Inventory
+  Policy --> Validation
+  Validation --> Guard
+  Validation --> Results[validation.yaml current checks]
+  CLI --> Finish[Finish after semantic decision and passing checks]
+  Results --> Finish
+  Finish --> State
+  CLI --> Diagnostics[Bounded diagnostic pages]
+  Results --> Diagnostics

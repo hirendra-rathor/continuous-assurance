@@ -1,0 +1,22 @@
+%% Subordinate view; registered Aspect endpoints.
+%% Bases: ../semantic-model.md, ../../verification/semantic-model.md
+%% Same-kind arcs connect distinct occurrences; they do not permit an instance self-cycle.
+%% Question: Which registered connections involve runtime units?
+%%{init: {"theme":"base","layout":"elk","flowchart":{"htmlLabels":true,"curve":"linear","nodeSpacing":35,"rankSpacing":75},"themeVariables":{"fontFamily":"Arial, sans-serif","fontSize":"15px","edgeLabelBackground":"#ffffff"}}}%%
+flowchart LR
+    subgraph architecture["Architecture (local)"]
+        n0["Architectural participants / role and scope"]
+        n1["Runtime units / execution context"]
+        n2["System context / system boundary and context"]
+    end
+    subgraph verification["Verification (referenced)"]
+        n3["Tests / verification approach"]
+    end
+    n1 -->|"hosts"| n0
+    n1 -->|"is nested in"| n1
+    n1 -->|"occurs in"| n2
+    n3 -->|"targets"| n1
+    click n0 "../semantic-model.md#architectural-participants" "Read the subject definition"
+    click n1 "../semantic-model.md#runtime-units" "Read the subject definition"
+    click n2 "../semantic-model.md#system-context" "Read the subject definition"
+    click n3 "../../verification/semantic-model.md#tests" "Read the subject definition"

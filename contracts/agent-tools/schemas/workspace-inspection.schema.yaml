@@ -1,0 +1,24 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://hirendra-rathor.github.io/continuous-assurance/schema/agent-tools/workspace-inspection
+title: Selected workspace inspection
+type: object
+additionalProperties: false
+required: [operation, outcome, selection_context, association, snapshot_id, qualification, progress, checkout_verified, diagnostics]
+properties:
+  operation: {const: workspace.inspect}
+  outcome: {enum: [ready, unavailable]}
+  selection_context:
+    type: object
+    required: [source_root, model_root, corpus_id, system_id, modeler]
+    properties:
+      source_root: {type: string}
+      model_root: {type: string}
+      corpus_id: {type: string}
+      system_id: {type: string}
+      modeler: {type: object}
+  association: {enum: [repository-identity, unverified]}
+  snapshot_id: {type: [string, 'null']}
+  qualification: {type: [object, 'null']}
+  progress: {type: object}
+  checkout_verified: {const: false}
+  diagnostics: {type: array, items: {type: object}}

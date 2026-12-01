@@ -1,0 +1,23 @@
+%% Derived from design.md#qualification-reports; authored design owns acceptance.
+flowchart TB
+    manifest["Plan and execution manifest<br/>Candidate, cases, journeys, driver and attempt"]
+    artifacts["Retained job artifacts<br/>Receipts, observations, wheels and process logs"]
+    identity["Report assembler<br/>Validate selection and attempt identity"]
+    stop["Invalid prerequisite<br/>Exit 2; no qualification report"]
+    capture["Evidence capture<br/>Regular files only; omit disposable workspaces"]
+    files["Evidence validator<br/>Correlate records, commands, logs and hashes"]
+    evaluator["Existing completion evaluator<br/>Smoke identity, journey requirements and coverage"]
+    jobs["Actions conclusions<br/>Required only for GitHub attempts"]
+    decision["Report result<br/>Complete, failed, incomplete or invalid<br/>Invalid evidence always withholds qualification"]
+    bundle["Portable report bundle<br/>JSON + Markdown + retained evidence + checksums"]
+    operator["Operator<br/>Review scope, diagnose, rerun or accept and archive"]
+    manifest --> identity
+    identity -->|Invalid plan or manifest| stop
+    identity -->|Valid prerequisites| capture
+    artifacts --> capture
+    capture --> files
+    capture --> evaluator
+    jobs --> evaluator
+    files -->|Independent evidence diagnostics| decision
+    evaluator -->|Selected requirements and exclusions| decision
+    decision --> bundle --> operator

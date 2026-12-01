@@ -1,0 +1,29 @@
+---
+title: Universal Rego policies — purpose and module dependencies
+config:
+  theme: neutral
+  layout: elk
+---
+flowchart LR
+    suite["validation-policy/manifest.yaml<br/>One explicit closure per universal check"]
+    kinds["kinds.rego<br/>Registrations and governing releases"]
+    structure["structure.rego<br/>Context, references, Claim identity<br/>and structural correspondence"]
+    relationships["relationships.rego<br/>Endpoints, boundaries and modeled cycles"]
+    dependencies["dependencies.rego<br/>Area DAG and dependency eligibility"]
+    provenance["provenance.rego<br/>Evidence kinds and source bindings"]
+    facts["facts.rego<br/>Unique lookup, containment context,<br/>explicit references and reachability"]
+    versions["versions.rego<br/>Numeric versions and bounded ranges"]
+    tests["Colocated *_test.rego files<br/>Independent contract fixtures<br/>Excluded from production bundles"]
+    suite --> kinds
+    suite --> structure
+    suite --> relationships
+    suite --> dependencies
+    suite --> provenance
+    kinds --> facts
+    structure --> facts
+    structure --> versions
+    relationships --> facts
+    dependencies --> facts
+    dependencies --> versions
+    provenance --> facts
+    tests -.->|exercise rule families and helpers| suite

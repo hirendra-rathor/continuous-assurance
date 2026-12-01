@@ -1,0 +1,38 @@
+%% Subordinate view; registered Aspect endpoints.
+%% Bases: ../semantic-model.md, ../../state-management/semantic-model.md, ../../subsystem-interfaces/semantic-model.md, ../../verification/semantic-model.md
+%% Same-kind arcs connect distinct occurrences; they do not permit an instance self-cycle.
+%% Question: Which registered connections involve domain concepts?
+%%{init: {"theme":"base","layout":"elk","flowchart":{"htmlLabels":true,"curve":"linear","nodeSpacing":35,"rankSpacing":75},"themeVariables":{"fontFamily":"Arial, sans-serif","fontSize":"15px","edgeLabelBackground":"#ffffff"}}}%%
+flowchart LR
+    subgraph domain["Domain (local)"]
+        n0["Concepts / concept definition"]
+        n1["Participants / role and contribution"]
+        n2["Rules / rule definition"]
+        n3["Intentions / intended outcome"]
+        n4["Required capabilities / capability description"]
+    end
+    subgraph subsystem_interfaces["Subsystem Interfaces (referenced)"]
+        n6["Exchanges / exchange behavior"]
+    end
+    subgraph state_management["State Management (referenced)"]
+        n5["State elements / state definition"]
+    end
+    subgraph verification["Verification (referenced)"]
+        n7["Tests / verification approach"]
+    end
+    n4 -->|"concerns"| n0
+    n3 -->|"concerns"| n0
+    n2 -->|"applies to"| n0
+    n1 -->|"is concerned with"| n0
+    n5 -->|"represents"| n0
+    n6 -->|"carries"| n0
+    n7 -->|"targets"| n0
+    n0 -->|"builds upon"| n0
+    click n0 "../semantic-model.md#concepts" "Read the subject definition"
+    click n1 "../semantic-model.md#participants" "Read the subject definition"
+    click n2 "../semantic-model.md#rules" "Read the subject definition"
+    click n3 "../semantic-model.md#intentions" "Read the subject definition"
+    click n4 "../semantic-model.md#required-capabilities" "Read the subject definition"
+    click n5 "../../state-management/semantic-model.md#state-elements" "Read the subject definition"
+    click n6 "../../subsystem-interfaces/semantic-model.md#exchanges" "Read the subject definition"
+    click n7 "../../verification/semantic-model.md#tests" "Read the subject definition"

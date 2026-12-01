@@ -1,0 +1,29 @@
+schema: https://hirendra-rathor.github.io/continuous-assurance/schema/semantic-area
+layout_version: 0.5.0
+id: area:domain
+version: 0.9.0
+dependencies: []
+model:
+  path: semantic-model.md
+profile:
+  path: representation-profile/main.md
+shared_profile:
+  path: shared-fields.profile.md
+  fields: [references, qualifications, evidence]
+templates:
+- path: representation-profile/purpose-and-scope.template.md
+- path: representation-profile/intentions.template.md
+- path: representation-profile/domain-concepts.template.md
+- path: representation-profile/domain-participants.template.md
+- path: representation-profile/required-capabilities.template.md
+- path: representation-profile/domain-rules.template.md
+policies:
+- path: validation-policy/graph.rego
+  phase: graph
+  entrypoint: data.compact.domain.diagnostics
+- path: validation-policy/source.rego
+  phase: source
+  entrypoint: data.compact.domain.source.diagnostics
+policy_tests:
+- path: validation-policy/graph_test.rego
+- path: validation-policy/source_test.rego

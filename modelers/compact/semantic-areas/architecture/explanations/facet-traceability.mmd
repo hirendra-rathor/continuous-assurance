@@ -1,0 +1,54 @@
+%% Subordinate view; Facet rollups, not authored Facet claims.
+%% Bases: ../semantic-model.md, ../../state-management/semantic-model.md, ../../subsystem-design/semantic-model.md, ../../subsystem-interfaces/semantic-model.md, ../../verification/semantic-model.md
+%% Same-kind arcs connect distinct occurrences; they do not permit an instance self-cycle.
+%% Question: Which Facet kinds connect through registered Aspect endpoints?
+%%{init: {"theme":"base","layout":"elk","flowchart":{"htmlLabels":true,"curve":"linear","nodeSpacing":35,"rankSpacing":75},"themeVariables":{"fontFamily":"Arial, sans-serif","fontSize":"15px","edgeLabelBackground":"#ffffff"}}}%%
+flowchart LR
+    subgraph domain["Domain (referenced)"]
+        n3["Participants"]
+        n4["Purpose and Scope"]
+        n5["Required capabilities"]
+    end
+    subgraph architecture["Architecture (local)"]
+        n0["Architectural participants"]
+        n1["Runtime units"]
+        n2["System context"]
+    end
+    subgraph subsystem_design["Subsystem Design (referenced)"]
+        n7["Components"]
+    end
+    subgraph subsystem_interfaces["Subsystem Interfaces (referenced)"]
+        n8["Interfaces"]
+    end
+    subgraph state_management["State Management (referenced)"]
+        n6["State elements"]
+    end
+    subgraph verification["Verification (referenced)"]
+        n9["Tests"]
+    end
+    n2 -.->|"supports"| n4
+    n0 -.->|"is responsible for"| n5
+    n0 -.->|"corresponds to"| n3
+    n0 -.->|"is part of"| n0
+    n1 -.->|"hosts"| n0
+    n1 -.->|"is nested in"| n1
+    n0 -.->|"participates in"| n2
+    n1 -.->|"occurs in"| n2
+    n6 -.->|"is maintained by"| n0
+    n6 -.->|"is used by"| n0
+    n8 -.->|"is provided by"| n0
+    n8 -.->|"is consumed by"| n0
+    n7 -.->|"belongs to"| n0
+    n9 -.->|"targets"| n2
+    n9 -.->|"targets"| n0
+    n9 -.->|"targets"| n1
+    click n0 "../semantic-model.md#architectural-participants" "Read the subject definition"
+    click n1 "../semantic-model.md#runtime-units" "Read the subject definition"
+    click n2 "../semantic-model.md#system-context" "Read the subject definition"
+    click n3 "../../domain/semantic-model.md#participants" "Read the subject definition"
+    click n4 "../../domain/semantic-model.md#system-purpose-and-scope" "Read the subject definition"
+    click n5 "../../domain/semantic-model.md#required-capabilities" "Read the subject definition"
+    click n6 "../../state-management/semantic-model.md#state-elements" "Read the subject definition"
+    click n7 "../../subsystem-design/semantic-model.md#components" "Read the subject definition"
+    click n8 "../../subsystem-interfaces/semantic-model.md#interfaces" "Read the subject definition"
+    click n9 "../../verification/semantic-model.md#tests" "Read the subject definition"

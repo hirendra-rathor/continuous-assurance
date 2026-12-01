@@ -1,0 +1,210 @@
+/* SVG graph */
+
+.area-frame {
+  cursor: pointer;
+  pointer-events: visiblePainted;
+}
+
+.area-frame rect {
+  fill: var(--frame-fill, rgb(255 255 255 / 55%));
+  stroke: var(--frame-stroke, #91a0af);
+  stroke-width: 1.6;
+  rx: 13px;
+}
+
+.area-frame.context rect {
+  fill: var(--frame-fill, rgb(238 241 244 / 67%));
+  stroke: var(--frame-stroke, #8c98a5);
+  stroke-dasharray: 7 6;
+}
+
+.area-frame.selected rect {
+  stroke: var(--design-explorer-selection);
+  stroke-width: 4;
+}
+
+.area-frame .frame-label {
+  fill: var(--frame-stroke, #506173);
+  font-size: 13px;
+  font-weight: 760;
+}
+
+.area-frame .frame-count {
+  fill: var(--design-explorer-faint);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.edge-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 14;
+  cursor: pointer;
+}
+
+.edge-path {
+  fill: none;
+  stroke: #748294;
+  stroke-width: 1.8;
+  vector-effect: non-scaling-stroke;
+}
+
+.edge-path.seam {
+  stroke: #8262a8;
+  stroke-dasharray: 7 4;
+}
+
+.edge-path.context {
+  stroke: #8793a0;
+  stroke-dasharray: 5 5;
+}
+
+.edge-path.highlighted {
+  stroke: var(--teal);
+  stroke-width: 3.4;
+}
+
+.edge-path.selected {
+  stroke: var(--design-explorer-selection);
+  stroke-width: 3.8;
+}
+
+.edge-path.muted,
+.edge-label.muted,
+.node.muted,
+.facet-frame.muted,
+.facet-controls.muted,
+.area-frame.muted {
+  opacity: 0.6;
+}
+
+.facet-frame > rect {
+  fill: var(--node-fill);
+  fill-opacity: 0.5;
+  stroke: var(--node-stroke);
+  stroke-width: 1.5;
+  rx: 10px;
+}
+.facet-frame.highlighted > rect { stroke-width: 2.5; }
+.facet-frame.selected > rect { stroke: var(--design-explorer-selection); stroke-width: 4.5; }
+.facet-controls text { pointer-events: none; }
+.facet-controls .node-kicker { font-size: 10px; fill: var(--design-explorer-muted); font-weight: 650; }
+.facet-controls .node-title { font-size: 14px; fill: var(--ink); font-weight: 750; }
+.facet-header-hit { fill: transparent; cursor: pointer; }
+.facet-toggle { cursor: pointer; }
+.facet-toggle rect { fill: var(--design-explorer-panel); stroke: var(--node-stroke); rx: 5px; }
+.facet-toggle text { fill: var(--ink); font-size: 22px; }
+.edge-path.derived { stroke-dasharray: 4 4; }
+
+.edge-label {
+  cursor: pointer;
+}
+
+.edge-label rect {
+  fill: var(--design-explorer-panel);
+  stroke: var(--design-explorer-line-strong);
+  stroke-width: 1;
+  rx: 5px;
+}
+
+.edge-label text {
+  fill: var(--design-explorer-muted);
+  font-size: 9.5px;
+  font-weight: 630;
+  pointer-events: none;
+}
+
+.edge-label.selected rect {
+  stroke: var(--design-explorer-selection);
+}
+
+.edge-label.highlighted text,
+.edge-label.selected text {
+  fill: var(--design-explorer-accent-dark);
+  font-weight: 760;
+}
+
+.node {
+  cursor: move;
+}
+
+.node rect {
+  fill: var(--node-fill, #eaf7f4);
+  stroke: var(--node-stroke, var(--teal));
+  stroke-width: 1.7;
+  rx: 9px;
+}
+
+.node.context rect {
+  stroke-dasharray: 5 4;
+}
+
+.node.synthetic-context rect {
+  fill: var(--design-explorer-panel-strong);
+  stroke: #8793a0;
+}
+
+.node.unresolved rect {
+  fill: var(--red-soft);
+  stroke: var(--red);
+  stroke-dasharray: 5 4;
+}
+
+.node.highlighted rect {
+  filter: drop-shadow(0 0 5px rgb(15 118 110 / 28%));
+  stroke-width: 3.2;
+}
+
+.node.selected rect {
+  filter: drop-shadow(0 0 5px var(--design-explorer-selection-soft));
+  stroke: var(--design-explorer-selection);
+  stroke-width: 4.5;
+}
+
+.node .node-kicker {
+  fill: var(--design-explorer-muted);
+  font-size: 8.5px;
+  font-weight: 760;
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+}
+
+.node .node-title {
+  fill: var(--ink);
+  font-size: 12px;
+  font-weight: 750;
+  pointer-events: none;
+}
+
+.node .node-detail {
+  fill: var(--design-explorer-muted);
+  font-size: 9.5px;
+  font-weight: 550;
+  pointer-events: none;
+}
+
+.empty-state .empty-title {
+  fill: var(--design-explorer-ink);
+  font-size: 20px;
+  font-weight: 760;
+  text-anchor: middle;
+}
+
+.empty-state .empty-copy {
+  fill: var(--design-explorer-muted);
+  font-size: 12px;
+  text-anchor: middle;
+}
+
+.empty-state .empty-chip {
+  fill: var(--design-explorer-panel);
+  stroke: var(--design-explorer-line);
+  rx: 7px;
+}
+
+.empty-state .empty-chip-text {
+  fill: var(--design-explorer-muted);
+  font-size: 11px;
+  font-weight: 680;
+  text-anchor: middle;
+}

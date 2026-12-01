@@ -1,0 +1,11 @@
+schema: https://hirendra-rathor.github.io/continuous-assurance/schema/model-source
+repository:
+- id: repo:example
+  title: Example source directory
+  url: urn:example:source
+  name: example
+binding:
+  repository: repo:example
+  scope: .
+  construction_source:
+    kind: non-git

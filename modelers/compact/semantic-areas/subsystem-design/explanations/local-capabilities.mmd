@@ -1,0 +1,36 @@
+%% Subordinate view; registered Aspect endpoints.
+%% Bases: ../semantic-model.md, ../../verification/semantic-model.md
+%% Same-kind arcs connect distinct occurrences; they do not permit an instance self-cycle.
+%% Question: Which registered connections involve local capabilities?
+%%{init: {"theme":"base","layout":"elk","flowchart":{"htmlLabels":true,"curve":"linear","nodeSpacing":35,"rankSpacing":75},"themeVariables":{"fontFamily":"Arial, sans-serif","fontSize":"15px","edgeLabelBackground":"#ffffff"}}}%%
+flowchart LR
+    subgraph domain["Domain (referenced)"]
+        n0["Required capabilities / capability description"]
+    end
+    subgraph subsystem_design["Subsystem Design (local)"]
+        n2["Components / role and implementation"]
+        n3["Configuration controls / configuration description"]
+        n4["Local capabilities / capability description"]
+    end
+    subgraph subsystem_interfaces["Subsystem Interfaces (referenced)"]
+        n6["Exchanges / exchange behavior"]
+    end
+    subgraph state_management["State Management (referenced)"]
+        n1["State elements / state definition"]
+    end
+    subgraph verification["Verification (referenced)"]
+        n7["Tests / verification approach"]
+    end
+    n2 -->|"offers"| n4
+    n4 -->|"contributes to"| n0
+    n4 -->|"uses"| n1
+    n4 -->|"participates in"| n6
+    n3 -->|"qualifies"| n4
+    n7 -->|"targets"| n4
+    click n0 "../../domain/semantic-model.md#required-capabilities" "Read the subject definition"
+    click n1 "../../state-management/semantic-model.md#state-elements" "Read the subject definition"
+    click n2 "../semantic-model.md#components" "Read the subject definition"
+    click n3 "../semantic-model.md#configuration-controls" "Read the subject definition"
+    click n4 "../semantic-model.md#local-capabilities" "Read the subject definition"
+    click n6 "../../subsystem-interfaces/semantic-model.md#exchanges" "Read the subject definition"
+    click n7 "../../verification/semantic-model.md#tests" "Read the subject definition"

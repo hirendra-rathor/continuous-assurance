@@ -1,0 +1,36 @@
+%% Required design, basis: design.md#installation-and-upgrade-journeys.
+sequenceDiagram
+    actor Operator
+    participant Plan as Immutable journey plan
+    participant Driver as Journey runner
+    participant Sandbox as Route sandbox
+    participant Package as Installed ca
+    participant Profiles as Codex and Claude profiles
+    participant Observer as Shared smoke checks
+    participant Evidence as Attempt evidence
+    Operator->>Plan: Select candidate, predecessor or first release
+    Plan-->>Driver: Reference case, required routes and dispositions
+    loop Each runnable route, in a fresh sandbox
+        Driver->>Sandbox: Download selected wheels, create or install runtime
+        Driver->>Profiles: Seed unrelated content
+        Sandbox->>Package: Install candidate or predecessor
+        Driver->>Package: Setup both profiles and export plugin
+        Package->>Profiles: Register runtime and copy four skills
+        opt Upgrade route
+            Driver->>Package: Manual wheel update plus refresh, or ca upgrade
+            Package->>Profiles: Refresh recorded installations
+        end
+        Driver->>Observer: Inspect existing state without setup
+        Observer->>Profiles: Compare skills, bindings and saved registration
+        Observer->>Package: Doctor, OPA, MCP lifecycle and natural shutdown
+        Observer-->>Evidence: Check observations and command indexes
+        Driver->>Profiles: Compare unrelated content and user options
+        Driver->>Package: Export updated plugin to a new directory
+        Driver-->>Evidence: Stage results, wheels, script and process logs
+        alt All required stages passed
+            Driver->>Sandbox: Clean workspace unless retained
+        else Failure
+            Driver-->>Evidence: Keep workspace, block dependent stages
+        end
+    end
+    Driver-->>Operator: Journey coverage, pending public routes stay incomplete

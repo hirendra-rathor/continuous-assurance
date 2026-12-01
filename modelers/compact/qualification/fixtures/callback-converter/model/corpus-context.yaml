@@ -1,0 +1,65 @@
+schema: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-context
+layout_version: 0.8.0
+corpus: corpus:fictional-callback-converter-compact
+modeler:
+  id: compact
+  revision: 14
+namespace: converter
+system: converter:system
+modeled_system:
+- id: converter:system
+  title: Conversion library
+  repositories:
+  - repo:fixture
+perspective:
+- id: converter:domain
+  title: Domain
+  system: converter:system
+  semantic_area: area:domain
+  version: 0.9.0
+  depends_on: []
+- id: converter:architecture
+  title: Architecture
+  system: converter:system
+  semantic_area: area:architecture
+  version: 0.9.0
+  depends_on:
+  - target: converter:domain
+- id: converter:state-management
+  title: State Management
+  system: converter:system
+  semantic_area: area:state-management
+  version: 0.7.0
+  depends_on:
+  - target: converter:domain
+  - target: converter:architecture
+- id: converter:subsystem-interfaces
+  title: Subsystem Interfaces
+  system: converter:system
+  semantic_area: area:subsystem-interfaces
+  version: 0.8.0
+  depends_on:
+  - target: converter:domain
+  - target: converter:architecture
+  - target: converter:state-management
+- id: converter:subsystem-design
+  title: Subsystem Design
+  system: converter:system
+  semantic_area: area:subsystem-design
+  version: 0.8.0
+  depends_on:
+  - target: converter:domain
+  - target: converter:architecture
+  - target: converter:state-management
+  - target: converter:subsystem-interfaces
+- id: converter:verification
+  title: Verification
+  system: converter:system
+  semantic_area: area:verification
+  version: 0.8.0
+  depends_on:
+  - target: converter:domain
+  - target: converter:architecture
+  - target: converter:subsystem-interfaces
+  - target: converter:subsystem-design
+documents: []

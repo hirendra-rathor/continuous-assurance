@@ -1,0 +1,75 @@
+%% Derived visual review surface; personas.md owns the semantic meaning.
+%% Parent-child branches group closely related information needs.
+mindmap
+  root((Role information needs))
+    Domain Modeler
+      Understand the real-world basis
+        Actors
+        Processes
+        Environmental constraints
+        Failure conditions
+      Establish system intent
+        Desired outcomes
+        Participant authority
+        Hazards and obligations
+        Business or operational significance
+        Unacceptable outcomes
+        Alternatives and tolerated trade-offs
+      Bound desired outcomes
+        Assumptions
+        Representative situations
+        Applicability conditions
+      Preserve the decision boundary
+        Accepted decisions
+        Unresolved questions
+        Delegated decisions
+        Excluded scope
+    Reviewer
+      Frame the claim
+        Claim under review
+        Canonical owner
+        Why the claim matters
+        Conditions under which it should hold
+      Trace refinement and realization
+        Architecture allocation
+        Boundary, state, and subsystem design
+        Assumptions and invariants
+      Exercise situation coverage
+        Success
+        Failure
+        Recovery
+        Concurrency
+        Limitations
+      Assess evidence against the claim
+        Implementation evidence
+        Verification evidence
+        Known coverage gaps
+      Re-evaluate after a change
+        Effect on the reasoning chain
+        Remaining uncertainty
+        Residual risk
+    Implementer
+      Anchor the accepted basis
+        Outcomes and responsibilities
+        Authority boundaries
+        Constraints
+        Applicability conditions
+      Locate realization responsibility
+        Architecture owner
+        Permitted dependencies
+        Runtime placement
+      Apply design contracts
+        Boundary contracts
+        State semantics
+        Subsystem mechanisms
+        Invariants
+      Handle lifecycle and change
+        Concurrency
+        Retry
+        Failure and recovery
+        Compatibility
+      Trace realization
+        Source and configuration locations
+        Verification evidence
+        Acceptance conditions
+        Explicit unresolved decisions

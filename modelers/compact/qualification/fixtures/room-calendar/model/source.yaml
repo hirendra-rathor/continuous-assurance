@@ -1,0 +1,11 @@
+schema: https://hirendra-rathor.github.io/continuous-assurance/schema/model-source
+repository:
+- id: repo:fixture
+  title: Fictional room calendar
+  url: https://example.invalid/calendar
+  name: fixture
+binding:
+  repository: repo:fixture
+  scope: .
+  construction_source:
+    kind: non-git

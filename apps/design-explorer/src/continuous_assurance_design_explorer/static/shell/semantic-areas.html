@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark light" />
+    <script src="/assets/design-explorer/appearance.js"></script>
+    <title>Design vocabulary · Design Explorer</title>
+    <link rel="stylesheet" href="/assets/design-explorer/design-explorer.css" />
+    <link rel="stylesheet" href="/assets/design-explorer/theme-shell.css" data-design-explorer-theme-styles />
+  </head>
+  <body>
+    <main class="page-shell">
+      <header class="hero compact split-hero">
+        <div>
+          <h1>Design vocabulary</h1>
+          <p>
+            The design graph shows the specific topics and relationships recorded for a system.
+            This reference explains the types of topics a graph can contain, the relationships
+            allowed between them, and what those terms mean.
+          </p>
+          <p class="vocabulary-note">
+            Each perspective, such as Domain or Architecture, applies a <strong>semantic area</strong>
+            to that system. The semantic area defines the vocabulary; the perspective contains
+            the system’s topics that use it. The Explorer calls these entries <strong>topics</strong>
+            and their parts <strong>sections</strong>. The stored graph representation calls them
+            <strong>facets</strong> and <strong>aspects</strong>. These definitions use those formal
+            names so you can relate what you read here to the stored graph.
+          </p>
+        </div>
+        <a class="feature-link" href="/semantic-areas/explorer/">
+          <span class="feature-link-kicker">Definitions and relationships</span>
+          <strong>Explore in a graph</strong>
+        </a>
+      </header>
+
+      <section aria-labelledby="areasHeading">
+        <div class="section-intro">
+          <div>
+            <h2 id="areasHeading">Choose a semantic area</h2>
+          </div>
+          <span id="areaCatalogStatus" class="status" role="status">
+            Loading areas
+          </span>
+        </div>
+        <div id="areaCards" class="area-grid" aria-live="polite"></div>
+      </section>
+    </main>
+    <script type="module" src="/assets/design-explorer/theme-shell.js"></script>
+    <script type="module" src="/assets/design-explorer/semantic-areas.js"></script>
+  </body>
+</html>

@@ -1,0 +1,54 @@
+%% Subordinate view; registered Aspect endpoints.
+%% Bases: ../semantic-model.md, ../../state-management/semantic-model.md, ../../subsystem-design/semantic-model.md, ../../subsystem-interfaces/semantic-model.md, ../../verification/semantic-model.md
+%% Same-kind arcs connect distinct occurrences; they do not permit an instance self-cycle.
+%% Question: Which Aspects are the authored endpoints, including local Aspects without an edge?
+%%{init: {"theme":"base","layout":"elk","flowchart":{"htmlLabels":true,"curve":"linear","nodeSpacing":35,"rankSpacing":75},"themeVariables":{"fontFamily":"Arial, sans-serif","fontSize":"15px","edgeLabelBackground":"#ffffff"}}}%%
+flowchart TB
+    subgraph domain["Domain (referenced)"]
+        n4["Participants / role and contribution"]
+        n5["Purpose and Scope / purpose and context"]
+        n6["Required capabilities / capability description"]
+    end
+    subgraph architecture["Architecture (local)"]
+        n0["Architectural participants / role and scope"]
+        n2["Runtime units / execution context"]
+        n3["System context / system boundary and context"]
+    end
+    subgraph subsystem_design["Subsystem Design (referenced)"]
+        n8["Components / role and implementation"]
+    end
+    subgraph subsystem_interfaces["Subsystem Interfaces (referenced)"]
+        n9["Interfaces / interface definition"]
+    end
+    subgraph state_management["State Management (referenced)"]
+        n7["State elements / state implementation"]
+    end
+    subgraph verification["Verification (referenced)"]
+        n10["Tests / verification approach"]
+    end
+    n3 -->|"supports"| n5
+    n0 -->|"is responsible for"| n6
+    n0 -->|"corresponds to"| n4
+    n0 -->|"is part of"| n0
+    n2 -->|"hosts"| n0
+    n2 -->|"is nested in"| n2
+    n0 -->|"participates in"| n3
+    n2 -->|"occurs in"| n3
+    n7 -->|"is maintained by"| n0
+    n7 -->|"is used by"| n0
+    n9 -->|"is provided by"| n0
+    n9 -->|"is consumed by"| n0
+    n8 -->|"belongs to"| n0
+    n10 -->|"targets"| n3
+    n10 -->|"targets"| n0
+    n10 -->|"targets"| n2
+    click n0 "../semantic-model.md#architectural-participants" "Read the subject definition"
+    click n2 "../semantic-model.md#runtime-units" "Read the subject definition"
+    click n3 "../semantic-model.md#system-context" "Read the subject definition"
+    click n4 "../../domain/semantic-model.md#participants" "Read the subject definition"
+    click n5 "../../domain/semantic-model.md#system-purpose-and-scope" "Read the subject definition"
+    click n6 "../../domain/semantic-model.md#required-capabilities" "Read the subject definition"
+    click n7 "../../state-management/semantic-model.md#state-elements" "Read the subject definition"
+    click n8 "../../subsystem-design/semantic-model.md#components" "Read the subject definition"
+    click n9 "../../subsystem-interfaces/semantic-model.md#interfaces" "Read the subject definition"
+    click n10 "../../verification/semantic-model.md#tests" "Read the subject definition"

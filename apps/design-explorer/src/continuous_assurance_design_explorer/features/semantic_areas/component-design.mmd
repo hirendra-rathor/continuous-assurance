@@ -1,0 +1,37 @@
+---
+config:
+  theme: neutral
+  layout: elk
+  flowchart:
+    wrappingWidth: 240
+    nodeSpacing: 30
+    rankSpacing: 40
+---
+flowchart TD
+    areas["Selected local Semantic Area directory"] --> config["DesignExplorerConfig.definition_catalog"]
+    config --> shared["SemanticAreaCatalog<br/>retain definitions in the configuration<br/>retry failed acquisition on the next request"]
+    tooling["Tooling schemas and layouts"] --> shared
+    shared --> exchange["GET /api/semantic-areas/definitions<br/>shared definition exchange"]
+    shared --> catalog["catalog.build_definition_catalog<br/>links and per-area availability"]
+    inventory["semantic-sources.yaml<br/>preferred navigation order"] --> catalog
+    catalog --> cards["Area cards and area page"]
+    cards --> reader["area-reader.js<br/>Facet outline and article<br/>Aspect navigation and retained fields"]
+    catalog --> projection["graph.build_definition_graph<br/>kind nodes and definition links"]
+    projection --> visible["projection.visibleModel<br/>area visibility and ownership<br/>derived connections for collapsed Facets"]
+    visible --> layout["layout.computeLayout<br/>area and Facet bounds<br/>contained Aspect positions"]
+    layout --> browser["graph_render + facet_frame<br/>selectable containers and Aspect nodes<br/>collapse · search · focus · pan and zoom"]
+    geometry["Shared graph geometry<br/>anchors use each container's size"] --> browser
+    projection --> review["review_document.build_review_document<br/>generic review transport"]
+    renderer["definition_views.js<br/>field structure and source explanations"] --> cards
+    renderer --> browser
+    renderer --> reader
+    shared -->|captured package paths| explanations["AreaExplanations<br/>capture explanations/*.mmd through LocalFiles<br/>optional Markdown labels and reading context"]
+    areas --> explanations
+    explanations --> adapter["ExplanationGraphs<br/>catalog · graph · supporting article routes"]
+    mermaid["Shared Mermaid renderer and SVG adapter<br/>normalize linked node positions"] --> adapter
+    adapter --> graphs["area-graphs.js<br/>Graph tab selection and reading navigation"]
+    graphs --> canvas["Shared Mermaid canvas<br/>focus · drag · pan · zoom"]
+    articles["Shared Markdown article renderer<br/>sanitized HTML and heading anchors"] --> adapter
+    tests["Service + adapter + HTTP + Node + Chrome tests"] -.->|verify the boundary and interactions| browser
+    tests -.->|verify reading links, return, and retry| graphs
+    tests -.->|verify reading locations and retained fields| reader

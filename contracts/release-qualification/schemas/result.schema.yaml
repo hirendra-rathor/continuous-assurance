@@ -1,0 +1,161 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://hirendra-rathor.github.io/continuous-assurance/schema/release-qualification/result
+title: Evidence from one installation or runtime smoke attempt
+description: >-
+  Written after each stage in a unique run directory. An installed outcome proves
+  only candidate identity and isolated installation. A passed runtime-smoke result
+  also establishes the listed smoke checks for this case. Neither qualifies upgrades,
+  real assistant-host behavior, or the complete release. Sidecar logs preserve raw output.
+type: object
+additionalProperties: false
+required: [plan_id, scope, case, run_id, outcome, stage, workspace]
+properties:
+  plan_id: {$ref: 'https://hirendra-rathor.github.io/continuous-assurance/schema/release-qualification/request#/$defs/digest'}
+  scope: {enum: [installation, runtime-smoke]}
+  case: {$ref: 'https://hirendra-rathor.github.io/continuous-assurance/schema/release-qualification/plan#/$defs/case'}
+  run_id: {type: string, minLength: 1}
+  outcome: {enum: [running, failed, installed, passed]}
+  stage: {enum: [environment, download, identity, install, verify, smoke, cleanup, complete]}
+  workspace: {type: string, minLength: 1}
+  diagnostic: {$ref: '#/$defs/diagnostic'}
+  release_qualified: {const: false}
+  checks:
+    description: >-
+      Required checks in execution order. Command indexes refer to this run's
+      commands.json, which retains argv, exit status, timeout and log paths.
+      Blocked checks retain a diagnostic even when installation fails first.
+    type: array
+    minItems: 15
+    prefixItems:
+    - {$ref: '#/$defs/check', properties: {id: {const: package-identity}}}
+    - {$ref: '#/$defs/check', properties: {id: {const: dependencies}}}
+    - {$ref: '#/$defs/check', properties: {id: {const: ca-help}}}
+    - {$ref: '#/$defs/check', properties: {id: {const: agent-tools-help}}}
+    - {$ref: '#/$defs/check', properties: {id: {const: corpus-mcp-help}}}
+    - {$ref: '#/$defs/check', properties: {id: {const: ca-version}}}
+    - {$ref: '#/$defs/check', properties: {id: {const: resources}}}
+    - {$ref: '#/$defs/check', properties: {id: {const: opa-identity}}}
+    - {$ref: '#/$defs/check', properties: {id: {const: opa-version}}}
+    - {$ref: '#/$defs/check', properties: {id: {const: opa-evaluation}}}
+    - {$ref: '#/$defs/check', properties: {id: {const: codex-setup}}}
+    - {$ref: '#/$defs/check', properties: {id: {const: codex-skills}}}
+    - {$ref: '#/$defs/check', properties: {id: {const: codex-registration}}}
+    - {$ref: '#/$defs/check', properties: {id: {const: codex-doctor}}}
+    - {$ref: '#/$defs/check', properties: {id: {const: codex-mcp}}}
+    - {$ref: '#/$defs/check', properties: {id: {const: claude-setup}}}
+    - {$ref: '#/$defs/check', properties: {id: {const: claude-skills}}}
+    - {$ref: '#/$defs/check', properties: {id: {const: claude-registration}}}
+    - {$ref: '#/$defs/check', properties: {id: {const: claude-doctor}}}
+    - {$ref: '#/$defs/check', properties: {id: {const: claude-mcp}}}
+    items: false
+  artifact:
+    type: object
+    additionalProperties: false
+    required: [filename, sha256, index, index_url, publisher_verified]
+    properties:
+      filename: {type: string, minLength: 1}
+      sha256: {$ref: 'https://hirendra-rathor.github.io/continuous-assurance/schema/release-qualification/request#/$defs/digest'}
+      index: {enum: [pypi, testpypi]}
+      index_url: {type: string, minLength: 1}
+      publisher_verified: {type: boolean}
+  environment:
+    type: object
+    additionalProperties: false
+    required: [system, architecture, python, implementation, os_version, libc_name, libc_version]
+    properties:
+      system: {type: string}
+      architecture: {type: string}
+      python: {type: string}
+      implementation: {type: string}
+      os_version: {type: string}
+      libc_name: {type: string}
+      libc_version: {type: string}
+  installed:
+    type: object
+    additionalProperties: false
+    required: [version, distribution_root, module_paths, dependencies, python, pip_version]
+    properties:
+      version: {type: string, minLength: 1}
+      distribution_root: {type: string, minLength: 1}
+      module_paths:
+        type: object
+        minProperties: 1
+        additionalProperties: {type: string, minLength: 1}
+      dependencies:
+        type: array
+        items:
+          type: object
+          additionalProperties: false
+          required: [name, version]
+          properties:
+            name: {type: string, minLength: 1}
+            version: {type: string, minLength: 1}
+      python: {type: string, minLength: 1}
+      pip_version: {type: string, minLength: 1}
+$defs:
+  diagnostic:
+    type: object
+    additionalProperties: false
+    required: [code, message]
+    properties:
+      code: {type: string, pattern: '^release-qualification\.'}
+      message: {type: string, minLength: 1}
+  check:
+    type: object
+    additionalProperties: false
+    required: [id, expected, outcome, commands]
+    properties:
+      id: {type: string}
+      expected: {type: string, minLength: 1}
+      outcome: {enum: [passed, failed, blocked]}
+      commands:
+        type: array
+        uniqueItems: true
+        items: {type: integer, minimum: 0}
+      observed: {type: object}
+      diagnostic: {$ref: '#/$defs/diagnostic'}
+    allOf:
+    - if: {properties: {outcome: {const: passed}}}
+      then:
+        required: [observed]
+        properties: {commands: {minItems: 1}}
+        not: {required: [diagnostic]}
+      else: {required: [diagnostic]}
+allOf:
+- if: {properties: {scope: {const: installation}}}
+  then:
+    properties:
+      outcome: {enum: [running, failed, installed]}
+      stage: {not: {const: smoke}}
+    not:
+      anyOf:
+      - {required: [checks]}
+      - {required: [release_qualified]}
+  else:
+    required: [checks, release_qualified]
+    properties: {outcome: {enum: [running, failed, passed]}}
+- if: {properties: {outcome: {const: passed}}}
+  then:
+    required: [artifact, environment, installed]
+    properties:
+      stage: {const: complete}
+      checks: {items: {properties: {outcome: {const: passed}}}}
+    not: {required: [diagnostic]}
+- if: {properties: {outcome: {const: installed}}}
+  then:
+    required: [artifact, environment, installed]
+    properties: {stage: {const: complete}}
+    not: {required: [diagnostic]}
+- if: {properties: {outcome: {const: failed}}}
+  then: {required: [diagnostic]}
+# Native Linux and Windows x64 also exercise Claude's registration format.
+- if:
+    properties:
+      case:
+        properties:
+          target: {enum: [Linux-x86_64, Windows-x86_64]}
+          environment: {const: native}
+  then:
+    properties: {checks: {minItems: 20}}
+  else:
+    properties: {checks: {maxItems: 15}}

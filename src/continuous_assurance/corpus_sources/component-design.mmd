@@ -1,0 +1,53 @@
+---
+title: Corpus and repository source capture
+config:
+  theme: neutral
+  layout: elk
+---
+%% Derived from source_capture, repository_sources and corpus_sources.
+%% Maintenance: ../../../DEVELOPMENT.md#maintain-review-diagrams
+flowchart TB
+    selection["corpus_sources.SourceSelection<br/>Corpus repositories, system roots, files<br/>Optional modeler path and legacy area supply"]
+    loader["corpus_sources.load_sources<br/>Capture context and select its layout<br/>Coordinate committed or current members"]
+    git["corpus_sources.git.GitCheckout<br/>Check clean HEAD; discover tracked paths<br/>Read bytes through filesystem APIs"]
+    filesystem["corpus_sources.filesystem.FilesystemSources<br/>Read current directories and files without Git<br/>No recheck after capture"]
+    local["repository_files.ToolingFiles<br/>Read local tooling assets without Git"]
+    areas["repository_sources.areas.capture_areas<br/>Discover every area manifest and select its layout<br/>Validate identities, dependencies and member roles"]
+    standalone["repository_sources.areas.load_areas<br/>Select reusable definitions without a corpus"]
+    suite["repository_sources.policies.capture_policy_suite<br/>Follow the shared suite's declared modules"]
+    capture["source_capture.SourceCapture<br/>Reuse successful reads; recheck package boundaries<br/>Merge roles and symlink evidence; aggregate read failures"]
+    types["source_models.FileSelection and CapturedFile<br/>Repository/path identity and captured bytes"]
+    loaded["corpus_sources.LoadedSources<br/>Committed or local corpus provenance, area bindings, selected layouts, files and diagnostics"]
+    definitions["repository_sources.LoadedAreaSources<br/>Local area bindings, selected layouts, files and diagnostics"]
+    consumers["Corpus parsing, compilation and integrity<br/>Consume one captured input set"]
+    selection --> loader
+    loader -->|packaged context| modeler["repository_sources.modelers.resolve_modeler<br/>Match identity; require revision by default<br/>Explorer may read matching areas from another revision"]
+    modeler -->|contained area directory| areas
+    loader -->|legacy context and supplied directory| areas
+    modeler -->|captured manifest and reference| loaded
+    loader --> suite
+    loader --> capture
+    loader --> layouts["source_layouts.select_layout and inspect_source_tree<br/>Read captured layout_version<br/>Apply directory membership, nesting and counts<br/>Reject unusable metadata before member reads"]
+    areas --> layouts
+    layouts -.->|inspect selected tree| git
+    layouts -.->|inspect current tree| filesystem
+    layouts -.->|inspect area tree| area_files
+    area_files["repository_files.LocalFiles<br/>One Semantic Area directory · local-file origins"] --> areas
+    standalone --> areas
+    standalone --> capture
+    areas --> capture
+    suite --> capture
+    capture -.->|uses| filesystem
+    capture -.->|uses| git
+    capture -.->|uses| local
+    capture -.->|uses| area_files
+    capture --> types
+    filesystem -.->|shares contained file reads| base["repository_files.LocalFiles"]
+    local -.->|shares contained file reads| base
+    types --> loaded
+    types --> definitions
+    loaded --> consumers
+    git -.->|shares contained file reads| base
+    git -.->|uses status and checkout fidelity| mechanics["repository_git<br/>Read local Git metadata without source-selection policy"]
+    consumers --> finish["LoadedSources.verify_unchanged<br/>Check HEAD and Git status once at completion<br/>Reject changed checkout before accepting result"]
+    definitions --> reader["semantic_areas<br/>Interpret captured reusable definitions"]

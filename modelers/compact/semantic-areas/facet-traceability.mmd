@@ -1,0 +1,102 @@
+%% Question: Which retained subject kinds connect across Perspectives?
+%% Dashed edges roll registered Aspect predicates up to Facet kinds; these are
+%% derived navigation, not authored whole-Facet claims or dependency inverses.
+%%{init: {"theme":"base","layout":"elk","flowchart":{"htmlLabels":true,"curve":"linear","rankSpacing":100,"nodeSpacing":40},"themeVariables":{"fontSize":"15px","fontFamily":"Arial, sans-serif"}}}%%
+flowchart TB
+    subgraph domain["Domain"]
+        f0["Purpose and Scope"]
+        f1["Intentions"]
+        f2["Concepts"]
+        f3["Participants"]
+        f4["Required capabilities"]
+        f5["Rules"]
+    end
+    subgraph architecture["Architecture"]
+        f6["System context"]
+        f7["Architectural participants"]
+        f8["Runtime units"]
+    end
+    subgraph subsystem_design["Subsystem Design"]
+        f12["Components"]
+        f13["Local capabilities"]
+        f14["Configuration controls"]
+    end
+    subgraph subsystem_interfaces["Subsystem Interfaces"]
+        f10["Interfaces"]
+        f11["Exchanges"]
+    end
+    subgraph state_management["State Management"]
+        f9["State elements"]
+    end
+    subgraph verification["Verification"]
+        f15["Tests"]
+    end
+    f0 -.->|"is refined by"| f1
+    f4 -.->|"contributes to"| f1
+    f3 -.->|"requires"| f4
+    f4 -.->|"concerns"| f2
+    f1 -.->|"concerns"| f2
+    f5 -.->|"protects"| f1
+    f5 -.->|"applies to"| f2
+    f5 -.->|"applies to"| f3
+    f5 -.->|"applies to"| f4
+    f5 -.->|"applies to"| f0
+    f3 -.->|"has a stake in"| f1
+    f3 -.->|"is concerned with"| f2
+    f6 -.->|"supports"| f0
+    f7 -.->|"is responsible for"| f4
+    f7 -.->|"corresponds to"| f3
+    f7 -.->|"is part of"| f7
+    f8 -.->|"hosts"| f7
+    f8 -.->|"is nested in"| f8
+    f7 -.->|"participates in"| f6
+    f8 -.->|"occurs in"| f6
+    f9 -.->|"represents"| f2
+    f9 -.->|"is maintained by"| f7
+    f9 -.->|"is used by"| f7
+    f10 -.->|"is provided by"| f7
+    f10 -.->|"is consumed by"| f7
+    f11 -.->|"uses"| f10
+    f11 -.->|"carries"| f2
+    f11 -.->|"carries"| f9
+    f12 -.->|"is part of"| f12
+    f12 -.->|"specializes"| f12
+    f12 -.->|"delegates to"| f12
+    f12 -.->|"belongs to"| f7
+    f12 -.->|"offers"| f13
+    f13 -.->|"contributes to"| f4
+    f13 -.->|"uses"| f9
+    f13 -.->|"participates in"| f11
+    f14 -.->|"is used by"| f12
+    f14 -.->|"qualifies"| f13
+    f12 -.->|"maintains"| f9
+    f15 -.->|"targets"| f1
+    f15 -.->|"targets"| f2
+    f15 -.->|"targets"| f3
+    f15 -.->|"targets"| f4
+    f15 -.->|"targets"| f5
+    f15 -.->|"targets"| f6
+    f15 -.->|"targets"| f7
+    f15 -.->|"targets"| f8
+    f15 -.->|"targets"| f10
+    f15 -.->|"targets"| f11
+    f15 -.->|"targets"| f12
+    f15 -.->|"targets"| f13
+    f15 -.->|"targets"| f14
+    f2 -.->|"builds upon"| f2
+    click f0 "domain/semantic-model.md#system-purpose-and-scope" "Read subject definition"
+    click f1 "domain/semantic-model.md#intentions" "Read subject definition"
+    click f2 "domain/semantic-model.md#concepts" "Read subject definition"
+    click f3 "domain/semantic-model.md#participants" "Read subject definition"
+    click f4 "domain/semantic-model.md#required-capabilities" "Read subject definition"
+    click f5 "domain/semantic-model.md#rules" "Read subject definition"
+    click f6 "architecture/semantic-model.md#system-context" "Read subject definition"
+    click f7 "architecture/semantic-model.md#architectural-participants" "Read subject definition"
+    click f8 "architecture/semantic-model.md#runtime-units" "Read subject definition"
+    click f9 "state-management/semantic-model.md#state-elements" "Read subject definition"
+    click f10 "subsystem-interfaces/semantic-model.md#interfaces" "Read subject definition"
+    click f11 "subsystem-interfaces/semantic-model.md#exchanges" "Read subject definition"
+    click f12 "subsystem-design/semantic-model.md#components" "Read subject definition"
+    click f13 "subsystem-design/semantic-model.md#local-capabilities" "Read subject definition"
+    click f14 "subsystem-design/semantic-model.md#configuration-controls" "Read subject definition"
+    click f15 "verification/semantic-model.md#tests" "Read subject definition"

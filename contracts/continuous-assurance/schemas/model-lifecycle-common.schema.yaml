@@ -1,0 +1,544 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://hirendra-rathor.github.io/continuous-assurance/schema/model-lifecycle-common
+title: Model Lifecycle Evidence
+description: Typed observations, author decisions, and aggregate capture receipts;
+  no historical report locators.
+$defs:
+  digest:
+    type: string
+    pattern: ^[0-9a-f]{64}$
+  diagnostic:
+    type: object
+    additionalProperties: false
+    required:
+    - code
+    - detail
+    properties:
+      code:
+        type: string
+        minLength: 1
+      detail:
+        type: string
+        minLength: 1
+      path:
+        type: string
+        minLength: 1
+      severity:
+        enum:
+        - error
+        - warning
+  check:
+    type: object
+    additionalProperties: false
+    required:
+    - outcome
+    - coverage
+    - skipped
+    - diagnostics
+    properties:
+      outcome:
+        enum:
+        - pass
+        - fail
+        - incomplete
+      coverage:
+        enum:
+        - complete
+        - partial
+      skipped:
+        type: array
+        items:
+          type: string
+          minLength: 1
+      limits:
+        type: array
+        items:
+          type: string
+          minLength: 1
+      diagnostics:
+        type: array
+        items:
+          $ref: '#/$defs/diagnostic'
+  observation:
+    type: object
+    additionalProperties: false
+    required:
+    - outcome
+    - repository
+    - branch
+    properties:
+      outcome:
+        enum:
+        - pass
+        - fail
+        - unavailable
+      repository:
+        type: string
+        minLength: 1
+      branch:
+        type: [string, 'null']
+        minLength: 1
+      checkout:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/model-source#/$defs/checkout
+      expected_commit:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/repositoryRevision
+      observed_commit:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/repositoryRevision
+      clean:
+        type: boolean
+      binding_matches:
+        type: boolean
+      model_storage:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/modelStorage
+      invocation:
+        type: string
+        minLength: 1
+      diagnostics:
+        type: array
+        items:
+          $ref: '#/$defs/diagnostic'
+    allOf:
+    - if:
+        properties:
+          outcome:
+            const: pass
+      then:
+        required:
+        - expected_commit
+        - observed_commit
+        - clean
+        - binding_matches
+        - model_storage
+        properties:
+          clean:
+            const: true
+          binding_matches:
+            const: true
+  producer:
+    type: object
+    additionalProperties: false
+    required:
+    - id
+    properties:
+      id:
+        type: string
+        minLength: 1
+      llm:
+        type: object
+        additionalProperties: false
+        required:
+        - provider
+        - model
+        properties:
+          provider:
+            type: string
+            minLength: 1
+          model:
+            type: string
+            minLength: 1
+          version:
+            type:
+            - string
+            - 'null'
+      independence:
+        type: string
+        minLength: 1
+  method:
+    type: object
+    additionalProperties: false
+    required:
+    - id
+    properties:
+      id:
+        type: string
+        minLength: 1
+  records:
+    type: object
+    additionalProperties: false
+    required:
+    - paths
+    - digest
+    properties:
+      paths:
+        type: array
+        uniqueItems: true
+        items:
+          $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/relativePath
+      digest:
+        type: string
+        pattern: ^[0-9a-f]{64}$
+  releasedResources:
+    type: object
+    additionalProperties: false
+    required: [corpus_layout, modeler, areas]
+    properties:
+      corpus_layout: {const: 0.8.0}
+      modeler: {$ref: 'https://hirendra-rathor.github.io/continuous-assurance/schema/modeler#/$defs/packageReference'}
+      areas:
+        type: array
+        uniqueItems: true
+        items:
+          type: object
+          additionalProperties: false
+          required: [id, version, layout_version]
+          properties:
+            id: {$ref: 'https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/semanticAreaId'}
+            version: {$ref: 'https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/version'}
+            layout_version: {$ref: 'https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/version'}
+      local_tooling: {$ref: '#/$defs/digest'}
+      local_modeler: {$ref: '#/$defs/digest'}
+      development_code: {$ref: '#/$defs/digest'}
+  basis:
+    type: object
+    additionalProperties: false
+    required:
+    - candidate
+    - resources
+    - records
+    properties:
+      candidate:
+        type: string
+        pattern: ^[0-9a-f]{64}$
+      resources:
+        $ref: '#/$defs/releasedResources'
+      records:
+        $ref: '#/$defs/records'
+  decision:
+    type: object
+    additionalProperties: false
+    required:
+    - outcome
+    - producer
+    - method
+    - self_review
+    - action
+    properties:
+      outcome:
+        enum:
+        - complete
+        - incomplete
+        - blocked
+        - failed
+      producer:
+        $ref: '#/$defs/producer'
+      method:
+        $ref: '#/$defs/method'
+      self_review:
+        enum:
+        - pass
+        - fail
+        - incomplete
+      action:
+        type: string
+        minLength: 1
+      supersedes:
+        type: string
+        minLength: 1
+      review_identity:
+        type: string
+        minLength: 1
+  phase:
+    type: object
+    additionalProperties: false
+    required:
+    - decision
+    - scope
+    - record
+    - receipt
+    - applicability
+    - record_digest
+    - groups
+    - authors
+    properties:
+      authors:
+        $ref: '#/$defs/authors'
+      decision:
+        $ref: '#/$defs/decision'
+      scope:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/model-source#/$defs/modelingScope
+      record:
+        type: string
+        minLength: 1
+      receipt:
+        $ref: '#/$defs/completion'
+      applicability:
+        enum:
+        - current
+        - stale
+      record_digest:
+        $ref: '#/$defs/digest'
+      groups:
+        $ref: '#/$defs/groups'
+  completion:
+    type: object
+    additionalProperties: false
+    required:
+    - basis
+    - entry
+    - checks
+    - validation_digest
+    properties:
+      basis:
+        $ref: '#/$defs/basis'
+      entry:
+        $ref: '#/$defs/observation'
+      completion:
+        $ref: '#/$defs/observation'
+      checks:
+        type: object
+        additionalProperties: false
+        required:
+        - source
+        - model
+        - records
+        properties:
+          source:
+            $ref: '#/$defs/check'
+          model:
+            $ref: '#/$defs/check'
+          records:
+            $ref: '#/$defs/check'
+      validation_digest:
+        type: string
+        pattern: ^[0-9a-f]{64}$
+  invocation:
+    type: object
+    additionalProperties: false
+    required:
+    - operation
+    - outcome
+    - diagnostics
+    properties:
+      operation:
+        type: string
+        minLength: 1
+      outcome:
+        enum:
+        - in-progress
+        - complete
+        - failed
+        - refused
+        - abandoned
+      diagnostics:
+        type: array
+        items:
+          $ref: '#/$defs/diagnostic'
+  attempt:
+    type: object
+    additionalProperties: false
+    required:
+    - id
+    - operation
+    - scope
+    - record
+    - outcome
+    - entry
+    - action
+    - producer
+    - method
+    - groups
+    - authors
+    properties:
+      authors:
+        $ref: '#/$defs/authors'
+      id:
+        type: string
+        minLength: 1
+      operation:
+        type: string
+        minLength: 1
+      target_commit:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/repositoryRevision
+      scope:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/model-source#/$defs/modelingScope
+      record:
+        type: string
+        minLength: 1
+      outcome:
+        enum:
+        - in-progress
+        - complete
+        - failed
+        - abandoned
+      entry:
+        $ref: '#/$defs/observation'
+      checkpoint:
+        $ref: '#/$defs/basis'
+      completion:
+        $ref: '#/$defs/completion'
+      action:
+        type: string
+        minLength: 1
+      producer:
+        $ref: '#/$defs/producer'
+      method:
+        $ref: '#/$defs/method'
+      prior_review:
+        type: array
+        items:
+          type: object
+          additionalProperties: false
+          required:
+          - Conclusion
+          - Origin reviewer
+          - Origin candidate
+          - Origin scope
+          - Origin resources
+          - Origin independence
+          - Disposition
+          - Current judgment
+          properties:
+            Conclusion:
+              type: string
+              minLength: 1
+            Origin reviewer:
+              type: string
+              minLength: 1
+            Origin candidate:
+              type: string
+              minLength: 1
+            Origin scope:
+              type: string
+              minLength: 1
+            Origin resources:
+              type: string
+              minLength: 1
+            Origin independence:
+              type: string
+              minLength: 1
+            Disposition:
+              type: string
+              minLength: 1
+            Current judgment:
+              type: string
+              minLength: 1
+      validation_digest:
+        $ref: '#/$defs/digest'
+      maintenance_basis:
+        type: object
+        additionalProperties: false
+        required:
+        - candidate
+        - resources
+        - old_policy
+        - policy
+        - baseline
+        - target
+        properties:
+          candidate:
+            $ref: '#/$defs/digest'
+          resources:
+            $ref: '#/$defs/digest'
+          scope_additions:
+            $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/model-source#/$defs/namedScope
+          old_policy:
+            $ref: '#/$defs/digest'
+          policy:
+            $ref: '#/$defs/digest'
+          baseline:
+            $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/repositoryRevision
+          target:
+            $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/repositoryRevision
+      groups:
+        $ref: '#/$defs/groups'
+  baseline:
+    type: object
+    additionalProperties: false
+    required:
+    - software_release
+    - source_revision
+    - branch
+    - scope
+    - receipt
+    - coverage
+    - decision
+    - authors
+    properties:
+      software_release:
+        description: Software release that validated this retained maintenance baseline.
+        type: string
+        minLength: 1
+      authors:
+        $ref: '#/$defs/authors'
+      source_revision:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/sourceRevision
+      branch:
+        type: [string, 'null']
+        minLength: 1
+      scope:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/model-source#/$defs/modelingScope
+      receipt:
+        $ref: '#/$defs/completion'
+        required: [completion]
+      coverage:
+        type: array
+        items:
+          type: string
+          minLength: 1
+        minItems: 1
+        uniqueItems: true
+      decision:
+        $ref: '#/$defs/decision'
+  qualification:
+    type: object
+    additionalProperties: false
+    required:
+    - corpus
+    - attempt
+    - status
+    - outcome
+    - coverage
+    - source_revision
+    - model_storage
+    - software_release
+    - basis
+    - scope
+    - entry
+    properties:
+      corpus:
+        type: string
+        minLength: 1
+      attempt:
+        type: string
+        minLength: 1
+      status:
+        const: complete
+      outcome:
+        const: pass
+      coverage:
+        const: complete
+      source_revision:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/sourceRevision
+      model_storage:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/modelStorage
+      software_release:
+        type: string
+        minLength: 1
+      basis:
+        $ref: '#/$defs/basis'
+      scope:
+        type: array
+        items:
+          type: string
+          minLength: 1
+        uniqueItems: true
+      entry:
+        $ref: '#/$defs/observation'
+      completion:
+        $ref: '#/$defs/observation'
+  groups:
+    type: array
+    minItems: 1
+    uniqueItems: true
+    items:
+      enum:
+      - state-and-subsystem
+      - architecture
+      - domain
+      - verification
+  authors:
+    description: Distinct known contributors retained for independence checking, including earlier executors and maintainers.
+    type: array
+    minItems: 1
+    uniqueItems: true
+    items: {type: string, minLength: 1}

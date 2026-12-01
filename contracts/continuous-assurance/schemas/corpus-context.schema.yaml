@@ -1,0 +1,185 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-context
+title: Selected Corpus System Context
+description: Context captured from corpus-context.yaml at the selected system root.
+type: object
+additionalProperties: false
+properties:
+  schema:
+    const: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-context
+  corpus:
+    description: Stable corpus identity, independent of its repository and source root.
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/qualifiedId
+  layout_version:
+    description: >-
+      Corpus Layout Contract version. The layout reader checks support before
+      member inspection. Never infer it from a software or Semantic Area release.
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/version
+  modeler:
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/modeler#/$defs/packageReference
+  namespace:
+    type: string
+    pattern: ^[a-z][a-z0-9]*(?:-[a-z0-9]+)*(?![\s\S])
+  system:
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/qualifiedId
+  modeled_system:
+    type: array
+    items:
+      $ref: '#/$defs/modeled_system'
+  perspective:
+    type: array
+    items:
+      $ref: '#/$defs/perspective'
+  semantic_area:
+    type: array
+    items:
+      $ref: '#/$defs/semantic_area'
+  documents:
+    type: array
+    maxItems: 0
+    items:
+      type: object
+      additionalProperties: false
+      properties:
+        path:
+          $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/relativePath
+        role:
+          enum:
+          - navigation
+          - supporting
+      required:
+      - path
+      - role
+required:
+- schema
+- corpus
+- namespace
+- system
+- modeler
+- modeled_system
+$defs:
+  local_source_reference:
+    description: >-
+      Evidence consumed from a bound source directory. The repository-relative
+      locator does not identify immutable bytes. Runtime checks establish source
+      eligibility, containment, repository binding, and inclusive line bounds.
+    type: object
+    additionalProperties: false
+    required: [id, title, source, repository, path]
+    properties:
+      id:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/qualifiedId
+      title:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/text
+      source: {const: local-files}
+      repository:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/qualifiedId
+      path:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/relativePath
+      lines:
+        description: Optional inclusive range of one-based, LF-delimited source lines.
+        type: object
+        additionalProperties: false
+        required: [start, end]
+        properties:
+          start: {type: integer, minimum: 1}
+          end: {type: integer, minimum: 1}
+    examples:
+    - id: example:evidence/worker
+      title: Worker processing
+      source: local-files
+      repository: repo:example
+      path: src/worker.py
+      lines: {start: 1, end: 5}
+  repository:
+    type: object
+    additionalProperties: false
+    properties:
+      id:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/qualifiedId
+      title:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/text
+      url:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/text
+    required:
+    - id
+    - title
+    - url
+  modeled_system:
+    type: object
+    additionalProperties: false
+    properties:
+      id:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/qualifiedId
+      title:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/text
+      repositories:
+        type: array
+        minItems: 1
+        uniqueItems: true
+        items:
+          $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/qualifiedId
+    required:
+    - id
+    - title
+    - repositories
+  source_reference:
+    type: object
+    additionalProperties: false
+    properties:
+      id:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/qualifiedId
+      title:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/text
+      uri:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/text
+      revision:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/text
+    required:
+    - id
+    - title
+    - uri
+    - revision
+  perspective:
+    type: object
+    additionalProperties: false
+    properties:
+      id:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/perspectiveId
+      title:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/text
+      system:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/qualifiedId
+      semantic_area:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/semanticAreaId
+      version:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/version
+      depends_on:
+        type: array
+        uniqueItems: true
+        items:
+          type: object
+          additionalProperties: false
+          properties:
+            target:
+              $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/perspectiveId
+          required:
+          - target
+    required:
+    - id
+    - title
+    - system
+    - semantic_area
+    - version
+    - depends_on
+  semantic_area:
+    type: object
+    additionalProperties: false
+    properties:
+      id:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/semanticAreaId
+      title:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/text
+    required:
+    - id
+    - title

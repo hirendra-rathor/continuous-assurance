@@ -1,0 +1,51 @@
+---
+title: Structural Corpus Markdown decoding
+config:
+  theme: neutral
+  layout: elk
+---
+flowchart TB
+    document["Captured SourceDocument<br/>text, syntax facts, authored spans"]
+    modelDocument["Selected Semantic Model<br/>Facet and Aspect inventories<br/>Predicate definitions<br/>Projected closed value sets"]
+    layout["semantic_areas.model_layout.read_model_layout<br/>Resolve Facet and Aspect inventories<br/>Retain meanings and predicate rules"]
+    definitions["semantic_areas.model_definitions.read_model_definition<br/>Aggregate model layout diagnostics<br/>Return kinds and predicate definitions"]
+    profile["Captured profile and manifest-bound templates<br/>Comments declare field types, requiredness,<br/>child headings and scalar columns"]
+    binding["semantic_areas.profile_definitions.bind_captured_profile<br/>Interpret normalized comment records<br/>Join kinds to captured declarations<br/>Reject invalid profiles without a partial model"]
+    sections["section_content.decode_section<br/>Only object headings recurse through H6<br/>Text precedes one declared collection and children<br/>Retain authored heading, level, type and location"]
+    syntax["body_syntax<br/>Check block syntax once per section body<br/>Validate table cells and simple list items as inline text"]
+    positions["section_positions.SectionIndex<br/>Share document collection ownership with layouts<br/>Locate row, cell and list item faults<br/>Keep the original error if source facts are absent"]
+    context["SystemContext<br/>usable selected root and namespace<br/>unambiguous targets and validated dependencies"]
+    decoder["structural_declarations.decode_structural_declarations<br/>Classified path gives identity and ownership<br/>Layout sections identify Aspects and fields"]
+    claims["Layout-selected relationship rows<br/>Resolve registered Facet or Aspect endpoints<br/>Omitted Source column selects containing Facet<br/>Preserve authored key, context and evidence"]
+    values["values.decode_value / decode_evidence<br/>Flat simple-value lists<br/>Typed record-table cells<br/>Explicit evidence links"]
+    references["SystemContext.resolve<br/>Same-file Aspect fragments and corpus links<br/>Check field kinds and membership in predicate endpoint kinds<br/>Require valid Perspective dependencies"]
+    result["LocatedDeclaration<br/>typed value, display headings and declaration locations<br/>field and claim pointers map to authored cells<br/>separate complete-file or Aspect reading extent"]
+    errors["Ordered diagnostics<br/>Invalid prerequisites stop dependent decoding<br/>Independent field rows, items and child sections aggregate<br/>Usable Aspects and claim rows continue"]
+    modelDocument --> grammar["source_layouts.read_document<br/>Apply the selected area grammar<br/>Preserve source spans in structural records"]
+    grammar --> layout
+    layout --> definitions
+    definitions --> binding
+    profile --> binding
+    binding --> decoder
+    document --> populated["source_layouts.read_document<br/>Select populated sections and claim tables"]
+    populated --> decoder
+    context --> decoder
+    decoder --> sections
+    decoder --> claims
+    claims --> references
+    claims --> result
+    sections --> syntax
+    sections --> positions
+    positions --> result
+    sections --> values
+    decoder -->|Evidence| values
+    values --> references
+    context --> references
+    references --> values
+    values --> decoder
+    decoder --> result
+    layout --> errors
+    definitions --> errors
+    binding --> errors
+    sections --> errors
+    decoder --> errors

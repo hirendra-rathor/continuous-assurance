@@ -1,0 +1,50 @@
+---
+config:
+  layout: elk
+---
+%% Current Graph Access verification coverage; basis: main.md and the named suites.
+%% Arrows connect fixtures, checks, observed behavior, and the delivery checkpoint.
+flowchart TB
+    Synthetic["Synthetic graph and byte fixtures"]
+    Units["tests/unit/graph_access<br/>algorithms and values"]
+    Components["tests/component/graph_access<br/>query behavior on synthetic graphs"]
+    Bounds["Cycles, diamonds, depth and work limits<br/>shared axes, cursors, Unicode spans"]
+    Context["test_context_retrieval.py and test_mcp_context.py<br/>complete context units, shared support, byte limits<br/>claim selection and bounded direct traversal"]
+    Schemas["tests/unit/graph_access/test_graph_queries.py<br/>exchange contract tests"]
+    EndpointFilters["test_connection_scope.py<br/>scoped pages equal filtered inventory<br/>unknown membership, unavailable scopes, bound cursors"]
+    Reports["test_reporting.py<br/>kind and connection counts reconcile with inventories<br/>occurrences, directed pairs, and complete absence<br/>one work budget, scoped filters, paging and replay"]
+    Files["test_file_evidence.py<br/>explicit local files, Aspect and claim evidence positions<br/>unsupported and ambiguous evidence, scope, paging and work limits"]
+    Shape["Closed vocabulary and bounds<br/>record meaning and completeness flags"]
+    Corpus["Disposable Git corpora<br/>shared compiler and real policy suite"]
+    Integration["tests/integration/graph_access/test_graph_access.py<br/>public consumer interface"]
+    Meaning["Authored claims and derived supports<br/>reference context and captured content"]
+    Isolation["Partial availability and reverse impact<br/>stable pagination and detached results"]
+    Payload["Compact discovery and full detail<br/>file-independent response sizes and reusable provenance"]
+    Checkpoint["Hosted PR validation<br/>affected snapshot-query suites and Design Explorer consumers"]
+    Synthetic --> Units --> Bounds
+    Synthetic --> Components
+    Components --> EndpointFilters --> Checkpoint
+    Components --> Reports --> Checkpoint
+    Components --> Files --> Checkpoint
+    Components --> Context --> Checkpoint
+    Schemas --> Shape
+    Corpus --> Integration
+    Integration --> Meaning
+    Integration -->|real compiler and Rego; file reads forbidden after capture| Files
+    Integration --> Isolation
+    Integration --> Payload --> Checkpoint
+    Reconciled["test_reconciled_navigation.py<br/>six maintained Semantic Area releases"]
+    EndpointSupport["Perspective filters and incoming paths for Aspect and Facet endpoints<br/>distinct qualifications and paginated supports"]
+    Corpus --> Reconciled --> EndpointSupport --> Checkpoint
+    Documents["test_captured_documents.py<br/>authored syntax, supporting documents, and scope bounds"]
+    Sections["test_structural_declarations.py<br/>complete files and H2 sections<br/>nested content, code fences, Relationships, EOF"]
+    Markdown["test_markdown.py<br/>Unicode code-point pages and retained line endings<br/>oversized text and missing content"]
+    MCP["stdio_process_smoke.py<br/>real SDK clients query a retained workspace<br/>and exercise process and cursor ownership"]
+    Sections --> Checkpoint
+    Synthetic --> Markdown --> Checkpoint
+    Corpus --> MCP
+    Corpus --> Documents --> Checkpoint
+    Bounds --> Checkpoint
+    Shape --> Checkpoint
+    Meaning --> Checkpoint
+    Isolation --> Checkpoint

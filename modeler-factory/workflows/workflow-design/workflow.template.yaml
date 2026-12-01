@@ -1,0 +1,44 @@
+# Use this template through main.md when a workflow package requires a manifest.
+# Copy it to the accepted package as workflow.yaml.
+# Replace each placeholder or choice that appears in this template, omit
+# inapplicable conditional material, repeat complete entrypoint or outcome
+# mappings as needed, then remove comments. Workflow-defined angle-bracket run
+# parameters inside read_boundary or write_boundary values remain valid. The
+# manifest contains only the identity, classification, callable entrypoints,
+# repository boundaries, and controlled outcomes shown below. Do not add
+# semantic inputs, outputs, or handoffs; lifecycle or review metadata; or
+# orchestration state.
+
+# Use the stable workflow identity, not a case, run, or entrypoint identity.
+id: <workflow-id>
+# Keep the repository-wide vocabulary because this template owns the manifest
+# field shape. These choices do not widen the responsibility or placement scope
+# enforced by main.md, which does not design orchestration workflows.
+responsibility: <artifact-workflow | workflow-development-workflow>
+# Artifact workflows only. Omit this field for other responsibilities.
+domain_artifact_level: <model-and-contract | instance>
+execution_mode: <interactive | non-interactive>
+# Use the kebab-case serialization of the accepted delivery form.
+delivery_form: <repository-native | agent-skill-package | engine-native>
+entrypoints:
+  # Repeat this complete item for every callable entrypoint in declared order.
+  - id: <entrypoint-id>
+    # Record the package-relative file where execution actually begins.
+    path: <instruction-path>
+    read_boundary:
+      # Include repository reads authorized through tools or collaborating
+      # components as well as direct agent reads. Exclude effects owned by an
+      # outer orchestrator or a separately invoked workflow.
+      - <repository-relative-read-boundary>
+    # Retain this key with [] when there is no durable repository write.
+    # Include durable repository writes that this entrypoint authorizes through
+    # tools or collaborating components, not only direct agent writes.
+    write_boundary:
+      - <repository-relative-write-boundary>
+    outcomes:
+      # Keep one or more axes. For each axis, retain exactly one form below.
+      <vocabulary-outcome-axis>:
+        vocabulary: <repository-relative-vocabulary-path>#<collection>
+      <inline-outcome-axis>:
+        values:
+          - <controlled-value>

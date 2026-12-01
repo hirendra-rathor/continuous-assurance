@@ -1,0 +1,25 @@
+# Use with main.md to author manifest.yaml. Replace all {{placeholders}}.
+# Collection placeholders accept YAML arrays, including JSON array notation.
+schema: https://hirendra-rathor.github.io/continuous-assurance/schema/semantic-area
+layout_version: 0.5.0
+id: "area:{{area_slug}}"
+version: "{{area_version}}"
+# Each dependency has target: area:<name> and accepts: <version or range>.
+# A bare 0.1.0 accepts only that release. A quoted ">=0.1.0 <0.2.0" accepts
+# the stated interval, including its lower bound and excluding its upper bound.
+# Use [] when this area consumes no other area.
+dependencies: {{dependencies}}
+model:
+  path: semantic-model.md
+profile:
+  path: representation-profile/main.md
+# The shared profile path is relative to the containing area directory.
+# Name the fields appended to every local Aspect template.
+shared_profile: {{shared_profile}}
+# Each template has path: representation-profile/<facet-layout>.template.md.
+templates: {{templates}}
+# Each policy has path: validation-policy/<name>.rego, phase: source or graph,
+# and entrypoint: data.<package>.diagnostics naming the module's decision.
+policies: {{policies}}
+# Each test has path: validation-policy/<name>_test.rego.
+policy_tests: {{policy_tests}}

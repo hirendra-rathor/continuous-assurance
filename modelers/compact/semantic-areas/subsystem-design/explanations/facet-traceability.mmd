@@ -1,0 +1,48 @@
+%% Subordinate view; Facet rollups, not authored Facet claims.
+%% Bases: ../semantic-model.md, ../../verification/semantic-model.md
+%% Same-kind arcs connect distinct occurrences; they do not permit an instance self-cycle.
+%% Question: Which Facet kinds connect through registered Aspect endpoints?
+%%{init: {"theme":"base","layout":"elk","flowchart":{"htmlLabels":true,"curve":"linear","nodeSpacing":35,"rankSpacing":75},"themeVariables":{"fontFamily":"Arial, sans-serif","fontSize":"15px","edgeLabelBackground":"#ffffff"}}}%%
+flowchart LR
+    subgraph domain["Domain (referenced)"]
+        n1["Required capabilities"]
+    end
+    subgraph architecture["Architecture (referenced)"]
+        n0["Architectural participants"]
+    end
+    subgraph subsystem_design["Subsystem Design (local)"]
+        n3["Components"]
+        n4["Configuration controls"]
+        n5["Local capabilities"]
+    end
+    subgraph subsystem_interfaces["Subsystem Interfaces (referenced)"]
+        n6["Exchanges"]
+    end
+    subgraph state_management["State Management (referenced)"]
+        n2["State elements"]
+    end
+    subgraph verification["Verification (referenced)"]
+        n7["Tests"]
+    end
+    n3 -.->|"is part of"| n3
+    n3 -.->|"specializes"| n3
+    n3 -.->|"delegates to"| n3
+    n3 -.->|"belongs to"| n0
+    n3 -.->|"offers"| n5
+    n5 -.->|"contributes to"| n1
+    n5 -.->|"uses"| n2
+    n5 -.->|"participates in"| n6
+    n4 -.->|"is used by"| n3
+    n4 -.->|"qualifies"| n5
+    n3 -.->|"maintains"| n2
+    n7 -.->|"targets"| n3
+    n7 -.->|"targets"| n5
+    n7 -.->|"targets"| n4
+    click n0 "../../architecture/semantic-model.md#architectural-participants" "Read the subject definition"
+    click n1 "../../domain/semantic-model.md#required-capabilities" "Read the subject definition"
+    click n2 "../../state-management/semantic-model.md#state-elements" "Read the subject definition"
+    click n3 "../semantic-model.md#components" "Read the subject definition"
+    click n4 "../semantic-model.md#configuration-controls" "Read the subject definition"
+    click n5 "../semantic-model.md#local-capabilities" "Read the subject definition"
+    click n6 "../../subsystem-interfaces/semantic-model.md#exchanges" "Read the subject definition"
+    click n7 "../../verification/semantic-model.md#tests" "Read the subject definition"

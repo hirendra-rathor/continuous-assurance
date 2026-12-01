@@ -1,0 +1,10 @@
+schema: https://hirendra-rathor.github.io/continuous-assurance/schema/source-references
+source_reference:
+- id: example:evidence/worker
+  title: Worker processing
+  source: local-files
+  repository: repo:example
+  path: src/worker.py
+  lines:
+    start: 1
+    end: 5

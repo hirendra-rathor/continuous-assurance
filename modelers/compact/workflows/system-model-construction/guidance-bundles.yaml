@@ -1,0 +1,151 @@
+# Required resources by execution phase. Includes compose prerequisites, not
+# repeated deliveries: request only content unavailable to the receiving agent.
+schema: https://hirendra-rathor.github.io/continuous-assurance/schema/agent-tools/guidance
+stages:
+  # Resolve before binding the invocation or creating group records.
+  preparation:
+    tooling:
+      - modelers/shared/system-model-completion.md
+      - modelers/shared/prepared-model-inputs.md
+      - modelers/shared/model-lifecycle.md
+      - apps/agent-tools/model-lifecycle-operations.md
+      - apps/agent-tools/guidance-operations.md
+    modeler:
+      - workflows/system-model-construction/main.md
+      - methodology/main.md
+      - methodology/input.template.yaml
+      - workflows/system-model-construction/handoff.template.md
+    include_mode: false
+    shared_areas: []
+    area_resources: [manifest]
+    package_files: []
+    conditional:
+      - >-
+        Before adding Perspective declarations to context or chosen Source References to the catalogue, read tooling resources
+        contracts/continuous-assurance/corpus-markdown-convention.md,
+        contracts/continuous-assurance/authoring/perspective/main.md, and
+        contracts/continuous-assurance/authoring/perspective/perspective.template.md.
+      - &record_commands >-
+        Before using record or validation commands, read their sections in
+        apps/agent-tools/model-lifecycle-operations.md and the applicable record schemas
+        linked from contracts/continuous-assurance/model-lifecycle.md.
+        Optional measurement uses methodology/main.md's own route.
+  # Load before source survey or subject decisions; later groups reuse evidence.
+  discovery:
+    includes: [preparation]
+    tooling:
+      - modelers/shared/vocabulary/main.md
+    modeler: []
+    include_mode: false
+    shared_areas: [discovery-and-review.md]
+    area_resources: [manifest, model]
+    package_files: [local-methods/main.md]
+    conditional:
+      - >-
+        Only for State and Subsystem construction, read
+        workflows/system-model-construction/state-and-subsystem.md for the initial
+        source survey and subsequent capability traversal.
+      - &subject_method >-
+        Before examining or judging a subject, read its Facet method and the
+        glossary routed through the selected area's local-methods/main.md,
+        including shared definitions. Follow consumed relationships into additional
+        definitions only when needed to interpret their endpoints.
+  authoring:
+    includes: [preparation]
+    tooling:
+      - contracts/continuous-assurance/corpus-markdown-convention.md
+      - contracts/continuous-assurance/authoring/perspective/main.md
+      - contracts/continuous-assurance/authoring/perspective/perspective.template.md
+      - guidance/semantic-modeling-language.md
+      - guidance/readable-technical-prose.md
+      - modelers/shared/vocabulary/main.md
+    modeler:
+      - methodology/prose-examples.md
+    include_mode: false
+    shared_areas: [discovery-and-review.md, shared-fields.profile.md, representation-conventions.md]
+    area_resources: [manifest, model, profile]
+    package_files: [local-methods/main.md]
+    conditional:
+      - *subject_method
+      - &facet_template >-
+        Before writing or reviewing a Facet, read its manifest-selected template
+        and the applicable profile rules. Other Facet templates remain conditional.
+      - >-
+        Before examining connections at prerequisite Facets, read the relevant
+        source predicate registries and endpoint definitions, including for an
+        examined-absence conclusion. Read the manifest-selected profile and
+        relevant template before editing an owner. A bounded prerequisite-subject
+        repair also requires that subject's local method and glossary. Stay within
+        the construction workflow's prerequisite repair conditions.
+  # Reconcile integrated claims and coverage first; resolve detailed guidance for a concrete question.
+  reconciliation:
+    tooling:
+      - modelers/shared/system-model-completion.md
+      - modelers/shared/prepared-model-inputs.md
+      - modelers/shared/model-lifecycle.md
+      - apps/agent-tools/model-lifecycle-operations.md
+      - apps/agent-tools/guidance-operations.md
+      - contracts/continuous-assurance/corpus-markdown-convention.md
+      - contracts/continuous-assurance/authoring/perspective/main.md
+      - contracts/continuous-assurance/authoring/perspective/perspective.template.md
+      - guidance/semantic-modeling-language.md
+      - guidance/readable-technical-prose.md
+      - modelers/shared/vocabulary/main.md
+    modeler:
+      - workflows/system-model-reconciliation/main.md
+      - methodology/main.md
+      - methodology/prose-examples.md
+      - methodology/input.template.yaml
+      - workflows/system-model-construction/handoff.template.md
+    include_mode: false
+    shared_areas: [discovery-and-review.md]
+    area_resources: [manifest]
+    package_files: []
+    conditional:
+      - *record_commands
+      - >-
+        Before assessing relationship completeness, read the registered predicates
+        and endpoint definitions applicable to every source Facet kind in the
+        selected constructed scope. Compare them with the handoffs' examination
+        accounts; do not accept those accounts as the predicate inventory.
+        For other consistency questions, read the owning predicate and endpoint
+        definitions from the manifest-selected Semantic Models as needed.
+        Load the relevant local method and its glossary when subject meaning or
+        missing discovery must be assessed; do not load every area's methods by default.
+      - >-
+        Before repairing an owned Facet, read its manifest-selected profile, shared field
+        profile, applicable representation conventions, and local template. Discovery beyond a bounded integration repair blocks completion
+        and returns to the operator under the shared lifecycle recovery procedure.
+  # The reviewer determines missing resources from its own context.
+  final-review:
+    tooling:
+      - modelers/shared/system-model-completion.md
+      - modelers/shared/prepared-model-inputs.md
+      - modelers/shared/model-lifecycle.md
+      - apps/agent-tools/model-lifecycle-operations.md
+      - modelers/shared/system-model-review.md
+      - apps/agent-tools/guidance-operations.md
+      - contracts/continuous-assurance/corpus-markdown-convention.md
+      - guidance/semantic-modeling-language.md
+      - guidance/readable-technical-prose.md
+      - modelers/shared/vocabulary/main.md
+    modeler:
+      - workflows/system-model-review/main.md
+      - methodology/prose-examples.md
+    include_mode: false
+    shared_areas: [discovery-and-review.md, shared-fields.profile.md, representation-conventions.md]
+    area_resources: [manifest, model, profile]
+    package_files: [local-methods/main.md]
+    conditional:
+      - *record_commands
+      - >-
+        Before assessing retained evidence and coverage, read the sections
+        methodology/main.md#retained-construction-records,
+        methodology/main.md#source-eligibility-and-coverage-evidence, and
+        methodology/main.md#evidence-and-human-authority in the selected package.
+      - >-
+        Before querying a retained inventory, read the read-only query procedure
+        in apps/agent-tools/model-lifecycle-operations.md and use the shared
+        lifecycle inventory-query route. Queries do not establish evidence freshness.
+      - *subject_method
+      - *facet_template

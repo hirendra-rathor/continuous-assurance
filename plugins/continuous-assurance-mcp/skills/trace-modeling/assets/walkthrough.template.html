@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-starter>Workflow trace · starter</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: light-dark(#f5f7fa, #13191f);
+      --surface: light-dark(#fff, #1c252e);
+      --text: light-dark(#172a3b, #e8eef5);
+      --muted: light-dark(#4f6478, #b2c2d1);
+      --line: light-dark(#ccd8e3, #425464);
+      --accent: light-dark(#145e99, #9cd1ff);
+      --soft: light-dark(#eaf3fb, #243c50);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-padding-top: 1rem; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 system-ui, sans-serif; }
+    a { color: var(--accent); text-underline-offset: .2em; }
+    a:focus-visible, summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+    a, code, td, dd { overflow-wrap: anywhere; }
+    header, .layout, footer { max-width: 1260px; margin: auto; padding: 2rem; }
+    header { padding-bottom: 1rem; }
+    h1 { font-size: clamp(1.8rem, 4vw, 2.6rem); line-height: 1.2; margin: .5rem 0 1rem; }
+    h2 { font-size: 1.45rem; line-height: 1.3; margin: 0 0 1rem; }
+    h3 { font-size: 1.1rem; margin: 0 0 .6rem; }
+    p { max-width: 85ch; margin: .5rem 0 1rem; }
+    .eyebrow, .muted { color: var(--muted); }
+    .eyebrow { font-size: .8rem; letter-spacing: .1em; text-transform: uppercase; }
+    .lead { font-size: 1.1rem; }
+    .layout { display: grid; grid-template-columns: 205px minmax(0, 1fr); gap: 2rem; padding-top: 1rem; }
+    nav { position: sticky; top: 1rem; align-self: start; }
+    nav a { display: block; padding: .6rem .75rem; margin: .2rem 0; border-radius: .4rem; }
+    nav a:hover { background: var(--soft); }
+    main, section, article { min-width: 0; }
+    section { margin-bottom: 2rem; scroll-margin-top: 1rem; }
+    .panel { padding: 1.5rem; background: var(--surface); border: 1px solid var(--line); border-radius: .7rem; }
+    .notice { padding: 1rem 1.2rem; background: var(--soft); border-left: 4px solid var(--accent); margin: 1rem 0; }
+    .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+    .cards .panel { padding: 1.2rem; }
+    .step { margin-top: 1rem; scroll-margin-top: 1rem; }
+    .step:target { outline: 3px solid var(--accent); outline-offset: 3px; }
+    .tag { display: inline-block; padding: .1rem .5rem; margin: .1rem .4rem .5rem 0; background: var(--soft); border-radius: .3rem; font-size: .85rem; }
+    dl { display: grid; grid-template-columns: 8rem minmax(0, 1fr); gap: .6rem 1rem; }
+    dt { font-weight: 650; }
+    dd { margin: 0; }
+    details { border-top: 1px solid var(--line); padding: .9rem 0; }
+    summary { cursor: pointer; font-weight: 600; }
+    details[open] summary { margin-bottom: .8rem; }
+    code, pre { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: .85rem; }
+    pre { padding: 1rem; background: var(--bg); border: 1px solid var(--line); border-radius: .4rem; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 28rem; overflow: auto; }
+    table { border-collapse: collapse; width: 100%; font-size: .95rem; }
+    th, td { padding: .7rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+    caption { text-align: left; color: var(--muted); margin-bottom: .5rem; }
+    ul, ol { padding-left: 1.4rem; }
+    li { margin: .4rem 0; }
+    footer { color: var(--muted); border-top: 1px solid var(--line); font-size: .9rem; }
+    .skip { position: absolute; top: .5rem; left: .5rem; padding: .6rem; background: var(--surface); transform: translateY(-200%); }
+    .skip:focus { transform: none; }
+    @media (max-width: 820px) {
+      header, .layout, footer { padding: 1.2rem; }
+      .layout { grid-template-columns: 1fr; gap: 1rem; }
+      nav { position: static; display: flex; flex-wrap: wrap; gap: .2rem; }
+      nav a { padding: .4rem .6rem; }
+      .cards { grid-template-columns: 1fr; }
+      .panel { padding: 1.1rem; }
+    }
+    @media (max-width: 480px) { dl { grid-template-columns: 1fr; gap: .2rem; } dd { margin-bottom: .6rem; } }
+    @media print {
+      :root { color-scheme: light; }
+      nav, .skip { display: none; }
+      .layout { display: block; }
+      .panel { break-inside: avoid; }
+      pre { max-height: none; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Adapt this presentation to the report guidance. No fixed data schema or
+       section count is required. Replace starter prose with observed facts and
+       supported explanations. Replace or remove every data-starter element;
+       remove its marker only after reviewing the populated content. Escape
+       evidence as text; the content security policy does not sanitize markup. -->
+  <a class="skip" href="#content">Skip to walkthrough</a>
+  <header>
+    <div class="eyebrow">Workflow execution walkthrough</div>
+    <h1>How this workflow ran</h1>
+    <p class="lead">Follow the observed actions, their instruction sources, and the records they produce and consume.</p>
+    <p class="notice" data-starter><strong>Presentation starter.</strong> This file contains no execution evidence. Replace the examples and this notice when building a report.</p>
+  </header>
+  <div class="layout">
+    <nav aria-label="Walkthrough views">
+      <a href="#start">Start here</a>
+      <a href="#steps">Ordered steps</a>
+      <a href="#activities">Representative activities</a>
+      <a href="#supporting-records">Supporting records</a>
+      <a href="#measurement">Measurement</a>
+      <a href="#evidence">Evidence &amp; limits</a>
+    </nav>
+    <main id="content">
+      <section id="start" class="panel">
+        <h2>Start here</h2>
+        <p data-starter>Describe the selected workflow, confirmed questions, bounded case, actors, and observed outcome. Identify whether this is a newly observed run or an analysis of existing evidence.</p>
+        <div class="notice" data-starter>Name the capture boundary and any limit that materially affects the explanation.</div>
+        <p data-starter><a href="#example-event">Begin with one representative activity</a>, or follow the <a href="#steps">ordered steps</a>.</p>
+      </section>
+      <section id="steps">
+        <h2>Ordered steps</h2>
+        <p class="muted" data-starter>Keep each captured action addressable. Explain concurrent actors and gaps where they affect this sequence.</p>
+        <!-- Duplicate or replace this component. Use stable event identifiers.
+             Place anchor targets on visible containers, not collapsed details. -->
+        <article id="example-event" class="panel step" data-starter>
+          <span class="tag" data-starter>Example event</span><span class="tag" data-starter>Replace with the actor</span>
+          <h3 data-starter>Name the observed action</h3>
+          <p data-starter>Explain its purpose and result, distinguishing recorded statements from later interpretation.</p>
+          <dl>
+            <dt>Instruction basis</dt><dd data-starter>Link the governing passage and version; identify its force or the unresolved basis.</dd>
+            <dt>Inputs and effects</dt><dd data-starter>Connect the relevant files or other resources to retained evidence and later consumers.</dd>
+          </dl>
+          <details>
+            <summary>Inspect the operation and result</summary>
+            <pre data-starter>Insert escaped evidence suitable for the report's recipients, including a source locator and any truncation notice.</pre>
+          </details>
+          <details>
+            <summary>Inspect the instruction or artifact version</summary>
+            <p data-starter>Include a bounded excerpt or a relative link to evidence retained with the bundle.</p>
+          </details>
+          <p><a href="#activities">See the related activities</a></p>
+        </article>
+      </section>
+      <section id="activities">
+        <h2>Representative activities</h2>
+        <div class="cards">
+          <article class="panel">
+            <h3 data-starter>Explain one recurring operation</h3>
+            <p data-starter>State the shared purpose and conditions, why the selected example represents the group, and which occurrences it covers.</p>
+            <p data-starter><a href="#example-event">Inspect the example</a></p>
+          </article>
+          <article class="panel">
+            <h3 data-starter>Keep exceptions visible</h3>
+            <p data-starter>Link failures, retries, changed conditions, or different outcomes separately. Omit this component when no such events were observed.</p>
+          </article>
+        </div>
+      </section>
+      <section id="supporting-records" class="panel">
+        <h2>Supporting records</h2>
+        <p data-starter>Explain the supporting records that matter to the questions. Connect each record's producer, retained information, lifetime, and observed or intended later use.</p>
+        <p data-starter>Link changes to their events and retained versions. Identify trace records separately from records required by the target workflow.</p>
+      </section>
+      <section id="measurement" class="panel">
+        <h2>Measurement</h2>
+        <p data-starter>When analysis is available, show its input chain, results, units, attribution, and limitations. Otherwise state why it was unavailable or not selected.</p>
+        <p class="muted" data-starter>Unavailable measurements must not appear as zeros. Keep target work and trace preparation distinguishable where the evidence supports that division.</p>
+      </section>
+      <section id="evidence" class="panel">
+        <h2>Evidence &amp; limits</h2>
+        <p data-starter>Identify retained shareable records, relevant input and instruction versions, the capture cutoff, and the unresolved questions. Link evidence through paths that travel with the report bundle.</p>
+        <p data-starter>Explain observations that were missed, redacted, recovered later, or only inferred. Keep these limits visible beside the affected claims as well.</p>
+      </section>
+    </main>
+  </div>
+  <footer data-starter>Replace with the run identity, report date, and evidence location. This starter makes no claim of a completed execution.</footer>
+</body>
+</html>

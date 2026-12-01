@@ -1,0 +1,32 @@
+schema: https://hirendra-rathor.github.io/continuous-assurance/schema/semantic-area
+layout_version: 0.5.0
+id: area:verification
+version: 0.8.0
+dependencies:
+- target: area:domain
+  accepts: 0.9.0
+- target: area:architecture
+  accepts: 0.9.0
+- target: area:subsystem-interfaces
+  accepts: 0.8.0
+- target: area:subsystem-design
+  accepts: 0.8.0
+model:
+  path: semantic-model.md
+profile:
+  path: representation-profile/main.md
+shared_profile:
+  path: shared-fields.profile.md
+  fields: [references, evidence]
+templates:
+- path: representation-profile/tests.template.md
+policies:
+- path: validation-policy/graph.rego
+  phase: graph
+  entrypoint: data.compact.verification.diagnostics
+- path: validation-policy/source.rego
+  phase: source
+  entrypoint: data.compact.verification.source.diagnostics
+policy_tests:
+- path: validation-policy/graph_test.rego
+- path: validation-policy/source_test.rego

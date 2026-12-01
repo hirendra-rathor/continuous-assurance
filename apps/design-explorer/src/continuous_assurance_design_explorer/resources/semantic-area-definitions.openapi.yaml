@@ -1,0 +1,51 @@
+openapi: 3.1.0
+info:
+  title: Semantic Area Definition API
+  # OpenAPI requires this field; internal exchanges have no independent release.
+  version: unversioned
+  description: >-
+    Reusable definitions captured from local tooling, independently of corpus
+    configuration. The shared exchange preserves governing releases, source
+    locations, and area-specific diagnostics.
+security:
+- explorerSession: []
+components:
+  securitySchemes:
+    explorerSession:
+      type: http
+      scheme: bearer
+      description: Redeem the private launch ticket on this Design Explorer origin.
+paths:
+  /api/semantic-areas/definitions:
+    get:
+      operationId: readSemanticAreaDefinitions
+      summary: List captured definitions or resolve one governing release.
+      parameters:
+        - name: area_id
+          in: query
+          description: Qualified area identity. Omit to list the selected areas.
+          schema:
+            type: string
+            pattern: '^area:[a-z0-9]+(?:-[a-z0-9]+)*$'
+        - name: version
+          in: query
+          description: Governing release to require; only valid with area_id.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: >-
+            Captured definitions and diagnostics. An unavailable or mismatched
+            release has no definition; independent usable areas remain listed.
+          content:
+            application/json:
+              schema:
+                $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/semantic-area-definitions
+        '401':
+          description: An active Explorer session is required.
+        '403':
+          description: The request did not originate from this Explorer origin.
+        '400':
+          description: Query encoding, selectors, or the version and area combination are invalid.
+        '500':
+          description: The application could not produce a definition response.

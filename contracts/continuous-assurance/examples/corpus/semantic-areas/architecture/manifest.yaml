@@ -1,0 +1,31 @@
+schema: https://hirendra-rathor.github.io/continuous-assurance/schema/semantic-area
+layout_version: 0.5.0
+id: area:architecture
+version: 0.2.1
+dependencies:
+- target: area:domain
+  # Accept only this release. To accept a reviewed interval, use a quoted range
+  # such as ">=0.1.0 <0.2.0"; no upper bound is inferred from a bare version.
+  accepts: 0.2.1
+model:
+  path: semantic-model.md
+profile:
+  path: representation-profile/main.md
+shared_profile:
+  path: example-fields.profile.md
+  fields: [evidence]
+templates:
+- path: representation-profile/decision-record.template.md
+- path: representation-profile/subsystem-record.template.md
+policies:
+- path: validation-policy/graph.rego
+  phase: graph
+  entrypoint: data.corpus_examples.architecture.graph.diagnostics
+  prerequisite_codes: [architecture.value-definition-unavailable]
+- path: validation-policy/relationships.rego
+  phase: graph
+  entrypoint: data.corpus_examples.architecture.graph.diagnostics
+  prerequisite_codes: [architecture.value-definition-unavailable]
+policy_tests:
+- path: validation-policy/graph_test.rego
+- path: validation-policy/relationships_test.rego

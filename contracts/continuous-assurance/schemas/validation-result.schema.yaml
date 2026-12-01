@@ -1,0 +1,407 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://hirendra-rathor.github.io/continuous-assurance/schema/validation-result
+title: Corpus Validation Result
+description: Diagnostics and check coverage for selected inputs. Only a complete, error-free
+  evaluation of every phase can pass.
+# A manifest read failure leaves no selected inputs or completed phases.
+# Outcome fail requires an error. Outcome incomplete is partial with no errors;
+# pass requires complete coverage, all three phases, and no errors. Warnings
+# alone do not fail complete validation.
+examples:
+- schema: https://hirendra-rathor.github.io/continuous-assurance/schema/validation-result
+  inputs:
+    repositories: []
+    files: []
+    areas: []
+    registries: []
+  scope: {perspectives: [queue-system:architecture], files: []}
+  coverage: partial
+  phases: []
+  outcome: fail
+  diagnostics:
+  - code: corpus.manifest-unreadable
+    severity: error
+    owner: corpus
+    message: Cannot read the selected Architecture manifest.yaml.
+type: object
+additionalProperties: false
+properties:
+  schema:
+    const: https://hirendra-rathor.github.io/continuous-assurance/schema/validation-result
+  source_revision:
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/sourceRevision
+  model_storage:
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/modelStorage
+  inputs:
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/inputs
+  scope:
+    type: object
+    additionalProperties: false
+    properties:
+      perspectives:
+        type: array
+        items:
+          $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/qualifiedId
+        uniqueItems: true
+      files:
+        type: array
+        items:
+          $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/capture
+    required:
+    - perspectives
+    - files
+  coverage:
+    enum:
+    - complete
+    - partial
+  phases:
+    type: array
+    items:
+      enum:
+      - source
+      - compilation
+      - graph
+    uniqueItems: true
+  outcome:
+    enum:
+    - pass
+    - fail
+    - incomplete
+  diagnostics:
+    type: array
+    items:
+      $ref: '#/$defs/diagnostic'
+  perspectives:
+    description: >-
+      Compilation and validation evidence for declared Perspectives. Each scope
+      includes its transitive prerequisites and inherits this result's inputs.
+      Omission supplies no browsing availability evidence.
+    type: array
+    items:
+      $ref: '#/$defs/scopeAvailability'
+  execution:
+    description: >-
+      Evidence retained by integrated validation for CLI and CI consumers. Omission
+      means the producer did not supply execution detail. Counts describe only the
+      candidate projection; completed checks may still have reported errors.
+    type: object
+    additionalProperties: false
+    properties:
+      basis:
+        description: Reader projection of verified compact evidence, without reconstructed successful-check lists.
+        const: compact-model-lifecycle
+      software_release:
+        description: Installed continuous-assurance distribution that performed this execution.
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/text
+      compiler:
+        const: continuous_assurance.corpus_compiler
+      source:
+        $ref: '#/$defs/phaseExecution'
+      graph:
+        $ref: '#/$defs/phaseExecution'
+      policies:
+        type: array
+        items:
+          type: object
+          additionalProperties: false
+          properties:
+            owner:
+              $ref: '#/$defs/diagnostic/properties/owner'
+            version:
+              description: Installed software release for universal policies; the area release for area policies.
+              $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/text
+            phase:
+              enum: [source, graph]
+            entrypoint:
+              $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/text
+            source:
+              $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/capture
+            modules:
+              type: array
+              minItems: 1
+              uniqueItems: true
+              items:
+                $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/capture
+          required: [owner, version, phase, entrypoint, source, modules]
+          allOf:
+          - if:
+              properties:
+                owner: {const: corpus}
+            else:
+              properties:
+                version:
+                  $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/version
+      projection:
+        description: Null means no usable graph envelope; counts include partial graphs.
+        oneOf:
+        - type: 'null'
+        - type: object
+          additionalProperties: false
+          properties:
+            complete:
+              type: boolean
+            nodes:
+              type: integer
+              minimum: 0
+            claims:
+              type: integer
+              minimum: 0
+            structural_edges:
+              type: integer
+              minimum: 0
+            content_references:
+              type: integer
+              minimum: 0
+          required: [complete, nodes, claims, structural_edges, content_references]
+    allOf:
+    - if: {required: [basis]}
+      then:
+        required: [software_release, basis]
+        not:
+          anyOf: [{required: [compiler]}, {required: [source]}, {required: [graph]}, {required: [policies]}, {required: [projection]}]
+      else:
+        required: [software_release, compiler, source, graph, policies, projection]
+required:
+- schema
+- inputs
+- scope
+- coverage
+- phases
+- outcome
+- diagnostics
+dependentRequired:
+  source_revision: [model_storage]
+  model_storage: [source_revision]
+allOf:
+- if:
+    required: [outcome]
+    properties:
+      outcome:
+        const: pass
+  then:
+    properties:
+      coverage:
+        const: complete
+      phases:
+        minItems: 3
+      diagnostics:
+        not:
+          contains:
+            properties:
+              severity:
+                const: error
+            required:
+            - severity
+- if:
+    required: [outcome]
+    properties:
+      outcome:
+        const: fail
+  then:
+    properties:
+      diagnostics:
+        contains:
+          properties:
+            severity:
+              const: error
+          required:
+          - severity
+- if:
+    required: [outcome]
+    properties:
+      outcome:
+        const: incomplete
+  then:
+    properties:
+      coverage:
+        const: partial
+      diagnostics:
+        not:
+          contains:
+            properties:
+              severity:
+                const: error
+            required:
+            - severity
+- if:
+    required: [coverage]
+    properties:
+      coverage:
+        const: complete
+  then:
+    properties:
+      phases:
+        minItems: 3
+      execution:
+        # A complete result cannot contradict its retained execution evidence.
+        properties:
+          source:
+            properties:
+              blocked:
+                maxItems: 0
+          graph:
+            properties:
+              blocked:
+                maxItems: 0
+          projection:
+            type: object
+            properties:
+              complete:
+                const: true
+$defs:
+  scopeAvailability:
+    type: object
+    additionalProperties: false
+    properties:
+      perspective:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/perspectiveId
+      scope:
+        $ref: '#/properties/scope'
+      compilation:
+        enum: [complete, partial, unavailable]
+      coverage:
+        enum: [complete, partial]
+      validation:
+        enum: [pass, fail, incomplete]
+      available:
+        type: boolean
+      dependencies:
+        $ref: '#/$defs/perspectiveIds'
+      blocked_dependencies:
+        $ref: '#/$defs/perspectiveIds'
+      diagnostics:
+        type: array
+        items:
+          $ref: '#/$defs/diagnostic'
+      source:
+        $ref: '#/$defs/phaseExecution'
+      graph:
+        $ref: '#/$defs/phaseExecution'
+    required: [perspective, scope, compilation, coverage, validation, available, dependencies, blocked_dependencies, diagnostics, source, graph]
+    allOf:
+    - if:
+        properties:
+          available: {const: true}
+      then:
+        properties:
+          compilation: {const: complete}
+          coverage: {const: complete}
+          validation: {const: pass}
+          blocked_dependencies: {maxItems: 0}
+    - if:
+        properties:
+          coverage: {const: complete}
+      then:
+        properties:
+          compilation: {const: complete}
+          source:
+            properties:
+              blocked: {maxItems: 0}
+          graph:
+            properties:
+              blocked: {maxItems: 0}
+    - if:
+        properties:
+          validation: {const: pass}
+      then:
+        properties:
+          coverage: {const: complete}
+          diagnostics:
+            not:
+              contains:
+                properties:
+                  severity: {const: error}
+    - if:
+        properties:
+          validation: {const: fail}
+      then:
+        properties:
+          diagnostics:
+            contains:
+              properties:
+                severity: {const: error}
+    - if:
+        properties:
+          validation: {const: incomplete}
+      then:
+        properties:
+          coverage: {const: partial}
+  perspectiveIds:
+    type: array
+    uniqueItems: true
+    items:
+      $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/perspectiveId
+  phaseExecution:
+    description: >-
+      Completed names identify native checks or policy entrypoints that executed.
+      Blocked names identify checks, entrypoints, or unavailable prerequisites.
+      Empty arrays mean none were observed; execution does not imply validity.
+    type: object
+    additionalProperties: false
+    properties:
+      completed:
+        $ref: '#/$defs/checkNames'
+      blocked:
+        $ref: '#/$defs/checkNames'
+    required: [completed, blocked]
+  checkNames:
+    type: array
+    uniqueItems: true
+    items:
+      $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/text
+  diagnostic:
+    type: object
+    additionalProperties: false
+    properties:
+      code:
+        type: string
+        pattern: ^[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*(?![\s\S])
+      severity:
+        enum:
+        - error
+        - warning
+      owner:
+        type: string
+        pattern: ^[a-z][a-z0-9]*(?:-[a-z0-9]+)*(?![\s\S])
+      message:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/text
+      subject:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/qualifiedId
+      location:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/location
+      pointer:
+        type: string
+        pattern: ^(?:/(?:[^~/]|~[01])*)*(?![\s\S])
+    required:
+    - code
+    - severity
+    - owner
+    - message
+  catalog:
+    type: object
+    additionalProperties: false
+    properties:
+      schema:
+        const: https://hirendra-rathor.github.io/continuous-assurance/schema/validation-result#/$defs/catalog
+      owner:
+        const: corpus
+      diagnostics:
+        type: object
+        minProperties: 1
+        propertyNames:
+          pattern: ^corpus\.[a-z][a-z0-9-]*(?![\s\S])
+        additionalProperties:
+          type: object
+          additionalProperties: false
+          properties:
+            severity:
+              enum: [error, warning]
+            check:
+              enum: [schema, source, binding, compilation, graph]
+            condition:
+              $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/text
+          required: [severity, check, condition]
+    required:
+    - schema
+    - owner
+    - diagnostics

@@ -1,0 +1,66 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://hirendra-rathor.github.io/continuous-assurance/schema/release-qualification/journey-result
+title: Documented installation and upgrade journey evidence
+description: >-
+  One reference-case attempt with an independent sandbox for each route. The
+  evaluator checks route and stage parity with the immutable plan. Passing
+  establishes only the declared journeys; pending public routes remain incomplete.
+type: object
+additionalProperties: false
+required: [scope, plan_id, case, run_id, outcome, routes, release_qualified]
+properties:
+  scope: {const: journeys}
+  plan_id: {$ref: 'https://hirendra-rathor.github.io/continuous-assurance/schema/release-qualification/request#/$defs/digest'}
+  case: {$ref: 'https://hirendra-rathor.github.io/continuous-assurance/schema/release-qualification/plan#/$defs/case'}
+  run_id: {type: string, minLength: 1}
+  outcome: {enum: [running, passed, failed, incomplete]}
+  release_qualified: {const: false}
+  routes:
+    type: array
+    minItems: 5
+    maxItems: 6
+    items:
+      type: object
+      additionalProperties: false
+      required: [id, outcome, stages]
+      properties:
+        id: {type: string, minLength: 1}
+        outcome: {enum: [running, blocked, passed, failed, pending, not-applicable]}
+        reason: {type: string, minLength: 1}
+        workspace: {type: string, minLength: 1}
+        evidence_directory: {type: string, minLength: 1}
+        stages:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, outcome, commands]
+            properties:
+              id: {type: string, minLength: 1}
+              outcome: {enum: [passed, failed, blocked]}
+              commands:
+                type: array
+                uniqueItems: true
+                items: {type: integer, minimum: 0}
+              observed:
+                type: object
+                minProperties: 1
+                properties:
+                  artifact: {$ref: 'https://hirendra-rathor.github.io/continuous-assurance/schema/release-qualification/result#/properties/artifact'}
+                  runtime: {type: string, minLength: 1}
+                  runtime_host: {$ref: 'https://hirendra-rathor.github.io/continuous-assurance/schema/release-qualification/result#/properties/environment'}
+                  expected_files:
+                    type: object
+                    minProperties: 1
+                    additionalProperties: {$ref: 'https://hirendra-rathor.github.io/continuous-assurance/schema/release-qualification/request#/$defs/digest'}
+                  checks:
+                    type: array
+                    items: {$ref: 'https://hirendra-rathor.github.io/continuous-assurance/schema/release-qualification/result#/$defs/check'}
+              diagnostic: {$ref: 'https://hirendra-rathor.github.io/continuous-assurance/schema/release-qualification/result#/$defs/diagnostic'}
+            allOf:
+            - if: {properties: {outcome: {const: passed}}}
+              then:
+                required: [observed]
+                not: {required: [diagnostic]}
+            - if: {properties: {outcome: {const: failed}}}
+              then: {required: [diagnostic]}

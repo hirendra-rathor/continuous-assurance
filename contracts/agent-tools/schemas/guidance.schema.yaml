@@ -1,0 +1,105 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://hirendra-rathor.github.io/continuous-assurance/schema/agent-tools/guidance
+title: Modeling phase guidance selection and delivery
+description: Workflow-selected prerequisites with manifest-bound resources and verbatim reader pages.
+$defs:
+  paths:
+    type: array
+    uniqueItems: true
+    items: {type: string, minLength: 1}
+  stage:
+    type: object
+    additionalProperties: false
+    required: [tooling, include_mode, shared_areas, area_resources, package_files]
+    properties:
+      includes:
+        $ref: '#/$defs/paths'
+        description: Earlier prerequisite stages, resolved in order before this stage's resources.
+      conditional:
+        $ref: '#/$defs/paths'
+        description: Conditions and routes the receiving agent applies to additional resources.
+      modeler: {$ref: '#/$defs/paths'}
+      tooling: {$ref: '#/$defs/paths'}
+      include_mode: {const: false}
+      shared_areas: {$ref: '#/$defs/paths'}
+      area_resources:
+        type: array
+        uniqueItems: true
+        items: {enum: [manifest, model, profile, templates]}
+      package_files: {$ref: '#/$defs/paths'}
+  bundles:
+    type: object
+    additionalProperties: false
+    required: [schema, stages]
+    properties:
+      schema: {const: https://hirendra-rathor.github.io/continuous-assurance/schema/agent-tools/guidance}
+      stages:
+        type: object
+        additionalProperties: {$ref: '#/$defs/stage'}
+        propertyNames: {pattern: '^[a-z][a-z-]*$'}
+        required: [discovery, authoring]
+  context:
+    type: object
+    required: [stage, group, tooling_root, area_root, areas, conditional]
+    properties:
+      stage: {type: string, minLength: 1}
+      group:
+        enum: [state-and-subsystem, architecture, domain, verification, compact, null]
+        description: Null when reconciliation input selects Perspective identities instead of a group.
+      conditional: {$ref: '#/$defs/paths'}
+      modeler:
+        type: object
+        additionalProperties: false
+        required: [id, revision]
+        properties:
+          id: {enum: [compact, detailed]}
+          revision: {type: integer, minimum: 1}
+      modeler_root: {type: string, minLength: 1}
+      tooling_root: {type: string}
+      area_root: {type: string}
+      areas:
+        type: array
+        minItems: 1
+        items:
+          type: object
+          additionalProperties: false
+          required: [id, version, layout_version, manifest]
+          properties:
+            id: {type: string}
+            version: {type: string}
+            layout_version: {type: string}
+            manifest: {type: string}
+  response:
+    allOf:
+      - {$ref: '#/$defs/context'}
+      - type: object
+        required: [operation, reading]
+        properties:
+          operation: {const: construction.guidance}
+          reading:
+            type: object
+            description: A files.read response under files.schema.yaml; completion covers only the requested resources.
+    unevaluatedProperties: false
+  selection:
+    allOf:
+      - {$ref: '#/$defs/context'}
+      - type: object
+        required: [operation, entries, total, complete, next_cursor]
+        properties:
+          operation: {const: construction.guidance.select}
+          entries:
+            type: array
+            items:
+              type: object
+              additionalProperties: false
+              required: [path]
+              properties:
+                path: {type: string, minLength: 1, description: Absolute required resource path.}
+          total: {type: integer, minimum: 0}
+          complete: {type: boolean}
+          next_cursor: {type: [string, 'null']}
+    unevaluatedProperties: false
+anyOf:
+  - {$ref: '#/$defs/bundles'}
+  - {$ref: '#/$defs/response'}
+  - {$ref: '#/$defs/selection'}

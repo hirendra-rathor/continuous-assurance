@@ -1,0 +1,32 @@
+%% Current installed command dispatch; see cli/__init__.py and the installation guide.
+flowchart LR
+    user["User in selected Python environment"] --> cli["Installed ca command"]
+    cli -->|version| versions["Installed package and recorded source,<br/>Semantic Areas, Corpus Layout, and modeler revision"]
+    cli -->|--version| package["Package release only"]
+    cli -->|upgrade| origin["Check environment and installed origin"]
+    origin -->|recognized Git repository| advertised["Verify the advertised main branch commit<br/>before running pip"]
+    advertised -->|verified commit| replacement["Replace project from the verified commit<br/>without reinstalling dependencies"]
+    advertised -->|unavailable| unavailable
+    replacement --> upgrade["Verify the installed Git commit matches selection<br/>Reconcile dependencies from that same commit"]
+    origin -->|package-index installation| discovery["Read approved release manifest<br/>Stage and verify compatible PyPI wheels"]
+    discovery -->|complete dependency set| release["Install offline from the verified wheels<br/>Reconcile the release pins"]
+    discovery -->|unavailable| unavailable["Report failure before changing the installation"]
+    origin -->|unknown origin or unsuitable environment| rejected["Stop before installation"]
+    upgrade --> verified["Verify installed version, origin<br/>and CLI startup in fresh processes"]
+    release --> verified
+    verified --> refresh["New runtime updates configured assistants<br/>Report each result and retry command"]
+    cli -->|associate-model| registry["Validate model and register its directory for the clone"]
+    cli -->|browse| explorer["Design Explorer loopback server"]
+    cli -->|mcp serve| mcp["Checkout MCP server over stdio"]
+    cli -->|validate-model| selection["Resolve registered model or explicit corpus"]
+    selection --> validator["Current-file validation"]
+    cli -->|setup --assistant| install["Install four public skills and MCP server configuration"]
+    install --> binding["Four skills with runtime.json"]
+    binding -->|design-graph: selected Python, isolated mode| modeler["ca modeler command tree"]
+    cli --> modeler
+    modeler -->|doctor| checks["Check runtime, modeler, and all four skills"]
+    modeler -->|workspace locate| selection["Read clone association and return source and model roots"]
+    modeler -->|workspace prepare| setup["model_workspace.prepare_workspace<br/>Idempotent setup"]
+    modeler -->|workspace prepare --begin-construction| begin["Agent Tools begin_construction<br/>Admit checkout and start first group"]
+    begin --> setup
+    modeler -->|workflow operations| tools["Agent Tools parsers and handlers"]

@@ -1,0 +1,73 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://hirendra-rathor.github.io/continuous-assurance/schema/workflows/run-outcomes
+title: Workflow run outcome vocabulary
+description: >-
+  Contract for reusable terminal outcomes returned by one authoring-workflow
+  run handoff. These values are distinct from workflow maturity states and from
+  the artifact judgment recorded by a review-report gate.
+examples:
+- schema: https://hirendra-rathor.github.io/continuous-assurance/schema/workflows/run-outcomes
+  kind: workflow-run-outcome-vocabulary
+  status: proposed
+  description: Shared terminal outcomes for authoring workflows.
+  outcomes:
+  - id: produced
+    label: Produced
+    description: The workflow produced its owned artifacts and validation passed.
+type: object
+additionalProperties: false
+required:
+- schema
+- kind
+- status
+- description
+- outcomes
+properties:
+  schema:
+    const: https://hirendra-rathor.github.io/continuous-assurance/schema/workflows/run-outcomes
+  kind:
+    const: workflow-run-outcome-vocabulary
+  status:
+    $ref: https://defenseloop.ai/schema/kubernetes/knowledge-metadata/statuses#/$defs/lifecycleStatus
+    description: Canonical lifecycle status of this vocabulary artifact.
+  description:
+    type: string
+    minLength: 1
+  outcomes:
+    type: array
+    minItems: 1
+    uniqueItems: true
+    items:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - label
+      - description
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 200
+          pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
+        label:
+          type: string
+          minLength: 1
+        description:
+          type: string
+          minLength: 1
+$defs:
+  runOutcome:
+    type: string
+    description: >-
+      Terminal result of one authoring-workflow run. This is not an artifact
+      lifecycle status or review-gate determination.
+    enum:
+    - produced
+    - no-change
+    - external-dependency-required
+    - human-input-required
+    - human-decision-required
+    - scope-split-required
+    - execution-failed
+    - validation-failed

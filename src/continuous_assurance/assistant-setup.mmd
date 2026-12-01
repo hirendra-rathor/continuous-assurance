@@ -1,0 +1,19 @@
+%% Governing requirements: assistant-setup.md. Coordinated publication and recovery.
+sequenceDiagram
+    participant Caller as Setup or refresh
+    participant Registry as Installation state
+    participant Profile as Assistant profile and skills
+    Caller->>Registry: Acquire registry lock and check ownership
+    opt Pending profile exists
+        Caller->>Registry: Read supported profile selection
+        Caller->>Profile: Check permissions and acquire profile locks
+        Caller->>Registry: Verify journal and saved preimages
+        Caller->>Profile: Restore known content and preserve concurrent edits
+        Caller->>Registry: Restore registry and close journal
+        Caller->>Registry: Remove pending selection
+    end
+    Caller->>Profile: Preflight selected profile and prepare replacements
+    Caller->>Registry: Persist pending profile, preimages, and journal
+    Caller->>Profile: Publish through private sibling staging
+    Caller->>Registry: Publish registry and mark journal committed
+    Caller->>Registry: Close journal, then remove pending selection

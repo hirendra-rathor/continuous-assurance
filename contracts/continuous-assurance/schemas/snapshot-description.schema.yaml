@@ -1,0 +1,122 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://hirendra-rathor.github.io/continuous-assurance/schema/snapshot-description
+title: Graph Access Snapshot Description
+description: Reusable capture provenance and qualified query scope. Captured repository revisions are distinct from declared evidence revisions on selected Source References. Build inventories and check execution remain in the associated build result.
+type: object
+additionalProperties: false
+required: [schema, snapshot_id, build_id, provenance, perspectives]
+properties:
+  schema: {const: 'https://hirendra-rathor.github.io/continuous-assurance/schema/snapshot-description'}
+  snapshot_id:
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-snapshot#/properties/id
+  build_id:
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-snapshot#/properties/build_id
+  provenance: {$ref: '#/$defs/provenance'}
+  selection_context:
+    description: MCP supplies the retained workspace selection. Direct Graph Access descriptions omit this extension.
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/workspace-service-status#/$defs/workspaceContext
+  model_status:
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/workspace-service-status#/$defs/modelStatus
+  qualification:
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-snapshot#/$defs/recordedQualification
+  perspectives:
+    type: array
+    items: {$ref: '#/$defs/availability'}
+dependentSchemas:
+  selection_context:
+    properties:
+      provenance:
+        required: [analyzed_source_revision, software_release]
+allOf:
+- $ref: 'https://hirendra-rathor.github.io/continuous-assurance/schema/workspace-service-status#/$defs/qualificationAssociation'
+- if:
+    required: [selection_context]
+    properties:
+      selection_context: {required: [source_root]}
+  then:
+    anyOf: [{required: [qualification]}, {required: [model_status]}]
+$defs:
+  provenance:
+    description: Captured corpus revisions, local tooling provenance, and selected area releases, without file or registry inventories.
+    type: object
+    additionalProperties: false
+    required: [repositories, areas]
+    properties:
+      analyzed_source_revision:
+        description: Full declared analyzed-source commit, or null when absent, symbolic, or malformed. Never resolved from the corpus checkout.
+        oneOf:
+        - {type: string, pattern: '^(?:[0-9a-f]{40}|[0-9a-f]{64})(?![\s\S])'}
+        - {type: 'null'}
+      software_release:
+        type: string
+        minLength: 1
+        description: Executing continuous-assurance distribution release from installation metadata.
+      modeler:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/modeler#/$defs/packageReference
+      contexts:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/inputs/properties/contexts
+      repositories:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/inputs/properties/repositories
+      areas:
+        type: array
+        items:
+          type: object
+          additionalProperties: false
+          required: [id, version]
+          properties:
+            id:
+              $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/semanticAreaId
+            version:
+              $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/version
+    dependentRequired:
+      analyzed_source_revision: [software_release]
+      software_release: [analyzed_source_revision]
+    examples:
+    - repositories:
+      - {id: 'repo:corpus', revision: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'}
+      - {id: 'repo:tooling', source: local-files}
+      areas: [{id: 'area:architecture', version: 0.2.0}]
+    - repositories: []
+      areas: []
+      analyzed_source_revision: 'cccccccccccccccccccccccccccccccccccccccc'
+      software_release: 0.7.0
+    - repositories: []
+      areas: []
+      analyzed_source_revision: null
+      software_release: 0.7.0
+  availability:
+    description: Availability and reasons for one Perspective. Selection axes are omitted when no unambiguous declaration survived preparation; missing axes do not grant access.
+    type: object
+    additionalProperties: false
+    required: [perspective, available, dependencies, blocked_dependencies, diagnostics]
+    properties:
+      perspective:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/perspectiveId
+      available: {type: boolean}
+      dependencies:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/validation-result#/$defs/perspectiveIds
+      blocked_dependencies:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/validation-result#/$defs/perspectiveIds
+      diagnostics:
+        type: array
+        items:
+          $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/validation-result#/$defs/diagnostic
+      system:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/qualifiedId
+      area:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/semanticAreaId
+      repositories:
+        description: Declared source repository identities for the modeled system, independent of the captured corpus repository.
+        type: array
+        uniqueItems: true
+        items:
+          $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/qualifiedId
+    dependentRequired:
+      system: [area, repositories]
+      area: [system, repositories]
+      repositories: [system, area]
+    allOf:
+    - if:
+        properties: {available: {const: true}}
+      then:
+        properties: {blocked_dependencies: {maxItems: 0}}

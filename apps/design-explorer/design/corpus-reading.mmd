@@ -1,0 +1,26 @@
+---
+title: Design Explorer navigation and reading
+config:
+  theme: neutral
+---
+%% Derived from snapshots.py and the reading adapter. Render after boundary changes.
+flowchart TD
+    UI["Browser<br/>Perspective, Facet, supporting document, diagram, connections"] -->|"snapshot ID + canonical ID or opaque handle"| HTTP["DesignExplorerRuntime<br/>Validate selectors and reading response"]
+    HTTP --> STORE["SnapshotStore<br/>Share construction future under lock;<br/>build and wait outside lock"]
+    STORE -->|"generation still active"| PAGE["CorpusReader<br/>Share page future under lock;<br/>compose outside lock; retain 32 recent pages"]
+    PAGE --> CONNECTED["ConnectedViews<br/>Focus navigation, questions, supporting evidence"]
+    CONNECTED --> LENSES["Corpus Lens Service<br/>Captured policy and registry;<br/>dynamic eligibility and one-hop support"]
+    LENSES --> GRAPH
+    CONNECTED --> QUERIES
+    PAGE --> QUERIES["ReadingQueries<br/>Bounded queries and captured byte pages"]
+    QUERIES --> GRAPH["Runtime's retained Graph Access<br/>Available graph records and document syntax"]
+    GRAPH --> SNAPSHOT["Qualified immutable CorpusSnapshot<br/>Graph records, reading syntax, captured bytes,<br/>prepared definitions, provenance and query availability"]
+    PAGE --> CONTENT["ReadingContent<br/>Navigation handles, outline and presentation"]
+    CONTENT --> QUERIES
+    CONTENT --> SAFE["CommonMark presentation and shared allowlist<br/>Mermaid renders outside locks;<br/>only successful SVG is reused"]
+    SAFE --> RESPONSE["Explorer reading schema<br/>Context, article, connections, sources, diagnostics"]
+    HTTP -->|"reader preparation fails"| STATUS["Status remains available<br/>Validation evidence, presentation diagnostic"]
+    STATUS --> BUILD["Associated CorpusBuildResult<br/>Compilation, full report and attempted inputs"]
+    UI --> FRAME["Sandboxed diagram frame<br/>No scripts or network access"]
+    RELOAD["Successful Reload"] -->|"replace generation"| STORE
+    RELOAD -->|"old IDs and handles become stale"| RECOVER["Browser returns to selected publication"]

@@ -1,0 +1,31 @@
+%% Subordinate artifact-role view of artifact-topology.md; arrows are not corpus predicates.
+%% Question: How do reusable definitions govern corpus subjects?
+%% Projection: Artifact roles and use; arrows are not registered predicates.
+%% Legend: Teal nodes are reusable definitions; amber nodes are populated artifacts.
+%%{init: {"theme":"base","layout":"elk","flowchart":{"htmlLabels":true,"curve":"linear","nodeSpacing":40,"rankSpacing":80},"themeVariables":{"fontSize":"15px","edgeLabelBackground":"#ffffff","fontFamily":"Arial, sans-serif"}}}%%
+flowchart TB
+    subgraph reusable["Reusable package"]
+        area["Semantic Area release"]
+        model["Semantic Model"]
+        profile["Representation Profile and templates"]
+        policy["Validation Policy"]
+        method["Local methods"]
+    end
+    subgraph corpus["System-specific corpus"]
+        perspective["Perspective"]
+        facet["Subject Facet"]
+        aspect["Aspect account"]
+        source["Source Reference"]
+    end
+    area -->|governs| model
+    area -->|governs| profile
+    area -->|governs| policy
+    method -->|uses| model
+    perspective -->|applies| area
+    perspective -->|contains| facet
+    facet -->|contains| aspect
+    aspect -->|cites or locates| source
+    classDef reusable fill:#e1f4f1,stroke:#087f8c,color:#123a43
+    classDef populated fill:#fff3dc,stroke:#b7791f,color:#523b13
+    class area,model,profile,policy,method reusable
+    class perspective,facet,aspect,source populated

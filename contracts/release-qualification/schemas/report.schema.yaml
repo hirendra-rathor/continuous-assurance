@@ -1,0 +1,102 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://hirendra-rathor.github.io/continuous-assurance/schema/release-qualification/report
+title: Distribution qualification report
+description: >-
+  A derived report for one selected execution. The shared completion evaluator
+  owns scenario and coverage decisions; evidence diagnostics can only withhold
+  qualification. A complete result qualifies the declared scope, never excluded
+  platforms, unselected Python combinations, or publication itself.
+type: object
+additionalProperties: false
+required: [scope, execution, outcome, release_qualified, evidence_valid, diagnostics, cases, artifacts, limitations]
+properties:
+  scope: {const: distribution-qualification}
+  execution: {$ref: 'https://hirendra-rathor.github.io/continuous-assurance/schema/release-qualification/execution'}
+  outcome: {enum: [complete, failed, incomplete, invalid]}
+  release_qualified: {type: boolean}
+  evidence_valid: {type: boolean}
+  diagnostics:
+    type: array
+    items: {$ref: 'https://hirendra-rathor.github.io/continuous-assurance/schema/release-qualification/result#/$defs/diagnostic'}
+  # The evaluator owns this detailed projection. The report preserves its outcome
+  # separately from evidence validity and never relabels its bounded scope.
+  completion:
+    type: object
+    required: [scope, outcome, release_qualified, jobs, missing, failed, incomplete, blocked, job_failures, exclusions]
+    properties:
+      scope: {const: hosted-execution}
+      outcome: {enum: [complete, failed, incomplete]}
+      release_qualified: {const: false}
+  job_conclusions:
+    description: Original Actions conclusions, retained even when invalid; absent for local attempts.
+  cases:
+    type: array
+    minItems: 1
+    items:
+      type: object
+      additionalProperties: false
+      required: [id, operation, expected, outcome, evidence]
+      properties:
+        id: {type: string, minLength: 1}
+        operation: {enum: [smoke, journey]}
+        expected: {$ref: 'https://hirendra-rathor.github.io/continuous-assurance/schema/release-qualification/plan#/$defs/case'}
+        outcome: {enum: [complete, failed, incomplete, invalid, missing, blocked]}
+        reason: {type: string, minLength: 1}
+        evidence:
+          type: array
+          items: {type: string, pattern: '^evidence/[^\\]+/receipt\.json(?![\s\S])'}
+        result: {type: object}
+        diagnostic: {$ref: 'https://hirendra-rathor.github.io/continuous-assurance/schema/release-qualification/result#/$defs/diagnostic'}
+      allOf:
+      - if: {properties: {operation: {const: smoke}}}
+        then:
+          properties:
+            result: {$ref: 'https://hirendra-rathor.github.io/continuous-assurance/schema/release-qualification/result'}
+        else:
+          properties:
+            result: {$ref: 'https://hirendra-rathor.github.io/continuous-assurance/schema/release-qualification/journey-result'}
+  artifacts:
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      required: [role, filename, sha256, index, publisher_verified, observations]
+      properties:
+        role: {enum: [candidate, previous]}
+        filename: {type: string, minLength: 1}
+        sha256: {$ref: 'https://hirendra-rathor.github.io/continuous-assurance/schema/release-qualification/request#/$defs/digest'}
+        index: {enum: [pypi, testpypi]}
+        publisher_verified: {type: boolean}
+        observations:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [case_id, outcome]
+            properties:
+              case_id: {type: string, minLength: 1}
+              outcome: {enum: [running, failed, passed, blocked, pending, not-applicable]}
+  limitations:
+    type: array
+    minItems: 1
+    items: {type: string, minLength: 1}
+allOf:
+- if: {properties: {evidence_valid: {const: false}}}
+  then:
+    properties:
+      outcome: {const: invalid}
+      release_qualified: {const: false}
+      diagnostics: {minItems: 1}
+  else:
+    required: [completion]
+    properties:
+      outcome: {enum: [complete, failed, incomplete]}
+      diagnostics: {maxItems: 0}
+- if: {properties: {outcome: {const: complete}}}
+  then:
+    properties:
+      release_qualified: {const: true}
+      evidence_valid: {const: true}
+      completion: {properties: {outcome: {const: complete}}}
+  else:
+    properties: {release_qualified: {const: false}}

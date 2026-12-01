@@ -1,0 +1,25 @@
+%% Required repository validation flow; governing requirements: tools/testing/design.md.
+%% Arrows show input dependencies and execution order, not component ownership.
+flowchart TD
+    Git["Git comparison and current changed paths"] --> Scope["Resolve component owners"]
+    Inventory["Suite inventory and consumer dependencies"] --> Scope
+    Areas["Existing Semantic Area manifests"] --> Scope
+    Scope --> Impact["Expand affected consumers; widen unknown impact"]
+    Impact --> Stage["Apply checkpoint layers and mandatory checks"]
+    Inventory --> Markers["Apply pytest layer and component markers"]
+    Stage --> Docs{"Documentation-only local or PR change?"}
+    Docs -->|Yes| Text["Check tracked and untracked document whitespace"]
+    Docs -->|No| Lint{"Hosted PR changes only the locked Ruff release?"}
+    Lint -->|Yes| Ruff["Install locked tools, run lint and verify rejection"]
+    Lint -->|No| Run["Run selected native checks and Python layers<br/>Local pre-PR: static checks, unit and component tests"]
+    Markers --> Run
+    Run --> Lanes["Local: parallel then serial<br/>Hosted: parallel shards, serial and journey jobs"]
+    Stage -->|Software PR| WheelScope{"Wheel input, full selection,<br/>or explicit component?"}
+    WheelScope -->|Yes| Wheels["Build and test one installed Linux x64 wheel"]
+    WheelScope -->|No| Evidence
+    Stage -->|Manual main checkpoint or merge queue| Native["Verify all five platform wheels"]
+    Lanes --> Evidence["Selection, logs, JUnit, timings and scoped coverage"]
+    Wheels --> Evidence
+    Native --> Evidence
+    Text --> Evidence
+    Ruff --> Evidence

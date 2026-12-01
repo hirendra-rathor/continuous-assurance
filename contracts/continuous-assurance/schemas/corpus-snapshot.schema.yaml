@@ -1,0 +1,157 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-snapshot
+title: Captured Corpus Snapshot
+description: >-
+  Qualified graph records, captured reading content, definitions, and query availability.
+  This exchange records runtime capture and qualification, not publication acceptance.
+type: object
+additionalProperties: false
+properties:
+  schema:
+    const: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-snapshot
+  id:
+    type: string
+    pattern: '^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}(?![\s\S])'
+  inputs:
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/inputs
+  build_id:
+    $ref: '#/properties/id'
+  qualification:
+    $ref: '#/$defs/recordedQualification'
+  documents:
+    type: array
+    items:
+      $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/source-facts#/$defs/document
+  content_locations:
+    description: Facet identities address complete captured files; Aspect identities address their H2 through the next document-level H2 or EOF. Declaration locations remain separate.
+    type: object
+    propertyNames:
+      $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/qualifiedId
+    additionalProperties:
+      $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/location
+  definitions:
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/semantic-area-definitions
+  availability:
+    type: array
+    minItems: 1
+    contains:
+      properties:
+        available: {const: true}
+      required: [available]
+    items:
+      $ref: '#/$defs/availability'
+  graph:
+    description: Retained graph records; compilation completeness belongs to the build report.
+    type: object
+    additionalProperties: false
+    required: [nodes, claims, structural_edges, content_references, registries]
+    properties:
+      nodes:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/graph-facts#/properties/nodes
+      claims:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/graph-facts#/properties/claims
+      structural_edges:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/graph-facts#/properties/structural_edges
+      content_references:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/graph-facts#/properties/content_references
+      registries:
+        type: array
+        items:
+          $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/graph-facts#/$defs/qualifiedRegistryRecord
+  content:
+    description: Original captured bytes, including local tooling resources and symlink evidence.
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      properties:
+        source:
+          $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/capture
+        roles:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items:
+            $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/text
+        encoding:
+          const: base64
+        bytes:
+          type: string
+          contentEncoding: base64
+      required: [source, roles, encoding, bytes]
+required: [schema, id, build_id, inputs, graph, documents, content_locations, definitions, availability, content]
+$defs:
+  recordedQualification:
+    description: >-
+      Present only when admission trusts producer-recorded lifecycle qualification. Validation
+      describes that earlier attempt; preparation describes this reader run.
+      Omission retains the full-build qualification contract.
+    type: object
+    additionalProperties: false
+    required: [method, validation, preparation]
+    properties:
+      method: {const: recorded-model-lifecycle}
+      validation:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/model-lifecycle-common#/$defs/qualification
+      preparation:
+        type: object
+        additionalProperties: false
+        required: [software_release, model_storage, diagnostics]
+        properties:
+          software_release:
+            $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/text
+          diagnostics:
+            description: Current loading and compilation findings, separate from the stored validation report.
+            type: array
+            items:
+              $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/validation-result#/$defs/diagnostic
+          model_storage:
+            description: Current storage, distinct from the producer's base_commit observation. Local-files denotes a browsing capture without a verified storage commit.
+            oneOf:
+            - type: object
+              additionalProperties: false
+              required: [kind, root]
+              properties:
+                kind: {const: local-files}
+                root:
+                  $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/text
+            - type: object
+              additionalProperties: false
+              required: [kind]
+              properties:
+                kind: {const: local}
+            - type: object
+              additionalProperties: false
+              required: [kind, commit, path]
+              properties:
+                kind: {const: external-git}
+                commit:
+                  $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/gitCommit
+                path:
+                  $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/modelStorage/oneOf/1/properties/path
+  availability:
+    description: Qualified query scope and reasons for unavailable knowledge, without execution records.
+    type: object
+    additionalProperties: false
+    required: [perspective, scope, available, dependencies, blocked_dependencies, diagnostics]
+    properties:
+      perspective:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/perspectiveId
+      scope:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/validation-result#/properties/scope
+      available: {type: boolean}
+      dependencies:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/validation-result#/$defs/perspectiveIds
+      blocked_dependencies:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/validation-result#/$defs/perspectiveIds
+      diagnostics:
+        type: array
+        items:
+          $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/validation-result#/$defs/diagnostic
+    allOf:
+    - if:
+        properties:
+          available: {const: true}
+      then:
+        properties:
+          blocked_dependencies: {maxItems: 0}

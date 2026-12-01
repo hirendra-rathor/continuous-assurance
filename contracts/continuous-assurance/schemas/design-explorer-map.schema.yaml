@@ -1,0 +1,169 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://hirendra-rathor.github.io/continuous-assurance/schema/design-explorer-map
+title: Design Explorer System Map
+description: Captured inventory and relationship discovery for the Design Explorer map, with canonical owners and explicit query qualifications. Facet-kind groups describe presentation, not new corpus ownership.
+type: object
+additionalProperties: false
+required: [kind, snapshot_id, operation, provenance, nodes, availability, area_order]
+properties:
+  kind: {const: continuous-assurance-map}
+  snapshot_id:
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-snapshot#/properties/id
+  operation: {enum: [overview, focus, children, neighbors]}
+  focus_id: {type: string, minLength: 1}
+  area_order:
+    description: Packaged navigation order shared with Design Explorer area browsing; additional areas follow this sequence.
+    type: array
+    uniqueItems: true
+    items: {type: string, minLength: 1}
+  provenance:
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/snapshot-description#/$defs/provenance
+  availability:
+    type: array
+    items:
+      $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/snapshot-description#/$defs/availability
+  nodes:
+    type: array
+    items: {$ref: '#/$defs/node'}
+  result:
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/graph-result
+  predicate_labels:
+    description: Authored labels from the area releases selected for this snapshot.
+    type: object
+    additionalProperties: {type: string, minLength: 1}
+  facet_kinds:
+    type: array
+    items: {$ref: '#/$defs/facetKind'}
+  claims:
+    type: array
+    items:
+      $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/graph-facts#/$defs/claim
+  evidence:
+    description: Distinct source references cited by the claims returned on this page.
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      required: [reference]
+      properties:
+        reference:
+          oneOf:
+          - $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-context#/$defs/source_reference
+          - $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-context#/$defs/local_source_reference
+        href: {type: string, minLength: 1, description: Browser link approved by the corpus reader for this recorded URI.}
+  evidence_diagnostics:
+    type: array
+    items:
+      $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/validation-result#/$defs/diagnostic
+  discovery:
+    type: array
+    items: {$ref: '#/$defs/discovery'}
+allOf:
+- if:
+    properties: {operation: {const: overview}}
+  then:
+    required: [facet_kinds, claims, discovery]
+    properties: {focus_id: false, result: false}
+  else:
+    required: [focus_id, result]
+$defs:
+  facetKind:
+    type: object
+    additionalProperties: false
+    required: [id, perspective, label, source_location, aspects]
+    properties:
+      id: {type: string, minLength: 1}
+      perspective: {type: string, minLength: 1}
+      label: {type: string, minLength: 1}
+      source_location:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/location
+      aspects:
+        type: array
+        items:
+          type: object
+          additionalProperties: false
+          required: [id, label, required]
+          properties:
+            id: {type: string, minLength: 1}
+            label: {type: string, minLength: 1}
+            required: {type: boolean}
+            classification_fields:
+              description: Top-level fields whose governing release declares a closed set of values.
+              type: array
+              minItems: 1
+              items:
+                type: object
+                additionalProperties: false
+                required: [name, label, values]
+                properties:
+                  name: {type: string, minLength: 1}
+                  label: {type: string, minLength: 1}
+                  values: {$ref: '#/$defs/choices'}
+  choices:
+    type: array
+    minItems: 1
+    uniqueItems: true
+    items: {type: string, minLength: 1}
+  discovery:
+    type: object
+    additionalProperties: false
+    required: [perspective, inventory_complete, relationships_complete, definitions_complete, limit_reasons, unavailable_perspectives, diagnostics]
+    properties:
+      perspective: {type: string, minLength: 1}
+      inventory_complete: {type: boolean}
+      relationships_complete: {type: boolean}
+      definitions_complete: {type: boolean}
+      limit_reasons:
+        type: array
+        items: {type: string}
+      unavailable_perspectives:
+        type: array
+        items: {type: string}
+      diagnostics:
+        type: array
+        items:
+          $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/validation-result#/$defs/diagnostic
+  node:
+    type: object
+    additionalProperties: false
+    required: [id, label, href, node_kind, source_location]
+    properties:
+      id: {type: string, minLength: 1}
+      label: {type: string, minLength: 1}
+      href: {type: string, pattern: '^/continuous-assurance/'}
+      node_kind: {enum: [perspective, facet, aspect]}
+      source_location:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/location
+      owner: {type: string, minLength: 1}
+      facet_kind: {type: string, minLength: 1}
+      aspect_kind: {type: string, minLength: 1}
+      classifications:
+        description: Captured values for closed fields on this Aspect, keyed by the declared field name.
+        type: object
+        minProperties: 1
+        additionalProperties: {$ref: '#/$defs/choices'}
+      area_id: {type: string, minLength: 1}
+      system: {type: string, minLength: 1}
+      version: {type: string, minLength: 1}
+      dependencies:
+        type: array
+        items:
+          type: object
+          additionalProperties: false
+          required: [target]
+          properties:
+            target: {type: string, minLength: 1}
+    allOf:
+    - if:
+        properties: {node_kind: {const: perspective}}
+      then: {required: [area_id, system, version, dependencies]}
+      else: {required: [owner]}
+    - if:
+        properties: {node_kind: {const: facet}}
+      then: {required: [facet_kind]}
+    - if:
+        properties: {node_kind: {const: aspect}}
+      then: {required: [aspect_kind]}
+    - if: {required: [classifications]}
+      then:
+        properties: {node_kind: {const: aspect}}

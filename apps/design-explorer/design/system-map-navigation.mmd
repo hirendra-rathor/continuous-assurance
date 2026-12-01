@@ -1,0 +1,93 @@
+sequenceDiagram
+    actor Reader
+    participant Map as System Map browser
+    participant API as SystemMap adapter
+    participant Articles as Snapshot Facet reader
+    participant Graph as Graph Access snapshot
+    participant Definitions as Captured Semantic Area definitions
+    Reader->>Map: Open System Map
+    Map->>API: overview(snapshot)
+    opt First overview for this snapshot
+        API->>Definitions: Select each prepared governing area release
+        Definitions-->>API: Kinds, closed field choices, and scoped diagnostics
+        loop Every available Perspective and all query pages
+            API->>Graph: Discover Facets, Aspects, and Relationship Claims
+            Graph-->>API: Records, continuation, qualifications
+        end
+        API->>API: Sort by captured source order and retain inventory
+    end
+    opt Discovery request fails
+        API-->>Map: Report failure
+        Map-->>Reader: Offer Retry request
+        Reader->>Map: Retry
+        Map->>API: overview(snapshot)
+    end
+    API-->>Map: Isolated copy of inventory, claims, definitions, qualifications
+    Map->>Map: Index children, field values, and interface providers
+    Map->>Map: Restore the saved view or open Domain at Purpose when available
+    opt Explicit focus is absent from discovery
+        Map->>API: focus(snapshot, subject)
+        API->>Graph: Lookup original subject and owners
+        Graph-->>API: Subject or qualified error
+        API-->>Map: Reveal subject or report failure
+    end
+    Reader->>Map: Expand or collapse a Perspective or Facet kind
+    Map->>Map: Retain selection and project claims to visible owners
+    alt Verification
+        Reader->>Map: Open Verification and select a test
+        Map-->>Reader: Show its intended test targets and test source
+        Reader->>Map: Enable target Facet kinds
+        Map-->>Reader: Show recorded test-target claims between the visible Facets
+    else Guided reading steps
+        Reader->>Map: Open Domain, High-level design, or Low-level design
+        Map->>Map: Select the view's Facets and original claims
+        Map-->>Reader: Open the first reading step or restore the saved step<br/>Keep every kind available and mark the step's primary kind
+        alt Domain
+            Map-->>Reader: Color cards by kind
+        else High-level or Low-level design
+            Map-->>Reader: Color cards by Perspective
+        end
+        opt Change the reading question
+            Reader->>Map: Select a named step
+            Map->>Map: Save the current step and restore the chosen step<br/>Use its recommended kinds on the first visit
+        end
+        opt Restore the recommended selection
+            Reader->>Map: Reset this step
+            Map->>Map: Restore the current step's default kinds, viewport, and selection
+        end
+        opt Adjust the guided view
+            Reader->>Map: Choose Facet kinds and classification values
+            Map->>Map: Filter subjects and their claims<br/>On Interfaces, match participant choices to recorded providers
+            Map-->>Reader: Show filtered counts
+        end
+        Reader->>Map: Select a box in the guided view
+        Map-->>Reader: Keep paths into and out of the selected box clear<br/>Label the predicates on those paths and fade other boxes and arrows in place and retain the view's scope
+        Reader->>Map: Choose the Cross-cutting paths tab
+        Map->>Map: Restore ordinary facet exploration
+    else Ordinary facet exploration
+    Reader->>Map: Select a Facet in the overview
+    Map->>Map: Replace the selection and follow original claims<br/>Allow a local first step, then walk upstream and downstream separately without reversing
+    Map-->>Reader: Show the root and faded reachable Facets in Perspective bands<br/>Keep overview subjects fully visible without arrows
+    opt Inspect the root in Selected connections
+        Reader->>Map: Select the connection root
+        Map-->>Reader: Reveal its direct neighbors and label their connecting arrows
+    end
+    Reader->>Map: Select another Facet in Selected connections
+    Map-->>Reader: Label direct claims or reveal and label every eligible indirect path<br/>Deselecting a Facet hides only its incident arrows<br/>Keep the root and existing intermediate Facets emphasized
+    end
+    opt Selected Facet is visible in the inspector
+        Map->>Articles: Read the selected Facet in this snapshot
+        Articles-->>Map: Captured article or loading error
+        Map-->>Reader: Show the article without its Relationships section, or offer Retry
+    end
+    Reader->>Map: Pan or zoom in either viewport
+    Map->>Map: Update only that viewport and retain shared selection
+    Reader->>Map: Drag the divider between canvases
+    Map->>Map: Retain both viewport positions and the selected context
+    Reader->>Map: Click empty canvas or press Escape
+    Map->>Map: Clear inspected subject and ordinary facet connections<br/>Retain guided scope, both viewports, and expansion
+    Reader->>Map: Inspect a derived summary
+    Map-->>Reader: Original claims, endpoints, conditions, evidence, and source
+    Reader->>Map: Follow an article link to another reader
+    Map->>Map: Save selection, viewports, per-step choices, and return link
+    Note over Map,Graph: Readers reuse the runtime's Graph Access instance and prepared definitions.<br/>Return reads the retained snapshot. Retired snapshots recover through the publication.

@@ -1,0 +1,46 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://hirendra-rathor.github.io/continuous-assurance/schema/lens-query
+title: Corpus Lens Query
+type: object
+additionalProperties: false
+required:
+- schema
+- snapshot_id
+- focus
+- lens_id
+- aggregate
+- max_work
+- limit
+- support_limit
+properties:
+  schema:
+    const: https://hirendra-rathor.github.io/continuous-assurance/schema/lens-query
+  snapshot_id:
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/graph-query#/properties/snapshot_id
+  focus:
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/qualifiedId
+  lens_id:
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/common#/$defs/localId
+  aggregate:
+    type: boolean
+  max_work:
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/graph-query#/properties/max_work
+  limit:
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/graph-query#/properties/limit
+  support_limit:
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/graph-query#/properties/support_limit
+  cursor:
+    type: string
+    minLength: 1
+    maxLength: 4096
+description: One question at a corpus focus; max_work bounds each constituent graph query. Continuations bind the
+  snapshot, focus, policy, lens, and all bounds.
+examples:
+- schema: https://hirendra-rathor.github.io/continuous-assurance/schema/lens-query
+  snapshot_id: 00000000-0000-4000-8000-000000000000
+  focus: sample:architecture
+  lens_id: what-does-this-depend-on
+  aggregate: false
+  max_work: 10000
+  limit: 50
+  support_limit: 200

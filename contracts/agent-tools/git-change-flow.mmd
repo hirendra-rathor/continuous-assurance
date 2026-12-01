@@ -1,0 +1,14 @@
+%% Committed change evidence; contracts/agent-tools/design.md owns meaning.
+flowchart TB
+  Prepared["Caller verifies source binding and baseline B<br/>and selects committed target T"]
+  Prepared --> Endpoint["git changes: compare endpoint trees B and T"]
+  Endpoint --> Changes["Before/after paths, object IDs, modes<br/>and explicit analysis qualifications"]
+  Changes --> ReadTarget["files read: examine prepared target files"]
+  ReadTarget --> Judgment["Agent assesses change impact and modeled identity"]
+  Judgment -->|"Specific history ambiguity remains"| Select["Select file paths and state the ambiguity"]
+  Select --> History["git changes --view history<br/>Bounded parent comparisons, including merges"]
+  History --> Judgment
+  Changes -->|"Old text is needed"| Before["git before: batch selected baseline paths"]
+  Before --> Evidence["Verbatim text segments<br/>or explicit reasons text is unavailable"]
+  Evidence --> Judgment
+  Judgment --> Update["Workflow applies one aggregate B-to-T update"]

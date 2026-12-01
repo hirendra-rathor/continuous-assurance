@@ -1,0 +1,11 @@
+{
+  "name": "continuous-assurance-tooling",
+  "private": true,
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "devDependencies": {
+    "@mermaid-js/mermaid-cli": "11.17.1",
+    "puppeteer": "25.18.1"
+  }
+}

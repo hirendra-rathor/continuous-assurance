@@ -1,0 +1,12 @@
+# Transient invocation checklist; do not save inside .assurance.
+# Common source, scope, identities and releases are in model metadata/state.
+source_root: /absolute/source
+operation: state-and-subsystem
+# Other construction groups: architecture, domain, verification.
+# Reconciliation and review select their existing scope from current records.
+producer: author-context
+exclusive: true # The run assumes one writer to this model.
+# target: full-commit-id # Omit to verify the established target or initial HEAD.
+# policy: /absolute/temporary/eligibility.yaml # Initial common selector policy.
+# resume: owning-attempt-id
+# recovery: Recorded re-examination decision after checkpoint drift.

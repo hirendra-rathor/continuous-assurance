@@ -1,0 +1,133 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://hirendra-rathor.github.io/continuous-assurance/schema/agent-tools/source-inventory
+title: Shared Source Inventory
+description: Repository-relative selector policy and basis-bound enumeration; examination belongs to Markdown handoffs.
+type: object
+additionalProperties: false
+required: [schema, enumeration_complete, boundaries, file_groups]
+properties:
+  schema: {const: https://hirendra-rathor.github.io/continuous-assurance/schema/agent-tools/source-inventory}
+  enumeration_complete: {type: boolean}
+  enumeration_basis:
+    type: object
+    additionalProperties: false
+    required: [source, policy, resources, tree]
+    properties:
+      source:
+        description: Verified committed observation or the owning stable local invocation; never an inferred committed basis.
+        oneOf:
+        - type: object
+          additionalProperties: false
+          required: [repository, branch, commit, clean]
+          properties:
+            repository: {type: string, minLength: 1}
+            branch: {type: [string, 'null'], minLength: 1}
+            commit:
+              $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/repositoryRevision
+            clean: {const: true}
+        - type: object
+          additionalProperties: false
+          required: [repository, invocation]
+          properties:
+            repository: {type: string, minLength: 1}
+            invocation: {type: string, minLength: 1}
+      policy: {$ref: '#/$defs/digest'}
+      resources: {$ref: '#/$defs/digest'}
+      tree: {$ref: '#/$defs/digest'}
+  boundaries:
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/agent-tools/construction#/$defs/inventory/properties/boundaries
+  file_groups:
+    type: array
+    items:
+      $ref: '#/$defs/file_group'
+  prune:
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      anyOf: [{required: [directories]}, {required: [globs]}]
+      properties:
+        directories: {$ref: '#/$defs/selectors/properties/directories'}
+        globs: {$ref: '#/$defs/selectors/properties/globs'}
+        reason: {type: string, minLength: 1}
+  group_selection:
+    type: array
+    items:
+      type: object
+      unevaluatedProperties: false
+      allOf: [{$ref: '#/$defs/selectors'}]
+      required: [groups, selection, selection_reason]
+      properties:
+        groups:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items: {enum: [state-and-subsystem, architecture, domain, verification]}
+        selection:
+          $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/agent-tools/construction#/$defs/judgment_fields/properties/selection
+        selection_reason: {type: string, minLength: 1}
+allOf:
+- if: {properties: {enumeration_complete: {const: true}}}
+  then: {required: [enumeration_basis]}
+$defs:
+  digest: {type: string, pattern: '^[0-9a-f]{64}$'}
+  paths:
+    type: array
+    minItems: 1
+    uniqueItems: true
+    items: {type: string, minLength: 1}
+  selectors:
+    type: object
+    anyOf: [{required: [paths]}, {required: [directories]}, {required: [globs]}]
+    properties:
+      paths:
+        description: Exact repository-relative files; override broad membership but never a pruned boundary.
+        $ref: '#/$defs/paths'
+      directories:
+        description: Recursive repository-relative directories within the selected source scope.
+        $ref: '#/$defs/paths'
+      globs:
+        description: POSIX components with * and ?, and ** as a whole component; no shell extensions.
+        $ref: '#/$defs/paths'
+      priority:
+        description: Highest integer wins among broad selectors; exact conflicts stay unresolved.
+        type: integer
+        default: 0
+  file_group:
+    type: object
+    unevaluatedProperties: false
+    allOf:
+    - $ref: '#/$defs/selectors'
+    - if: {properties: {category: {const: mixed-source}}}
+      then: {required: [paths, regions], not: {anyOf: [{required: [directories]}, {required: [globs]}]}}
+      else: {not: {required: [regions]}}
+    - if: {properties: {category: {const: uncertain}}}
+      then: {properties: {selection: {const: unresolved}}}
+    required: [kind, category, classification_basis, selection, selection_reason]
+    properties:
+      kind: {$ref: https://hirendra-rathor.github.io/continuous-assurance/schema/agent-tools/construction#/$defs/file_group/properties/kind}
+      category: {$ref: https://hirendra-rathor.github.io/continuous-assurance/schema/agent-tools/construction#/$defs/judgment_fields/properties/category}
+      classification_basis: {type: string, minLength: 1}
+      selection: {$ref: https://hirendra-rathor.github.io/continuous-assurance/schema/agent-tools/construction#/$defs/judgment_fields/properties/selection}
+      selection_reason: {type: string, minLength: 1}
+      regions:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/agent-tools/construction#/$defs/judgment_fields/properties/regions
+      note:
+        description: Selection explanation only; semantic examination belongs in the group handoff.
+        type: string
+        minLength: 1
+examples:
+- schema: https://hirendra-rathor.github.io/continuous-assurance/schema/agent-tools/source-inventory
+  enumeration_complete: false
+  boundaries: []
+  prune:
+  - globs: ['**/.venv', '**/node_modules']
+    reason: Operator-selected dependency environment boundary.
+  file_groups:
+  - directories: [src]
+    kind: regular-file
+    category: production-source
+    classification_basis: Explicit selected source directory policy.
+    selection: included
+    selection_reason: Declared modeling scope.

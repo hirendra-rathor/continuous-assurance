@@ -1,0 +1,308 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://hirendra-rathor.github.io/continuous-assurance/schema/design-explorer-reading
+title: Design Explorer Corpus Reading
+description: Page-shaped presentation of a captured corpus. Design Explorer consumes Graph Access results and owns these browser responses.
+type: object
+additionalProperties: false
+required: [kind, snapshot_id, view, id, label, context, complete, diagnostics]
+properties:
+  kind: {const: continuous-assurance-reading}
+  snapshot_id:
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-snapshot#/properties/id
+  view: {enum: [perspective, facet, source-document, diagram, connected-model, facet-connection]}
+  id: {type: string, minLength: 1}
+  label: {type: string, minLength: 1}
+  workspace:
+    description: The fixed source directory and selected local model for this Design Explorer process.
+    type: object
+    additionalProperties: false
+    required:
+    - source_root
+    - model_root
+    - corpus_id
+    - system_id
+    - modeler
+    properties:
+      source_root:
+        type: string
+        minLength: 1
+      model_root:
+        type: string
+        minLength: 1
+      corpus_id:
+        type: string
+        minLength: 1
+      system_id:
+        type: string
+        minLength: 1
+      modeler:
+        type: object
+        additionalProperties: false
+        required:
+        - id
+        - revision
+        properties:
+          id:
+            type: string
+            enum:
+            - compact
+            - detailed
+          revision:
+            type: integer
+            minimum: 1
+  navigation:
+    description: Available Perspectives and their captured ownership for the shared navigation pane. Omitted when navigation could not be composed.
+    $ref: '#/$defs/overview'
+  navigation_diagnostics:
+    description: Navigation failures leave the current article and its validation evidence readable.
+    type: array
+    minItems: 1
+    items: {$ref: '#/$defs/readingDiagnostic'}
+  context:
+    type: object
+    additionalProperties: false
+    required: [perspective, system, area_id, version, provenance]
+    properties:
+      perspective: {$ref: '#/$defs/reference'}
+      system: {$ref: '#/$defs/reference'}
+      area_id: {type: string, minLength: 1}
+      version: {type: string, minLength: 1}
+      provenance:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/snapshot-description#/$defs/provenance
+  complete:
+    description: >-
+      Whether graph queries exhausted their selected scopes and, for a Perspective,
+      its governing definition was available at the captured release. Document and
+      rendering diagnostics remain separate.
+    type: boolean
+  diagnostics:
+    type: array
+    items:
+      $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/validation-result#/$defs/diagnostic
+  predicate_labels:
+    description: Authored relationship labels from the captured registry for this connection view.
+    type: object
+    additionalProperties: {type: string, minLength: 1}
+  source_location: {$ref: '#/$defs/location'}
+  source_file:
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/capture
+  facet_kind: {type: string, minLength: 1}
+  order: {type: string, minLength: 1}
+  groups:
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      required: [id, label, facets]
+      properties:
+        id: {type: string, minLength: 1}
+        label: {type: string, minLength: 1}
+        facets:
+          type: array
+          items:
+            allOf:
+            - $ref: '#/$defs/referenceFields'
+            - type: object
+              properties:
+                aspects:
+                  type: array
+                  items: {$ref: '#/$defs/reference'}
+              required: [href, aspects]
+            unevaluatedProperties: false
+  aspects:
+    type: array
+    items:
+      allOf:
+      - $ref: '#/$defs/referenceFields'
+      - type: object
+        required: [aspect_kind, source_location, evidence, href]
+        properties:
+          aspect_kind: {type: string, minLength: 1}
+          source_location: {$ref: '#/$defs/location'}
+          evidence:
+            type: array
+            items:
+              $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/graph-facts#/$defs/node
+      unevaluatedProperties: false
+  article: {$ref: '#/$defs/article'}
+  connections:
+    type: array
+    items:
+      $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/graph-result#/$defs/connection
+  endpoints:
+    type: array
+    items: {$ref: '#/$defs/reference'}
+  diagram:
+    type: object
+    additionalProperties: false
+    required: [source, svg, diagnostics, source_file]
+    properties:
+      source: {type: string}
+      svg: {type: [string, 'null']}
+      source_file:
+        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/capture
+      diagnostics:
+        type: array
+        items: {$ref: '#/$defs/readingDiagnostic'}
+  focus:
+    $ref: '#/$defs/reference'
+  connections_href:
+    $ref: '#/$defs/referenceFields/properties/href'
+  lenses:
+    type: array
+    items:
+      $ref: '#/$defs/lensAction'
+  lens_diagnostics:
+    type: array
+    items:
+      $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/validation-result#/$defs/diagnostic
+  lens_result:
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/lens-result
+  connection_result:
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/graph-result
+  evidence:
+    type: array
+    items:
+      $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/graph-facts#/$defs/node
+  connection_options:
+    type: object
+    additionalProperties: false
+    required:
+    - aggregate
+    properties:
+      aggregate:
+        type: boolean
+      direction:
+        enum:
+        - incoming
+        - outgoing
+        - both
+      category:
+        enum:
+        - all
+        - claims
+        - references
+allOf:
+- if:
+    properties: {view: {const: perspective}}
+  then: {required: [groups, order]}
+- if:
+    properties: {view: {const: facet}}
+  then: {required: [facet_kind, source_location, aspects, article, connections, endpoints, evidence]}
+- if:
+    properties: {view: {const: source-document}}
+  then: {required: [source_file, article]}
+- if:
+    properties: {view: {const: diagram}}
+  then: {required: [diagram]}
+- if:
+    properties: {view: {const: connected-model}}
+  then:
+    required: [focus, lenses, lens_result, endpoints, evidence, connection_options]
+    properties:
+      connection_options:
+        description: Only aggregation is a browser option; the lens definition supplies direction and categories.
+        properties: {direction: false, category: false}
+- if:
+    properties: {view: {const: facet-connection}}
+  then:
+    required: [focus, lenses, connection_result, endpoints, evidence, connection_options]
+    properties:
+      connection_options:
+        required: [direction, category]
+$defs:
+  lensAction:
+    type: object
+    additionalProperties: false
+    required: [id, title, state, complete, missing_predicates]
+    properties:
+      id: {$ref: 'https://hirendra-rathor.github.io/continuous-assurance/schema/lens-policy#/$defs/definition/properties/id'}
+      title: {$ref: 'https://hirendra-rathor.github.io/continuous-assurance/schema/lens-policy#/$defs/definition/properties/title'}
+      state: {$ref: 'https://hirendra-rathor.github.io/continuous-assurance/schema/lens-result#/properties/state'}
+      complete:
+        description: Whether evaluation exhausted its graph scope, independent of remaining record pages. Diagnostics, unavailable scopes, or work limits prevent completeness.
+        type: boolean
+      missing_predicates: {$ref: 'https://hirendra-rathor.github.io/continuous-assurance/schema/lens-result#/properties/missing_predicates'}
+      href: {$ref: '#/$defs/referenceFields/properties/href'}
+    allOf:
+    - if:
+        properties: {state: {const: matched}}
+      then: {required: [href]}
+      else: {not: {required: [href]}}
+  location:
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/location
+  referenceFields:
+    type: object
+    required: [id, label]
+    properties:
+      id: {type: string, minLength: 1}
+      label: {type: string, minLength: 1}
+      href: {type: string, minLength: 1, pattern: '^/continuous-assurance/'}
+      connections_href: {type: string, minLength: 1, pattern: '^/continuous-assurance/'}
+  reference:
+    allOf: [{$ref: '#/$defs/referenceFields'}]
+    unevaluatedProperties: false
+  overview:
+    type: array
+    items:
+      allOf:
+      - $ref: '#/$defs/referenceFields'
+      - type: object
+        required: [href, system, area_id, version]
+        properties:
+          system: {$ref: '#/$defs/reference'}
+          area_id: {$ref: '#/properties/context/properties/area_id'}
+          version: {$ref: '#/properties/context/properties/version'}
+      unevaluatedProperties: false
+  readingDiagnostic:
+    description: A presentation failure does not change corpus validation or claim meaning.
+    type: object
+    additionalProperties: false
+    required: [code, message]
+    properties:
+      code: {enum: [reader.link-unavailable, reader.render-unavailable, reader.diagram-unavailable, reader.navigation-unavailable]}
+      message: {type: string}
+      source_location: {$ref: '#/$defs/location'}
+  article:
+    type: object
+    additionalProperties: false
+    required: [html, outline, links, diagrams, diagnostics]
+    properties:
+      html:
+        description: HTML produced through the application allowlist with resolved navigation URLs.
+        type: string
+      outline:
+        type: array
+        items:
+          type: object
+          additionalProperties: false
+          required: [label, level, anchor, source_location]
+          properties:
+            label: {type: string}
+            level: {type: integer, minimum: 1, maximum: 6}
+            anchor: {type: string, pattern: '^line-[1-9][0-9]*$'}
+            source_location: {$ref: '#/$defs/location'}
+      links:
+        type: array
+        items:
+          type: object
+          additionalProperties: false
+          required: [label, target, href, source_location]
+          properties:
+            label: {type: string}
+            target: {type: string}
+            href: {type: string, minLength: 1}
+            source_location: {$ref: '#/$defs/location'}
+      diagrams:
+        type: array
+        items:
+          allOf:
+          - $ref: '#/$defs/referenceFields'
+          - type: object
+            required: [href, source_location]
+            properties:
+              source_location: {$ref: '#/$defs/location'}
+          unevaluatedProperties: false
+      diagnostics:
+        type: array
+        items: {$ref: '#/$defs/readingDiagnostic'}

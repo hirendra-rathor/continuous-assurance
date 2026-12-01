@@ -1,0 +1,83 @@
+---
+config:
+  theme: base
+  themeVariables:
+    fontFamily: "Arial, sans-serif"
+    fontSize: 16px
+    primaryColor: "#edf4fa"
+    primaryTextColor: "#152e43"
+    primaryBorderColor: "#55748c"
+    lineColor: "#435b6e"
+    edgeLabelBackground: "#ffffff"
+    tertiaryColor: "#f6f8fa"
+  themeCSS: |
+    .nodeLabel, .edgeLabel, .cluster-label, .statediagram-state, .label { font-family: Arial, Helvetica, sans-serif !important; }
+---
+stateDiagram-v2
+    direction TB
+    accTitle: Assurance model construction, maintenance, and resumption
+    accDescr: Construction checks Git at the entry to each Perspective group. Reconciliation checks at entry and successful finish. A later invocation treats a recorded phase start with no matching finish as incomplete, even if the agent could not save a final checkpoint. The recorded phase can resume on the same source. A known source change during unfinished work requires rebuilding. Only a complete clean-Git baseline permits new maintenance. MCP reports limits when returning readable model content.
+
+    %% Construction reads files from a selected directory. Users extract archives first.
+    %% Check for Git only. For Git, record the available commit, branch or detached
+    %% HEAD, a dirty flag, and any consent to model dirty files. A dirty checkout needs
+    %% informed consent. Declining leaves the prior state untouched.
+    state "Building and maintaining the assurance model" as Lifecycle {
+        direction TB
+        state "No model" as Empty
+        Empty : If the user declines, stop here
+        state "Constructing" as Build
+        Build : Check Git at each group entry
+        state "Reconciling" as Reconcile
+        Reconcile : Check Git at entry and finish
+        state "Complete with a Git baseline" as Eligible
+        state "Complete without a Git baseline" as FilesOnly
+        state "Maintaining" as Maintain
+        [*] --> Empty
+        Empty --> Build : Source accepted and caller assures exclusive access
+        Build --> Reconcile : All required groups built
+        Reconcile --> Eligible : Full scope verified at one clean Git commit
+        Reconcile --> FilesOnly : Full scope complete without a verified commit
+        Eligible --> Maintain : Clean target equals or descends from baseline
+        Maintain --> Eligible : Update verified and baseline advanced
+        FilesOnly --> [*] : User deletes to rebuild
+    }
+
+    %% Apply this submachine to whichever of Build, Reconcile, or Maintain is active.
+    %% Begin saves the owning attempt before model edits. On a later invocation,
+    %% a start without a matching finish identifies an unfinished attempt.
+    %% A spoken stop can save progress; pressing Stop needs no final agent call.
+    %% Use the last saved handoff and checkpoint, or the original start if interrupted earlier.
+    %% Routine progress checkpoints and construction-group finishes do not run Git status.
+    %% Resuming maintenance continues the original update at its original target.
+    %% Exclusive access is a caller assurance at entry and resumption. Check source
+    %% changes with Git where possible. For working files, rely on the user's
+    %% stability assurance wherever those observations cannot establish a change.
+    %% An unusable checkpoint blocks resumption on its own evidence.
+    state "During construction, reconciliation, or maintenance" as Interruption {
+        direction TB
+        state "Active phase" as Active
+        state "Incomplete" as Paused
+        Paused : Start recorded, finish missing
+        state "Incomplete — rebuild required" as Rebuild
+        Active --> Paused : Run interrupted
+        Paused --> Active : Resume same phase
+        Active --> Rebuild : Known source change
+        Paused --> Rebuild : Source change established on resume
+        Rebuild --> [*] : User deletes to rebuild
+    }
+
+    %% Only the eligible state can start new maintenance. Check the existing model,
+    %% repository, scope, and clean target. Keep Git diff analysis. Group completion
+    %% records its actual entry observation; no group-exit observation or stop receipt
+    %% is required. Reconciliation finish supplies the closing source observation.
+    %% Later commits can make a completed model stale. They do not interrupt a finished
+    %% operation. MCP reports the recorded basis, observed checkout, and coverage.
+    classDef eligible fill:#e6f4eb,stroke:#417359,color:#163f2a
+    classDef filesystem fill:#edf1f5,stroke:#607488,color:#253d50
+    classDef paused fill:#fff2d9,stroke:#9a732d,color:#4a3714
+    classDef rebuild fill:#fbeae6,stroke:#a05c50,color:#5b2c24
+    class Eligible eligible
+    class FilesOnly filesystem
+    class Paused paused
+    class Rebuild rebuild
