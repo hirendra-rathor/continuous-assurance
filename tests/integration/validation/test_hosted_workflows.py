@@ -1,4 +1,4 @@
-"""Verify GitHub Actions triggers, test lanes, native wheel routing, and the required result.
+"""Verify GitHub Actions triggers, test lanes, native wheels, release dispatches, and job results.
 
 These integration tests inspect the checked-in workflows and execute their Bash routing
 and result checks with stand-in Make and job outcomes. GitHub runs the native jobs.
@@ -19,6 +19,23 @@ WORKFLOWS = ROOT / ".github/workflows"
 
 def workflow(filename):
     return yaml.safe_load((WORKFLOWS / filename).read_text())
+
+
+@pytest.mark.parametrize("filename,entry_jobs,instruction", [
+    ("publish-testpypi.yml", ["build", "prepare"], "build or publish"),
+    ("release-qualification.yml", ["plan"], "enable windows_smoke_only"),
+])
+def test_unsupported_release_dispatch_fails_when_all_entry_jobs_were_skipped(filename, entry_jobs, instruction):
+    rejected = workflow(filename)["jobs"]["reject-dispatch"]
+    assert rejected["needs"] == (entry_jobs[0] if len(entry_jobs) == 1 else entry_jobs)
+    skipped = " && ".join(f"needs.{job}.result == 'skipped'" for job in entry_jobs)
+    assert rejected["if"] == "${{ !cancelled() && " + skipped + " }}"
+    assert rejected["permissions"] == {} and "environment" not in rejected
+    step, = rejected["steps"]
+    result = subprocess.run(["bash", "-eu", "-c", step["run"]], capture_output=True, text=True)
+    assert result.returncode == 1 and "::error::" in result.stdout
+    assert "main branch" in result.stdout and "hirendra-rathor/continuous-assurance" in result.stdout
+    assert instruction in result.stdout
 
 
 def test_linux_ci_events_and_pr_selection():

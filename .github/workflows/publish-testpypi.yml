@@ -159,3 +159,15 @@ jobs:
           skip-existing: false
           print-hash: true
           attestations: false
+
+  reject-dispatch:
+    name: Reject unsupported TestPyPI dispatch
+    needs: [build, prepare]
+    if: ${{ !cancelled() && needs.build.result == 'skipped' && needs.prepare.result == 'skipped' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 1
+    permissions: {}
+    steps:
+      - run: |
+          echo "::error::Select the main branch in hirendra-rathor/continuous-assurance and choose build or publish."
+          exit 1

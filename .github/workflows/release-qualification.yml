@@ -321,3 +321,15 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 30
+
+  reject-dispatch:
+    name: Reject unsupported qualification dispatch
+    needs: plan
+    if: ${{ !cancelled() && needs.plan.result == 'skipped' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 1
+    permissions: {}
+    steps:
+      - run: |
+          echo "::error::Run full qualification from the main branch in hirendra-rathor/continuous-assurance. For a Windows-only rehearsal on another ref in that repository, enable windows_smoke_only."
+          exit 1
