@@ -50,10 +50,11 @@ use. Repository-level routing must allow each package to load on its own.
 
 | Path | Ownership |
 | --- | --- |
-| `distribution/` | The skills-only Continuous Assurance plugin, with Design Proposal and Explore Design under `skills/`. The [public installation guide](README.md) also covers copying these skills individually. |
+| `.claude-plugin/marketplace.json` | The public GitHub marketplace used by Claude Code and Codex. It lists the skills-only Continuous Assurance plugin. |
+| `plugins/continuous-assurance/` | The plugin manifests, README, license, and the Design Proposal and Explore Design skills. See the [public installation guide](README.md#install-the-continuous-assurance-plugin). |
+| `distribution/` | The Python build constraints and pinned OPA release used to build toolkit wheels. |
 | `plugins/continuous-assurance-mcp/skills/` | The four graph-enabled skills shipped with the Python distribution and exported by the CLI for Codex and Claude Code. See the [installation guide](docs/install-skills.md). |
 | `.codex/` | Locked cloud-environment setup for the retained Python, Node, Mermaid, and browser tooling. |
-| `.github/` | The GitHub Actions workflow that builds and releases the public skills ZIP. |
 | `guidance/` | Shared workflow foundations, preferences, representation-quality profiles, and repository context guidance. |
 | `contracts/continuous-assurance/` | Corpus Markdown and exchange contracts, Semantic Area manifests and illustrative packages, diagnostics, and browser reading-response contracts. |
 | `contracts/workflows/` | Reusable Workflow representation Contracts retained for future consumers. |

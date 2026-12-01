@@ -11,17 +11,17 @@ from tempfile import TemporaryDirectory
 from zipfile import ZIP_DEFLATED, BadZipFile, ZipFile, ZipInfo
 
 
-PLUGIN = Path("distribution")
+PLUGIN = Path("plugins/continuous-assurance")
+CATALOG = Path(".claude-plugin/marketplace.json")
 MANIFEST = ".claude-plugin/plugin.json"
 NAME = "continuous-assurance"
 SKILLS = ("design-proposal", "explore-design")
+PACKAGE_FILES = {MANIFEST, "plugin.json", "LICENSE", "README.md"}
 DIST = Path("dist")
 
 
 def read_inputs():
-    package_paths = [PLUGIN / path for path in (MANIFEST, "LICENSE", "README.md")]
-    package_paths.extend(PLUGIN / "skills" / name for name in SKILLS)
-    inputs = [Path("LICENSE"), *package_paths]
+    inputs = [Path("LICENSE"), CATALOG, PLUGIN]
     changes = subprocess.check_output([
         "git", "status", "--porcelain", "--untracked-files=all", "--",
         ".gitattributes", "Makefile", "scripts/build_plugin.py", *inputs,
@@ -39,11 +39,26 @@ def read_inputs():
         contents[path] = path.read_bytes()
 
     if contents.pop(Path("LICENSE")) != contents[PLUGIN / "LICENSE"]:
-        raise ValueError("distribution/LICENSE must match the repository LICENSE")
-    return {path.relative_to(PLUGIN).as_posix(): data for path, data in contents.items()}
+        raise ValueError(f"{PLUGIN}/LICENSE must match the repository LICENSE")
+    catalog = contents.pop(CATALOG)
+    return {path.relative_to(PLUGIN).as_posix(): data for path, data in contents.items()}, catalog
+
+
+def validate_catalog(data):
+    catalog = json.loads(data)
+    entries = [(entry["name"], entry["source"]) for entry in catalog["plugins"]]
+    if catalog["name"] != "continuous-assurance-plugins" or entries != [(NAME, f"./{PLUGIN.as_posix()}")]:
+        raise ValueError(f"{CATALOG} must list only {NAME} from ./{PLUGIN.as_posix()}")
 
 
 def validate_package(files):
+    missing = PACKAGE_FILES - files.keys()
+    if missing:
+        raise ValueError(f"Missing plugin files: {', '.join(sorted(missing))}")
+    folders = ("assets/", *(f"skills/{name}/" for name in SKILLS))
+    for path in files:
+        if path not in PACKAGE_FILES and not path.startswith(folders):
+            raise ValueError(f"Unexpected file in the skills-only plugin: {path}")
     manifest = json.loads(files[MANIFEST])
     if manifest["name"] != NAME:
         raise ValueError(f"Expected plugin name {NAME} in {PLUGIN / MANIFEST}")
@@ -52,6 +67,11 @@ def validate_package(files):
     extra = manifest.keys() - metadata
     if extra:
         raise ValueError(f"Unexpected fields in skills-only plugin metadata: {', '.join(sorted(extra))}")
+    portable = {key: value for key, value in manifest.items() if key != "displayName"}
+    portable["$schema"] = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json"
+    portable["extensions"] = {"com.openai": {"interface": {"displayName": manifest["displayName"]}}}
+    if json.loads(files["plugin.json"]) != portable:
+        raise ValueError(f"{PLUGIN}/plugin.json must match the portable metadata in {MANIFEST}")
     version = manifest["version"]
     version_format = r"[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?"
     if not isinstance(version, str) or not re.fullmatch(version_format, version):
@@ -59,8 +79,6 @@ def validate_package(files):
 
     for name in SKILLS:
         prefix = f"skills/{name}/"
-        if files.get(prefix + ".continuous-assurance-install-owner") != f"{name}:v1\n".encode():
-            raise ValueError(f"Unrecognized installer ownership marker in {prefix}")
         for required in ("SKILL.md", "agents/openai.yaml"):
             if prefix + required not in files:
                 raise ValueError(f"Missing {prefix}{required}")
@@ -70,7 +88,7 @@ def validate_package(files):
     return manifest
 
 
-def stage(archive, marketplace, files, manifest):
+def stage(archive, marketplace, files, catalog):
     with ZipFile(archive, "w") as output:
         for name in sorted(files):
             entry = ZipInfo(name)  # Fixed timestamp and permissions across builds.
@@ -86,24 +104,15 @@ def stage(archive, marketplace, files, manifest):
                 raise ValueError(f"Archive member differs from its worktree file: {name}")
         candidate.extractall(marketplace / PLUGIN)
 
-    catalog = {
-        "name": "continuous-assurance-plugins",
-        "description": manifest["description"],
-        "owner": {"name": manifest["author"]["name"]},
-        "plugins": [{
-            "name": manifest["name"],
-            "source": f"./{PLUGIN.as_posix()}",
-            "description": manifest["description"],
-        }],
-    }
-    listing = marketplace / ".claude-plugin/marketplace.json"
+    listing = marketplace / CATALOG
     listing.parent.mkdir()
-    listing.write_bytes((json.dumps(catalog, indent=2) + "\n").encode("utf-8"))
+    listing.write_bytes(catalog)
 
 
 def build():
     os.chdir(Path(__file__).resolve().parents[1])
-    files = read_inputs()
+    files, catalog = read_inputs()
+    validate_catalog(catalog)
     manifest = validate_package(files)
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
     destination = DIST / "marketplace"
@@ -112,7 +121,7 @@ def build():
         scratch = Path(temporary)
         archive = scratch / f"{NAME}-plugin-{manifest['version']}.zip"
         marketplace = scratch / "marketplace"
-        stage(archive, marketplace, files, manifest)
+        stage(archive, marketplace, files, catalog)
         digest = hashlib.sha256(archive.read_bytes()).hexdigest()
 
         # Replace the whole generated catalog so removed files cannot survive a rebuild.

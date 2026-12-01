@@ -152,7 +152,7 @@ reviewer can identify its coverage without reading the test bodies.
 
 ## Routing
 
-- For the two skills-only packages in `distribution/skills/`, use `README.md` and
+- For the public skills-only plugin in `plugins/continuous-assurance/`, use `README.md` and
   `docs/testing-plugin.md`. For the four skills in
   `plugins/continuous-assurance-mcp/skills/`, use `docs/skills.md`.
 - For reusable artifact and Workflow representation Contracts under

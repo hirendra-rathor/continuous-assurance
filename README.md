@@ -30,7 +30,7 @@ I’d like to use Flask to serve the page and a JSON API. Plain HTML, CSS, and
 JavaScript are fine for the page, and I’d like to keep my library in a local
 SQLite database.
 
-Give me a design proposal [use /design-proposal].
+Give me a design proposal.
 ```
 
 #### Design overview
@@ -51,14 +51,38 @@ Both skills use the six perspectives shown below. They give developers, architec
 
 ![Six perspectives for planning and review, from the intentions and rules behind a capability to the components, interfaces, and state that support it and the tests that verify it.](assets/design-methodology.svg)
 
-## Install the skills
+## Install the Continuous Assurance plugin
 
-Copy `design-proposal/`, `explore-design/`, or both from `distribution/skills/` into your assistant’s personal skills directory. Create the destination directory if needed and copy each whole skill folder, including hidden files. For a packaged release, extract the ZIP and follow the README at its release tag. [Download the skills ZIP](https://github.com/hirendra-rathor/continuous-assurance/releases/latest/download/ca-skills.zip)
+The **Continuous Assurance** plugin includes Design Proposal and Explore Design. Run the commands for your assistant to install both skills from this repository’s default branch.
 
-| Assistant | Personal skills directory | Invoke in a new session |
-| --- | --- | --- |
-| Codex | `~/.codex/skills/` or `$CODEX_HOME/skills/` for a custom profile | `$design-proposal` or `$explore-design` |
-| Claude Code | `~/.claude/skills/` or `$CLAUDE_CONFIG_DIR/skills/` for a custom profile | `/design-proposal` or `/explore-design` |
+### Claude Code
+
+```sh
+claude plugin marketplace add hirendra-rathor/continuous-assurance
+claude plugin install continuous-assurance@continuous-assurance-plugins
+```
+
+Start a new session and use `/continuous-assurance:design-proposal` or `/continuous-assurance:explore-design`.
+
+### Codex CLI
+
+```sh
+codex plugin marketplace add hirendra-rathor/continuous-assurance
+codex plugin add continuous-assurance@continuous-assurance-plugins
+```
+
+Start a new session and use `$continuous-assurance:design-proposal` or `$continuous-assurance:explore-design`.
+
+### Install from a Git tag
+
+Choose a tag that contains the [marketplace catalog](.claude-plugin/marketplace.json). Replace `TAG_NAME` with that tag in the marketplace command for your assistant, then run its plugin install command above.
+
+| Assistant | Add the marketplace at the selected tag |
+| --- | --- |
+| Claude Code | `claude plugin marketplace add 'hirendra-rathor/continuous-assurance#TAG_NAME'` |
+| Codex CLI | `codex plugin marketplace add hirendra-rathor/continuous-assurance --ref TAG_NAME` |
+
+If you previously copied either skill into your personal skills directory, the qualified names above select the plugin’s copy. To remove duplicate entries from the skill picker, move the manually installed folders outside that directory and start a new session.
 
 ## Try the skills on different codebases
 

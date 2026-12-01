@@ -1,0 +1,12 @@
+{
+  "name": "continuous-assurance-plugins",
+  "owner": {
+    "name": "Hirendra Rathor"
+  },
+  "plugins": [
+    {
+      "name": "continuous-assurance",
+      "source": "./plugins/continuous-assurance"
+    }
+  ]
+}
