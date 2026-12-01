@@ -53,7 +53,7 @@ Both skills use the six perspectives shown below. They give developers, architec
 
 ## Install the Continuous Assurance plugin
 
-The **Continuous Assurance** plugin includes Design Proposal and Explore Design. Run the commands for your assistant to install both skills from this repository’s default branch.
+The **Continuous Assurance** plugin includes **Design Proposal** and **Explore Design**. Run the commands for your assistant to install both skills from this repository’s default branch. If two skills share a name, choose the entry with the `continuous-assurance:` prefix.
 
 ### Claude Code
 
@@ -62,7 +62,7 @@ claude plugin marketplace add hirendra-rathor/continuous-assurance
 claude plugin install continuous-assurance@continuous-assurance-plugins
 ```
 
-Start a new session and use `/continuous-assurance:design-proposal` or `/continuous-assurance:explore-design`.
+Start a new session and use `/design-proposal` or `/explore-design`.
 
 ### Codex CLI
 
@@ -71,7 +71,7 @@ codex plugin marketplace add hirendra-rathor/continuous-assurance
 codex plugin add continuous-assurance@continuous-assurance-plugins
 ```
 
-Start a new session and use `$continuous-assurance:design-proposal` or `$continuous-assurance:explore-design`.
+In a new session, type `$` and search for `design-proposal` or `explore-design` in the skill picker.
 
 ### Install from a Git tag
 
@@ -81,8 +81,6 @@ Choose a tag that contains the [marketplace catalog](.claude-plugin/marketplace.
 | --- | --- |
 | Claude Code | `claude plugin marketplace add 'hirendra-rathor/continuous-assurance#TAG_NAME'` |
 | Codex CLI | `codex plugin marketplace add hirendra-rathor/continuous-assurance --ref TAG_NAME` |
-
-If you previously copied either skill into your personal skills directory, the qualified names above select the plugin’s copy. To remove duplicate entries from the skill picker, move the manually installed folders outside that directory and start a new session.
 
 ## Try the skills on different codebases
 

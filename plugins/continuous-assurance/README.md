@@ -32,6 +32,6 @@ codex plugin marketplace add hirendra-rathor/continuous-assurance
 codex plugin add continuous-assurance@continuous-assurance-plugins
 ```
 
-Start a new session. In Codex, open the skill picker with `$` and select **Design Proposal** (`continuous-assurance:design-proposal`) or **Explore Design** (`continuous-assurance:explore-design`). In Claude Code, use `/continuous-assurance:design-proposal` or `/continuous-assurance:explore-design`.
+In a new Claude Code session, use `/design-proposal` or `/explore-design`. In Codex, type `$` and search for `design-proposal` or `explore-design` in the skill picker. If two skills share a name, choose the entry with the `continuous-assurance:` prefix.
 
 Both skills work directly with your repository. The plugin includes their instructions, references, and diagram examples. See [LICENSE](LICENSE) for the MIT license.

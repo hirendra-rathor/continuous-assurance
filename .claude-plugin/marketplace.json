@@ -1,6 +1,6 @@
 {
   "name": "continuous-assurance-plugins",
-  "description": "Design Proposal and Explore Design for developers working with a coding assistant.",
+  "description": "Build assurance into the software lifecycle. Work with your coding assistant to define what a system should do and verify how it behaves.",
   "owner": {
     "name": "Hirendra Rathor"
   },

@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "continuous-assurance",
-  "version": "0.2.1",
+  "version": "0.2.0",
   "description": "Build assurance into every software change by enforcing a consistent design methodology with your coding assistant.",
   "author": {
     "name": "Hirendra Rathor"
