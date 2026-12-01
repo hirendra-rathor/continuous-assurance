@@ -63,9 +63,10 @@ whose state SVG did not pass the browser adapter check. Run
 
 ## Validation Checkpoints
 
-1. **During development.** The coding assistant chooses checks for the behavior
-   it changes. The [suite inventory](tools/testing/suites.yaml) identifies
-   owners, consumers, and test layers. For a schema change, run
+1. **During development.** Commits require no Git hook or validation checkpoint.
+   Choose focused checks for the behavior you change. The
+   [suite inventory](tools/testing/suites.yaml) identifies owners, consumers,
+   and test layers. For a schema change, run
    `make validate-schemas` and the tests exercising the changed contract. For
    changes to version declarations or the version guide template, run
    `make validate-versions`. `make validate-pre-commit` is an optional check
@@ -105,13 +106,34 @@ whose state SVG did not pass the browser adapter check. Run
    so subsequent checkpoints select its checks. The main checkpoint runs the complete software suite even for
    documentation changes.
 
-4. **Broader validation.** Run the desired checkpoint from this checkout.
+4. **Hosted Linux validation.** [Continuous integration](.github/workflows/ci.yml)
+   checks each PR against its base revision. Software PRs run the unit and
+   component baseline, smoke cases, changed tests, affected integrations, and
+   end-to-end tests for directly changed components and the affected packaging
+   consumer. PRs that change wheel inputs or trigger a full selection also
+   build and test the installed Linux x64 wheel. A newer PR revision cancels
+   the previous run. Every push to `main` runs the complete Linux suite,
+   including after a documentation merge. To reproduce a checkpoint locally,
+   use the corresponding command.
 
    | Scope | Command |
    | --- | --- |
    | Pull-request selection, including affected integration tests | `make validate-pr BASE=origin/main` |
    | Complete software suite | `make validate-main` |
    | Complete software suite with Python coverage | `make validate-ci` |
+
+   The **Required validation** job reports the result of the selected checks.
+   After the workflow has run successfully, select this GitHub Actions check
+   in the `main` ruleset to require it before merge. To collect combined Python
+   coverage, run **Continuous integration** in Actions with checkpoint `coverage`.
+
+5. **On-demand platform checks.** In Actions, select
+   [**Nightly platform checks**](.github/workflows/nightly.yml), choose
+   **Run workflow**, and select a branch. To qualify a tag, use
+   `gh workflow run nightly.yml --ref TAG`. This workflow has no schedule.
+   It builds and verifies the five platform wheels and runs the Windows source
+   cases on NTFS. Inspect the wheel jobs and the Windows source report for the
+   selected revision. GitHub retains their artifacts for seven days.
 
 The [release qualification driver](tools/release_qualification/operations.md)
 checks a published wheel when invoked explicitly. For a local wheel, use the

@@ -17,9 +17,13 @@ flowchart TD
     Stage -->|Software PR| WheelScope{"Wheel input, full selection,<br/>or explicit component?"}
     WheelScope -->|Yes| Wheels["Build and test one installed Linux x64 wheel"]
     WheelScope -->|No| Evidence
-    Stage -->|Manual main checkpoint or merge queue| Native["Verify all five platform wheels"]
+    Main["Push to main or manual Linux checkpoint"] --> Full["Select all Linux test layers"]
+    Full --> Run
+    Dispatch["Dispatch Nightly platform checks for a revision"] --> Native["Build and verify all five platform wheels"]
+    Dispatch --> Windows["Run Windows source cases on NTFS"]
     Lanes --> Evidence["Selection, logs, JUnit, timings and scoped coverage"]
     Wheels --> Evidence
     Native --> Evidence
+    Windows --> Evidence
     Text --> Evidence
     Ruff --> Evidence

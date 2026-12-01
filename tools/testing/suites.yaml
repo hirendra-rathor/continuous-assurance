@@ -676,6 +676,7 @@ components:
       - tests/component/validation/test_windows_source.py
       integration:
       - tests/integration/validation/test_development_environment.py
+      - tests/integration/validation/test_hosted_workflows.py
       - tests/integration/validation/test_validation_execution.py
       - tests/integration/validation/test_validation_lifecycle.py
       e2e: []

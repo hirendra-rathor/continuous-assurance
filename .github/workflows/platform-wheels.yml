@@ -1,0 +1,295 @@
+name: Platform wheels
+
+'on':
+  workflow_call:
+    inputs:
+      linux_only:
+        description: Build and test only the installed Linux x64 wheel
+        type: boolean
+        required: true
+    outputs:
+      originals:
+        description: Builder wheel identities captured before verification
+        value: ${{ jobs.originals.outputs.manifest }}
+      artifact-ids:
+        description: Immutable artifact IDs of this attempt's original wheels
+        value: ${{ jobs.originals.outputs.ids }}
+
+permissions:
+  contents: read
+
+jobs:
+  linux-smoke:
+    name: Build and test the installed Linux x64 wheel
+    if: ${{ inputs.linux_only }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          version: '0.11.16'
+          enable-cache: false
+          python-version: '3.11'
+      - name: Build and validate the wheel outside the checkout
+        run: |
+          uv lock --check
+          uv build --wheel --require-hashes --build-constraints distribution/build-constraints.txt
+          bash tools/testing/check_installed_wheel.sh Linux-x86_64 dist
+
+  build:
+    name: Build original for ${{ matrix.target }}
+    if: ${{ !inputs.linux_only }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    # Matrix children set distinct output keys so every builder ID survives the join.
+    outputs:
+      Linux-x86_64: ${{ steps.receipt.outputs.Linux-x86_64 }}
+      Linux-aarch64: ${{ steps.receipt.outputs.Linux-aarch64 }}
+      Darwin-x86_64: ${{ steps.receipt.outputs.Darwin-x86_64 }}
+      Darwin-arm64: ${{ steps.receipt.outputs.Darwin-arm64 }}
+      Windows-x86_64: ${{ steps.receipt.outputs.Windows-x86_64 }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {target: Linux-x86_64, runner: ubuntu-24.04}
+          - {target: Linux-aarch64, runner: ubuntu-24.04-arm}
+          - {target: Darwin-arm64, runner: macos-15}
+          - {target: Darwin-x86_64, runner: macos-15-intel}
+          # Build Windows resources on Linux to preserve checkout bytes.
+          - {target: Windows-x86_64, runner: ubuntu-24.04}
+    env:
+      CA_WHEEL_TARGET: ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          version: '0.11.16'
+          enable-cache: false
+          python-version: '3.11'
+      - name: Build the wheel and hash the original bytes
+        id: original
+        run: |
+          uv lock --check
+          uv build --wheel --require-hashes --build-constraints distribution/build-constraints.txt
+          name="$(uv run --no-project --python 3.11 python tools/wheel_artifacts.py name "$CA_WHEEL_TARGET" "$GITHUB_RUN_ATTEMPT" dist)"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+      - name: Retain the builder's original
+        id: upload
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: ${{ steps.original.outputs.name }}
+          path: dist/*.whl
+          if-no-files-found: error
+          retention-days: 7
+      - name: Bind this platform's digest to the ID returned by the upload
+        id: receipt
+        env:
+          ARTIFACT_ID: ${{ steps.upload.outputs.artifact-id }}
+          ORIGINAL_NAME: ${{ steps.original.outputs.name }}
+        run: |
+          receipt="$(jq -cn --arg name "$ORIGINAL_NAME" --argjson id "$ARTIFACT_ID" '{name: $name, id: $id}')"
+          echo "$CA_WHEEL_TARGET=$receipt" >> "$GITHUB_OUTPUT"
+
+  originals:
+    name: Identify all five immutable build artifacts
+    needs: build
+    runs-on: ubuntu-24.04
+    outputs:
+      manifest: ${{ steps.collect.outputs.manifest }}
+      ids: ${{ steps.collect.outputs.ids }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Read this attempt's artifact IDs and builder hashes
+        id: collect
+        env:
+          BUILD_OUTPUTS: ${{ toJSON(needs.build.outputs) }}
+        run: |
+          manifest="$(python3 tools/wheel_artifacts.py builders "$GITHUB_RUN_ATTEMPT")"
+          echo "manifest=$manifest" >> "$GITHUB_OUTPUT"
+          jq -r '"ids=" + ([.wheels[].artifact_id | tostring] | join(","))' <<< "$manifest" >> "$GITHUB_OUTPUT"
+
+  metadata:
+    name: Check distribution metadata on copies
+    needs: originals
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          version: '0.11.16'
+          enable-cache: false
+          python-version: '3.11'
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          artifact-ids: ${{ needs.originals.outputs.ids }}
+          merge-multiple: true
+          path: dist
+      - name: Verify the original wheel hashes before running Twine
+        env:
+          BUILDER_ORIGINALS: ${{ needs.originals.outputs.manifest }}
+        run: |
+          python3 tools/wheel_artifacts.py verify "$GITHUB_RUN_ATTEMPT" dist
+          uv run --locked --only-group release twine check --strict dist/*.whl
+
+  wheel:
+    name: Check wheel on ${{ matrix.runner }}
+    needs: originals
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {target: Linux-x86_64, runner: ubuntu-24.04}
+          - {target: Linux-aarch64, runner: ubuntu-24.04-arm}
+          - {target: Darwin-arm64, runner: macos-15}
+          - {target: Darwin-x86_64, runner: macos-15-intel}
+    env:
+      BUILDER_ORIGINALS: ${{ needs.originals.outputs.manifest }}
+      TARGET: ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          version: '0.11.16'
+          enable-cache: false
+          python-version: '3.11'
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          artifact-ids: ${{ fromJSON(needs.originals.outputs.manifest).wheels[matrix.target].artifact_id }}
+          merge-multiple: true
+          path: dist
+      - name: Check the builder digest and validate the installed wheel
+        run: |
+          uv run --no-project --python 3.11 python tools/wheel_artifacts.py verify --target "$TARGET" "$GITHUB_RUN_ATTEMPT" dist
+          bash tools/testing/check_installed_wheel.sh "$TARGET" dist
+
+  windows-wheel:
+    name: Check wheel on windows-2025 / Python ${{ matrix.python }}
+    needs: originals
+    env:
+      BUILDER_ORIGINALS: ${{ needs.originals.outputs.manifest }}
+    runs-on: windows-2025
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.11', '3.15']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          version: '0.11.16'
+          enable-cache: false
+          python-version: ${{ matrix.python }}
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          artifact-ids: ${{ fromJSON(needs.originals.outputs.manifest).wheels['Windows-x86_64'].artifact_id }}
+          path: dist
+          merge-multiple: true
+      - name: Check the builder digest and export locked runtime hashes
+        shell: bash
+        run: |
+          uv run --no-project --python ${{ matrix.python }} python tools/wheel_artifacts.py verify --target Windows-x86_64 "$GITHUB_RUN_ATTEMPT" dist
+          uv export --locked --no-dev --no-emit-project --output-file "$RUNNER_TEMP/runtime.txt" > /dev/null
+          uv export --locked --no-dev --no-emit-project --format pylock.toml --output-file "$RUNNER_TEMP/pylock.toml" --quiet
+      - name: Install the Windows wheel with pip and run ca in Command Prompt
+        working-directory: ${{ runner.temp }}
+        shell: cmd
+        run: |
+          uv run --no-project --python ${{ matrix.python }} python -I -m venv ca-wheel || exit /b 1
+          call ca-wheel\Scripts\activate.bat || exit /b 1
+          python -m pip install --require-hashes --only-binary=:all: -r "%RUNNER_TEMP%\runtime.txt" || exit /b 1
+          for %%W in ("%GITHUB_WORKSPACE%\dist\*.whl") do python -m pip install --no-deps "%%~fW" || exit /b 1
+          python -m pip check || exit /b 1
+          set "OPA="
+          set "PATH=%VIRTUAL_ENV%\Scripts;%ProgramFiles%\Git\cmd;%SystemRoot%\System32"
+          ca || exit /b 1
+          python -I "%GITHUB_WORKSPACE%\tools\verify_windows_wheel.py" || exit /b 1
+          echo CODEX_HOME=%RUNNER_TEMP%\ca-profiles\codex>> "%GITHUB_ENV%"
+          echo CLAUDE_CONFIG_DIR=%RUNNER_TEMP%\ca-profiles\claude>> "%GITHUB_ENV%"
+          echo LOCALAPPDATA=%RUNNER_TEMP%\ca-local-state>> "%GITHUB_ENV%"
+      - name: Check private workspace ACLs on Windows Python 3.11.9
+        if: matrix.python == '3.11'
+        shell: cmd
+        working-directory: ${{ runner.temp }}
+        run: |
+          uv venv --python 3.11.9 ca-private-3119 || exit /b 1
+          for %%W in ("%GITHUB_WORKSPACE%\dist\*.whl") do uv pip install --python ca-private-3119\Scripts\python.exe "%%~fW" || exit /b 1
+          ca-private-3119\Scripts\python.exe -I -c "import os, runpy, sys; print(sys.version); runpy.run_path(os.path.join(os.environ['GITHUB_WORKSPACE'], 'tools', 'verify_windows_wheel.py'))['check_private_directory']()"
+      - name: Render a diagram with the installed wheel and a Windows npm prefix
+        shell: pwsh
+        working-directory: ${{ runner.temp }}
+        env:
+          PUPPETEER_CACHE_DIR: ${{ runner.temp }}/mermaid-browser
+          PUPPETEER_CHROME_SKIP_DOWNLOAD: 'true'
+        run: |
+          $lock = Get-Content -Raw "$env:GITHUB_WORKSPACE\package-lock.json" | ConvertFrom-Json -AsHashtable
+          $version = $lock.packages['node_modules/@mermaid-js/mermaid-cli'].version
+          $prefix = "$env:RUNNER_TEMP\mermaid-tools"
+          npm.cmd install --global --ignore-scripts --no-audit --no-fund --prefix $prefix "@mermaid-js/mermaid-cli@$version"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $puppeteer = node.exe -p "require.resolve('puppeteer/package.json', { paths: [process.argv[1]] })" "$prefix\node_modules\@mermaid-js\mermaid-cli"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node.exe (Join-Path (Split-Path $puppeteer) 'install.mjs')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & "$env:RUNNER_TEMP\ca-wheel\Scripts\python.exe" -I "$env:GITHUB_WORKSPACE\tools\windows_workflow\mermaid.py"
+      - name: Recover interrupted setup and check both assistant profiles
+        working-directory: ${{ runner.temp }}
+        shell: cmd
+        run: |
+          call ca-wheel\Scripts\activate.bat || exit /b 1
+          set "PATH=%VIRTUAL_ENV%\Scripts;%ProgramFiles%\Git\cmd;%SystemRoot%\System32"
+          python -I "%GITHUB_WORKSPACE%\tools\windows_workflow\assistants.py"
+      - name: Start the configured host CLIs outside the activated environment
+        if: matrix.python == '3.11'
+        working-directory: ${{ runner.temp }}
+        shell: cmd
+        run: |
+          set "hosts=%GITHUB_WORKSPACE%\tools\windows_workflow\hosts"
+          call npm ci --prefix "%hosts%" --ignore-scripts --no-audit --no-fund || exit /b 1
+          ca-wheel\Scripts\python.exe -I "%GITHUB_WORKSPACE%\tools\windows_workflow\codex_host.py" "%hosts%\node_modules\@openai\codex-win32-x64\vendor\x86_64-pc-windows-msvc\bin\codex.exe" || exit /b 1
+          "%hosts%\node_modules\@anthropic-ai\claude-code-win32-x64\claude.exe" mcp get continuous-assurance > claude-mcp.txt || exit /b 1
+          type claude-mcp.txt
+          ca-wheel\Scripts\python.exe -I "%GITHUB_WORKSPACE%\tools\windows_workflow\claude_host.py" claude-mcp.txt || exit /b 1
+      - name: Install, upgrade and repair the verified release in an activated Command Prompt
+        working-directory: ${{ runner.temp }}
+        shell: cmd
+        run: |
+          call ca-wheel\Scripts\activate.bat || exit /b 1
+          set "OPA="
+          set "PATH=%VIRTUAL_ENV%\Scripts;%ProgramFiles%\Git\cmd;%SystemRoot%\System32"
+          python -I "%GITHUB_WORKSPACE%\tools\windows_workflow\upgrade.py"
+      - name: Construct, reconcile, browse and maintain an installed model
+        working-directory: ${{ runner.temp }}
+        shell: cmd
+        run: |
+          call ca-wheel\Scripts\activate.bat || exit /b 1
+          python -m pip install --require-hashes --only-binary=:all: -r "%GITHUB_WORKSPACE%\tools\windows_workflow\pytest-requirements.txt" || exit /b 1
+          set "PATH=%VIRTUAL_ENV%\Scripts;%ProgramFiles%\Git\cmd;%SystemRoot%\System32"
+          set "XDG_STATE_HOME="
+          set "LIFECYCLE_QUALIFICATION_DIR=%RUNNER_TEMP%\model-evidence"
+          python -I -X utf8 "%GITHUB_WORKSPACE%\tools\windows_workflow\model.py"
+      - name: Retain lifecycle observations
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: windows-model-${{ matrix.python }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/model-evidence/qualification.json
+          if-no-files-found: warn
+          retention-days: 7
