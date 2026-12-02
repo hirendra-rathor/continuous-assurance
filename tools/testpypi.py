@@ -1,4 +1,4 @@
-"""Check retained native wheels and prepare a bounded TestPyPI upload.
+"""Check retained native wheels and select files for publication to a package index.
 
 Validation is fail-fast: no inventory or upload selection is written until all
 wheel, provenance, and existing-release checks pass. This tool never uploads.
@@ -28,6 +28,7 @@ from . import wheel_artifacts
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW = ".github/workflows/publish-testpypi.yml"
 REPOSITORY = "hirendra-rathor/continuous-assurance"
+INDEX_HOSTS = {"testpypi": "test.pypi.org", "pypi": "pypi.org"}
 SEMVER_NUMBER = r"(?:0|[1-9][0-9]*)"
 PUBLIC_RELEASE = re.compile(rf"{SEMVER_NUMBER}\.{SEMVER_NUMBER}\.{SEMVER_NUMBER}(?:-(?:alpha|beta|rc|RC)\.{SEMVER_NUMBER})?")
 
@@ -133,8 +134,8 @@ def verify_candidate(candidate, source, originals, root=ROOT):
     return record
 
 
-def published_release(version):
-    url = f"https://test.pypi.org/pypi/continuous-assurance/{version}/json"
+def published_release(version, *, index):
+    url = f"https://{INDEX_HOSTS[index]}/pypi/continuous-assurance/{version}/json"
     try:
         with urlopen(url, timeout=30) as response:
             return json.load(response)
@@ -144,7 +145,7 @@ def published_release(version):
         raise
 
 
-def missing_artifacts(record, published):
+def missing_artifacts(record, published, *, index):
     """Allow retries only when every existing file has the reviewed digest."""
     expected = {item["filename"]: item["sha256"] for item in record["expected_artifacts"]}
     seen = set()
@@ -154,23 +155,23 @@ def missing_artifacts(record, published):
             filename in seen or filename not in expected
             or item["digests"]["sha256"] != expected[filename] or item.get("yanked", False)
         ):
-            raise ValueError(f"published-conflict: TestPyPI file differs, is unexpected, or is yanked: {filename}")
+            raise ValueError(f"published-conflict: {index} file differs, is unexpected, duplicated or yanked: {filename}")
         seen.add(filename)
     return sorted(set(expected) - seen)
 
 
-def prepare_upload(candidate, record, published, output):
-    missing = missing_artifacts(record, published)
+def prepare_upload(candidate, record, published, output, *, index):
+    missing = missing_artifacts(record, published, index=index)
     output.mkdir()  # A fresh directory prevents stale upload files from surviving.
     for filename in missing:
         shutil.copyfile(candidate / "dist" / filename, output / filename)
     return missing
 
 
-def summary(record, missing=None):
+def summary(record, missing=None, *, index="testpypi", verified_testpypi=False):
     source = record["source"]
     lines = [
-        f"## TestPyPI candidate: {record['package']} {record['version']}", "",
+        f"## Release candidate for {record['package']} {record['version']}", "",
         f"Source revision: `{source['revision']}`.",
         f"Build: https://github.com/{source['repository']}/actions/runs/{source['run_id']}/attempts/{source['run_attempt']}.",
         f"Candidate artifact: `testpypi-candidate-{source['run_id']}-{source['run_attempt']}`.", "",
@@ -179,8 +180,13 @@ def summary(record, missing=None):
     lines.extend(f"| `{item['filename']}` | `{item['sha256']}` |" for item in record["expected_artifacts"])
     lines.extend(["", "Download the candidate artifact for wheels, candidate.json, and expected-artifacts.yaml."])
     if missing is not None:
-        lines.extend(["", f"Files still to upload: {len(missing)}. Existing files matched the reviewed hashes."])
-        lines.extend(f"- `{filename}`" for filename in missing)
+        total = len(record["expected_artifacts"])
+        lines.extend(["", f"**Destination** `{index}` already has {total - len(missing)} of the {total} reviewed wheels."])
+        if verified_testpypi:
+            lines.append("All reviewed filenames and SHA-256 hashes matched the release on TestPyPI.")
+        if missing:
+            lines.extend(["", "Wheels to upload", ""])
+            lines.extend(f"- `{filename}`" for filename in missing)
     return "\n".join(lines) + "\n"
 
 
@@ -191,11 +197,16 @@ def main(argv=None, *, root=ROOT):
     parser.add_argument("--candidate", type=Path, required=True)
     parser.add_argument("--run-id", type=int, required=True)
     parser.add_argument("--attempt", type=int, required=True)
+    parser.add_argument("--index", choices=INDEX_HOSTS, default="testpypi", help="Index to publish to")
+    parser.add_argument("--verify-testpypi", action="store_true",
+                        help="Require the complete reviewed release on TestPyPI before publishing to PyPI")
     parser.add_argument("--revision")
     parser.add_argument("--run-metadata", type=Path)
     parser.add_argument("--main-comparison", type=Path)
     parser.add_argument("--output", type=Path)
     args = parser.parse_args(argv)
+    if args.verify_testpypi and (args.operation != "prepare" or args.index != "pypi"):
+        parser.error("--verify-testpypi applies only to prepare --index pypi")
     try:
         originals = json.loads(args.originals.read_text(encoding="utf-8"))
         missing = None
@@ -210,17 +221,23 @@ def main(argv=None, *, root=ROOT):
             source = check_run(json.loads(args.run_metadata.read_text()), args.run_id, args.attempt,
                                json.loads(args.main_comparison.read_text()))
             record = verify_candidate(args.candidate, source, originals, root)
-            missing = prepare_upload(args.candidate, record, published_release(record["version"]), args.output)
+            if args.verify_testpypi:
+                staged = published_release(record["version"], index="testpypi")
+                unstaged = missing_artifacts(record, staged, index="testpypi")
+                if unstaged:
+                    raise ValueError(f"staging-incomplete: TestPyPI is missing {', '.join(unstaged)}")
+            published = published_release(record["version"], index=args.index)
+            missing = prepare_upload(args.candidate, record, published, args.output, index=args.index)
             if output_path := os.environ.get("GITHUB_OUTPUT"):
                 with open(output_path, "a") as stream:
                     stream.write(f"has-files={'true' if missing else 'false'}\n")
-        report = summary(record, missing)
+        report = summary(record, missing, index=args.index, verified_testpypi=args.verify_testpypi)
         print(report)
         if summary_path := os.environ.get("GITHUB_STEP_SUMMARY"):
             with open(summary_path, "a") as stream:
                 stream.write(report)
     except (ValueError, OSError, KeyError, TypeError, BadZipFile) as exc:
-        print(f"TestPyPI preparation failed: {exc}", file=sys.stderr)
+        print(f"Package release {args.operation} failed: {exc}", file=sys.stderr)
         return 1
     return 0
 

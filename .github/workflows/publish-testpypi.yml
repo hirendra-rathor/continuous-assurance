@@ -1,5 +1,5 @@
-name: TestPyPI candidate
-run-name: TestPyPI ${{ inputs.mode }} by @${{ github.actor }}
+name: Python package release
+run-name: ${{ inputs.mode == 'build' && 'Build Python package' || format('Publish to {0} from build {1}, attempt {2}', inputs.index, inputs.candidate_run_id, inputs.candidate_attempt) }} by @${{ github.actor }}
 
 'on':
   workflow_dispatch:
@@ -10,6 +10,12 @@ run-name: TestPyPI ${{ inputs.mode }} by @${{ github.actor }}
         options: [build, publish]
         default: build
         required: true
+      index:
+        description: Destination for publish mode
+        type: choice
+        options: [testpypi, pypi]
+        default: testpypi
+        required: true
       candidate_run_id:
         description: Successful build run ID (publish mode only)
         type: string
@@ -18,13 +24,17 @@ run-name: TestPyPI ${{ inputs.mode }} by @${{ github.actor }}
         description: Reviewed build attempt (required in publish mode)
         type: string
         default: ''
+      verify_testpypi:
+        description: Require all five wheels to match TestPyPI before publishing to production
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
-# Serialize publication, including its existing-file comparison. Never cancel an upload.
+# Keep each index's comparison and upload together, including while production awaits review.
 concurrency:
-  group: testpypi-${{ github.ref }}-${{ inputs.mode }}
+  group: ${{ inputs.mode == 'publish' && inputs.index || 'testpypi' }}-${{ github.ref }}-${{ inputs.mode }}
   cancel-in-progress: false
 
 jobs:
@@ -73,7 +83,7 @@ jobs:
           retention-days: 30
 
   prepare:
-    name: Verify the selected build and reconcile TestPyPI files
+    name: Verify the selected build against ${{ inputs.index }}
     if: github.repository == 'hirendra-rathor/continuous-assurance' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.mode == 'publish'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -119,24 +129,65 @@ jobs:
         env:
           CANDIDATE_RUN_ID: ${{ inputs.candidate_run_id }}
           CANDIDATE_ATTEMPT: ${{ inputs.candidate_attempt }}
+          PACKAGE_INDEX: ${{ inputs.index }}
+          VERIFY_TESTPYPI: ${{ inputs.verify_testpypi }}
         run: |
+          checks=()
+          if [[ "$VERIFY_TESTPYPI" == "true" ]]; then
+            checks+=(--verify-testpypi)
+          fi
           uv run --locked --only-group release python -m tools.testpypi prepare \
+            --index "$PACKAGE_INDEX" "${checks[@]}" \
             --candidate candidate --originals "$RUNNER_TEMP/originals.json" --run-id "$CANDIDATE_RUN_ID" --attempt "$CANDIDATE_ATTEMPT" \
             --run-metadata "$RUNNER_TEMP/build-run.json" \
             --main-comparison "$RUNNER_TEMP/build-main-comparison.json" --output upload
+      - name: Require a protected production environment before handing off wheels
+        if: inputs.index == 'pypi' && steps.prepare.outputs.has-files == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          endpoint="repos/$GITHUB_REPOSITORY/environments/pypi"
+          if ! environment=$(gh api "$endpoint"); then
+            echo '::error::Could not read the pypi environment from GitHub.'
+            exit 1
+          fi
+          if ! jq -e '
+            .can_admins_bypass == false and
+            any(.protection_rules[]?; .type == "required_reviewers" and (.reviewers | length > 0))
+          ' <<< "$environment" > /dev/null; then
+            echo '::error::Configure required reviewers and disable administrator bypass in the pypi environment before publishing.'
+            exit 1
+          fi
+          if ! jq -e '.deployment_branch_policy.custom_branch_policies == true' <<< "$environment" > /dev/null; then
+            echo '::error::Choose Selected branches and tags in the pypi environment and allow only the main branch.'
+            exit 1
+          fi
+          # The API includes the total across all pages. Only one branch rule may grant access.
+          if ! policies=$(gh api "$endpoint/deployment-branch-policies?per_page=1"); then
+            echo '::error::Could not read the pypi deployment branch rules from GitHub.'
+            exit 1
+          fi
+          if ! jq -e '
+            .total_count == 1 and
+            (.branch_policies | map({name, type})) == [{"name": "main", "type": "branch"}]
+          ' <<< "$policies" > /dev/null; then
+            echo '::error::Allow only the main branch in the pypi deployment rules.'
+            exit 1
+          fi
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         id: upload
         if: steps.prepare.outputs.has-files == 'true'
         with:
-          name: testpypi-upload-${{ github.run_id }}-${{ github.run_attempt }}
+          name: ${{ inputs.index }}-upload-${{ github.run_id }}-${{ github.run_attempt }}
           path: upload/*.whl
           if-no-files-found: error
           retention-days: 30
 
-  publish:
+  publish-testpypi:
     name: Publish the retained wheels to TestPyPI
     needs: prepare
-    if: github.repository == 'hirendra-rathor/continuous-assurance' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.mode == 'publish' && needs.prepare.outputs.has-files == 'true'
+    if: github.repository == 'hirendra-rathor/continuous-assurance' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.mode == 'publish' && inputs.index == 'testpypi' && needs.prepare.outputs.has-files == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment:
@@ -160,8 +211,33 @@ jobs:
           print-hash: true
           attestations: false
 
+  publish-pypi:
+    name: Publish the approved wheels to PyPI
+    needs: prepare
+    if: github.repository == 'hirendra-rathor/continuous-assurance' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.mode == 'publish' && inputs.index == 'pypi' && needs.prepare.outputs.has-files == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: pypi
+      url: https://pypi.org/project/continuous-assurance/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          artifact-ids: ${{ needs.prepare.outputs.artifact-id }}
+          path: dist
+          merge-multiple: true
+      - name: Upload using Trusted Publishing
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          packages-dir: dist/
+          verify-metadata: true
+          skip-existing: false
+          print-hash: true
+
   reject-dispatch:
-    name: Reject unsupported TestPyPI dispatch
+    name: Reject unsupported package release dispatch
     needs: [build, prepare]
     if: ${{ !cancelled() && needs.build.result == 'skipped' && needs.prepare.result == 'skipped' }}
     runs-on: ubuntu-24.04

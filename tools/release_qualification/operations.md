@@ -209,7 +209,7 @@ selected releases on the stated public indexes.
 Use [Release qualification](../../.github/workflows/release-qualification.yml)
 on `main` to check wheels already published on TestPyPI or PyPI. Supply the
 exact version, index and the reviewed build’s JSON array of filenames and
-SHA-256 hashes. If you downloaded the [TestPyPI candidate](../../distribution/testpypi.md)
+SHA-256 hashes. If you downloaded the [reviewed package candidate](../../distribution/testpypi.md)
 into `reviewed/`, the following command takes the version and hashes from that
 bundle. Use `first-release` only when the candidate has no predecessor.
 

@@ -139,7 +139,7 @@ whose state SVG did not pass the browser adapter check. Run
    seven days.
 
 To publish a reviewed set of platform wheels, follow the
-[TestPyPI candidate procedure](distribution/testpypi.md). Once the wheels are
+[TestPyPI and PyPI publication procedure](distribution/testpypi.md). Once the wheels are
 published, the [manual release qualification workflow](tools/release_qualification/operations.md#run-the-manual-github-workflow)
 checks the selected version against the reviewed hashes. For a local wheel, use the
 [development installation procedure](docs/modeling-development.md).

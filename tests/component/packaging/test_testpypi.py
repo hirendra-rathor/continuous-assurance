@@ -1,12 +1,14 @@
-"""Exercise TestPyPI candidate checks with tiny native-wheel substitutes.
+"""Exercise package release preparation with tiny native-wheel substitutes.
 
 Component tests cover complete wheel sets, retained provenance, and upload retry
 selection without contacting GitHub or an index. The workflow tests check which
-jobs may publish and how maintainers select a reviewed build.
+jobs may publish, how maintainers select a reviewed build, and which GitHub
+environment settings allow a production upload.
 """
 
 from copy import deepcopy
 import hashlib
+from inspect import Parameter, signature
 import json
 import os
 import shutil
@@ -292,22 +294,30 @@ def published(record, count):
                      for item in record["expected_artifacts"][:count]]}
 
 
+@pytest.mark.parametrize("helper", [testpypi.published_release, testpypi.missing_artifacts, testpypi.prepare_upload])
+def test_publication_helpers_require_a_named_index(helper):
+    index = signature(helper).parameters["index"]
+    assert index.kind is Parameter.KEYWORD_ONLY and index.default is Parameter.empty
+
+
 @pytest.mark.parametrize("count", [0, 2, 5])
 def test_upload_selection_keeps_reviewed_bytes_and_omits_matching_files(candidate, tmp_path, count):
     directory, root, originals = candidate
     record = testpypi.write_candidate(directory, SOURCE, originals, root)
     output = tmp_path / "upload"
-    selected = testpypi.prepare_upload(directory, record, published(record, count), output)
+    selected = testpypi.prepare_upload(directory, record, published(record, count), output, index="testpypi")
     assert len(selected) == 5 - count
     assert {path.name for path in output.iterdir()} == set(selected)
     for name in selected:
         assert (output / name).read_bytes() == (directory / "dist" / name).read_bytes()
     with pytest.raises(FileExistsError):
-        testpypi.prepare_upload(directory, record, published(record, count), output)
+        testpypi.prepare_upload(directory, record, published(record, count), output, index="testpypi")
 
 
-@pytest.mark.parametrize("fault", ["hash", "unexpected", "yanked", "duplicate"])
-def test_existing_release_conflicts_prevent_any_upload_selection(candidate, tmp_path, fault):
+@pytest.mark.parametrize(("index", "fault"), [
+    ("pypi", "hash"), ("testpypi", "unexpected"), ("pypi", "yanked"), ("testpypi", "duplicate"),
+])
+def test_existing_release_conflicts_prevent_any_upload_selection(candidate, tmp_path, index, fault):
     directory, root, originals = candidate
     record = testpypi.write_candidate(directory, SOURCE, originals, root)
     state = published(record, 1)
@@ -321,56 +331,143 @@ def test_existing_release_conflicts_prevent_any_upload_selection(candidate, tmp_
     else:
         state["urls"].append(deepcopy(item))
     output = tmp_path / "upload"
-    with pytest.raises(ValueError, match="published-conflict"):
-        testpypi.prepare_upload(directory, record, state, output)
+    with pytest.raises(ValueError, match=f"published-conflict: {index}"):
+        testpypi.prepare_upload(directory, record, state, output, index=index)
     assert not output.exists()
 
 
-@pytest.mark.parametrize("status", [404, 403, 500, None])
-def test_only_index_404_means_no_existing_release(monkeypatch, status):
+@pytest.mark.parametrize(("index", "host", "status"), [
+    ("testpypi", "test.pypi.org", 404), ("pypi", "pypi.org", 404),
+    ("testpypi", "test.pypi.org", 403), ("pypi", "pypi.org", 500), ("pypi", "pypi.org", None),
+])
+def test_only_selected_index_404_means_no_existing_release(monkeypatch, index, host, status):
     def fail(url, timeout):
-        assert url == "https://test.pypi.org/pypi/continuous-assurance/0.10.0rc1/json"
+        assert url == f"https://{host}/pypi/continuous-assurance/0.10.0rc1/json"
         assert timeout == 30
         raise HTTPError(url, status, "failed", {}, None) if status else URLError("offline")
     monkeypatch.setattr(testpypi, "urlopen", fail)
     if status == 404:
-        assert testpypi.published_release("0.10.0rc1") == {"urls": []}
+        assert testpypi.published_release("0.10.0rc1", index=index) == {"urls": []}
     else:
         with pytest.raises(OSError):
-            testpypi.published_release("0.10.0rc1")
+            testpypi.published_release("0.10.0rc1", index=index)
 
 
 def test_workflow_keeps_manual_publication_and_credentials_separate():
     workflow = yaml.load((ROOT / testpypi.WORKFLOW).read_text(), Loader=yaml.BaseLoader)
     assert set(workflow["on"]) == {"workflow_dispatch"}
-    assert workflow["on"]["workflow_dispatch"]["inputs"]["mode"]["default"] == "build"
+    inputs = workflow["on"]["workflow_dispatch"]["inputs"]
+    assert inputs["mode"]["default"] == "build"
+    assert inputs["index"]["options"] == ["testpypi", "pypi"] and inputs["index"]["default"] == "testpypi"
+    assert inputs["verify_testpypi"]["type"] == "boolean" and inputs["verify_testpypi"]["default"] == "false"
     jobs = workflow["jobs"]
     assert jobs["build"]["uses"] == "./.github/workflows/platform-wheels.yml"
     assert jobs["build"]["with"]["linux_only"] == "false"
     assert jobs["candidate"]["needs"] == "build"
-    assert jobs["publish"]["needs"] == "prepare"
-    for name in ("build", "prepare", "publish"):
+    assert "inputs.mode == 'build'" in jobs["build"]["if"]
+    assert "inputs.mode == 'publish'" in jobs["prepare"]["if"] and "needs" not in jobs["prepare"]
+    for name in ("build", "prepare", "publish-testpypi", "publish-pypi"):
         assert f"github.repository == '{testpypi.REPOSITORY}'" in jobs[name]["if"]
         assert "github.ref == 'refs/heads/main'" in jobs[name]["if"]
-    assert "inputs.mode == 'publish'" in jobs["publish"]["if"]
-    assert "needs.prepare.outputs.has-files == 'true'" in jobs["publish"]["if"]
-    assert jobs["publish"]["permissions"] == {"id-token": "write"}
-    assert jobs["publish"]["environment"]["name"] == "testpypi"
-    assert jobs["publish"]["runs-on"].startswith("ubuntu-")
     assert "id-token" not in workflow["permissions"]
-    assert all("id-token" not in job.get("permissions", {}) for name, job in jobs.items() if name != "publish")
-    steps = jobs["publish"]["steps"]
-    assert len(steps) == 2 and all("run" not in step for step in steps)
-    assert steps[0]["with"]["artifact-ids"] == "${{ needs.prepare.outputs.artifact-id }}"
-    assert steps[1]["uses"].startswith("pypa/gh-action-pypi-publish@")
-    assert steps[1]["with"]["repository-url"] == "https://test.pypi.org/legacy/"
-    assert steps[1]["with"]["skip-existing"] == "false"
-    assert steps[1]["with"]["attestations"] == "false"
+    assert {name for name, job in jobs.items() if "id-token" in job.get("permissions", {})} == {
+        "publish-testpypi", "publish-pypi",
+    }
+    for index in ("testpypi", "pypi"):
+        job = jobs[f"publish-{index}"]
+        assert job["needs"] == "prepare" and job["runs-on"].startswith("ubuntu-")
+        assert job["permissions"] == {"id-token": "write"} and job["environment"]["name"] == index
+        assert "inputs.mode == 'publish'" in job["if"] and f"inputs.index == '{index}'" in job["if"]
+        assert "needs.prepare.outputs.has-files == 'true'" in job["if"]
+        download, upload = job["steps"]
+        assert download["uses"].startswith("actions/download-artifact@")
+        assert download["with"]["artifact-ids"] == "${{ needs.prepare.outputs.artifact-id }}"
+        assert upload["uses"].startswith("pypa/gh-action-pypi-publish@") and upload["with"]["skip-existing"] == "false"
+        assert download["with"]["path"] == upload["with"]["packages-dir"].rstrip("/")
+    staging = jobs["publish-testpypi"]["steps"][1]["with"]
+    assert staging["repository-url"] == "https://test.pypi.org/legacy/" and staging["attestations"] == "false"
+    assert "repository-url" not in jobs["publish-pypi"]["steps"][1]["with"]  # PyPA's default is production.
     read_run = next(step["run"] for step in jobs["prepare"]["steps"]
                     if step.get("name") == "Read the selected build attempt")
     assert 'compare/$build_revision...$GITHUB_SHA' in read_run
-    prepare = next(step["run"] for step in jobs["prepare"]["steps"] if step.get("id") == "prepare")
-    assert '--main-comparison "$RUNNER_TEMP/build-main-comparison.json"' in prepare
+    prepare = next(step for step in jobs["prepare"]["steps"] if step.get("id") == "prepare")
+    assert '--main-comparison "$RUNNER_TEMP/build-main-comparison.json"' in prepare["run"]
+    assert prepare["env"]["PACKAGE_INDEX"] == "${{ inputs.index }}" and '--index "$PACKAGE_INDEX"' in prepare["run"]
+    assert prepare["env"]["VERIFY_TESTPYPI"] == "${{ inputs.verify_testpypi }}"
+    assert "--verify-testpypi" in prepare["run"]
+
+
+@pytest.fixture
+def run_production_guard(tmp_path):
+    jobs = yaml.safe_load((ROOT / testpypi.WORKFLOW).read_text())["jobs"]
+    steps = jobs["prepare"]["steps"]
+    guard = next(step for step in steps if "environments/pypi" in step.get("run", ""))
+    assert guard["if"] == "inputs.index == 'pypi' && steps.prepare.outputs.has-files == 'true'"
+    assert steps.index(guard) < next(i for i, step in enumerate(steps) if step.get("id") == "upload")
+    gh = tmp_path / "gh"
+    gh.write_text("""#!/bin/sh
+case "$*" in
+  "api repos/$GITHUB_REPOSITORY/environments/pypi")
+    echo "$ENV_RESPONSE"
+    test "$UNREADABLE" != environment ;;
+  "api repos/$GITHUB_REPOSITORY/environments/pypi/deployment-branch-policies?per_page=1")
+    echo "$POLICY_RESPONSE"
+    test "$UNREADABLE" != policies ;;
+  *) exit 2 ;;
+esac
+""")
+    gh.chmod(0o755)
+
+    def run(*, settings=None, policies=None, unreadable=""):
+        environment = {
+            "can_admins_bypass": False,
+            "protection_rules": [{"type": "required_reviewers", "reviewers": [{"type": "User", "reviewer": {"id": 123}}]}],
+            "deployment_branch_policy": {"protected_branches": False, "custom_branch_policies": True},
+            **(settings or {}),
+        }
+        if policies is None:
+            policies = {"total_count": 1, "branch_policies": [{"name": "main", "type": "branch"}]}
+        return subprocess.run(["bash", "-eo", "pipefail", "-c", guard["run"]], capture_output=True, text=True,
+                              env={**os.environ, "PATH": str(tmp_path) + os.pathsep + os.environ["PATH"],
+                                   "GITHUB_REPOSITORY": testpypi.REPOSITORY, "ENV_RESPONSE": json.dumps(environment),
+                                   "POLICY_RESPONSE": json.dumps(policies), "UNREADABLE": unreadable})
+
+    return run
+
+
+def test_production_handoff_accepts_main_with_required_approval_and_no_bypass(run_production_guard):
+    result = run_production_guard()
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+@pytest.mark.parametrize(("settings", "error"), [
+    ({"protection_rules": []}, "Configure required reviewers"),
+    ({"protection_rules": [{"type": "required_reviewers", "reviewers": []}]}, "Configure required reviewers"),
+    ({"can_admins_bypass": True}, "Configure required reviewers"),
+    ({"deployment_branch_policy": None}, "Choose Selected branches and tags"),
+    ({"deployment_branch_policy": {"protected_branches": True, "custom_branch_policies": False}},
+     "Choose Selected branches and tags"),
+])
+def test_production_handoff_rejects_insufficient_environment_settings(run_production_guard, settings, error):
+    result = run_production_guard(settings=settings)
+    assert result.returncode != 0 and f"::error::{error}" in result.stdout
+
+
+@pytest.mark.parametrize(("total", "first_page"), [
+    (0, []),
+    (1, [{"name": "*", "type": "branch"}]),
+    (1, [{"name": "main", "type": "tag"}]),
+    (2, [{"name": "main", "type": "branch"}]),
+])
+def test_production_handoff_requires_exactly_the_main_branch(run_production_guard, total, first_page):
+    result = run_production_guard(policies={"total_count": total, "branch_policies": first_page})
+    assert result.returncode != 0 and "::error::Allow only the main branch" in result.stdout
+
+
+@pytest.mark.parametrize(("unreadable", "resource"), [("environment", "environment"), ("policies", "deployment branch rules")])
+def test_production_handoff_identifies_the_failed_api_read(run_production_guard, unreadable, resource):
+    result = run_production_guard(unreadable=unreadable)
+    assert result.returncode != 0 and f"::error::Could not read the pypi {resource} from GitHub" in result.stdout
 
 
 def test_workflow_binds_artifacts_and_concurrency_to_the_operator_selection():
@@ -378,7 +475,8 @@ def test_workflow_binds_artifacts_and_concurrency_to_the_operator_selection():
     inputs = workflow["on"]["workflow_dispatch"]["inputs"]
     assert inputs["candidate_attempt"].get("default", "") == ""
     assert workflow["concurrency"] == {
-        "group": "testpypi-${{ github.ref }}-${{ inputs.mode }}", "cancel-in-progress": "false",
+        "group": "${{ inputs.mode == 'publish' && inputs.index || 'testpypi' }}-${{ github.ref }}-${{ inputs.mode }}",
+        "cancel-in-progress": "false",
     }
     jobs = workflow["jobs"]
     candidate_download = next(step["with"] for step in jobs["candidate"]["steps"]
@@ -433,13 +531,11 @@ def test_publish_selection_requires_explicit_positive_run_and_attempt(tmp_path, 
         assert "candidate_run_id and candidate_attempt must be explicit positive integers" in result.stdout
 
 
-@pytest.mark.parametrize("existing", [0, 5])
-def test_cli_records_candidate_and_prepares_only_missing_files(candidate, tmp_path, monkeypatch, existing):
-    directory, root, originals = candidate
-    output = tmp_path / "github-output"
-    report = tmp_path / "github-summary"
-    monkeypatch.setenv("GITHUB_OUTPUT", str(output))
-    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(report))
+@pytest.fixture
+def reviewed_build(candidate, tmp_path, monkeypatch):
+    directory, root, _ = candidate
+    monkeypatch.setenv("GITHUB_OUTPUT", str(tmp_path / "github-output"))
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(tmp_path / "github-summary"))
     common = ["--originals", str(tmp_path / "originals.json"), "--candidate", str(directory), "--run-id", "123", "--attempt", "1"]
     assert testpypi.main(["inventory", *common, "--revision", "a" * 40], root=root) == 0
     record = json.loads((directory / "candidate.json").read_text())
@@ -447,13 +543,71 @@ def test_cli_records_candidate_and_prepares_only_missing_files(candidate, tmp_pa
     run.write_text(json.dumps(successful_run()))
     comparison = tmp_path / "comparison.json"
     comparison.write_text(json.dumps(main_comparison()))
-    monkeypatch.setattr(testpypi, "published_release", lambda _: published(record, existing))
-    assert testpypi.main(["prepare", *common, "--run-metadata", str(run),
-                          "--main-comparison", str(comparison),
-                          "--output", str(tmp_path / "upload")], root=root) == 0
-    assert output.read_text() == f"has-files={'true' if existing == 0 else 'false'}\n"
-    assert len(list((tmp_path / "upload").iterdir())) == 5 - existing
-    assert "testpypi-candidate-123-1" in report.read_text()
+    args = ["prepare", *common, "--run-metadata", str(run), "--main-comparison", str(comparison),
+            "--output", str(tmp_path / "upload")]
+    return root, record, args
+
+
+@pytest.mark.parametrize(("flags", "indexes"), [
+    ([], {"testpypi": 0}), (["--index", "testpypi"], {"testpypi": 5}),
+    (["--index", "pypi"], {"pypi": 2}), (["--index", "pypi"], {"pypi": 5}),
+    (["--index", "pypi", "--verify-testpypi"], {"testpypi": 5, "pypi": 0}),
+    (["--index", "pypi", "--verify-testpypi"], {"testpypi": 5, "pypi": 2}),
+])
+def test_publication_reads_only_requested_indexes_and_uploads_original_bytes(
+    reviewed_build, tmp_path, monkeypatch, flags, indexes
+):
+    root, record, args = reviewed_build
+    lookups = []
+
+    def lookup(version, *, index):
+        assert version == record["version"]
+        lookups.append(index)
+        return published(record, indexes[index])
+
+    monkeypatch.setattr(testpypi, "published_release", lookup)
+    assert testpypi.main([*args, *flags], root=root) == 0
+    assert lookups == list(indexes)
+    destination = lookups[-1]
+    missing = {wheel["filename"]: wheel["sha256"] for wheel in record["expected_artifacts"][indexes[destination]:]}
+    assert {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in (tmp_path / "upload").iterdir()} == missing
+    assert (tmp_path / "github-output").read_text() == f"has-files={'true' if missing else 'false'}\n"
+    report = (tmp_path / "github-summary").read_text()
+    assert "testpypi-candidate-123-1" in report and f"**Destination** `{destination}`" in report
+    assert ("matched the release on TestPyPI" in report) == ("--verify-testpypi" in flags)
+
+
+@pytest.mark.parametrize(("count", "bad_hash", "error"), [
+    (0, False, "staging-incomplete"), (4, False, "staging-incomplete"), (5, True, "published-conflict: testpypi"),
+])
+def test_staged_promotion_stops_before_production_on_incomplete_or_conflicting_files(
+    reviewed_build, tmp_path, monkeypatch, capsys, count, bad_hash, error
+):
+    root, record, args = reviewed_build
+
+    def lookup(version, *, index):
+        assert index == "testpypi" and version == record["version"]
+        release = published(record, count)
+        if bad_hash:
+            release["urls"][0]["digests"]["sha256"] = "0" * 64
+        return release
+
+    monkeypatch.setattr(testpypi, "published_release", lookup)
+    assert testpypi.main([*args, "--index", "pypi", "--verify-testpypi"], root=root) == 1
+    assert error in capsys.readouterr().err
+    assert not (tmp_path / "github-output").exists() and not (tmp_path / "upload").exists()
+
+
+@pytest.mark.parametrize(("flags", "error"), [
+    (["--verify-testpypi"], "--verify-testpypi applies only to prepare --index pypi"),
+    (["--index", "https://example.com"], "invalid choice"),
+])
+def test_invalid_publication_selection_fails_before_preparation(reviewed_build, tmp_path, capsys, flags, error):
+    root, _, args = reviewed_build
+    with pytest.raises(SystemExit) as stopped:
+        testpypi.main([*args, *flags], root=root)
+    assert stopped.value.code == 2 and error in capsys.readouterr().err
+    assert not (tmp_path / "upload").exists()
 
 
 def test_cli_failure_has_no_publish_output(candidate, tmp_path, monkeypatch, capsys):
