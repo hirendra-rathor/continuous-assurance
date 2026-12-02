@@ -85,8 +85,7 @@ def test_zip_and_local_trial_match_the_git_marketplace(checkout):
         readme_links = (("documentationUrl", "Install and invoke the plugin"), ("termsOfServiceUrl", "Terms of use"))
         for field, heading in readme_links:
             fragment = heading.lower().replace(" ", "-")
-            assert claude[field].startswith(f"{claude['repository']}/blob/")
-            assert claude[field].endswith(f"/{PACKAGE.as_posix()}/README.md#{fragment}")
+            assert claude[field] == f"{claude['repository']}/blob/main/{PACKAGE.as_posix()}/README.md#{fragment}"
             assert f"## {heading}" in readme.splitlines()
         assert "[MIT License](LICENSE)" in readme.split("## Terms of use\n", 1)[1]
 

@@ -1,6 +1,6 @@
 # Continuous Assurance
 
-[![Continuous integration on main](https://github.com/hirendra-rathor/continuous-assurance/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/hirendra-rathor/continuous-assurance/actions/workflows/ci.yml?query=branch%3Amain+event%3Apush) · [Report a vulnerability](SECURITY.md)
+[![Continuous integration on main](https://github.com/hirendra-rathor/continuous-assurance/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/hirendra-rathor/continuous-assurance/actions/workflows/ci.yml?query=branch%3Amain+event%3Apush)
 
 Continuous Assurance is a toolkit for teams that design, build, and deploy software with coding assistants. With every change, your team decides what people should be able to rely on and what evidence would give you confidence that the software behaves as intended. The two skills in this repository help you work through those questions with a coding assistant.
 
