@@ -134,7 +134,7 @@ def verify_candidate(candidate, source, originals, root=ROOT):
     return record
 
 
-def published_release(version, index="testpypi"):
+def published_release(version, *, index):
     url = f"https://{INDEX_HOSTS[index]}/pypi/continuous-assurance/{version}/json"
     try:
         with urlopen(url, timeout=30) as response:
@@ -145,7 +145,7 @@ def published_release(version, index="testpypi"):
         raise
 
 
-def missing_artifacts(record, published, *, index="testpypi"):
+def missing_artifacts(record, published, *, index):
     """Allow retries only when every existing file has the reviewed digest."""
     expected = {item["filename"]: item["sha256"] for item in record["expected_artifacts"]}
     seen = set()
@@ -160,7 +160,7 @@ def missing_artifacts(record, published, *, index="testpypi"):
     return sorted(set(expected) - seen)
 
 
-def prepare_upload(candidate, record, published, output, *, index="testpypi"):
+def prepare_upload(candidate, record, published, output, *, index):
     missing = missing_artifacts(record, published, index=index)
     output.mkdir()  # A fresh directory prevents stale upload files from surviving.
     for filename in missing:
@@ -222,11 +222,11 @@ def main(argv=None, *, root=ROOT):
                                json.loads(args.main_comparison.read_text()))
             record = verify_candidate(args.candidate, source, originals, root)
             if args.verify_testpypi:
-                staged = published_release(record["version"], "testpypi")
+                staged = published_release(record["version"], index="testpypi")
                 unstaged = missing_artifacts(record, staged, index="testpypi")
                 if unstaged:
                     raise ValueError(f"staging-incomplete: TestPyPI is missing {', '.join(unstaged)}")
-            published = published_release(record["version"], args.index)
+            published = published_release(record["version"], index=args.index)
             missing = prepare_upload(args.candidate, record, published, args.output, index=args.index)
             if output_path := os.environ.get("GITHUB_OUTPUT"):
                 with open(output_path, "a") as stream:

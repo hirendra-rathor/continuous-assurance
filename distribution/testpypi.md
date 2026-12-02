@@ -50,13 +50,18 @@ manifests identify the builder by that filename, which the managed installer che
 | TestPyPI | `testpypi` | [TestPyPI project settings](https://test.pypi.org/manage/project/continuous-assurance/settings/publishing/) |
 | PyPI | `pypi` | [PyPI project settings](https://pypi.org/manage/project/continuous-assurance/settings/publishing/) or a [pending publisher for the first upload](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/) |
 
-In GitHub, restrict deployments for each environment to the `main` branch. For `pypi`,
-enable **Required reviewers**, select the people or teams allowed to approve
+In GitHub, restrict both environments to the `main` branch. For `pypi`, choose
+**Selected branches and tags** and add a single **Branch** rule named `main`.
+Enable **Required reviewers**, select the people or teams who can approve
 production, and clear **Allow administrators to bypass configured protection
-rules**. Before handing off wheels for production, the workflow checks that
-GitHub reports a required reviewer and has disabled bypass. GitHub then holds
-the upload job until a reviewer approves the deployment.
+rules**. Before making wheels available to the production job, the workflow
+checks the branch rule, the required reviewers and the bypass setting.
 [Repository environment settings](https://github.com/hirendra-rathor/continuous-assurance/settings/environments)
+
+GitHub holds the upload until a configured reviewer explicitly approves the
+deployment. A maintainer who dispatched the run can approve it if they are a
+configured reviewer and **Prevent self-review** is off. To require a second
+person, enable **Prevent self-review** and designate another eligible reviewer.
 
 Only the two upload jobs can request a Trusted Publishing token. The TestPyPI
 job uses the reviewed wheel hashes and disables separate Sigstore attestations.
@@ -65,13 +70,12 @@ manifest records the original build commit and its wheel hashes.
 
 ## Publish the selected build
 
-Set `package_index` to `testpypi` (the default) or `pypi`. Both destinations
+Set the workflow’s `index` input to `testpypi` (the default) or `pypi`. Both destinations
 use the same build ID and attempt. A direct PyPI publication reads only PyPI.
 
 ```sh
-package_index=testpypi
 gh workflow run publish-testpypi.yml --ref main -f mode=publish \
-  -f index="$package_index" -f candidate_run_id="$build_run_id" -f candidate_attempt="$build_attempt"
+  -f index=testpypi -f candidate_run_id="$build_run_id" -f candidate_attempt="$build_attempt"
 ```
 
 To promote a build you already staged, select PyPI and request the extra
@@ -88,6 +92,10 @@ retained wheels against the original builder hashes. It then compares the
 reviewed files with the selected destination and selects only missing wheels.
 For PyPI, review the destination, source revision, build attempt and filenames in
 the run summary before approving. A complete match finishes without an upload.
+
+If you decide against publishing while a production run awaits approval, reject
+the deployment or cancel the run. While it waits, GitHub keeps one later PyPI
+run pending. A newer PyPI dispatch replaces that pending run.
 
 After an interrupted upload, select the **same destination, build and attempt**
 again. An unexpected, duplicate, yanked or mismatched file stops publication.

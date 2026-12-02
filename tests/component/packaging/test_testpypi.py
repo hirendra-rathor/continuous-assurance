@@ -8,6 +8,7 @@ environment settings allow a production upload.
 
 from copy import deepcopy
 import hashlib
+from inspect import Parameter, signature
 import json
 import os
 import shutil
@@ -293,18 +294,24 @@ def published(record, count):
                      for item in record["expected_artifacts"][:count]]}
 
 
+@pytest.mark.parametrize("helper", [testpypi.published_release, testpypi.missing_artifacts, testpypi.prepare_upload])
+def test_publication_helpers_require_a_named_index(helper):
+    index = signature(helper).parameters["index"]
+    assert index.kind is Parameter.KEYWORD_ONLY and index.default is Parameter.empty
+
+
 @pytest.mark.parametrize("count", [0, 2, 5])
 def test_upload_selection_keeps_reviewed_bytes_and_omits_matching_files(candidate, tmp_path, count):
     directory, root, originals = candidate
     record = testpypi.write_candidate(directory, SOURCE, originals, root)
     output = tmp_path / "upload"
-    selected = testpypi.prepare_upload(directory, record, published(record, count), output)
+    selected = testpypi.prepare_upload(directory, record, published(record, count), output, index="testpypi")
     assert len(selected) == 5 - count
     assert {path.name for path in output.iterdir()} == set(selected)
     for name in selected:
         assert (output / name).read_bytes() == (directory / "dist" / name).read_bytes()
     with pytest.raises(FileExistsError):
-        testpypi.prepare_upload(directory, record, published(record, count), output)
+        testpypi.prepare_upload(directory, record, published(record, count), output, index="testpypi")
 
 
 @pytest.mark.parametrize(("index", "fault"), [
@@ -340,10 +347,10 @@ def test_only_selected_index_404_means_no_existing_release(monkeypatch, index, h
         raise HTTPError(url, status, "failed", {}, None) if status else URLError("offline")
     monkeypatch.setattr(testpypi, "urlopen", fail)
     if status == 404:
-        assert testpypi.published_release("0.10.0rc1", index) == {"urls": []}
+        assert testpypi.published_release("0.10.0rc1", index=index) == {"urls": []}
     else:
         with pytest.raises(OSError):
-            testpypi.published_release("0.10.0rc1", index)
+            testpypi.published_release("0.10.0rc1", index=index)
 
 
 def test_workflow_keeps_manual_publication_and_credentials_separate():
@@ -390,31 +397,77 @@ def test_workflow_keeps_manual_publication_and_credentials_separate():
     assert "--verify-testpypi" in prepare["run"]
 
 
-@pytest.mark.parametrize(("reviewers", "bypass", "api_status", "allowed"), [
-    ([{"type": "User", "reviewer": {"id": 123}}], False, 0, True),
-    ([], False, 0, False), (None, False, 0, False),
-    ([{"type": "Team", "reviewer": {"id": 456}}], True, 0, False),
-    ([{"type": "User", "reviewer": {"id": 123}}], False, 1, False),
-])
-def test_production_handoff_requires_an_enforced_reviewer(tmp_path, reviewers, bypass, api_status, allowed):
+@pytest.fixture
+def run_production_guard(tmp_path):
     jobs = yaml.safe_load((ROOT / testpypi.WORKFLOW).read_text())["jobs"]
     steps = jobs["prepare"]["steps"]
     guard = next(step for step in steps if "environments/pypi" in step.get("run", ""))
     assert guard["if"] == "inputs.index == 'pypi' && steps.prepare.outputs.has-files == 'true'"
     assert steps.index(guard) < next(i for i, step in enumerate(steps) if step.get("id") == "upload")
-    rules = [] if reviewers is None else [{"type": "required_reviewers", "reviewers": reviewers}]
-    response = {"can_admins_bypass": bypass, "protection_rules": rules}
     gh = tmp_path / "gh"
-    gh.write_text('#!/bin/sh\n[ "$*" = "api repos/$GITHUB_REPOSITORY/environments/pypi" ] || exit 2\n'
-                  'printf "%s\\n" "$ENV_RESPONSE"\nexit "$API_STATUS"\n')
+    gh.write_text("""#!/bin/sh
+case "$*" in
+  "api repos/$GITHUB_REPOSITORY/environments/pypi")
+    echo "$ENV_RESPONSE"
+    test "$UNREADABLE" != environment ;;
+  "api repos/$GITHUB_REPOSITORY/environments/pypi/deployment-branch-policies?per_page=1")
+    echo "$POLICY_RESPONSE"
+    test "$UNREADABLE" != policies ;;
+  *) exit 2 ;;
+esac
+""")
     gh.chmod(0o755)
-    result = subprocess.run(["bash", "-eo", "pipefail", "-c", guard["run"]], capture_output=True, text=True,
-                            env={**os.environ, "PATH": str(tmp_path) + os.pathsep + os.environ["PATH"],
-                                 "GITHUB_REPOSITORY": testpypi.REPOSITORY, "ENV_RESPONSE": json.dumps(response),
-                                 "API_STATUS": str(api_status)})
-    assert (result.returncode == 0) == allowed
-    if not allowed:
-        assert "::error::Configure required reviewers" in result.stdout
+
+    def run(*, settings=None, policies=None, unreadable=""):
+        environment = {
+            "can_admins_bypass": False,
+            "protection_rules": [{"type": "required_reviewers", "reviewers": [{"type": "User", "reviewer": {"id": 123}}]}],
+            "deployment_branch_policy": {"protected_branches": False, "custom_branch_policies": True},
+            **(settings or {}),
+        }
+        if policies is None:
+            policies = {"total_count": 1, "branch_policies": [{"name": "main", "type": "branch"}]}
+        return subprocess.run(["bash", "-eo", "pipefail", "-c", guard["run"]], capture_output=True, text=True,
+                              env={**os.environ, "PATH": str(tmp_path) + os.pathsep + os.environ["PATH"],
+                                   "GITHUB_REPOSITORY": testpypi.REPOSITORY, "ENV_RESPONSE": json.dumps(environment),
+                                   "POLICY_RESPONSE": json.dumps(policies), "UNREADABLE": unreadable})
+
+    return run
+
+
+def test_production_handoff_accepts_main_with_required_approval_and_no_bypass(run_production_guard):
+    result = run_production_guard()
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+@pytest.mark.parametrize(("settings", "error"), [
+    ({"protection_rules": []}, "Configure required reviewers"),
+    ({"protection_rules": [{"type": "required_reviewers", "reviewers": []}]}, "Configure required reviewers"),
+    ({"can_admins_bypass": True}, "Configure required reviewers"),
+    ({"deployment_branch_policy": None}, "Choose Selected branches and tags"),
+    ({"deployment_branch_policy": {"protected_branches": True, "custom_branch_policies": False}},
+     "Choose Selected branches and tags"),
+])
+def test_production_handoff_rejects_insufficient_environment_settings(run_production_guard, settings, error):
+    result = run_production_guard(settings=settings)
+    assert result.returncode != 0 and f"::error::{error}" in result.stdout
+
+
+@pytest.mark.parametrize(("total", "first_page"), [
+    (0, []),
+    (1, [{"name": "*", "type": "branch"}]),
+    (1, [{"name": "main", "type": "tag"}]),
+    (2, [{"name": "main", "type": "branch"}]),
+])
+def test_production_handoff_requires_exactly_the_main_branch(run_production_guard, total, first_page):
+    result = run_production_guard(policies={"total_count": total, "branch_policies": first_page})
+    assert result.returncode != 0 and "::error::Allow only the main branch" in result.stdout
+
+
+@pytest.mark.parametrize(("unreadable", "resource"), [("environment", "environment"), ("policies", "deployment branch rules")])
+def test_production_handoff_identifies_the_failed_api_read(run_production_guard, unreadable, resource):
+    result = run_production_guard(unreadable=unreadable)
+    assert result.returncode != 0 and f"::error::Could not read the pypi {resource} from GitHub" in result.stdout
 
 
 def test_workflow_binds_artifacts_and_concurrency_to_the_operator_selection():
@@ -507,7 +560,7 @@ def test_publication_reads_only_requested_indexes_and_uploads_original_bytes(
     root, record, args = reviewed_build
     lookups = []
 
-    def lookup(version, index):
+    def lookup(version, *, index):
         assert version == record["version"]
         lookups.append(index)
         return published(record, indexes[index])
@@ -532,7 +585,7 @@ def test_staged_promotion_stops_before_production_on_incomplete_or_conflicting_f
 ):
     root, record, args = reviewed_build
 
-    def lookup(version, index):
+    def lookup(version, *, index):
         assert index == "testpypi" and version == record["version"]
         release = published(record, count)
         if bad_hash:
