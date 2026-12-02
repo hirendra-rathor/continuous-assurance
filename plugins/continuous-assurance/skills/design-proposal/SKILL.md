@@ -55,8 +55,9 @@ choice needs its own heading, nest it under the affected facet's heading, such a
 1. **Opening sentence and overview.** Begin every proposal with one sentence
    stating who needs the requested outcome and why. Follow it immediately with a
    rendered overview in six side-by-side perspective columns, read from left to
-   right. Show the [four required Domain facets](references/diagrams.md#expanded-summary)
-   in separate boxes. Name the principal participants and show which capability
+   right. Include at least one box for each of the
+   [four required Domain facets](references/diagrams.md#expanded-summary).
+   Name the principal participants and show which capability
    serves each intention and who provides it. Connect each domain rule to the intention it
    protects or the capability it constrains. Trace the change through its
    implementation to a check that distinguishes the proposed outcome from today's

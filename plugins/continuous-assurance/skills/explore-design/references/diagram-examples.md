@@ -1,16 +1,18 @@
 # Exploring the line counter
 
 A command-line user asks, “I piped two lines to `lines -`. Why didn't I get
-`2`?” In this illustrative starting design, the shell supplies the argument
-and standard input. The CLI treats every input argument as a filename. Assume
-the working directory contains `two.txt` with two lines and no file named `-`.
+`2`?” In this illustrative starting design, the CLI treats every input argument
+as a filename. With no file named `-`, the CLI reports a file-open error without
+a count. The two piped lines remain unread. The shell supplies the argument and
+standard input. The working directory also contains `two.txt` with two lines.
 
 ## Six-perspective overview
 
 ![The command-line user needs a line count. The current filename rule directs the shell's dash argument through the CLI and input router to a named file. The example's two-line named-file check expects 2. The piped case has no specified test.](../assets/expanded-summary.svg)
 
-The user can count the lines of a named file without altering its text. Each
-argument selects a filename, including the literal `-`. The named-file check
+The user wants to know how many lines the text contains without altering it.
+The current capability counts lines in a named file. Each argument selects a
+filename, including the literal `-`. The named-file check
 exercises that capability with `two.txt`. Its assertion says nothing about
 counting text from a pipe.
 

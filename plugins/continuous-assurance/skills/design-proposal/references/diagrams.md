@@ -10,8 +10,9 @@ the other.
 
 ## Expanded summary
 
-Give each named subject its own box and one short
-[facet label from its perspective](software-system-language.md#six-perspectives).
+Give each box one named subject and a short
+[facet label](software-system-language.md#six-perspectives).
+Keep subjects from different facets in separate boxes.
 
 1. **Six-column layout.** Place all six column headings on one horizontal row. From
    left to right they are Domain, Architecture, Subsystem Design, Subsystem
@@ -50,16 +51,17 @@ Give each named subject its own box and one short
    identifies it by the same name. Introduce its internal components under their
    owner as needed.
 
-   When software acts for a Domain participant, draw it in its own Architecture
-   box and label what it does on that participant's behalf. Use the
+   When software acts for a Domain participant, keep the person or agent seeking
+   the outcome in Domain. Draw the software in its own Architecture box and
+   label what it does on that participant's behalf. Use the
    [participant definitions](software-system-language.md#domain-and-architectural-participants)
    to identify its responsibility relative to the system boundary.
 
 5. **Observable checks.** End the relevant paths in checks with observable
-   assertions, including a retained guarantee when it matters. For a line counter
-   that adds piped input, a two-line pipe and a two-line named file should each
-   yield two. A separate check inspects whether the borrowed stream remains open
-   after the call. Identify proposed or missing checks and the limits of any
+   assertions, including a retained guarantee when it matters. In a proposal to
+   add piped input to a line counter, a two-line pipe and a two-line named file
+   should each yield two. A separate check inspects whether the borrowed stream
+   remains open after the call. Identify proposed or missing checks and the limits of any
    executed checks.
 
 6. **Reading the overview.** Read the rendered overview on its own. Can the
@@ -106,8 +108,8 @@ Give each named subject its own box and one short
    Include consequential failure and recovery paths where they clarify effects,
    caller observations, or retained state.
 
-6. **Context and removals.** Show proposed collaborations and the existing
-   surroundings needed to understand them. Keep removed components clearly marked,
+6. **Context and removals in proposals.** Show proposed collaborations and the
+   existing surroundings needed to understand them. Keep removed components clearly marked,
    with their former connections identified or in a separate removal group, so they
    do not appear to participate in the proposed operation. Use the proposal's names
    and change markers while spending this view's space on interactions and
@@ -130,9 +132,9 @@ transition table can show the result of repeating an action in each state.
 
 ## Examples and rendering
 
-The [line-counter example](diagram-examples.md) follows a two-line pipe and a
-two-line named file through input selection. The exploration shows what happens
-when the router treats every argument as a path. The proposal shows which
+This skill's [line-counter example](diagram-examples.md) follows a two-line pipe
+and a two-line named file through input selection. The exploration shows what
+happens when the router treats every argument as a path. The proposal shows which
 component opens or borrows each input. Its decision table compares what the
 caller observes under the two stream-ownership policies.
 

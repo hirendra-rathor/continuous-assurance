@@ -32,14 +32,15 @@ When suggesting wording a developer could publish, read it on its own against th
 
 After the opening answer, show a rendered six-perspective overview followed by
 one or more rendered collaboration diagrams by default. Follow the
-[shared diagram guide](references/diagrams.md) for the separate boxes and four
-required Domain facets. Use neutral boxes for the existing behavior and label
+[shared diagram guide](references/diagrams.md) to draw, render, and deliver both
+views. It defines the separate overview boxes and four required Domain facets.
+Use neutral boxes for the existing behavior and label
 any inferred or hypothetical effects where they occur. The [line-counter
 example](references/diagram-examples.md) follows the same input through both
 views.
 
-Choose the simplest view for the part the reader would otherwise have to reconstruct. A sequence diagram or timeline can show event order, an interaction diagram can show responsibilities and exchanges, and a state diagram can show which transitions are possible. Reuse an existing figure when it answers the specific question. Check the visual’s [meaning and legibility](references/using-source-evidence.md#render-and-inspect-diagrams) and show it inline when the client supports it.
+For each collaboration, choose the simplest view for the part the reader would otherwise have to reconstruct. A sequence diagram or timeline can show event order, an interaction diagram can show responsibilities and exchanges, and a state diagram can show which transitions are possible. Reuse an existing overview or collaboration diagram when it answers that part of the specific question. Check the visual’s [meaning and legibility](references/using-source-evidence.md#render-and-inspect-diagrams) and show it inline when the client supports it.
 
-Investigate by reading the repository and keep any rendered figure files with the response assets. Running the application, editing the developer's files, or writing a separate report requires a request that calls for that work.
+Investigate by reading the repository. Keep diagram sources and rendered images with the response, outside the repository unless the developer requests another location. Running the application, editing the developer's files, or writing a separate report requires a request that calls for that work.
 
 If the developer asks for a proposal, carry the established context into this plugin’s `design-proposal` skill.

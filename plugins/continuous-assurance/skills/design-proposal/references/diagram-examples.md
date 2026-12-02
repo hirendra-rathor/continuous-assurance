@@ -6,7 +6,7 @@ The working directory contains the two-line file `two.txt` and no file named `-`
 
 ## Expanded summary
 
-![The caller wants to count lines without altering the input. Blue marks changed input selection and routing. Gray marks the existing intention and named-file check. Green marks the borrowed stream and new checks for pipeline counts and stream ownership.](../assets/expanded-summary.svg)
+![The command-line user wants to count lines without altering the text and runs the CLI through the shell. Gray marks that intention and the named-file check. Blue marks the routing change that would let a dash select standard input. Green marks the borrowed stream and new checks that two piped lines count as 2 and the stream stays open.](../assets/expanded-summary.svg)
 
 The intention is to learn how many lines a text contains without altering it.
 The input router currently treats every argument as a file path. Interpreting

@@ -20,10 +20,10 @@ setting shown as **internal** when the system implements that responsibility,
 or **external dependency** when another party supplies work or an execution
 environment the system relies on.
 
-For a command-line tool, the command-line user needs the result. The shell
-launches the command on the user's behalf and supplies its input. The CLI
-implements the command. Connect the user to the shell by that contribution
-and the shell to the CLI by the invocation.
+In the line-counter example, the command-line user needs the result. The shell
+is an external dependency that launches the command on the user's behalf and
+supplies its input. The CLI implements the command. Connect the user to the
+shell by that contribution and the shell to the CLI by the invocation.
 
 ## Six perspectives
 
