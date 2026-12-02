@@ -1,7 +1,8 @@
-"""Integration checks for the public marketplace, plugin ZIP, and release workflow.
+"""Integration checks for the public marketplace, directory listings, plugin ZIP, and release workflow.
 
-A disposable Git checkout supplies the installer, builder and release tag.
-GitHub Actions artifact downloads and GitHub Releases calls use local substitutes.
+The builder runs in a disposable Git checkout to verify the packaged files and reject
+invalid listing fields or icons. Release tests use local substitutes for GitHub Actions
+artifact downloads and GitHub Releases calls.
 """
 
 import hashlib
@@ -71,8 +72,9 @@ def test_zip_and_local_trial_match_the_git_marketplace(checkout):
         claude = json.loads(archive.read(".claude-plugin/plugin.json"))
         listing = json.loads(archive.read("plugin.json"))["extensions"]["com.openai"]["interface"]
         assert listing["logo"] == listing["composerIcon"] == claude["icon"] == "./assets/icon.png"
-        assert listing["supportURL"] == f"{claude['repository']}/issues"
-        assert listing["privacyPolicyURL"] == f"{claude['repository']}/blob/main/{PACKAGE.as_posix()}/PRIVACY.md"
+        assert listing["supportURL"] == claude["supportUrl"] == f"{claude['repository']}/issues"
+        assert listing["privacyPolicyURL"] == claude["privacyPolicyUrl"]
+        assert claude["privacyPolicyUrl"] == f"{claude['repository']}/blob/main/{PACKAGE.as_posix()}/PRIVACY.md"
         assert listing["supportURL"] in archive.read("PRIVACY.md").decode()
 
 
@@ -101,13 +103,23 @@ LISTING = (*OPENAI, "interface")
 
 @pytest.mark.parametrize(("keys", "value", "diagnostic"), [
     (("version",), "1.2.3", "must match the portable metadata"),
-    ((*OPENAI, "hooks"), "./hooks.json", "only the com.openai.interface extension settings"),
-    (LISTING, [], "only the com.openai.interface extension settings"),
+    ((*OPENAI, "hooks"), "./hooks.json", 'must be under extensions["com.openai"].interface'),
+    (LISTING, [], 'must be under extensions["com.openai"].interface'),
     ((*LISTING, "displayName"), "Another name", "displayName must match"),
     ((*LISTING, "shortDescription"), "x" * 31, "shortDescription must be nonblank and at most 30"),
     ((*LISTING, "longDescription"), "", "longDescription must be nonblank"),
     ((*LISTING, "developerName"), "Two\nlines", "developerName must fit on one line"),
     ((*LISTING, "category"), None, "needs a category"),
+    ((*LISTING, "defaultPrompt"), ["a", "b", "c", "d"], "defaultPrompt accepts at most 3"),
+    ((*LISTING, "defaultPrompt"), None, "defaultPrompt must be a string or an array of strings"),
+    ((*LISTING, "defaultPrompt"), "x" * 129, "at most 128 characters"),
+    ((*LISTING, "defaultPrompt"), [None], "defaultPrompt entries must be nonblank, single-line strings"),
+    ((*LISTING, "capabilities"), ["a"] * 21, "capabilities accepts at most 20"),
+    ((*LISTING, "capabilities"), "one label", "capabilities must be an array of strings"),
+    ((*LISTING, "capabilities"), ["x" * 121], "at most 120 characters"),
+    ((*LISTING, "capabilities"), ["Two\nlines"], "capabilities entries must be nonblank, single-line strings"),
+    ((*LISTING, "websiteURL"), "http://example.com", "websiteURL must be an HTTPS URL"),
+    ((*LISTING, "websiteURL"), "https://example.com/".ljust(1025, "x"), "websiteURL must be at most 1024"),
     ((*LISTING, "supportURL"), "file:///tmp/support", "supportURL must be an HTTPS URL"),
     ((*LISTING, "supportURL"), "https://user@example.com/", "without embedded credentials"),
     ((*LISTING, "privacyPolicyURL"), "", "privacyPolicyURL must be an HTTPS URL"),
@@ -124,18 +136,55 @@ def test_invalid_portable_manifest_stops_the_build(checkout, keys, value, diagno
     assert_build_rejected(checkout, diagnostic)
 
 
-@pytest.mark.parametrize("fault", ["nonsquare", "undersized", "oversized-file"])
-def test_icon_outside_shared_directory_limits(checkout, fault):
+@pytest.mark.parametrize("optional_fields", [
+    {},
+    {"defaultPrompt": "p" * 128},
+    {"defaultPrompt": ["a" * 128, "b" * 128, "c" * 128],
+     "capabilities": [str(i).ljust(120, "x") for i in range(20)],
+     "websiteURL": "https://example.com/".ljust(1024, "x")},
+], ids=["omitted", "single-prompt", "inclusive-limits"])
+def test_valid_optional_listing_fields_build(checkout, optional_fields):
+    path = checkout / PACKAGE / "plugin.json"
+    manifest = json.loads(path.read_bytes())
+    listing = manifest["extensions"]["com.openai"]["interface"]
+    for field in ("defaultPrompt", "capabilities", "websiteURL"):
+        listing.pop(field, None)
+    listing.update(optional_fields)
+    path.write_text(json.dumps(manifest))
+    run_git(checkout, "commit", "-am", "Set optional listing fields")
+    result = build(checkout)
+    assert result.returncode == 0, result.stderr
+
+
+@pytest.mark.parametrize(("field", "value", "counterpart"), [
+    ("privacyPolicyUrl", None, "privacyPolicyURL"),
+    ("supportUrl", "https://example.com/support", "supportURL"),
+])
+def test_missing_or_different_claude_listing_link_stops_the_build(checkout, field, value, counterpart):
+    path = checkout / PACKAGE / ".claude-plugin/plugin.json"
+    manifest = json.loads(path.read_bytes())
+    if value is None:
+        del manifest[field]
+    else:
+        manifest[field] = value
+    path.write_text(json.dumps(manifest))
+    assert_build_rejected(checkout, f"Claude {field} must match OpenAI {counterpart}")
+
+
+@pytest.mark.parametrize("fault", ["nonsquare", "undersized", "oversized-dimensions", "oversized-file"])
+def test_shared_png_outside_claude_icon_guidance_stops_the_build(checkout, fault):
     path = checkout / PACKAGE / "assets/icon.png"
     data = bytearray(path.read_bytes())
     if fault == "nonsquare":
         data[20:24] = (800).to_bytes(4, "big")
     elif fault == "undersized":
-        data[16:24] = (256).to_bytes(4, "big") * 2
+        data[16:24] = (511).to_bytes(4, "big") * 2
+    elif fault == "oversized-dimensions":
+        data[16:24] = (2049).to_bytes(4, "big") * 2
     else:
         data[-12:-12] = bytes(2_000_000 - len(data))
     path.write_bytes(data)
-    assert_build_rejected(checkout, "The shared icon must be square, 512 to 2048 pixels wide, and under 2 MB")
+    assert_build_rejected(checkout, "Claude's icon guidance (square, 512 to 2048 pixels, under 2 MB)")
 
 
 @pytest.fixture
