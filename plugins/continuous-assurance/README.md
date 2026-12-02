@@ -35,3 +35,7 @@ codex plugin add continuous-assurance@continuous-assurance-plugins
 In a new Claude Code session, use `/design-proposal` or `/explore-design`. In Codex, type `$` and search for `design-proposal` or `explore-design` in the skill picker. If you’ve already installed a skill named `design-proposal` or `explore-design`, choose the entry with the `continuous-assurance:` prefix to use this plugin’s copy.
 
 Both skills work directly with your repository. The plugin includes their instructions, references, and diagram examples. See [LICENSE](LICENSE) for the MIT license.
+
+## Privacy and support
+
+Read how the skills use your project files in the [plugin privacy policy](PRIVACY.md). For help, open an issue in the public [GitHub Issues tracker](https://github.com/hirendra-rathor/continuous-assurance/issues).

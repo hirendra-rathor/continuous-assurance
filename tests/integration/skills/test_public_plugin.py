@@ -41,6 +41,15 @@ def build(checkout):
                           capture_output=True, text=True, timeout=30)
 
 
+def assert_build_rejected(checkout, diagnostic):
+    run_git(checkout, "add", "--all")
+    run_git(checkout, "commit", "-m", "Change a publication input")
+    result = build(checkout)
+    assert result.returncode != 0
+    assert diagnostic in result.stderr
+    assert not (checkout / "dist").exists()
+
+
 def test_zip_and_local_trial_match_the_git_marketplace(checkout):
     result = build(checkout)
     assert result.returncode == 0, result.stderr
@@ -59,6 +68,12 @@ def test_zip_and_local_trial_match_the_git_marketplace(checkout):
         assert archive.namelist() == sorted(expected)
         for path, content in expected.items():
             assert archive.read(path) == (trial / entry["source"] / path).read_bytes() == content
+        claude = json.loads(archive.read(".claude-plugin/plugin.json"))
+        listing = json.loads(archive.read("plugin.json"))["extensions"]["com.openai"]["interface"]
+        assert listing["logo"] == listing["composerIcon"] == claude["icon"] == "./assets/icon.png"
+        assert listing["supportURL"] == f"{claude['repository']}/issues"
+        assert listing["privacyPolicyURL"] == f"{claude['repository']}/blob/main/{PACKAGE.as_posix()}/PRIVACY.md"
+        assert listing["supportURL"] in archive.read("PRIVACY.md").decode()
 
 
 @pytest.mark.parametrize(("path", "content", "diagnostic"), [
@@ -68,18 +83,59 @@ def test_zip_and_local_trial_match_the_git_marketplace(checkout):
     (PACKAGE / "plugin.json", {"name": "other"}, "must match the portable metadata"),
     (PACKAGE / ".mcp.json", {"mcpServers": {}}, "Unexpected file in the skills-only plugin: .mcp.json"),
     (PACKAGE / "README.md", None, "Missing plugin files: README.md"),
+    (PACKAGE / "PRIVACY.md", None, "Missing plugin files: PRIVACY.md"),
+    (PACKAGE / "assets/icon.png", None, "The Claude icon must reference a packaged PNG"),
+    (PACKAGE / "assets/icon.png", "an image filename is insufficient", "The shared icon must be a PNG"),
 ])
 def test_inconsistent_publication_fails_before_writing_outputs(checkout, path, content, diagnostic):
     if content is None:
         (checkout / path).unlink()
     else:
         (checkout / path).write_text(json.dumps(content))
-    run_git(checkout, "add", "--", str(path))
-    run_git(checkout, "commit", "-m", "Change a publication input")
-    result = build(checkout)
-    assert result.returncode != 0
-    assert diagnostic in result.stderr
-    assert not (checkout / "dist").exists()
+    assert_build_rejected(checkout, diagnostic)
+
+
+OPENAI = ("extensions", "com.openai")
+LISTING = (*OPENAI, "interface")
+
+
+@pytest.mark.parametrize(("keys", "value", "diagnostic"), [
+    (("version",), "1.2.3", "must match the portable metadata"),
+    ((*OPENAI, "hooks"), "./hooks.json", "only the com.openai.interface extension settings"),
+    (LISTING, [], "only the com.openai.interface extension settings"),
+    ((*LISTING, "displayName"), "Another name", "displayName must match"),
+    ((*LISTING, "shortDescription"), "x" * 31, "shortDescription must be nonblank and at most 30"),
+    ((*LISTING, "longDescription"), "", "longDescription must be nonblank"),
+    ((*LISTING, "developerName"), "Two\nlines", "developerName must fit on one line"),
+    ((*LISTING, "category"), None, "needs a category"),
+    ((*LISTING, "supportURL"), "file:///tmp/support", "supportURL must be an HTTPS URL"),
+    ((*LISTING, "supportURL"), "https://user@example.com/", "without embedded credentials"),
+    ((*LISTING, "privacyPolicyURL"), "", "privacyPolicyURL must be an HTTPS URL"),
+    ((*LISTING, "composerIcon"), "./skills/other.png", "must reference the shared Claude icon"),
+])
+def test_invalid_portable_manifest_stops_the_build(checkout, keys, value, diagnostic):
+    path = checkout / PACKAGE / "plugin.json"
+    manifest = json.loads(path.read_bytes())
+    parent = manifest
+    for key in keys[:-1]:
+        parent = parent[key]
+    parent[keys[-1]] = value
+    path.write_text(json.dumps(manifest))
+    assert_build_rejected(checkout, diagnostic)
+
+
+@pytest.mark.parametrize("fault", ["nonsquare", "undersized", "oversized-file"])
+def test_icon_outside_shared_directory_limits(checkout, fault):
+    path = checkout / PACKAGE / "assets/icon.png"
+    data = bytearray(path.read_bytes())
+    if fault == "nonsquare":
+        data[20:24] = (800).to_bytes(4, "big")
+    elif fault == "undersized":
+        data[16:24] = (256).to_bytes(4, "big") * 2
+    else:
+        data[-12:-12] = bytes(2_000_000 - len(data))
+    path.write_bytes(data)
+    assert_build_rejected(checkout, "The shared icon must be square, 512 to 2048 pixels wide, and under 2 MB")
 
 
 @pytest.fixture

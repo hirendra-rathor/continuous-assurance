@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "continuous-assurance",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Build assurance into every software change by enforcing a consistent design methodology with your coding assistant.",
   "author": {
     "name": "Hirendra Rathor"
@@ -11,7 +11,21 @@
   "extensions": {
     "com.openai": {
       "interface": {
-        "displayName": "Continuous Assurance"
+        "displayName": "Continuous Assurance",
+        "shortDescription": "Plan and trace software design",
+        "longDescription": "Use Design Proposal to plan a software change. Your assistant diagrams how the components would work together and identifies a test that would distinguish the proposed behavior from what happens today. With Explore Design, it traces an existing operation, cites the code that determines the outcome, and shows what the tests cover. Both skills work from the project files you make available.",
+        "developerName": "Hirendra Rathor",
+        "category": "Developer Tools",
+        "capabilities": ["Propose software changes", "Trace behavior through code and tests"],
+        "defaultPrompt": [
+          "Help me design a change to this project. Ask what I want to change, then show how we could test it.",
+          "Trace one operation from its caller to its result. Which tests cover what happens when it fails?"
+        ],
+        "websiteURL": "https://github.com/hirendra-rathor/continuous-assurance",
+        "privacyPolicyURL": "https://github.com/hirendra-rathor/continuous-assurance/blob/main/plugins/continuous-assurance/PRIVACY.md",
+        "supportURL": "https://github.com/hirendra-rathor/continuous-assurance/issues",
+        "logo": "./assets/icon.png",
+        "composerIcon": "./assets/icon.png"
       }
     }
   }

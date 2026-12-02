@@ -12,10 +12,12 @@ make plugin
 
 The build checks the [repository catalog](../.claude-plugin/marketplace.json) and packages the tracked files under `plugins/continuous-assurance/`. It reports pending changes to packaging inputs by path. On success, it prints the source commit, the ZIP’s SHA-256 digest, and the local marketplace path.
 
-- `dist/continuous-assurance-plugin-<version>.zip` contains both manifests, the README, license, and complete skill folders. This is the skills-only archive for OpenAI directory submission. For Anthropic’s directory, use the repository and set **Plugin path** to `plugins/continuous-assurance`.
+- `dist/continuous-assurance-plugin-<version>.zip` contains both manifests, the shared icon, privacy policy, README, license, and complete skill folders. This is the skills-only archive for OpenAI directory submission. For Anthropic’s directory, use the repository and set **Plugin path** to `plugins/continuous-assurance`.
 - `dist/marketplace/` contains the repository catalog and the plugin extracted from the verified ZIP. Use this directory as the marketplace source to test the archive.
 
 When releasing changed plugin contents, update the version in both `.claude-plugin/plugin.json` and `plugin.json` inside the plugin folder. The build checks that their shared metadata agrees. A Git tag on that commit lets users install the same release by name.
+
+Edit the OpenAI listing in `plugin.json` under `extensions.com.openai.interface`. Both directories use the [same PNG](../plugins/continuous-assurance/assets/icon.png), rendered from the [original six-eyelet drawing](../assets/continuous-assurance-icon.svg). The public privacy URL follows the [plugin policy](../plugins/continuous-assurance/PRIVACY.md) on `main`. After merging and before submitting, open that URL and the support link as a visitor.
 
 ## Review and publish a GitHub Release
 
@@ -75,6 +77,6 @@ ca_claude plugin install "$ca_id"
 ca_claude plugin details continuous-assurance
 ```
 
-Both validations should pass. The directory check may report a missing listing icon. In the component inventory, expect **two skills**, `design-proposal` and `explore-design`, and **zero MCP servers**. In an interactive `ca_claude` session, typing `/continuous-assurance:` shows the plugin's skills.
+Both validations should pass, and the directory check should recognize the shared icon. In the component inventory, expect **two skills**, `design-proposal` and `explore-design`, and **zero MCP servers**. In an interactive `ca_claude` session, typing `/continuous-assurance:` shows the plugin's skills.
 
 For another revision, repeat the trial with fresh profiles so each client reads the selected plugin files. After closing the clients, you can discard the temporary directory printed by `echo "$ca_trial"`.

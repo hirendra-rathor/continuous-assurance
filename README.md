@@ -90,6 +90,10 @@ Skills-only plugin releases use tags of the form `skills-plugin-v<version>`. You
 | [Movie Seats](https://github.com/hirendra-rathor/example-movie-seats) | A **booking service** whose JSON API lets clients hold a group of seats for a screening, then confirm or cancel the reservation. | [Walkthrough](https://hirendra-rathor.github.io/examples/movie-seats/) |
 | [Retry Kit](https://github.com/hirendra-rathor/example-retry-kit) | A **Python library** that lets callers choose which exceptions trigger a retry, how many attempts to allow, and how long to wait between attempts. | [Walkthrough](https://hirendra-rathor.github.io/examples/retry-kit/) |
 
+## Privacy and support
+
+For help with the plugin, use [GitHub Issues](https://github.com/hirendra-rathor/continuous-assurance/issues). The [plugin privacy policy](plugins/continuous-assurance/PRIVACY.md) explains how your project files and support requests are handled.
+
 ## License
 
 The skills are distributed under the MIT License. See `LICENSE`.
