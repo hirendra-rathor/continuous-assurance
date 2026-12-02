@@ -174,7 +174,7 @@ namespaces must import from files recorded by that wheel. The published
 0.10.0rc1 and 0.10.0rc2 wheels carry the Workbench namespace and assets. The
 driver matches these releases by PEP 440 version and requires Design Explorer
 for other candidates. For these two releases and 0.11.0, the driver checks the
-original `ca-` skill names in the wheel, assistant profiles, and setup reports.
+original `ca-` skill names in the historical wheel inventories. Native-plugin journeys require a baseline with the wheel-supplied marketplace.
 `pip check` must succeed. Windows additionally
 loads `win32api` and records the `pywin32` version. Installed `ca`, `agent-tools`, and `corpus-mcp`
 commands must report help; `ca version` must load the modeler and Semantic Area
@@ -224,8 +224,8 @@ The driver compares every installed skill file with a candidate-owned inventory
 from `installed_probe.py`. All four public skills MUST carry the candidate release
 and an interpreter in the same environment. When the candidate uses unprefixed
 names, the driver also checks that the four former `ca-` paths are absent from
-its disposable profile. The driver parses the saved TOML or
-JSON itself, requiring the standard isolated MCP launcher and no extra settings.
+the active plugin. The driver independently reads its `.mcp.json` and requires the
+selected interpreter, isolated module invocation and candidate release.
 `ca modeler doctor --assistant HOST --format json` MUST pass every readiness check required by the selected release in the
 same temporary profile. A doctor failure does not suppress a usable registration's
 MCP check. Failed setup blocks content and registration checks; invalid registration
@@ -295,7 +295,7 @@ No local fixture or TestPyPI manual success can establish public route readiness
 
 The driver seeds both assistant profiles with unrelated settings, an unrelated
 MCP server and a personal skill. After initial setup it adds user-owned timeout
-options to the Continuous Assurance registration. These values MUST survive
+options to that unrelated server. These values MUST survive
 repeat setup and upgrade. Manual update explicitly runs `ca setup --refresh`;
 automatic update relies on `ca upgrade` to refresh registered profiles. Subsequent
 smoke checks MUST observe existing profiles without running setup. They compare

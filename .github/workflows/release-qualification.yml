@@ -148,6 +148,10 @@ jobs:
           checksum: ${{ steps.uv.outputs.checksum }}
           enable-cache: false
           python-version: '3.11'
+      - name: Provision the pinned native plugin managers
+        run: |
+          npm ci --prefix tools/release_qualification/hosts --ignore-scripts --no-audit --no-fund
+          python tools/release_qualification/hosts/paths.py >> "$GITHUB_PATH"
       - name: Prepare the driver
         run: uv sync --locked --no-dev --no-install-project
       - name: Execute the native case or reference journeys
@@ -221,6 +225,8 @@ jobs:
               /opt/python/cp311-cp311/bin/python -m venv /tmp/driver
               /tmp/driver/bin/python -m pip install --require-hashes -r /requirements.txt
               export PYTHONPATH=/driver/src:/driver
+              host_paths="$(/tmp/driver/bin/python /driver/tools/release_qualification/hosts/paths.py)"
+              export PATH="$(printf "%s\n" "$host_paths" | paste -sd: -):$PATH"
               python_tag="cp${CASE_PYTHON/./}"
               /tmp/driver/bin/python -m tools.release_qualification hosted-run \
                 --manifest /plan/execution.json --job "$JOB_ID" \

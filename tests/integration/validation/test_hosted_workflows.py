@@ -154,6 +154,23 @@ def test_nightly_schedule_and_manual_dispatch_run_native_wheels_and_windows_sour
     assert {row["target"] for row in jobs["wheel"]["strategy"]["matrix"]["include"]} == set(targets) - {"Windows-x86_64"}
     assert jobs["windows-wheel"]["runs-on"] == "windows-2025"
     assert jobs["windows-wheel"]["strategy"]["matrix"]["python"] == ["3.11", "3.15"]
+    steps = jobs["windows-wheel"]["steps"]
+    selection = next(step for step in steps if step.get("id") == "fixtures")
+    helper = "tools/windows_workflow/ntfs_fixtures.ps1"
+    assert selection["run"] == f"./{helper}"
+    source_selection = next(step for step in windows["steps"] if step.get("id") == "fixtures")
+    assert source_selection["run"] == f"./{helper} -SourceCheckout"
+    source_steps = [step for step in windows["steps"] if "run" in step and step != source_selection]
+    assert all(step["working-directory"] == "${{ steps.fixtures.outputs.source }}" for step in source_steps)
+    script = (ROOT / helper).read_text()
+    assert "$drive.DriveType -eq 'Fixed' -and $drive.DriveFormat -eq 'NTFS'" in script
+    assert "[Environment]::GetFolderPath('LocalApplicationData')" in script
+    assert all(f'"{key}=$root"' in script for key in ("path", "TEMP", "TMP"))
+    assert "if (!(Test-LocalNtfs $source))" in script and "$head -ne $env:GITHUB_SHA" in script
+    workdirs = {step["working-directory"] for step in steps if "working-directory" in step}
+    assert workdirs == {"${{ steps.fixtures.outputs.path }}"}
+    install = next(step["run"] for step in steps if "verify_windows_wheel.py" in step.get("run", ""))
+    assert all(f"echo {key}=%CD%" in install for key in ("CODEX_HOME", "CLAUDE_CONFIG_DIR", "LOCALAPPDATA"))
 
 
 @pytest.mark.parametrize("event,checkpoint,expected", [

@@ -1,0 +1,18 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "continuous-assurance-mcp",
+  "description": "Build assurance into software changes with your coding assistant. Create and maintain a Design Graph of your system to draft design proposals linking domain, architecture and implementation.",
+  "author": {
+    "name": "Hirendra Rathor"
+  },
+  "repository": "https://github.com/hirendra-rathor/continuous-assurance",
+  "license": "MIT",
+  "extensions": {
+    "com.openai": {
+      "requires_local_executor": true,
+      "interface": {
+        "displayName": "Continuous Assurance MCP"
+      }
+    }
+  }
+}

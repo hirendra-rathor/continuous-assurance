@@ -7,7 +7,6 @@ import sys
 
 from continuous_assurance._tools import runtime_checks
 from continuous_assurance.repository_git import offline_git_executable
-from continuous_assurance.shell_commands import shell_command
 from .presentation import ASSISTANTS, ArgumentParser, output_options, status_rows
 
 
@@ -52,24 +51,22 @@ def diagnose(options):
                     raise ValueError(f"Missing {entry}. Supply a complete modeler package.")
             report["modeler"] = {**package.reference, "root": str(package.root)}
 
-        root = options.install_root
+        plugin = options.plugin_root
         if options.assistant:
-            root = runtime_checks.host_skill_root(options.assistant)
-        elif options.plugin_root:
-            root = options.plugin_root / "skills"
-        if root is not None:
+            from ..assistant_setup import checked_plugin
+            with check(results, "plugin"):
+                plugin = checked_plugin(options.assistant)
+        if plugin is not None:
+            root = plugin / "skills"
+            bound_python = None
             with check(results, "skill"):
-                runtime_checks.check_bindings(root, wheel, portable=options.plugin_root is not None)
+                binding = json.loads((root / "design-graph/runtime.json").read_bytes())
+                bound_python = binding.get("python") if isinstance(binding, dict) else None
+                runtime_checks.check_bindings(root, wheel, portable=not options.assistant and bound_python is None)
                 report["skill_directory"] = str(root.absolute())
-
-    if wheel is not None and (options.assistant or options.plugin_root):
-        with check(results, "mcp"):
-            if options.assistant:
-                from ..assistant_setup import check as check_setup
-                report["mcp"] = check_setup(options.assistant)
-            else:
+            with check(results, "mcp"):
                 from ..skill_distribution import check_plugin_registration
-                report["mcp"] = check_plugin_registration(options.plugin_root)
+                report["mcp"] = check_plugin_registration(plugin, python=bound_python)
 
     report["outcome"] = "pass" if all(item["outcome"] == "pass" for item in results) else "blocked"
     return report
@@ -80,23 +77,20 @@ def main(argv=None):
                             description="Check your installation and assistant configuration.")
     target = parser.add_mutually_exclusive_group()
     target.add_argument("--assistant", type=str.lower, choices=runtime_checks.HOSTS, metavar="ASSISTANT", help="Check Codex (codex) or Claude Code (claude).")
-    target.add_argument("--install-root", type=Path, metavar="PATH", help="Check all four public skills in this directory.")
-    target.add_argument("--plugin-root", type=Path, metavar="PATH", help="Check an exported assistant plugin.")
+    target.add_argument("--plugin-root", type=Path, metavar="PATH", help="Check a toolkit-bound or portable plugin directory.")
     parser.add_argument("--modeler-root", type=Path, metavar="PATH", help="Use another modeler package (default: bundled compact).")
     output_options(parser)
     options = parser.parse_args(argv)
     report = diagnose(options)
     checks = {item["name"]: item for item in report["checks"]}
-    if any(checks.get(name, {}).get("outcome") == "fail" for name in ("skill", "mcp")):
-        if options.assistant:
+    if any(checks.get(name, {}).get("outcome") == "fail" for name in ("plugin", "skill", "mcp")):
+        if options.assistant and not checks.get("plugin", {}).get("detail", "").startswith("setup.disabled:"):
             from ..assistant_config import profile
             from ..assistant_setup import repair_command
             try:
                 report["repair"] = repair_command(profile(options.assistant))
             except (OSError, ValueError):
                 pass  # The check already describes the unusable profile.
-        elif options.install_root:
-            report["repair"] = shell_command([sys.executable, "-I", "-m", "continuous_assurance", "setup", "--refresh"])
     if options.format == "json":
         print(json.dumps(report, sort_keys=True, indent=2))
     else:
@@ -106,7 +100,7 @@ def main(argv=None):
         rows = [("Package version", report.get("software_release", "UNKNOWN"))]
         groups = [("Required tools", ("dependencies", "opa", "git")),
                   ("Package resources", ("wheel", "modeler")),
-                  ("Design Graph skills", ("skill",)), ("MCP server configuration", ("mcp",))]
+                  ("Native plugin", ("plugin",)), ("Design Graph skills", ("skill",)), ("MCP server configuration", ("mcp",))]
         for label, names in groups:
             present = [checks[name] for name in names if name in checks]
             if present and (label != "Package resources" or options.verbose or
@@ -118,7 +112,7 @@ def main(argv=None):
                 print()
                 print(f"{item['name']}: {item['detail']}")
         if "repair" in report:
-            print("\nTo install or repair the skills and MCP server configuration, run:\n  " + report["repair"])
+            print("\nTo install or repair Continuous Assurance MCP, run:\n  " + report["repair"])
         if options.verbose:
             print(f"\nPython: {report['python']}")
             for key, label in (("resource_root", "Resources"), ("skill_directory", "Skills"), ("opa", "OPA")):

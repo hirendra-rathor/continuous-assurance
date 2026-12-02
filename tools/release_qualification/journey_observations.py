@@ -10,7 +10,7 @@ import re
 
 from .package_smoke import expected_skills, require, versions_match
 from .preservation import HOSTS, RETAINED_OPTIONS
-from .skills_smoke import SERVER_ARGS, assistant_hosts, doctor_passed
+from .skills_smoke import SERVER_ARGS, MARKETPLACE, PLUGIN, assistant_hosts, check_plugin_path, doctor_passed
 
 
 def same_path(actual, expected):
@@ -28,14 +28,15 @@ def verify_activation(observed, runtime, python, version):
 
 def verify_setup(report, version):
     require(isinstance(report, dict) and report.get("outcome") == "ready"
+            and report.get("plugin") == f"{PLUGIN}@{MARKETPLACE}" and report.get("status") == "enabled"
             and set(report.get("skills", [])) == set(expected_skills(version))
             and versions_match(version, report.get("software_release")),
             "journey-setup", "Setup did not report the complete selected integration.")
 
 
-def verify_doctor(report, version, python, skills):
+def verify_doctor(report, version, python, skills, *, native=False):
     require(isinstance(report, dict), "journey-plugin", "Doctor must return a report object.")
-    require(doctor_passed(report, version)
+    require(doctor_passed(report, version, native=native)
             and same_path(report.get("skill_directory"), skills)
             and same_path(report.get("python"), python)
             and versions_match(version, report.get("software_release")),
@@ -72,7 +73,7 @@ def retained_stage(stage, identity, workspace, profiles, plugins, case):
         for host in HOSTS:
             require(bool(expected[host]["settings"]) and _inventory(expected[host]["skill_files"]),
                     "journey-preservation", "Seeded unrelated settings and skill bytes must be recorded.")
-            expected[host]["owned_options"] = RETAINED_OPTIONS[host]
+            expected[host]["personal_options"] = RETAINED_OPTIONS[host]
         require(observed.get("expected_profiles") == expected and observed.get("profiles") == expected
                 and bool(plugins) and observed.get("expected_plugins") == plugins and observed.get("plugins") == plugins,
                 "journey-preservation", "Retained profiles or exports disagree with their earlier observations.")
@@ -80,16 +81,15 @@ def retained_stage(stage, identity, workspace, profiles, plugins, case):
         checks = {check["id"]: check["observed"] for check in observed["checks"]}
         for host in assistant_hosts(case):
             root = workspace / "profiles" / host
-            config = root / ("config.toml" if host == "codex" else ".claude.json")
             registration = checks[f"{host}-registration"]
-            expected = {"command": python, "args": SERVER_ARGS, **RETAINED_OPTIONS[host]}
-            if host == "claude":
-                expected["type"] = "stdio"
+            directory = check_plugin_path(str(Path(registration["config"]).parent), host, root, Path(runtime))
+            config = directory / ".mcp.json"
+            expected = {"command": python, "args": [*SERVER_ARGS, "--expected-release", version], "type": "stdio"}
             require(isinstance(registration, dict) and registration.get("registration") == expected
                     and same_path(registration.get("python_prefix"), runtime)
                     and same_path(registration.get("config"), config),
                     "journey-smoke", "Retained registration does not select this route's runtime and profile.")
             doctor = checks[f"{host}-doctor"]
-            verify_doctor(doctor, version, python, root / "skills")
+            verify_doctor(doctor, version, python, directory / "skills", native=True)
             require(isinstance(doctor.get("mcp"), dict) and same_path(doctor["mcp"].get("config_file"), config),
                     "journey-smoke", "Retained Doctor inspected another assistant profile.")

@@ -1,7 +1,7 @@
 """Integration checks for modeling-skill distribution and runtime selection.
 
-These checks exercise the four installed public skills, migration from previous names,
-runtime binding, and portable host manifests with temporary destinations.
+These checks exercise the four plugin skills, runtime binding, and portable host
+manifests with temporary destinations.
 They never launch Codex or Claude or change user skills. Shared installer tests
 own rollback fault injection; these cases qualify the actual modeling packages.
 Doctor cases use real editable-runtime selection with disposable evaluators;
@@ -10,9 +10,7 @@ policy suites own evaluation of policy rules.
 
 import json
 from pathlib import Path
-import shlex
 import shutil
-import subprocess
 import sys
 
 import pytest
@@ -22,40 +20,8 @@ from continuous_assurance.contract_validation.schemas import validate_payload_ur
 from tools.schema_uris import schema_id
 from continuous_assurance.repository_files import software_release
 from continuous_assurance.runtime_resources import runtime_root
-from continuous_assurance.skill_distribution import export_plugin, install
-from continuous_assurance._tools.skill_packages import OWNER, PREVIOUS_NAMES, SKILLS, SkillPackageError, validate_package
-
-
-@pytest.mark.parametrize("host_root", [".agents/skills", ".claude/skills"])
-def test_installed_skill_binds_interpreter_and_migrates_owned_names(tmp_path, host_root):
-    root = tmp_path / "project" / host_root
-    other = root / "other/SKILL.md"
-    other.parent.mkdir(parents=True)
-    other.write_text("Unrelated installed skill")
-    for name in (old for names in PREVIOUS_NAMES.values() for old in names):
-        previous = root / name
-        previous.mkdir()
-        (previous / "SKILL.md").write_text(f"---\nname: {name}\ndescription: Earlier installation\n---\n")
-        (previous / OWNER).write_text(f"{name}:v1\n")
-    installed = install(str(root))
-    assert {p.name for p in root.iterdir()} == {"other", *SKILLS}
-    assert installed == {name: root / name for name in SKILLS}
-    for name, package in installed.items():
-        binding = json.loads((package / "runtime.json").read_text())
-        assert binding == {"software_release": software_release(), "python": str(Path(sys.executable).absolute())}
-        validate_package(package, name)
-    assert (installed["design-graph"] / "references/operation.md").is_file()
-    assert (installed["design-graph"] / "references/workspace-setup.md").is_file()
-    assert install(str(root)) == installed
-    assert other.read_text() == "Unrelated installed skill"
-
-    result = subprocess.run(
-        [binding["python"], "-m", "continuous_assurance", "resources",
-         "--expected-release", binding["software_release"]],
-        cwd=tmp_path, capture_output=True, text=True, timeout=30,
-    )
-    assert result.returncode == 0, result.stderr
-    assert Path(result.stdout.strip()) == runtime_root()
+from continuous_assurance.skill_distribution import export_plugin
+from continuous_assurance._tools.skill_packages import SKILLS, SkillPackageError, validate_package
 
 
 def test_plugin_is_portable_and_supports_both_hosts(tmp_path):
@@ -70,13 +36,14 @@ def test_plugin_is_portable_and_supports_both_hosts(tmp_path):
     portable = json.loads((plugin / "plugin.json").read_text())
     claude = json.loads((plugin / ".claude-plugin/plugin.json").read_text())
     assert portable.pop("$schema") == "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json"
-    assert portable.pop("extensions") == {"com.openai": {"requires_local_executor": True}}
+    assert portable.pop("extensions")["com.openai"]["requires_local_executor"] is True
     assert portable == {key: claude[key] for key in portable}
     from continuous_assurance.skill_distribution import check_plugin_registration
     assert check_plugin_registration(plugin)["server"] == "continuous-assurance"
     codex = json.loads((plugin / ".codex-plugin/plugin.json").read_text())
     assert codex["mcpServers"] == "./.mcp.json"
-    assert "maintain" in portable["description"]
+    assert portable["description"].strip()
+    assert codex["description"] == portable["description"]
     assert claude["version"] == software_release()
     registrations = json.loads((plugin / ".mcp.json").read_text())["mcpServers"]
     assert portable["name"] == claude["name"] == codex["name"] == "continuous-assurance-mcp"
@@ -127,31 +94,6 @@ def test_cli_exports_one_public_plugin(tmp_path):
     assert main(["skills", "export-plugin", "--output", str(output)]) == 0
     assert {p.name for p in (output / "skills").iterdir()} == set(SKILLS)
     assert (output / "README.md").is_file()
-
-
-def test_public_bundle_preserves_all_installed_skills_when_one_is_unowned(tmp_path):
-    root = tmp_path / "skills"
-    installed = install(str(root))
-    (installed["trace-modeling"] / OWNER).unlink()
-    (installed["design-graph"] / "keep").write_text("Existing modeler")
-    before = {p: p.read_bytes() for p in root.rglob("*") if p.is_file()}
-    with pytest.raises(SkillPackageError, match="skill.ownership"):
-        install(str(root))
-    assert {p: p.read_bytes() for p in root.rglob("*") if p.is_file()} == before
-
-
-def test_foreign_legacy_skill_is_preserved(tmp_path):
-    root = tmp_path / "skills"
-    other = root / "system-model-operation/SKILL.md"
-    other.parent.mkdir(parents=True)
-    other.write_text("Independent installation")
-    install(str(root))
-    assert other.read_text() == "Independent installation"
-
-
-def test_install_cannot_target_the_live_source():
-    with pytest.raises(SkillPackageError, match="skill.destination"):
-        install(str(runtime_root() / "plugins/continuous-assurance-mcp/skills"))
 
 
 def test_cli_rejects_editable_skill_sources_and_mismatched_release(tmp_path, monkeypatch, capsys):
@@ -272,13 +214,13 @@ def test_doctor_reports_unavailable_modeler_without_workspace_writes(monkeypatch
 def test_doctor_identifies_the_root_of_the_checked_bundle(tmp_path, monkeypatch, capsys, output_format):
     from continuous_assurance._tools import runtime_checks
 
-    root = tmp_path / 'skills'
-    install(str(root))
+    plugin = export_plugin(tmp_path / 'plugin', python=str(Path(sys.executable).absolute()))
+    root = plugin / 'skills'
     wheel = runtime_checks.runtime_details()
     monkeypatch.setattr(runtime_checks, 'selected_wheel', lambda: wheel)
     monkeypatch.setattr(runtime_checks, 'check_dependencies', lambda python: None)
     monkeypatch.setattr(runtime_checks, 'check_opa', lambda: '/opa')
-    assert main(['modeler', 'doctor', '--install-root', str(root), '--format', output_format, '--verbose']) == 0
+    assert main(['modeler', 'doctor', '--plugin-root', str(plugin), '--format', output_format, '--verbose']) == 0
     output = capsys.readouterr()
     assert not output.err
     if output_format == 'json':
@@ -289,19 +231,14 @@ def test_doctor_identifies_the_root_of_the_checked_bundle(tmp_path, monkeypatch,
         assert f'Skills: {root}\n' in output.out
     # A later bundle member still gates the entire skill check.
     (root / 'explore-design/runtime.json').unlink()
-    assert main(['modeler', 'doctor', '--install-root', str(root), '--format', output_format]) == 2
+    assert main(['modeler', 'doctor', '--plugin-root', str(plugin), '--format', output_format]) == 2
     output = capsys.readouterr().out
     if output_format == 'json':
         failed = json.loads(output)
         assert 'skill_directory' not in failed
         assert any(check['name'] == 'skill' and check['outcome'] == 'fail' for check in failed['checks'])
         assert validate_payload_uri(runtime_root(), schema_id('modeler-doctor', package='cli'), failed) == []
-        command = failed['repair']
-        failed['repair'] = ''
-        assert validate_payload_uri(runtime_root(), schema_id('modeler-doctor', package='cli'), failed)
-    else:
-        command = output.split('run:\n  ', 1)[1].strip()
-    assert shlex.split(command) == [sys.executable, '-I', '-m', 'continuous_assurance', 'setup', '--refresh']
+        assert 'repair' not in failed
 
 
 def test_retired_partial_install_command_is_not_an_alias(capsys):

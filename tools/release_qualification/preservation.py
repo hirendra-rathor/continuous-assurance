@@ -7,7 +7,7 @@ import tomllib
 import tomlkit
 
 from .package_smoke import require
-from .skills_smoke import SERVER, file_inventory
+from .skills_smoke import file_inventory
 
 HOSTS = ("codex", "claude")
 RETAINED_OPTIONS = {"codex": {"startup_timeout_sec": 45}, "claude": {"timeout": 45000}}
@@ -49,9 +49,13 @@ def snapshot(sandbox):
         settings = read_config(root, host)
         require(isinstance(settings, dict) and isinstance(settings.get(server_key(host)), dict),
                 "journey-preservation", "Profile settings or the MCP server table is malformed.")
-        owned = settings.get(server_key(host), {}).pop(SERVER, {})
+        # Plugin managers may add their own settings. Compare every seeded user value.
+        user = dict(settings[server_key(host)]["unrelated-server"])
+        options = {key: user.pop(key) for key in RETAINED_OPTIONS[host] if key in user}
+        settings = {"qualification_preference": settings.get("qualification_preference"),
+                    server_key(host): {"unrelated-server": user}}
         result[host] = {"settings": settings, "skill_files": file_inventory(root / "skills" / "personal-note"),
-                        "owned_options": {key: owned[key] for key in RETAINED_OPTIONS[host] if key in owned}}
+                        "personal_options": options}
     return result
 
 
@@ -61,7 +65,7 @@ def retain_options(sandbox):
         root = profile_root(sandbox, host)
         path = config_path(root, host)
         settings = tomlkit.parse(path.read_text()) if host == "codex" else json.loads(path.read_text())
-        settings[server_key(host)][SERVER].update(RETAINED_OPTIONS[host])
+        settings[server_key(host)]["unrelated-server"].update(RETAINED_OPTIONS[host])
         path.write_text(tomlkit.dumps(settings) if host == "codex" else json.dumps(settings))
     return snapshot(sandbox)
 

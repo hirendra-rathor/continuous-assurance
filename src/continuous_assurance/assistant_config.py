@@ -1,119 +1,177 @@
-"""Host configuration adapters for one project-independent MCP registration.
-
-These adapters own installation locations and serialization. Workspace access
-uses MCP capabilities in the server and has no assistant-specific branches.
-"""
+"""Select a native plugin manager and read its user-profile plugin inventory."""
 
 from dataclasses import dataclass
-from collections.abc import Mapping
 import json
 import os
 from pathlib import Path
+import subprocess
 
-from ._tools.runtime_checks import InstallationError, host_skill_root
-from .setup_transaction import read_file, regular_path
+from ._tools.runtime_checks import HOSTS, InstallationError
+from .private_workspace import private_directory
+from .process_executable import executable_directories, find_executable, ordinary_path
+from .setup_transaction import regular_path
+from .toolkit_marketplace import MARKETPLACE, PLUGIN_ID, other_wheel_owns_marketplace
 
-
-SERVER_NAME = "continuous-assurance"
-
-
-def json_object(raw):
-    def unique(pairs):
-        result = {}
-        for key, value in pairs:
-            if key in result:
-                raise InstallationError(f"setup.config: Duplicate JSON key {key!r}.")
-            result[key] = value
-        return result
-    result = json.loads(raw, object_pairs_hook=unique)
-    if not isinstance(result, dict):
-        raise InstallationError("setup.config: Expected a configuration object.")
-    return result
+PUBLIC_EDITION = "continuous-assurance"
 
 
 @dataclass(frozen=True)
 class Profile:
     assistant: str
     root: Path
-    skills: Path
-    config: Path
-
-    @property
-    def state(self):
-        return self.root / f".continuous-assurance/registration-{self.assistant}.json"
-
-    @property
-    def transaction(self):
-        return self.root / f".continuous-assurance/transaction-{self.assistant}"
 
     def record(self):
-        return {"assistant": self.assistant, "profile_root": str(self.root),
-                "skills_root": str(self.skills), "config_file": str(self.config)}
+        return {"assistant": self.assistant, "profile_root": str(self.root)}
 
 
-def profile(assistant, profile_root=None, *, default_profile=False, skills_root=None):
-    if assistant not in ("codex", "claude"):
-        raise InstallationError(f"setup.assistant: Unsupported assistant {assistant!r}.")
-    variable = "CODEX_HOME" if assistant == "codex" else "CLAUDE_CONFIG_DIR"
+def profile(assistant, profile_root=None, *, default_profile=False):
+    variable, default = HOSTS[assistant]
     supplied = profile_root or (None if default_profile else os.environ.get(variable))
-    root = regular_path(Path(supplied or Path.home() / ("." + assistant)).expanduser().absolute())
-    if skills_root is not None:
-        skills = Path(skills_root).expanduser().absolute()
-    elif default_profile or profile_root is not None:
-        skills = root / "skills"
-    else:
-        skills = host_skill_root(assistant)
-    config = root / "config.toml" if assistant == "codex" else (root if supplied else Path.home()) / ".claude.json"
-    return Profile(assistant, root, regular_path(skills), regular_path(config))
+    return Profile(assistant, regular_path(Path(supplied or Path.home() / default).expanduser().absolute()))
 
 
-def registration(assistant, python):
-    result = {"command": str(python), "args": ["-I", "-m", "continuous_assurance", "mcp", "serve"]}
-    if assistant == "claude":
-        result["type"] = "stdio"
-    return result
+def windows_npm_command(name):
+    # npm exposes batch shims on Windows. Run the package's executable or Node
+    # entry point directly so profile and marketplace paths remain argv values.
+    node = find_executable("node") if name == "codex" else None
+    for directory in executable_directories():
+        packages = directory / "node_modules"
+        if name == "claude":
+            binary = find_executable(str(packages / "@anthropic-ai/claude-code/bin/claude.exe"))
+            if binary:
+                return [binary]
+        elif node:
+            entry = packages / "@openai/codex/bin/codex.js"
+            if entry.is_file():
+                return [node, str(entry)]
+    return None
 
 
-def configured(profile, raw=None):
-    if raw is None:
-        raw = profile.config.read_text(encoding="utf-8") if profile.config.exists() else ""
-    try:
-        if profile.assistant == "codex":
-            import tomlkit
-            document = tomlkit.parse(raw)
-            key = "mcp_servers"
+def host_command(name):
+    executable = find_executable(name)
+    if executable:
+        return [executable]
+    if os.name == "nt":
+        command = windows_npm_command(name)
+        if command:
+            return command
+    raise InstallationError(f"setup.host: Install {name} and put its native plugin manager on PATH.")
+
+
+def rows(value, key=None):
+    if key is not None and isinstance(value, dict):
+        value = value.get(key)
+    if not isinstance(value, list) or not all(isinstance(item, dict) for item in value):
+        raise InstallationError("setup.host: The assistant returned an unrecognized plugin inventory.")
+    return value
+
+
+@dataclass(frozen=True)
+class Installed:
+    enabled: bool
+    version: str
+    path: str | None
+
+
+class PluginManager:
+    def __init__(self, selected):
+        self.profile = selected
+        self.claude = selected.assistant == "claude"
+        self.command = host_command(selected.assistant)
+
+    def run(self, *args, structured=False):
+        env = os.environ.copy()
+        variable, default = HOSTS[self.profile.assistant]
+        if self.profile.root == Path.home() / default:
+            env.pop(variable, None)
         else:
-            document = json_object(raw) if raw else {}
-            key = "mcpServers"
-    except ValueError as exc:
-        format_name = "TOML" if profile.assistant == "codex" else "JSON"
-        raise InstallationError(f"setup.config: Invalid {format_name} settings.\nFile: {profile.config}\n{exc}") from exc
-    servers = document.get(key, {})
-    if not isinstance(servers, Mapping):
-        raise InstallationError(f"setup.config: {key} must be an object in {profile.config}.")
-    return document, key, servers.get(SERVER_NAME)
+            env[variable] = str(self.profile.root)
+        command = [*self.command, "plugin", *map(str, args)]
+        if structured:
+            command.append("--json")
+        with private_directory(prefix="ca-plugin-host-") as cwd:
+            try:
+                result = subprocess.run(command, cwd=cwd, env=env, stdin=subprocess.DEVNULL,
+                                        capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)
+            except subprocess.TimeoutExpired as exc:
+                raise InstallationError(f"setup.host: {self.profile.assistant} timed out during {' '.join(map(str, args))}.") from exc
+        if result.returncode:
+            detail = (result.stderr.strip() or result.stdout.strip())
+            raise InstallationError(f"setup.host: {self.profile.assistant} plugin {' '.join(map(str, args))} failed. {detail}")
+        if structured:
+            try:
+                return json.loads(result.stdout)
+            except ValueError as exc:
+                raise InstallationError(f"setup.host: {self.profile.assistant} did not return JSON for {args[0]}.") from exc
 
+    def registered(self, market, *, refreshing=False):
+        def local_path(location, *, local):
+            path = ordinary_path(location) if isinstance(location, str) else None
+            if not local or path is None or not path.is_absolute() or ".." in path.parts:
+                raise InstallationError(f"setup.source: {MARKETPLACE} has an invalid local origin ({location}).")
+            return path
 
-def replacement(profile, desired, previous):
-    """Preserve unrelated config and user options on an owned registration."""
-    raw, before = read_file(profile.config)
-    document, key, existing = configured(profile, raw.decode("utf-8"))
-    if previous is not None and not isinstance(previous, Mapping):
-        raise InstallationError("setup.ownership: The saved launcher receipt is malformed.")
-    if existing is not None:
-        if (not previous or not isinstance(existing, Mapping)
-                or any(existing.get(name) != value for name, value in previous.items())):
-            raise InstallationError(f"setup.ownership: The {SERVER_NAME} MCP server entry was created or changed outside setup.\nFile: {profile.config}\nRename or remove that entry before retrying.")
-        if all(existing.get(name) == value for name, value in desired.items()):
-            return raw, before
-    if key not in document:
-        document[key] = {}
-    if existing is None:
-        document[key][SERVER_NAME] = desired
-    else:
-        for name, value in desired.items():
-            document[key][SERVER_NAME][name] = value
-    if profile.assistant == "codex":
-        import tomlkit
-        return tomlkit.dumps(document).encode(), before
-    return (json.dumps(document, indent=2, ensure_ascii=False) + "\n").encode(), before
+        values = self.run("marketplace", "list", structured=True)
+        inventory = rows(values, None if self.claude else "marketplaces")
+        if any(not isinstance(row.get("name"), str) or not row["name"].strip() for row in inventory):
+            raise InstallationError("setup.host: A marketplace has no name in the native inventory.")
+        entries = [row for row in inventory if row["name"] == MARKETPLACE]
+        if not entries:
+            return False
+        if len(entries) != 1:
+            raise InstallationError(f"setup.source: Multiple marketplace roots use the name {MARKETPLACE}.")
+        entry, = entries
+        if self.claude:
+            root = local_path(entry.get("path"), local=entry.get("source") == "directory")
+        else:
+            # Codex always reports the effective root. On Windows its configured
+            # source lookup can omit marketplaceSource for the same drive path.
+            root = local_path(entry.get("root"), local=True)
+            if "marketplaceSource" in entry:
+                origin = entry["marketplaceSource"]
+                if not isinstance(origin, dict):
+                    raise InstallationError(f"setup.host: Invalid marketplace source for {MARKETPLACE}.")
+                source = local_path(origin.get("source"), local=origin.get("sourceType") == "local")
+                if source != root:
+                    raise InstallationError(f"setup.source: {MARKETPLACE} lists root {root} with conflicting source {source}.")
+        if root == market:
+            return True
+        if refreshing and other_wheel_owns_marketplace(root):
+            return False
+        raise InstallationError(f"setup.source: {MARKETPLACE} is registered from another source ({root}). "
+                                f"Inspect it in {self.profile.assistant} before selecting {market}.")
+
+    def installed(self):
+        values = self.run("list", structured=True)
+        installed = None
+        for entry in rows(values, None if self.claude else "installed"):
+            key = entry.get("id" if self.claude else "pluginId")
+            if not isinstance(key, str) or not key:
+                raise InstallationError("setup.host: An installed plugin has no qualified ID.")
+            if key.partition("@")[0] == PUBLIC_EDITION:
+                raise InstallationError(f"setup.edition: {key} is installed in {self.profile.root}. "
+                                        f"Uninstall the Continuous Assurance skills-only plugin or select another {self.profile.assistant} profile.")
+            if key == PLUGIN_ID:
+                if installed is not None:
+                    raise InstallationError(f"setup.host: Multiple installations of {PLUGIN_ID} appear in this profile.")
+                if self.claude and entry.get("scope") != "user":
+                    raise InstallationError(f"setup.scope: {key} is already installed at {entry.get('scope')} scope.")
+                if not isinstance(entry.get("enabled"), bool):
+                    raise InstallationError(f"setup.host: Missing enablement state for {key}.")
+                installed = Installed(entry["enabled"], entry.get("version", ""),
+                                      entry.get("readFromFolder") or entry.get("installPath"))
+        return installed
+
+    def register(self, market):
+        scope = ["--scope", "user"] if self.claude else []
+        self.run("marketplace", "add", market, *scope)
+
+    def install(self, *, updating):
+        if self.claude:
+            self.run("update" if updating else "install", PLUGIN_ID, "--scope", "user")
+            return None
+        result = self.run("add", PLUGIN_ID, structured=True)
+        if (not isinstance(result, dict) or result.get("pluginId") != PLUGIN_ID
+                or not isinstance(result.get("installedPath"), str) or not result["installedPath"]):
+            raise InstallationError("setup.host: Codex did not report the installed MCP plugin path.")
+        return result["installedPath"]

@@ -1,0 +1,10 @@
+{
+  "name": "continuous-assurance-mcp",
+  "description": "Build assurance into software changes with your coding assistant. Create and maintain a Design Graph of your system to draft design proposals linking domain, architecture and implementation.",
+  "author": {
+    "name": "Hirendra Rathor"
+  },
+  "repository": "https://github.com/hirendra-rathor/continuous-assurance",
+  "license": "MIT",
+  "displayName": "Continuous Assurance MCP"
+}

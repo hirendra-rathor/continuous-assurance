@@ -152,11 +152,11 @@ def successful_manual_result():
     identity = {"artifact": artifact, "runtime": runtime, "runtime_host": host, "installation": installed,
                 "expected_files": {"module.py": "b" * 64}, "payload": {"files": {"module.py": "b" * 64},
                 "origin": {"archive_info": {"hashes": {"sha256": "a" * 64}}}}}
-    profiles = {host: {"settings": {"personal": True}, "skill_files": {"SKILL.md": "c" * 64}, "owned_options": {}}
+    profiles = {host: {"settings": {"personal": True}, "skill_files": {"SKILL.md": "c" * 64}, "personal_options": {}}
                 for host in ("codex", "claude")}
     expected_profiles = deepcopy(profiles)
     for name in expected_profiles:
-        expected_profiles[name]["owned_options"] = RETAINED_OPTIONS[name]
+        expected_profiles[name]["personal_options"] = RETAINED_OPTIONS[name]
     plugins = {}
     for stage in route["stages"]:
         stage.update(outcome="passed", commands=[0], observed={"fixture": True})
@@ -286,7 +286,7 @@ def test_coverage_rejects_contradictory_stage_observations(fault):
     elif fault == "plugin-python": observed["plugin"]["doctor"]["python"] = "/other/bin/python"
     elif fault == "plugin-files": observed["plugin"]["files"] = {}
     elif fault == "profiles": preserved["profiles"]["codex"]["settings"] = {}
-    elif fault == "profile-options": preserved["profiles"]["claude"]["owned_options"] = {}
+    elif fault == "profile-options": preserved["profiles"]["claude"]["personal_options"] = {}
     elif fault == "profile-baseline":
         for field in ("profiles", "expected_profiles"):
             preserved[field]["codex"]["settings"] = {"replaced": True}

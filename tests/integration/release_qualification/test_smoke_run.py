@@ -35,7 +35,7 @@ def assistant_stubs(monkeypatch):
                 raise QualificationError("fixture-" + fault, "Injected assistant failure.")
             return {"substitute": True}
 
-        def skills(checker, request, hosts, *, configure=True, retained_options=None):
+        def skills(checker, request, hosts, *, configure=True):
             registrations = {}
             for host in hosts:
                 for suffix in ("setup", "skills", "registration", "doctor"):

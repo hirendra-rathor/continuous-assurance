@@ -23,7 +23,8 @@ from packaging.version import Version
 from continuous_assurance.contract_validation.schemas import validate_payload_uri
 from tools.schema_uris import schema_id
 from tools import runtime_install as operator
-from continuous_assurance._tools.skill_packages import SKILLS, OWNER
+from continuous_assurance._tools.skill_packages import SKILLS
+from tests import native_plugin_test_support as native
 
 
 def exercise_installed_mcp(python, source, registration):
@@ -91,7 +92,7 @@ for command in json.load(sys.stdin):
                    check=True, cwd=cwd, stdout=subprocess.DEVNULL, env={**os.environ, 'PYTHONPATH': str(cwd)})
 
 
-def test_in_place_wheel_upgrade_and_skill_recovery(tmp_path, tmp_path_factory, monkeypatch):
+def test_in_place_wheel_upgrade_and_plugin_recovery(tmp_path, tmp_path_factory, monkeypatch):
     repo = operator.REPOSITORY
     source = tmp_path / 'checkout'
     source.mkdir()
@@ -108,16 +109,21 @@ def test_in_place_wheel_upgrade_and_skill_recovery(tmp_path, tmp_path_factory, m
     draft.write_text("Untracked packaging fixture")
     # Pass shell and Make metacharacters literally through both invocation modes.
     runtime = (tmp_path / "user's $runtime").resolve()
-    skills = tmp_path / 'personal $root/skills'
-    monkeypatch.setenv('CODEX_HOME', str(skills.parent))
+    profile = tmp_path / 'personal $root'
+    bound = runtime / 'share/continuous-assurance/marketplace/plugins/continuous-assurance-mcp'
+    hosts = tmp_path_factory.mktemp('host-binaries')
+    native.install_host_commands(hosts)
+    monkeypatch.setenv('PATH', os.pathsep.join([str(hosts), os.environ['PATH']]))
+    monkeypatch.setenv('CODEX_HOME', str(profile))
     monkeypatch.setenv('CLAUDE_CONFIG_DIR', str(tmp_path / 'claude-profile'))
     monkeypatch.delenv('CA_ASSISTANT', raising=False)
     monkeypatch.delenv('CA_PROFILE_ROOT', raising=False)
     dist = tmp_path / 'wheel storage#hash'
     monkeypatch.setenv('UV_OFFLINE', 'true')
     monkeypatch.setenv('CA_PYTHON_VERSION', sys.executable)
-    subprocess.run(["uv", "build", "--sdist", "--offline", "--out-dir", str(tmp_path / "archive")],
-                   check=True, cwd=source, capture_output=True)
+    build = subprocess.run(["uv", "build", "--sdist", "--offline", "--out-dir", str(tmp_path / "archive")],
+                   cwd=source, capture_output=True, text=True)
+    assert build.returncode == 0, build.stderr
     archive, = (tmp_path / "archive").glob("*.tar.gz")
     with tarfile.open(archive) as packaged:
         assert not any(name.endswith("/guidance/local-draft.md") for name in packaged.getnames())
@@ -128,7 +134,7 @@ def test_in_place_wheel_upgrade_and_skill_recovery(tmp_path, tmp_path_factory, m
     subprocess.run(['uv', 'sync', '--locked', '--no-install-project', '--no-default-groups'],
                    check=True, cwd=repo, env={**os.environ, 'UV_PROJECT_ENVIRONMENT': str(runtime)})
     monkeypatch.setenv('CA_RUNTIME', f'../{runtime.name}')
-    neighbor = skills / 'existing/SKILL.md'
+    neighbor = profile / 'skills/existing/SKILL.md'
     neighbor.parent.mkdir(parents=True)
     neighbor.write_text('unrelated skill')
     dist.mkdir()
@@ -139,8 +145,7 @@ def test_in_place_wheel_upgrade_and_skill_recovery(tmp_path, tmp_path_factory, m
         # Building and reinstalling a wheel now processes a native executable
         # as well as the modeler resources. Keep a separate bound for those steps.
         timeout = 360 if target in {'build-wheel', 'runtime-install-local', 'runtime-install'} else 120
-        result = subprocess.run(['make', target, f'CODEX_SKILLS_INSTALL_ROOT={skills}',
-                                 f'WHEEL_DIR={dist}', *args], cwd=source,
+        result = subprocess.run(['make', target, f'WHEEL_DIR={dist}', *args], cwd=source,
                                 capture_output=True, text=True, timeout=timeout)
         assert (result.returncode == 0) == ok, result.stdout + result.stderr
         return result.stdout + result.stderr
@@ -160,11 +165,13 @@ def test_in_place_wheel_upgrade_and_skill_recovery(tmp_path, tmp_path_factory, m
         return report
 
     def assert_installed(release):
+        report = doctor("--assistant", "codex")
+        skills = Path(report["skill_directory"])
+        assert skills.is_relative_to(profile / "plugins/cache")
         for name in SKILLS:
             binding = json.loads((skills / name / 'runtime.json').read_text())
             assert binding == {'software_release': release, 'python': str(runtime / 'bin/python')}
             assert (skills / name / 'SKILL.md').read_bytes() == (source / 'plugins/continuous-assurance-mcp/skills' / name / 'SKILL.md').read_bytes()
-        report = doctor("--install-root", skills)
         assert report["software_release"] == release
         assert report["python"] == str(runtime / "bin/python")
         assert report["skill_directory"] == str(skills)
@@ -195,7 +202,7 @@ def test_in_place_wheel_upgrade_and_skill_recovery(tmp_path, tmp_path_factory, m
     assert "--source-root" in ca("browse", "--help").stdout
     assert "--source-root" in ca("validate-model", "--help").stdout
     assert "--source-root" not in ca("mcp", "serve", "--help").stdout
-    registration = tomllib.loads((skills.parent / 'config.toml').read_text())['mcp_servers']['continuous-assurance']
+    registration = json.loads((bound / '.mcp.json').read_text())['mcpServers']['continuous-assurance']
     assert registration['command'] == str(python)
     assert '--source-root' not in registration['args']
     exercise_installed_mcp(python, tmp_path / 'modeled source', registration)
@@ -209,22 +216,14 @@ def test_in_place_wheel_upgrade_and_skill_recovery(tmp_path, tmp_path_factory, m
     git = shutil.which('git')
     assert git is not None
     (minimal_path / 'git').symlink_to(git)
-    doctor('--install-root', skills, PATH=str(minimal_path), OPA=str(tmp_path / 'absent-opa'))
+    doctor('--plugin-root', bound, PATH=str(minimal_path), OPA=str(tmp_path / 'absent-opa'))
+    skills = Path(doctor("--assistant", "codex")["skill_directory"])
     (skills / 'design-graph/.DS_Store').write_bytes(b'Finder metadata')
-    binding_path = skills / 'design-graph/runtime.json'
-    binding = json.loads(binding_path.read_text())
-    binding['python'] = str(python.with_name('python-alias'))
-    Path(binding['python']).symlink_to(python)
-    binding_path.write_text(json.dumps(binding))
-    doctor('--install-root', skills)
-    # The skill override keeps its destination while setup configures the selected profile.
-    host_settings = {'CODEX_HOME': str(tmp_path / 'unused-host'), 'CODEX_SKILLS_INSTALL_ROOT': str(skills)}
-    assert json.loads(ca("setup", "--assistant", "codex", "--format", "json", **host_settings).stdout)["outcome"] == "ready"
-    assert doctor("--assistant", "codex", **host_settings)["software_release"] == release
-    assert (tmp_path / 'unused-host/config.toml').is_file()
-    claude_home = tmp_path / "claude"
-    ca("setup", "--assistant", "claude", CLAUDE_CONFIG_DIR=str(claude_home))
-    assert doctor("--assistant", "claude", CLAUDE_CONFIG_DIR=str(claude_home))["skill_directory"] == str(claude_home / "skills")
+    another = tmp_path / "another Codex profile"
+    installed = json.loads(ca("setup", "--assistant", "codex", "--profile-root", another, "--format", "json").stdout)
+    assert Path(installed["installed_path"]).is_relative_to(another)
+    assert doctor("--assistant", "codex", CODEX_HOME=str(another))["skill_directory"] == str(Path(installed["installed_path"]) / "skills")
+    assert doctor("--assistant", "claude")["skill_directory"] == str(bound / "skills")
     plugin = tmp_path / "portable"
     ca("skills", "export-plugin", "--output", plugin)
     plugin_report = doctor("--plugin-root", plugin)
@@ -255,7 +254,7 @@ def test_in_place_wheel_upgrade_and_skill_recovery(tmp_path, tmp_path_factory, m
     # Checkout edits cannot affect the installed runtime until another wheel is installed.
     instructions = source / 'plugins/continuous-assurance-mcp/skills/design-graph/SKILL.md'
     instructions.write_text(instructions.read_text() + '\nUpdated local instructions.\n')
-    doctor('--install-root', skills)
+    doctor('--assistant', 'codex')
     make('build-wheel')
     received = tmp_path / 'w ; marker ${HOME}x'
     received.mkdir()
@@ -265,19 +264,20 @@ def test_in_place_wheel_upgrade_and_skill_recovery(tmp_path, tmp_path_factory, m
     make('runtime-install', f'WHEEL={wheel}', f'OPA={tmp_path}/missing')
     assert_installed(release)
 
-    # A new wheel can be installed even if an unowned destination blocks the
-    # subsequent skill refresh. Repair only that stage using the same Python.
+    # A public-edition installation blocks refresh in this profile after pip
+    # has installed the newer wheel. Repair only that stage using the same Python.
     newer = release.split('+')[0] + '+operator.test'
     project.write_text(project.read_text().replace(f'version = "{declared_release}"', f'version = "{newer}"', 1))
     make('build-wheel')
-    marker = skills / 'design-graph' / OWNER
-    saved = marker.read_bytes()
-    marker.unlink()
+    state = native.fixture_state(profile)
+    state["installed"]["continuous-assurance@continuous-assurance-plugins"] = {"enabled": False}
+    native.save_state(profile, state)
     update, = dist.glob(f'continuous_assurance-{newer}-*.whl')
     failed = make('runtime-install', f'WHEEL={update}', ok=False)
-    assert 'skill.ownership' in failed and 'environment has not been rolled back' in failed
+    assert 'setup.edition' in failed and 'environment has not been rolled back' in failed
     assert subprocess.check_output([runtime / 'bin/python', '-I', '-m', 'continuous_assurance', '--version'], text=True).strip() == newer
-    marker.write_bytes(saved)
+    del state["installed"]["continuous-assurance@continuous-assurance-plugins"]
+    native.save_state(profile, state)
     binary = Path(subprocess.check_output([python, '-I', '-c',
         'from continuous_assurance.contract_validation.policy_executable import opa_executable; print(opa_executable())'],
         text=True).strip())
@@ -287,7 +287,7 @@ def test_in_place_wheel_upgrade_and_skill_recovery(tmp_path, tmp_path_factory, m
                 '--corpus-root', fixture, '--corpus-id', 'repo:fixture', '--format', 'json']
     saved_binary = binary.rename(binary.with_suffix(".saved"))
     try:
-        blocked = doctor("--install-root", skills, ok=False, OPA=str(tmp_path / "absent"))
+        blocked = doctor("--plugin-root", skills.parent, ok=False, OPA=str(tmp_path / "absent"))
         failures = {check["name"]: check["detail"] for check in blocked["checks"] if check["outcome"] == "fail"}
         assert "does not match this runtime" in failures["skill"]
         assert "Bundled OPA is unavailable" in failures["opa"]
@@ -305,7 +305,7 @@ def test_in_place_wheel_upgrade_and_skill_recovery(tmp_path, tmp_path_factory, m
     initializer = resources / '__init__.py'
     saved_init = initializer.rename(resources / '__init__.saved')
     try:
-        assert doctor("--install-root", skills, OPA=str(tmp_path / "missing"))["opa"] == str(binary)
+        assert doctor("--plugin-root", bound, OPA=str(tmp_path / "missing"))["opa"] == str(binary)
     finally:
         saved_init.rename(initializer)
     missing_resources = resources.rename(resources.with_name('resources.saved'))

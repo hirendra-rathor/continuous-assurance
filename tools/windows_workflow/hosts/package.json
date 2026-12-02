@@ -1,8 +1,0 @@
-{
-  "name": "continuous-assurance-windows-verifiers",
-  "private": true,
-  "dependencies": {
-    "@anthropic-ai/claude-code-win32-x64": "2.1.325",
-    "@openai/codex-win32-x64": "npm:@openai/codex@0.169.0-win32-x64"
-  }
-}

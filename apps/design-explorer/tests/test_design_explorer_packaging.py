@@ -69,7 +69,9 @@ def test_wheel_serves_assets_and_corpus_without_checkout_application(tmp_path, w
     installed = tmp_path / "installed"
     with zipfile.ZipFile(wheel) as archive:
         names = archive.namelist()
-        assert {name.split("/")[0] for name in names if ".dist-info/" not in name} == IMPORT_NAMESPACES
+        assert {name.split("/")[0] for name in names if ".dist-info/" not in name and ".data/" not in name} == IMPORT_NAMESPACES
+        data_files = [name.split(".data/", 1)[1] for name in names if ".data/" in name]
+        assert data_files == ["data/share/continuous-assurance/marketplace/.claude-plugin/marketplace.json"]
         release = json.loads((REPO_ROOT / "distribution/opa/release.json").read_text())
         native = release["targets"][f"{platform.system()}-{platform.machine()}"]
         assert wheel.name.endswith(f"-py3-none-{native['platform']}.whl")
@@ -192,7 +194,7 @@ from continuous_assurance.contract_validation.repository.area_documents import v
 from continuous_assurance.contract_validation.repository.semantic_area import validate_semantic_area
 from continuous_assurance.repository_files import software_release
 from continuous_assurance.runtime_resources import runtime_root
-from continuous_assurance.skill_distribution import install, export_plugin
+from continuous_assurance.skill_distribution import export_plugin
 from continuous_assurance.model_workspace import prepare_workspace
 from agent_tools.construction.guidance_context import GuidanceContext
 from agent_tools.construction.guidance import _resolve
@@ -213,11 +215,16 @@ resource_root = runtime_root()
 assert resource_root == Path(installed) / "continuous_assurance_resources"
 assert skill_packages.SOURCE_ROOT == resource_root / "plugins/continuous-assurance-mcp/skills"
 assert TOOLING == resource_root
-skills = install(str(Path(tooling).parent / "wheel-skill/skills"))
+bound = export_plugin(Path(tooling).parent / "wheel-bound-plugin", python=str(Path(sys.executable).absolute()))
+skills = {path.name: path for path in (bound / "skills").iterdir()}
 skill = skills["design-graph"]
 binding = json.loads((skill / "runtime.json").read_text())
 assert binding == {"software_release": distribution.version, "python": str(Path(sys.executable).absolute())}
 plugin = export_plugin(Path(tooling).parent / "wheel-plugin")
+packaged_manifest = resource_root / "plugins/continuous-assurance-mcp/plugin.json"
+expected_description = json.loads(packaged_manifest.read_text())["description"]
+for manifest in (plugin / "plugin.json", bound / ".claude-plugin/plugin.json", bound / ".codex-plugin/plugin.json"):
+    assert json.loads(manifest.read_text())["description"] == expected_description, manifest
 assert skill.name == "design-graph"
 portable_skill = plugin / "skills" / skill.name
 assert (skill / "SKILL.md").read_bytes() == (resource_root / "plugins/continuous-assurance-mcp/skills" / skill.name / "SKILL.md").read_bytes()
@@ -244,8 +251,6 @@ for relative in ("modelers/compact/" + maintenance_route,
                  "modelers/shared/model-lifecycle.md",
                  "apps/agent-tools/model-lifecycle-operations.md"):
     assert (resource_root / relative).is_file(), relative
-for manifest in (plugin / "plugin.json", plugin / ".claude-plugin/plugin.json"):
-    assert "maintain" in json.loads(manifest.read_text())["description"]
 for installed_skill in (skill, portable_skill):
     assert "maintain" in load_yaml(installed_skill / "agents/openai.yaml")["interface"]["short_description"]
 source = Path(tooling).parent / "modeled-source"
@@ -470,8 +475,11 @@ def test_source_archive_rebuilds_the_owned_runtime(tmp_path):
     wheel, = wheels.glob("*.whl")
     with zipfile.ZipFile(wheel) as archive:
         assert "continuous_assurance/untracked_draft.py" not in archive.namelist()
+        data_file, = (path for path in archive.namelist() if ".data/" in path)
+        assert data_file.endswith(".data/data/share/continuous-assurance/marketplace/.claude-plugin/marketplace.json")
+        assert archive.read(data_file) == (source / "distribution/toolkit-marketplace/.claude-plugin/marketplace.json").read_bytes()
         assert {name.split("/")[0] for name in archive.namelist()
-                if ".dist-info/" not in name} == IMPORT_NAMESPACES
+                if ".dist-info/" not in name and ".data/" not in name} == IMPORT_NAMESPACES
 
     # Neither a path outside the archive nor an unlisted link destination can
     # supply the bytes of an archived source. A bare directory has no inventory.

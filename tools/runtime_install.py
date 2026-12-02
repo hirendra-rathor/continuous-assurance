@@ -29,26 +29,14 @@ _checks_spec = spec_from_file_location(
 _checks = module_from_spec(_checks_spec)
 _checks_spec.loader.exec_module(_checks)
 InstallationError = _checks.InstallationError
-check_bindings = _checks.check_bindings
 check_dependencies = _checks.check_dependencies
 check_opa = _checks.check_opa
-host_skill_root = _checks.host_skill_root
 run = _checks.run
 inspect_installed_wheel = _checks.inspect_wheel
 
 
 def configured_path(name, default):
     return Path(os.environ.get(name) or default).expanduser().absolute()
-
-
-def skill_root():
-    profile = os.environ.get("CA_PROFILE_ROOT")
-    root = (Path(profile).expanduser().absolute() / "skills" if profile else
-            host_skill_root(os.environ.get("CA_ASSISTANT") or "codex"))
-    if root.name != "skills" or root.is_symlink() or ".." in root.parts:
-        raise InstallationError("Use a skill destination ending in /skills without links or '..'.")
-    # The skill installer checks ownership before replacement.
-    return root
 
 
 def interpreter(runtime):
@@ -125,17 +113,31 @@ def inspect_runtime(runtime, expected_release=None):
     return data
 
 
-def report(runtime, root, data, opa):
+def report(runtime, plugin, data, opa):
     print(f"Runtime: {runtime}\nPython: {interpreter(runtime)}\nRelease: {data['release']}"
-          f"\nResources: {data['resources']}\nSkills: {root}\nOPA: {opa}\nInstallation check: pass", flush=True)
+          f"\nResources: {data['resources']}\nPlugin: {plugin}\nOPA: {opa}\nInstallation check: pass", flush=True)
 
 
-def refresh_skills(runtime, root, data):
+def setup_plugin(runtime):
     assistant = os.environ.get("CA_ASSISTANT") or "codex"
     options = ["--profile-root", os.environ["CA_PROFILE_ROOT"]] if os.environ.get("CA_PROFILE_ROOT") else []
-    run([interpreter(runtime), "-I", "-m", "continuous_assurance", "setup", "--refresh"])
-    run([interpreter(runtime), "-I", "-m", "continuous_assurance", "setup", "--assistant", assistant, *options])
-    check_bindings(root, data)
+    command = [interpreter(runtime), "-I", "-m", "continuous_assurance", "setup"]
+    failures = []
+    plugin = None
+    try:
+        report = json.loads(run([*command, "--assistant", assistant, *options, "--format", "json"]))
+        plugin = report["installed_path"] or report["status"]
+    except (OSError, ValueError) as exc:
+        failures.append(str(exc))
+    # Other profiles still need the new wheel, even if the selected profile
+    # needs operator attention. Preserve both diagnostics when both calls fail.
+    try:
+        run([*command, "--refresh"])
+    except (OSError, ValueError) as exc:
+        failures.append(str(exc))
+    if failures:
+        raise InstallationError("\n".join(failures))
+    return plugin
 
 
 def install_wheel(python, wheel):
@@ -165,7 +167,7 @@ def check_wheel_compatibility(wheel, python):
                            "--no-deps", "--target", target], wheel)
 
 
-def install_runtime(wheel, runtime, root, output):
+def install_runtime(wheel, runtime, output):
     # Inspect an existing destination before a build can replace a prior wheel.
     # Create a missing environment only after obtaining a usable artifact.
     if wheel is not None:
@@ -187,7 +189,7 @@ def install_runtime(wheel, runtime, root, output):
         install_wheel(interpreter(runtime), wheel)
         data = inspect_runtime(runtime, release)
         opa = check_opa(data)
-        refresh_skills(runtime, root, data)
+        plugin = setup_plugin(runtime)
     except (OSError, ValueError) as exc:
         raise InstallationError(
             f"Runtime update is incomplete; the environment may already have changed. {exc}\n"
@@ -195,7 +197,7 @@ def install_runtime(wheel, runtime, root, output):
             "If only assistant setup failed, run the runtime’s ca setup --assistant with the same assistant profile. "
             "The Python environment has not been rolled back."
         ) from exc
-    report(runtime, root, data, opa)
+    report(runtime, plugin, data, opa)
 
 
 def main(argv=None):
@@ -212,13 +214,12 @@ def main(argv=None):
             # Resolve directory traversal before binding. Preserve a previously
             # selected alias otherwise, and never resolve the bin/python symlink.
             runtime = runtime.resolve()
-        root = skill_root()
         wheel = None
         if options.operation == "runtime-install":
             if not os.environ.get("WHEEL"):
                 raise InstallationError("Set WHEEL to one wheel path, or use make runtime-install-local to build this checkout.")
             wheel = configured_path("WHEEL", "")
-        install_runtime(wheel, runtime, root, output)
+        install_runtime(wheel, runtime, output)
         return 0
     except (OSError, ValueError) as exc:
         print(f"runtime.install: {exc}", file=sys.stderr)

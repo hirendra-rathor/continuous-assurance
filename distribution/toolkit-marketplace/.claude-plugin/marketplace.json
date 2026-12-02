@@ -1,0 +1,13 @@
+{
+  "name": "continuous-assurance-toolkit",
+  "description": "Continuous Assurance plugins supplied by the installed Python toolkit.",
+  "owner": {
+    "name": "Hirendra Rathor"
+  },
+  "plugins": [
+    {
+      "name": "continuous-assurance-mcp",
+      "source": "./plugins/continuous-assurance-mcp"
+    }
+  ]
+}

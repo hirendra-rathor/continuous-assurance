@@ -18,7 +18,6 @@ from continuous_assurance import shell_commands
 def assistant_profile(tmp_path, monkeypatch):
     root = tmp_path / "codex"
     monkeypatch.setenv("CODEX_HOME", str(root))
-    monkeypatch.setenv("CODEX_SKILLS_INSTALL_ROOT", str(root / "skills"))
     return root
 
 
@@ -84,9 +83,9 @@ def test_command_prompt_quotes_operators_spaces_and_trailing_backslashes(monkeyp
 @pytest.mark.parametrize("args,diagnostic", [
     (["--refresh", "--default-profile"], "--default-profile requires --assistant"),
     (["--refresh", "--profile-root", "profile"], "--profile-root requires --assistant"),
-    (["--assistant", "codex", "--skills-root", "skills"], "--skills-root requires --assistant codex and --profile-root"),
+    (["--assistant", "codex", "--skills-root", "skills"], "unrecognized arguments: --skills-root"),
     (["--assistant", "claude", "--profile-root", "profile", "--skills-root", "skills"],
-     "--skills-root requires --assistant codex and --profile-root"),
+     "unrecognized arguments: --skills-root"),
     (["--assistant", "codex", "--profile-root", "profile", "--default-profile"], "not allowed with argument"),
 ])
 def test_setup_rejects_conflicting_or_incomplete_profile_selections(args, diagnostic, capsys):

@@ -1,8 +1,8 @@
 # Connect an Assistant to Assurance Models
 
 Run `ca setup --assistant codex` or `ca setup --assistant claude` from the
-installed wheel environment. Setup installs the four skills and registers one
-`ca mcp serve` command in the assistant's user or profile configuration. The
+installed wheel environment. Setup installs Continuous Assurance MCP from the wheel’s local marketplace.
+The plugin declares one stdio server and supplies four skills. The
 launcher uses that runtime's absolute Python with `-I -m continuous_assurance`
 and starts without a project path. `ca modeler doctor --assistant codex` (or `claude`)
 checks the integration. See the [installation guide](../../docs/install-skills.md#public-skills)

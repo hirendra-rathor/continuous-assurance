@@ -212,8 +212,12 @@ jobs:
           uv run --no-project --python ${{ matrix.python }} python tools/wheel_artifacts.py verify --target Windows-x86_64 "$GITHUB_RUN_ATTEMPT" dist
           uv export --locked --no-dev --no-emit-project --output-file "$RUNNER_TEMP/runtime.txt" > /dev/null
           uv export --locked --no-dev --no-emit-project --format pylock.toml --output-file "$RUNNER_TEMP/pylock.toml" --quiet
+      - name: Select a local NTFS directory for installed wheel checks
+        id: fixtures
+        shell: pwsh
+        run: ./tools/windows_workflow/ntfs_fixtures.ps1
       - name: Install the Windows wheel with pip and run ca in Command Prompt
-        working-directory: ${{ runner.temp }}
+        working-directory: ${{ steps.fixtures.outputs.path }}
         shell: cmd
         run: |
           uv run --no-project --python ${{ matrix.python }} python -I -m venv ca-wheel || exit /b 1
@@ -225,20 +229,20 @@ jobs:
           set "PATH=%VIRTUAL_ENV%\Scripts;%ProgramFiles%\Git\cmd;%SystemRoot%\System32"
           ca || exit /b 1
           python -I "%GITHUB_WORKSPACE%\tools\verify_windows_wheel.py" || exit /b 1
-          echo CODEX_HOME=%RUNNER_TEMP%\ca-profiles\codex>> "%GITHUB_ENV%"
-          echo CLAUDE_CONFIG_DIR=%RUNNER_TEMP%\ca-profiles\claude>> "%GITHUB_ENV%"
-          echo LOCALAPPDATA=%RUNNER_TEMP%\ca-local-state>> "%GITHUB_ENV%"
+          echo CODEX_HOME=%CD%\ca-profiles\codex>> "%GITHUB_ENV%"
+          echo CLAUDE_CONFIG_DIR=%CD%\ca-profiles\claude>> "%GITHUB_ENV%"
+          echo LOCALAPPDATA=%CD%\ca-local-state>> "%GITHUB_ENV%"
       - name: Check private workspace ACLs on Windows Python 3.11.9
         if: matrix.python == '3.11'
         shell: cmd
-        working-directory: ${{ runner.temp }}
+        working-directory: ${{ steps.fixtures.outputs.path }}
         run: |
           uv venv --python 3.11.9 ca-private-3119 || exit /b 1
           for %%W in ("%GITHUB_WORKSPACE%\dist\*.whl") do uv pip install --python ca-private-3119\Scripts\python.exe "%%~fW" || exit /b 1
           ca-private-3119\Scripts\python.exe -I -c "import os, runpy, sys; print(sys.version); runpy.run_path(os.path.join(os.environ['GITHUB_WORKSPACE'], 'tools', 'verify_windows_wheel.py'))['check_private_directory']()"
       - name: Render a diagram with the installed wheel and a Windows npm prefix
         shell: pwsh
-        working-directory: ${{ runner.temp }}
+        working-directory: ${{ steps.fixtures.outputs.path }}
         env:
           PUPPETEER_CACHE_DIR: ${{ runner.temp }}/mermaid-browser
           PUPPETEER_CHROME_SKIP_DOWNLOAD: 'true'
@@ -252,40 +256,49 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node.exe (Join-Path (Split-Path $puppeteer) 'install.mjs')
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          & "$env:RUNNER_TEMP\ca-wheel\Scripts\python.exe" -I "$env:GITHUB_WORKSPACE\tools\windows_workflow\mermaid.py"
+          & ".\ca-wheel\Scripts\python.exe" -I "$env:GITHUB_WORKSPACE\tools\windows_workflow\mermaid.py"
+      - name: Install the pinned native plugin managers
+        shell: cmd
+        run: |
+          set "hosts=%GITHUB_WORKSPACE%\tools\release_qualification\hosts"
+          call npm ci --prefix "%hosts%" --ignore-scripts --no-audit --no-fund || exit /b 1
+          echo CA_CODEX_BIN=%hosts%\node_modules\@openai\codex-win32-x64\vendor\x86_64-pc-windows-msvc\bin>> "%GITHUB_ENV%"
+          echo CA_CLAUDE_BIN=%hosts%\node_modules\@anthropic-ai\claude-code-win32-x64>> "%GITHUB_ENV%"
       - name: Recover interrupted setup and check both assistant profiles
-        working-directory: ${{ runner.temp }}
+        working-directory: ${{ steps.fixtures.outputs.path }}
         shell: cmd
         run: |
           call ca-wheel\Scripts\activate.bat || exit /b 1
-          set "PATH=%VIRTUAL_ENV%\Scripts;%ProgramFiles%\Git\cmd;%SystemRoot%\System32"
+          set "PATH=%CA_CODEX_BIN%;%CA_CLAUDE_BIN%;%VIRTUAL_ENV%\Scripts;%ProgramFiles%\Git\cmd;%SystemRoot%\System32"
           python -I "%GITHUB_WORKSPACE%\tools\windows_workflow\assistants.py"
+          set "setup_result=%ERRORLEVEL%"
+          rem Retain the native root and optional source even when setup fails.
+          codex plugin marketplace list --json || exit /b 1
+          exit /b %setup_result%
       - name: Start the configured host CLIs outside the activated environment
         if: matrix.python == '3.11'
-        working-directory: ${{ runner.temp }}
+        working-directory: ${{ steps.fixtures.outputs.path }}
         shell: cmd
         run: |
-          set "hosts=%GITHUB_WORKSPACE%\tools\windows_workflow\hosts"
-          call npm ci --prefix "%hosts%" --ignore-scripts --no-audit --no-fund || exit /b 1
-          ca-wheel\Scripts\python.exe -I "%GITHUB_WORKSPACE%\tools\windows_workflow\codex_host.py" "%hosts%\node_modules\@openai\codex-win32-x64\vendor\x86_64-pc-windows-msvc\bin\codex.exe" || exit /b 1
-          "%hosts%\node_modules\@anthropic-ai\claude-code-win32-x64\claude.exe" mcp get continuous-assurance > claude-mcp.txt || exit /b 1
+          ca-wheel\Scripts\python.exe -I "%GITHUB_WORKSPACE%\tools\windows_workflow\codex_host.py" "%CA_CODEX_BIN%\codex.exe" || exit /b 1
+          "%CA_CLAUDE_BIN%\claude.exe" mcp get plugin:continuous-assurance-mcp:continuous-assurance > claude-mcp.txt || exit /b 1
           type claude-mcp.txt
           ca-wheel\Scripts\python.exe -I "%GITHUB_WORKSPACE%\tools\windows_workflow\claude_host.py" claude-mcp.txt || exit /b 1
       - name: Install, upgrade and repair the verified release in an activated Command Prompt
-        working-directory: ${{ runner.temp }}
+        working-directory: ${{ steps.fixtures.outputs.path }}
         shell: cmd
         run: |
           call ca-wheel\Scripts\activate.bat || exit /b 1
           set "OPA="
-          set "PATH=%VIRTUAL_ENV%\Scripts;%ProgramFiles%\Git\cmd;%SystemRoot%\System32"
+          set "PATH=%CA_CODEX_BIN%;%CA_CLAUDE_BIN%;%VIRTUAL_ENV%\Scripts;%ProgramFiles%\Git\cmd;%SystemRoot%\System32"
           python -I "%GITHUB_WORKSPACE%\tools\windows_workflow\upgrade.py"
       - name: Construct, reconcile, browse and maintain an installed model
-        working-directory: ${{ runner.temp }}
+        working-directory: ${{ steps.fixtures.outputs.path }}
         shell: cmd
         run: |
           call ca-wheel\Scripts\activate.bat || exit /b 1
           python -m pip install --require-hashes --only-binary=:all: -r "%GITHUB_WORKSPACE%\tools\windows_workflow\pytest-requirements.txt" || exit /b 1
-          set "PATH=%VIRTUAL_ENV%\Scripts;%ProgramFiles%\Git\cmd;%SystemRoot%\System32"
+          set "PATH=%CA_CODEX_BIN%;%CA_CLAUDE_BIN%;%VIRTUAL_ENV%\Scripts;%ProgramFiles%\Git\cmd;%SystemRoot%\System32"
           set "XDG_STATE_HOME="
           set "LIFECYCLE_QUALIFICATION_DIR=%RUNNER_TEMP%\model-evidence"
           python -I -X utf8 "%GITHUB_WORKSPACE%\tools\windows_workflow\model.py"

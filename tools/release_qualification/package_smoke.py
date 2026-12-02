@@ -3,7 +3,6 @@
 from contextlib import contextmanager
 import json
 import os
-import shutil
 from pathlib import Path
 
 from packaging.version import Version
@@ -208,9 +207,8 @@ def smoke_environment(sandbox, *, host_git=False):
                    if key != "OPA" and not key.startswith("OPA_")}
     paths = [str(sandbox.scripts)]
     if host_git:
-        git = shutil.which("git.exe" if os.name == "nt" else "git")
-        if git and Path(git).is_absolute():
-            paths.append(str(Path(git).parent))
+        from .sandbox import assistant_paths
+        paths.extend(assistant_paths())
     sandbox.env["PATH"] = os.pathsep.join(paths)
     try:
         yield
@@ -237,7 +235,7 @@ def smoke_checks(sandbox, *, case=None, progress=None, configure_profiles=True):
     return SmokeChecks(sandbox, expected, progress=progress)
 
 
-def run_smoke_checks(sandbox, request, case, *, checker=None, configure_profiles=True, retained_options=None):
+def run_smoke_checks(sandbox, request, case, *, checker=None, configure_profiles=True):
     from .binary_smoke import binary_checks
     from .skills_smoke import assistant_hosts, skill_checks
     from .mcp_smoke import mcp_check
@@ -248,6 +246,6 @@ def run_smoke_checks(sandbox, request, case, *, checker=None, configure_profiles
         binary_checks(checker, case)
     with smoke_environment(sandbox, host_git=True):
         for host in assistant_hosts(case):
-            registrations = skill_checks(checker, request, (host,), configure=configure_profiles, retained_options=retained_options)
+            registrations = skill_checks(checker, request, (host,), configure=configure_profiles)
             mcp_check(checker, host, registrations.get(host), request)
     return checker.checks

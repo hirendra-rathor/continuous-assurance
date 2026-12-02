@@ -65,11 +65,8 @@ def test_checkout_commands_require_the_matching_runtime(tmp_path):
         return subprocess.run([sys.executable, '-m', 'tools.skill_packages', *arguments],
                               cwd=repository, env=environment, capture_output=True, text=True, timeout=30)
 
-    install_root = tmp_path / 'skills'
-    for arguments in [('validate', name), ('install', name, '--install-root', str(install_root))]:
-        result = command(*arguments)
-        assert result.returncode == 2 and 'skill.source: checkout commands require' in result.stderr
-    assert not install_root.exists()
+    result = command('validate', name)
+    assert result.returncode == 2 and 'skill.source: checkout commands require' in result.stderr
 
     initializer.write_text(f'__path__ = [{str(repository)!r}]\n')
     result = command('validate', name)

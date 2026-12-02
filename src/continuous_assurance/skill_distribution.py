@@ -1,96 +1,91 @@
-"""Install and export the public Design Graph skills for Codex and Claude Code."""
+"""Assemble the portable and interpreter-bound editions of the MCP plugin."""
 
-from __future__ import annotations
-
+import hashlib
 import json
 from pathlib import Path
 import shutil
-import sys
-import tempfile
 
-from continuous_assurance._tools.skill_packages import (
-    SKILLS, SKILL_RESOURCE_PATH, SkillPackageError, install_skills, installation_destination, validate_package,
-)
-
-from .assistant_config import SERVER_NAME
+from ._tools.skill_packages import SKILLS, SKILL_RESOURCE_PATH, SkillPackageError, validate_package
+from .protected_state import is_link
 from .repository_files import software_release
 from .runtime_resources import runtime_root
 
 PLUGIN = "continuous-assurance-mcp"
-DISPLAY_NAME = "Continuous Assurance MCP"
+SERVER_NAME = "continuous-assurance"
+MANIFESTS = ("plugin.json", ".claude-plugin/plugin.json", ".codex-plugin/plugin.json")
 
 
-def _prepared_source(directory: Path, *, bind_runtime: bool) -> Path:
-    binding = {"software_release": software_release()}
-    if bind_runtime:
-        # Resolving the executable's symlink would escape its virtual environment.
-        binding["python"] = str(Path(sys.executable).absolute())
-    for name in SKILLS:
-        target = directory / name
-        source = runtime_root() / SKILL_RESOURCE_PATH / name
-        if source.is_symlink():
-            raise SkillPackageError(f"skill.package: expected a regular directory: {source}")
-        shutil.copytree(source, target, symlinks=True)
-        validate_package(target, name)
-        (target / "runtime.json").write_text(json.dumps(binding, indent=2) + "\n")
-    return directory
+def write_json(path, value):
+    path.write_bytes((json.dumps(value, indent=2, ensure_ascii=False) + "\n").encode())
 
 
-def install(install_root: str) -> dict[str, Path]:
-    """Install all four public skills in one recoverable replacement."""
-    for name in SKILLS:
-        installation_destination(install_root, runtime_root() / SKILL_RESOURCE_PATH / name, name)
-    with tempfile.TemporaryDirectory(prefix="assurance-skill-") as temporary:
-        source = _prepared_source(Path(temporary), bind_runtime=True)
-        return install_skills(SKILLS, install_root, source)
+def registration(release, python=None):
+    template = runtime_root() / Path(SKILL_RESOURCE_PATH).parent / "mcp.json"
+    document = json.loads(template.read_bytes())
+    server = document["mcpServers"][SERVER_NAME]
+    server["args"] = [arg.format(software_release=release) for arg in server["args"]]
+    if python is not None:
+        server["command"] = python
+        server["args"] = ["-I", "-m", "continuous_assurance", *server["args"]]
+    return document
 
 
-def export_plugin(output: Path) -> Path:
-    """Export four skills and the generic MCP launcher with portable release bindings."""
+def export_plugin(output: Path, *, python=None) -> Path:
+    """Reserve a new directory and populate it from the running release's assets."""
     source = runtime_root() / SKILL_RESOURCE_PATH
-    if not output.is_absolute() or output.resolve().is_relative_to(source.resolve()):
-        raise SkillPackageError("skill.destination: use an absolute output outside the source skills")
-    # mkdir reserves the destination and refuses every existing file, link, or directory.
+    if not output.is_absolute() or output.resolve().is_relative_to(source.parent.resolve()):
+        raise SkillPackageError("skill.destination: use an absolute output outside the source plugin")
     output.mkdir(parents=True, exist_ok=False)
     try:
-        with tempfile.TemporaryDirectory(prefix="assurance-skill-") as temporary:
-            prepared = _prepared_source(Path(temporary), bind_runtime=False)
-            install_skills(SKILLS, str(output / "skills"), prepared)
+        release = software_release()
+        binding = {"software_release": release}
+        if python is not None:
+            binding["python"] = python
+        for name in SKILLS:
+            package = source / name
+            validate_package(package, name)
+            target = output / "skills" / name
+            shutil.copytree(package, target, symlinks=True)
+            write_json(target / "runtime.json", binding)
         shutil.copyfile(runtime_root() / "docs/install-skills.md", output / "README.md")
         shutil.copyfile(runtime_root() / "LICENSE", output / "LICENSE")
-        manifest = {"name": PLUGIN, "version": software_release(),
-                    "description": "Create and maintain a Design Graph, propose changes, "
-                                   "explore the design, and trace modeling"}
-        (output / "plugin.json").write_text(json.dumps({
-            "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
-            **manifest, "extensions": {"com.openai": {"requires_local_executor": True}},
-        }, indent=2) + "\n")
-        claude = output / ".claude-plugin"
-        claude.mkdir()
-        (claude / "plugin.json").write_text(json.dumps({
-            **manifest, "displayName": DISPLAY_NAME, "author": {"name": "Hirendra Rathor"}, "license": "MIT",
-        }, indent=2) + "\n")
-        registration = {"mcpServers": {SERVER_NAME: {
-            "type": "stdio", "command": "ca", "args": ["mcp", "serve", "--expected-release", software_release()]}}}
-        (output / "mcp.json").write_text(json.dumps({
-            "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json", **registration}, indent=2) + "\n")
-        (output / ".mcp.json").write_text(json.dumps(registration, indent=2) + "\n")
-        codex = output / ".codex-plugin"
-        codex.mkdir()
-        (codex / "plugin.json").write_text(json.dumps({**manifest, "skills": "./skills/",
-            "interface": {"displayName": DISPLAY_NAME}, "mcpServers": "./.mcp.json", "requires_local_executor": True}, indent=2) + "\n")
+        # Codex selects the portable format when root plugin.json exists. Its
+        # command must be bare or plugin-relative. Native manifests support
+        # the selected virtual environment's absolute interpreter on both hosts.
+        for filename in (MANIFESTS if python is None else MANIFESTS[1:]):
+            manifest = json.loads((source.parent / filename).read_bytes())
+            (output / filename).parent.mkdir(exist_ok=True)
+            write_json(output / filename, {**manifest, "version": release})
+        declaration = registration(release, python)
+        if python is None:
+            write_json(output / "mcp.json", declaration)
+        write_json(output / ".mcp.json", {"mcpServers": declaration["mcpServers"]})
     except BaseException:
         shutil.rmtree(output)
         raise
     return output
 
 
-def check_plugin_registration(output):
-    """Verify both portable MCP declarations against the running release."""
-    expected = {"type": "stdio", "command": "ca",
-                "args": ["mcp", "serve", "--expected-release", software_release()]}
-    for name in ("mcp.json", ".mcp.json"):
-        value = json.loads((output / name).read_text())
-        if value.get("mcpServers", {}).get(SERVER_NAME) != expected:
-            raise SkillPackageError("skill.runtime: Export this plugin again from the selected runtime release.")
-    return {"server": SERVER_NAME, "config_file": str(output / "mcp.json")}
+def check_plugin_registration(output, *, python=None):
+    expected = registration(software_release(), python)
+    configs = {".mcp.json": {"mcpServers": expected["mcpServers"]}}
+    if python is None:
+        configs["mcp.json"] = expected
+    for name, document in configs.items():
+        if json.loads((output / name).read_bytes()) != document:
+            raise SkillPackageError(f"skill.runtime: {output / name} differs from this runtime's plugin launcher.")
+    return {"server": SERVER_NAME, "config_file": str(output / (".mcp.json" if python else "mcp.json"))}
+
+
+def bundle_digest(root):
+    """Identify the files an assistant can load, independent of cache permissions."""
+    if not root.is_dir() or is_link(root):
+        return None
+    digest = hashlib.sha256()
+    for path in sorted(root.rglob("*")):
+        if is_link(path) or not (path.is_file() or path.is_dir()):
+            raise SkillPackageError(f"skill.package: unexpected plugin member {path}")
+        if path.is_file() and path.name != ".DS_Store":
+            digest.update(path.relative_to(root).as_posix().encode() + b"\0")
+            digest.update(hashlib.sha256(path.read_bytes()).digest())
+    return digest.hexdigest()

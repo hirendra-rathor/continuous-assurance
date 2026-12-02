@@ -170,72 +170,34 @@ From the activated wheel environment, configure the assistant you use. You can c
 Assistant values are case-insensitive in both commands: `Codex` and `CODEX`
 work like `codex`, and `Claude` works like `claude`.
 
-Setup installs all four skills, binds them and one generic MCP registration
-to the same interpreter, and remembers this profile for upgrades. It replaces the
-retired `ca skills install` command. Project paths are selected when the server
-is used, so one registration serves every project.
+Install the selected assistant’s CLI on your search path before running setup.
+Pip places the local catalog at
+`<venv>/share/continuous-assurance/marketplace/.claude-plugin/marketplace.json`.
+Setup checks its wheel-recorded digest, prepares the plugin beside it, and
+registers that permanent marketplace directory. The four skills and stdio
+server use the environment’s absolute Python path and wheel release. You can
+start the assistant outside the activated environment.
 
-Run `ca` for a short introduction or `ca --help` for the command overview.
-Setup reports what it installed and how to begin a new assistant session.
-Use `--verbose` with setup or Doctor to show installation paths and runtime
-details. Use `--format json` when a script needs their structured results;
-human-readable text is the default. The JSON result is written to standard
-output without surrounding instructions. An unsuccessful command exits nonzero.
+Open the assistant’s plugin manager and look for **Continuous Assurance MCP**
+(`continuous-assurance-mcp@continuous-assurance-toolkit`). You can disable,
+enable or uninstall it there. If the public two-skill **Continuous Assurance**
+edition is already installed in this profile, uninstall it before running setup,
+even if it is disabled. You can keep its GitHub marketplace registered.
+An existing local marketplace with the same ID and a different source requires
+your attention before setup can register this environment. On managed devices,
+the administrator may need to allow this local marketplace and its Python launcher.
 
-Setup replaces earlier `ca-` skill folders that carry its ownership marker and
-preserves unrelated skills and configuration. If a destination such as
-`skills/design-proposal/` already contains a skill that setup cannot identify
-as its own, setup leaves the profile’s skills and MCP settings in place. Move the conflicting
-folder outside the profile’s skills directory to preserve it, then rerun setup.
-If this happens during `ca upgrade`, use the retry command printed for that profile.
+Use `--profile-root PATH` to install in an alternate assistant profile, or
+`--default-profile` to select your ordinary per-user profile. For an alternate
+profile, set `CODEX_HOME` or `CLAUDE_CONFIG_DIR` to the same directory before
+starting that assistant or running Doctor. If setup is interrupted, repeat the
+printed command. It checks which native operations completed before retrying.
 
-Setup refuses an existing `continuous-assurance` server entry unless a prior
-setup owns its unchanged launcher. Rename or remove a conflicting entry before retrying. Owned server
-options such as timeouts are retained. Setup stages the full integration and
-records recovery data before publication. A failed publication restores prior
-content; the next setup recovers an interrupted transaction. If setup detects a
-concurrent edit to a destination, it preserves that edit, restores the other
-destinations, and reports the affected paths. Retry setup after those settings
-are idle. A damaged or incompatible recovery journal requires inspection before
-retrying. Keep assistant settings and setup processes idle during updates.
-
-The runtime retains its coordinated recovery journal beside its integration registry
-under the virtual environment's `.continuous-assurance` directory. Keep the
-profiles and state in a location you control. On POSIX, setup checks ownership
-and write permissions on the selected paths and their ancestors. On Windows,
-use your per-user directories on local NTFS. An older
-profile-local transaction directory requires manual inspection; it cannot authorize
-automatic restoration. Keep its contents until the interrupted installation has
-been reconciled.
-
-| Assistant | Skills | MCP configuration |
-| --- | --- | --- |
-| Codex | `$CODEX_HOME/skills`, default `~/.codex/skills` | `$CODEX_HOME/config.toml` |
-| Claude Code | `$CLAUDE_CONFIG_DIR/skills`, default `~/.claude/skills` | `~/.claude.json`, or `$CLAUDE_CONFIG_DIR/.claude.json` with an explicit profile |
-
-`ca setup --assistant codex --profile-root /absolute/test-profile` selects a
-complete alternate profile. Launch the assistant with its corresponding profile
-variable set to that directory; use the same variable when running Doctor.
-For Codex, add `--skills-root PATH` to choose a `skills` directory outside
-the profile. Use an absolute path whose final directory is named `skills`.
-When you select the Codex profile
-through its environment, `CODEX_SKILLS_INSTALL_ROOT` selects that directory.
-To target the assistant's ordinary per-user configuration while an alternate
-profile is active, run setup with `--default-profile`. For Claude Code this
-selects `~/.claude.json` and the skills under `~/.claude`. Printed repair
-commands use these options so you can paste them in a shell with another
-profile active.
-
-Doctor checks the wheel, prerequisites, all four skills, and the owned MCP
-registration. Its Git check verifies that checkout inspection can suppress
-fetches for missing objects. If the check fails, install Git with `--no-lazy-fetch`
-support or a distribution update that backports the environment guard.
-Its concise status table reports configuration checks, not a live
-assistant connection. Use `--assistant codex` or `--assistant claude` to select
-the assistant; the former `--host` selector is no longer accepted. Correct
-reported failures, then start a fresh assistant session. Setup errors name the
-actual settings file and print a shell-quoted retry command for the selected
-interpreter and profile, including a separate skills directory when configured.
+Doctor checks the wheel, bundled modeler, enabled plugin, skill bindings, and
+MCP declaration in the installed bundle. Its Git check requires support for
+`--no-lazy-fetch` or a distribution that backports the environment guard.
+Use `--verbose` for paths and `--format json` for structured results.
+Start a fresh assistant session to verify the actual connection.
 Ask `design-graph` to build or maintain a Design Graph, `design-proposal`
 for a proposal, or `trace-modeling` for a modeling walkthrough. Explore Design
 can be selected for ordinary system questions or invoked explicitly. No extra
@@ -303,22 +265,21 @@ MCP dependencies are included automatically. Pip is prepared automatically if it
 is missing. System Python and editable development installations are rejected;
 update a development checkout through its existing development workflow.
 
-After dependency reconciliation, the new runtime automatically refreshes every profile
-remembered by setup, including skills and MCP registration. It forgets profiles
-whose ownership receipt was deleted or rebound to another runtime, without
-changing or recreating those profiles. Other conflicts do not block the remaining
-refreshes. The command names each assistant it could not update, explains the error,
-and prints a retry command that keeps its original configuration directory.
-Resolve the error and run that command, or run `ca setup --refresh` to retry all
-configured assistants from the activated runtime. The printed retry command
-uses that runtime's full Python path, so it also works without activation.
-A failure to update assistant settings does not undo a
-completed package update; you do not need to reinstall the package. A successful
-refresh needs no additional setup command. The output distinguishes changed
-profiles from profiles that are already current. Start a new assistant session
-when the package or its assistant configuration changed; an unchanged release
-and unchanged profiles do not require a restart. Development code is reinstalled
-even at the same version, so development upgrades still require a new session.
+After dependency reconciliation, the updated runtime refreshes its recorded
+assistant profiles. It publishes the current wheel’s plugin at the same catalog
+path, runs Claude Code’s native update when needed, and replaces stale enabled
+Codex caches through native plugin add. It preserves disablement and uninstall
+choices. After enabling a previously disabled Codex plugin, run
+`ca setup --refresh` to load any deferred update. Removing the local marketplace
+retires that profile from refresh. Registering the catalog from a different toolkit
+environment also retires the previous runtime’s record once it verifies the new owner.
+
+A failed profile update reports its reason and a retry command for that
+interpreter and profile. Other profiles still receive their updates. Correct
+the cause and run the printed command or `ca setup --refresh`. The Python
+package has already been updated. Start a fresh assistant session when the
+package or loaded plugin changed, including after a same-version development
+upgrade.
 
 If the package source cannot be reached before installation begins, correct the
 connection problem and retry `ca upgrade`, retaining any `--version` selection.
@@ -339,13 +300,6 @@ with stable inputs and `--exclusive` to run the current checks without rewriting
 model records. Associate a shared model using `ca associate-model MODEL` from the source worktree. Verification reports whether
 the current records also establish a usable baseline; it cannot qualify another
 source revision or incomplete baseline coverage.
-
-If you previously registered a project-specific server with `--source-root`,
-remove that old MCP entry from the assistant configuration and run
-`ca setup --assistant codex` or `ca setup --assistant claude` in the same profile.
-Older entries may have names such as `assurance_queue`; automatic refresh does
-not own or remove them. The generic registration selects projects through
-`open_workspace`, and the server no longer accepts `--source-root`.
 
 After updating the runtime, re-export any portable plugins and check them with
 `ca modeler doctor --plugin-root /absolute/path/to/plugin` so their release bindings
@@ -384,7 +338,6 @@ Load the directory through the assistant's plugin mechanism, start a fresh
 session, and run `ca modeler doctor --plugin-root /absolute/path/to/continuous-assurance-mcp`
 from that runtime. To invoke a plugin skill explicitly, use its namespace, for
 example `$continuous-assurance-mcp:design-graph` in Codex or
-`/continuous-assurance-mcp:design-graph` in Claude Code. Avoid installing both this plugin and a personal setup for the
-same assistant profile, because that would expose duplicate skills and servers.
+`/continuous-assurance-mcp:design-graph` in Claude Code. Use a separate profile when testing an export alongside a toolkit-managed installation.
 After a runtime upgrade, export the plugin again from the matching release;
 profile refresh does not rewrite independently distributed plugins.

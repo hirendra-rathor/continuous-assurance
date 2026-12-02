@@ -46,6 +46,8 @@ def make_predecessor(candidate, directory, version, index, channel):
                 data = data.replace(old, f"CHANNEL = {channel!r}".encode())
             if name.startswith(prefix):
                 name = info + name[len(prefix):]
+            elif name.startswith(f"continuous_assurance-{version}.data/"):
+                name = name.replace(f"-{version}.data/", f"-{previous}.data/", 1)
             target.writestr(name, data)
             digest = base64.urlsafe_b64encode(hashlib.sha256(data).digest()).rstrip(b"=").decode()
             writer.writerow((name, "sha256=" + digest, len(data)))
@@ -158,22 +160,23 @@ def main():
         f'<a href="{predecessor.as_uri()}">{predecessor.name}</a>\n'
         f'<a href="{candidate.as_uri()}">{candidate.name}</a>\n', encoding="utf-8")
     pip = [sys.executable, "-I", "-m", "pip", "--isolated", "install", "--no-deps", "--index-url", index]
-    profiles = [(host, Path(os.environ[var])) for host, var in (("codex", "CODEX_HOME"), ("claude", "CLAUDE_CONFIG_DIR"))]
 
     def install_previous():
         command([*pip, "--force-reinstall", f"continuous-assurance=={previous}"])
-        command(["ca", "setup", "--refresh"])
-        for _, profile in profiles:
-            assert json.loads((profile / "skills/design-graph/runtime.json").read_bytes())["software_release"] == previous
+        refreshed = json.loads(command(["ca", "setup", "--refresh", "--format", "json"]).stdout)
+        assert {entry["assistant"] for entry in refreshed["integrations"]} == {"claude", "codex"}
+        for entry in refreshed["integrations"]:
+            binding = Path(entry["installed_path"]) / "skills/design-graph/runtime.json"
+            assert json.loads(binding.read_bytes())["software_release"] == previous
 
     def check_updated():
         assert command(["ca", "--version"]).stdout.strip() == version
         bundled_opa = metadata.distribution("continuous-assurance").locate_file("continuous_assurance/_bin/opa.exe")
-        for host, profile in profiles:
-            assert json.loads((profile / "skills/design-graph/runtime.json").read_bytes())["software_release"] == version
+        for host in ("codex", "claude"):
             result = command(["ca", "modeler", "doctor", "--assistant", host, "--format", "json"])
             report = json.loads(result.stdout)
             assert report["outcome"] == "pass" and Path(report["opa"]) == bundled_opa, report
+            assert json.loads((Path(report["skill_directory"]) / "design-graph/runtime.json").read_bytes())["software_release"] == version
         command([sys.executable, "-m", "pip", "check"])
 
     command([*pip, "--force-reinstall", str(predecessor)])
