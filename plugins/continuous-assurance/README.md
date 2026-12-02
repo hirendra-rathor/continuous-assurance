@@ -3,7 +3,9 @@
 Use these skills with Codex or Claude Code to connect the behavior users expect to the design decisions and tests behind it.
 
 - **Design Proposal** takes a proposed change through all six design perspectives before implementation. Your assistant diagrams how the affected parts would work together and identifies a test that would distinguish the new behavior from what the software does today. You can question a rule or revise the plan before approving it. Try “Propose a change that lets a reader edit a saved note.”
-- **Explore Design** explains how your system works today. Your assistant connects one case across six perspectives, then diagrams the actual collaboration and cites the code and tests that establish the outcome. Try “When a reader reopens the app, where does their saved note come from, and which part of that path do the tests cover?”
+- **Explore Design** uses the six perspectives to explain how your system works today. Your assistant follows one case through the code, cites evidence from tests and documentation, and points out what still needs checking. By default, the answer includes a six-perspective overview followed by one or more collaboration diagrams. Try “When a reader reopens the app, where does their saved note come from, and which part of that path do the tests cover?”
+
+The line-counter examples follow the same input through both skills. [Explore the existing behavior](skills/explore-design/references/diagram-examples.md) · [Review the proposed change](skills/design-proposal/references/diagram-examples.md)
 
 ## The six design perspectives
 
@@ -34,7 +36,7 @@ codex plugin add continuous-assurance@continuous-assurance-plugins
 
 In a new Claude Code session, use `/design-proposal` or `/explore-design`. In Codex, type `$` and search for `design-proposal` or `explore-design` in the skill picker. If you’ve already installed a skill named `design-proposal` or `explore-design`, choose the entry with the `continuous-assurance:` prefix to use this plugin’s copy.
 
-Both skills work directly with your repository. The diagram examples follow one line counter from its [existing behavior](skills/explore-design/references/diagram-examples.md) to a [proposed change](skills/design-proposal/references/diagram-examples.md). See [LICENSE](LICENSE) for the MIT license.
+Both skills work directly with your repository. The plugin includes their instructions, references, and diagram examples. See [LICENSE](LICENSE) for the MIT license.
 
 ## Privacy and support
 
