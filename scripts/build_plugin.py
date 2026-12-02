@@ -8,6 +8,7 @@ import re
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
+from urllib.parse import urlsplit
 from zipfile import ZIP_DEFLATED, BadZipFile, ZipFile, ZipInfo
 
 
@@ -16,7 +17,7 @@ CATALOG = Path(".claude-plugin/marketplace.json")
 MANIFEST = ".claude-plugin/plugin.json"
 NAME = "continuous-assurance"
 SKILLS = ("design-proposal", "explore-design")
-PACKAGE_FILES = {MANIFEST, "plugin.json", "LICENSE", "README.md"}
+PACKAGE_FILES = {MANIFEST, "plugin.json", "LICENSE", "README.md", "PRIVACY.md"}
 DIST = Path("dist")
 
 
@@ -51,7 +52,103 @@ def validate_catalog(data):
         raise ValueError(f"{CATALOG} must list only {NAME} from ./{PLUGIN.as_posix()}")
 
 
+def validate_listing_entries(listing, field, max_entries, max_length):
+    entries = listing.get(field, [])
+    if field == "defaultPrompt" and isinstance(entries, str):
+        entries = [entries]
+    if not isinstance(entries, list):
+        expected = "a string or an array of strings" if field == "defaultPrompt" else "an array of strings"
+        raise ValueError(f"OpenAI {field} must be {expected}")
+    if len(entries) > max_entries:
+        raise ValueError(f"OpenAI {field} accepts at most {max_entries} text entries")
+    for entry in entries:
+        if (not isinstance(entry, str) or not entry.strip() or entry.splitlines() != [entry]
+                or len(entry) > max_length):
+            raise ValueError(f"OpenAI {field} entries must be nonblank, single-line strings "
+                             f"of at most {max_length} characters")
+
+
+def validate_directory_listing(listing, manifest):
+    if listing.get("displayName") != manifest["displayName"]:
+        raise ValueError("The OpenAI and Claude displayName must match")
+    limits = {"displayName": 30, "shortDescription": 30, "longDescription": 4000, "developerName": 80}
+    for field, limit in limits.items():
+        value = listing.get(field)
+        if not isinstance(value, str) or not value.strip() or len(value) > limit:
+            raise ValueError(f"OpenAI {field} must be nonblank and at most {limit} characters")
+        if field != "longDescription" and value.splitlines() != [value]:
+            raise ValueError(f"OpenAI {field} must fit on one line")
+    if not isinstance(listing.get("category"), str) or not listing["category"].strip():
+        raise ValueError("The OpenAI listing needs a category")
+    validate_listing_entries(listing, "defaultPrompt", 3, 128)
+    validate_listing_entries(listing, "capabilities", 20, 120)
+    for field in ("websiteURL", "privacyPolicyURL", "supportURL"):
+        if field == "websiteURL" and field not in listing:
+            continue
+        value = listing.get(field)
+        url = urlsplit(value) if isinstance(value, str) else None
+        if not url or url.scheme != "https" or not url.hostname or url.username is not None:
+            raise ValueError(f"OpenAI {field} must be an HTTPS URL without embedded credentials")
+        if len(value) > 1024:
+            raise ValueError(f"OpenAI {field} must be at most 1024 characters")
+    for claude, openai in (("privacyPolicyUrl", "privacyPolicyURL"), ("supportUrl", "supportURL")):
+        if manifest.get(claude) != listing[openai]:
+            raise ValueError(f"Claude {claude} must match OpenAI {openai}")
+
+
+def validate_shared_icon(listing, manifest, files):
+    icon = manifest.get("icon")
+    if not isinstance(icon, str) or not icon.startswith("./") or icon[2:] not in files:
+        raise ValueError("The Claude icon must reference a packaged PNG using a ./ path")
+    if listing.get("logo") != icon or listing.get("composerIcon") != icon:
+        raise ValueError("OpenAI logo and composerIcon must reference the shared Claude icon")
+    data = files[icon[2:]]
+    if (not data.startswith(b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR")
+            or not data.endswith(b"\x00\x00\x00\x00IEND\xaeB\x60\x82")):
+        raise ValueError("The shared icon must be a PNG with a header and an end chunk")
+    width = int.from_bytes(data[16:20], "big")
+    height = int.from_bytes(data[20:24], "big")
+    # Claude Code 2.1.332 recommends these bounds in the ICON_MISSING finding from
+    # `claude plugin validate --profile directory`. Use them for the shared PNG.
+    if width != height or not 512 <= width <= 2048 or len(data) >= 2_000_000:
+        raise ValueError("The shared PNG must meet Claude's icon guidance "
+                         "(square, 512 to 2048 pixels, under 2 MB)")
+
+
+def validate_manifests(files):
+    manifest = json.loads(files[MANIFEST])
+    if manifest["name"] != NAME:
+        raise ValueError(f"Expected plugin name {NAME} in {PLUGIN / MANIFEST}")
+    shared_metadata = {"name", "version", "description", "author", "license", "repository",
+                       "homepage", "keywords"}
+    claude_listing = {"displayName", "icon", "privacyPolicyUrl", "supportUrl"}
+    extra = manifest.keys() - shared_metadata - claude_listing
+    if extra:
+        raise ValueError(f"Unexpected fields in skills-only plugin metadata: {', '.join(sorted(extra))}")
+    portable = json.loads(files["plugin.json"])
+    expected = {key: value for key, value in manifest.items() if key in shared_metadata}
+    expected["$schema"] = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json"
+    extensions = portable.pop("extensions", None) if isinstance(portable, dict) else None
+    if portable != expected:
+        raise ValueError(f"{PLUGIN}/plugin.json must match the portable metadata in {MANIFEST}")
+    # Only the listing varies by provider. Other extension settings can declare runtime components.
+    try:
+        listing = extensions["com.openai"]["interface"]
+    except (KeyError, TypeError):
+        listing = None
+    if not isinstance(listing, dict) or extensions != {"com.openai": {"interface": listing}}:
+        raise ValueError('Provider settings for the skills-only plugin must be under extensions["com.openai"].interface')
+    validate_directory_listing(listing, manifest)
+    validate_shared_icon(listing, manifest, files)
+    version = manifest["version"]
+    version_format = r"[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?"
+    if not isinstance(version, str) or not re.fullmatch(version_format, version):
+        raise ValueError(f"Invalid plugin version in {PLUGIN / MANIFEST}: {version!r}")
+    return manifest
+
+
 def validate_package(files):
+    """Reject the first invalid build input before staging any files."""
     missing = PACKAGE_FILES - files.keys()
     if missing:
         raise ValueError(f"Missing plugin files: {', '.join(sorted(missing))}")
@@ -59,24 +156,7 @@ def validate_package(files):
     for path in files:
         if path not in PACKAGE_FILES and not path.startswith(folders):
             raise ValueError(f"Unexpected file in the skills-only plugin: {path}")
-    manifest = json.loads(files[MANIFEST])
-    if manifest["name"] != NAME:
-        raise ValueError(f"Expected plugin name {NAME} in {PLUGIN / MANIFEST}")
-    metadata = {"name", "version", "displayName", "description", "author", "license", "repository",
-                "homepage", "keywords"}
-    extra = manifest.keys() - metadata
-    if extra:
-        raise ValueError(f"Unexpected fields in skills-only plugin metadata: {', '.join(sorted(extra))}")
-    portable = {key: value for key, value in manifest.items() if key != "displayName"}
-    portable["$schema"] = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json"
-    portable["extensions"] = {"com.openai": {"interface": {"displayName": manifest["displayName"]}}}
-    if json.loads(files["plugin.json"]) != portable:
-        raise ValueError(f"{PLUGIN}/plugin.json must match the portable metadata in {MANIFEST}")
-    version = manifest["version"]
-    version_format = r"[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?"
-    if not isinstance(version, str) or not re.fullmatch(version_format, version):
-        raise ValueError(f"Invalid plugin version in {PLUGIN / MANIFEST}: {version!r}")
-
+    manifest = validate_manifests(files)
     for name in SKILLS:
         prefix = f"skills/{name}/"
         for required in ("SKILL.md", "agents/openai.yaml"):
