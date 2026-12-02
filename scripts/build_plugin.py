@@ -75,7 +75,7 @@ def validate_https_url(label, value):
 
 
 def validate_claude_listing(manifest):
-    for field in ("homepage", "documentationUrl"):
+    for field in ("homepage", "documentationUrl", "termsOfServiceUrl"):
         if field in manifest:
             validate_https_url(f"Claude {field}", manifest[field])
     if "keywords" in manifest:
@@ -87,10 +87,10 @@ def validate_claude_listing(manifest):
         classification = manifest["classification"]
         if not isinstance(classification, dict) or not classification:
             raise ValueError("Claude classification must be a nonempty object")
-        if "work_department" in classification:
-            department = classification["work_department"]
-            if not isinstance(department, str) or not department.strip():
-                raise ValueError("Claude classification.work_department must be a nonblank string")
+        # This plugin supplies classification to identify its department in the directory.
+        department = classification.get("work_department")
+        if not isinstance(department, str) or not department.strip():
+            raise ValueError("Claude classification.work_department must be a nonblank string")
 
 
 def validate_directory_listing(listing, manifest):
@@ -114,6 +114,8 @@ def validate_directory_listing(listing, manifest):
         validate_https_url(f"OpenAI {field}", value)
         if len(value) > 1024:
             raise ValueError(f"OpenAI {field} must be at most 1024 characters")
+    if "homepage" in manifest and "websiteURL" in listing and manifest["homepage"] != listing["websiteURL"]:
+        raise ValueError("OpenAI websiteURL must match the plugin homepage when both are present")
     shared_links = (
         ("privacyPolicyUrl", "privacyPolicyURL"),
         ("supportUrl", "supportURL"),

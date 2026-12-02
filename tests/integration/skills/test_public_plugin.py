@@ -133,6 +133,7 @@ LISTING = (*OPENAI, "interface")
     ((*LISTING, "capabilities"), ["Two\nlines"], "capabilities entries must be nonblank, single-line strings"),
     ((*LISTING, "websiteURL"), "http://example.com", "websiteURL must be an HTTPS URL"),
     ((*LISTING, "websiteURL"), "https://example.com/".ljust(1025, "x"), "websiteURL must be at most 1024"),
+    ((*LISTING, "websiteURL"), "https://example.com/another-project", "websiteURL must match the plugin homepage"),
     ((*LISTING, "supportURL"), "file:///tmp/support", "supportURL must be an HTTPS URL"),
     ((*LISTING, "supportURL"), "https://user@example.com/", "without embedded credentials"),
     ((*LISTING, "privacyPolicyURL"), "", "privacyPolicyURL must be an HTTPS URL"),
@@ -164,6 +165,11 @@ def test_valid_optional_listing_fields_build(checkout, optional_fields):
     for field in ("defaultPrompt", "capabilities", "websiteURL"):
         listing.pop(field, None)
     listing.update(optional_fields)
+    if "websiteURL" in optional_fields:
+        claude_path = checkout / PACKAGE / ".claude-plugin/plugin.json"
+        claude = json.loads(claude_path.read_bytes())
+        claude["homepage"] = manifest["homepage"] = optional_fields["websiteURL"]
+        claude_path.write_text(json.dumps(claude))
     path.write_text(json.dumps(manifest))
     run_git(checkout, "commit", "-am", "Set optional listing fields")
     result = build(checkout)
@@ -191,11 +197,13 @@ def test_missing_or_different_claude_listing_link_stops_the_build(checkout, fiel
     ("homepage", "http://example.com", "Claude homepage must be an HTTPS URL"),
     ("documentationUrl", "README.md", "Claude documentationUrl must be an HTTPS URL"),
     ("documentationUrl", "https://user@example.com/docs", "without embedded credentials"),
+    ("termsOfServiceUrl", "http://example.com/terms", "Claude termsOfServiceUrl must be an HTTPS URL"),
     ("keywords", "software-design", "keywords must be a nonempty array of nonblank strings"),
     ("keywords", [], "keywords must be a nonempty array of nonblank strings"),
     ("keywords", ["software-design", "  "], "keywords must be a nonempty array of nonblank strings"),
     ("classification", {}, "classification must be a nonempty object"),
     ("classification", "engineering", "classification must be a nonempty object"),
+    ("classification", {"work_departmnt": "engineering"}, "classification.work_department must be a nonblank string"),
     ("classification", {"work_department": ["engineering"]}, "classification.work_department must be a nonblank string"),
 ])
 def test_invalid_claude_directory_fields_stop_the_build(checkout, field, value, diagnostic):
@@ -203,6 +211,23 @@ def test_invalid_claude_directory_fields_stop_the_build(checkout, field, value, 
     manifest = json.loads(path.read_bytes())
     manifest[field] = value
     path.write_text(json.dumps(manifest))
+    assert_build_rejected(checkout, diagnostic)
+
+
+@pytest.mark.parametrize(("claude_terms", "diagnostic"), [
+    (None, "Claude termsOfServiceUrl must be an HTTPS URL"),
+    ("https://example.com/terms", "Claude termsOfServiceUrl must match OpenAI termsOfServiceURL"),
+])
+def test_claude_terms_with_no_openai_terms(checkout, claude_terms, diagnostic):
+    plugin = checkout / PACKAGE
+    claude_path = plugin / ".claude-plugin/plugin.json"
+    claude = json.loads(claude_path.read_bytes())
+    claude["termsOfServiceUrl"] = claude_terms
+    claude_path.write_text(json.dumps(claude))
+    portable_path = plugin / "plugin.json"
+    portable = json.loads(portable_path.read_bytes())
+    del portable["extensions"]["com.openai"]["interface"]["termsOfServiceURL"]
+    portable_path.write_text(json.dumps(portable))
     assert_build_rejected(checkout, diagnostic)
 
 
