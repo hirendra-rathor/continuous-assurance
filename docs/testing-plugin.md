@@ -17,7 +17,9 @@ The build checks the [repository catalog](../.claude-plugin/marketplace.json) an
 
 When releasing changed plugin contents, update the version in both `.claude-plugin/plugin.json` and `plugin.json` inside the plugin folder. The build checks that their shared metadata agrees. A Git tag on that commit lets users install the same release by name.
 
-Edit the OpenAI listing in `plugin.json` under `extensions["com.openai"].interface`. Both listings use the same C-and-tick icon and link to GitHub Issues for support. Their privacy links point to the policy on `main`. After merging and before submitting, open the privacy and support links as a visitor. [Shared icon](../plugins/continuous-assurance/assets/icon.png) · [Plugin privacy policy](../plugins/continuous-assurance/PRIVACY.md)
+Set the homepage and keywords in both manifests. Edit the Claude listing in `.claude-plugin/plugin.json` and the OpenAI listing in `plugin.json` under `extensions["com.openai"].interface`. Both listings use the [same icon](../plugins/continuous-assurance/assets/icon.png) and link to GitHub Issues, the [privacy policy](../plugins/continuous-assurance/PRIVACY.md), and the plugin’s [terms of use](../plugins/continuous-assurance/README.md#terms-of-use).
+
+Before directory submission, open the listing links as a visitor and check that the documentation and terms links land on their README headings. When new terms are still on a release-candidate branch, a GitHub permalink to the commit containing them lets a reviewer read them before the merge.
 
 ## Review and publish a GitHub Release
 

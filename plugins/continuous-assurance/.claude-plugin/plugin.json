@@ -1,14 +1,21 @@
 {
   "name": "continuous-assurance",
   "displayName": "Continuous Assurance",
-  "version": "0.2.0-rc.1",
+  "version": "0.2.0-rc.2",
   "description": "Build assurance into every software change by enforcing a consistent design methodology with your coding assistant.",
   "author": {
     "name": "Hirendra Rathor"
   },
+  "homepage": "https://hirendra-rathor.github.io/#current-work",
   "repository": "https://github.com/hirendra-rathor/continuous-assurance",
   "license": "MIT",
+  "keywords": ["software-design", "software-architecture", "design-proposals", "codebase-exploration", "test-design"],
+  "classification": {
+    "work_department": "engineering"
+  },
+  "documentationUrl": "https://github.com/hirendra-rathor/continuous-assurance/blob/main/plugins/continuous-assurance/README.md#install-and-invoke-the-plugin",
   "privacyPolicyUrl": "https://github.com/hirendra-rathor/continuous-assurance/blob/main/plugins/continuous-assurance/PRIVACY.md",
   "supportUrl": "https://github.com/hirendra-rathor/continuous-assurance/issues",
+  "termsOfServiceUrl": "https://github.com/hirendra-rathor/continuous-assurance/blob/434ff25fdd89d10209ede15ac4a97eda30cd8808/plugins/continuous-assurance/README.md#terms-of-use",
   "icon": "./assets/icon.png"
 }
