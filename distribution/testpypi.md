@@ -1,9 +1,10 @@
-# Publish a reviewed candidate to TestPyPI
+# Publish reviewed wheels to TestPyPI or PyPI
 
-The [TestPyPI candidate workflow](../.github/workflows/publish-testpypi.yml)
-builds and tests the five platform wheels. A maintainer reviews those wheels
-before selecting the build in a second manual run that publishes them to TestPyPI.
-Both runs use `main` in `hirendra-rathor/continuous-assurance`.
+The [Python package release workflow](../.github/workflows/publish-testpypi.yml)
+builds and tests the five platform wheels once. A maintainer reviews the build
+and selects its run ID and attempt in a separate publication run for each
+destination. Build and publication runs use `main` in
+`hirendra-rathor/continuous-assurance`.
 
 ## Build and review
 
@@ -31,33 +32,67 @@ jq '.source, .version' reviewed/candidate.json
 ```
 
 Compare the repository, revision and attempt in `candidate.json` with the
-selected run. Archive the wheels and manifests if you need them beyond 30 days.
+selected run. If you identify a release by tag, check that the tag matches the
+version declared in the build commit and resolves to the revision in the manifest.
+Archive the wheels and manifests if you need them beyond 30 days.
 `expected-artifacts.yaml` contains the filenames and hashes for qualification.
 `install-manifest.json` adds the locked runtime dependencies used by the installer.
 
+## Configure publishing and production approval
+
+Each index has its own Trusted Publisher registration for the `continuous-assurance`
+project. Use GitHub owner `hirendra-rathor`, repository `continuous-assurance`,
+and workflow filename `publish-testpypi.yml` in both registrations. Release
+manifests identify the builder by that filename, which the managed installer checks.
+
+| Index | GitHub environment | Publisher registration |
+| --- | --- | --- |
+| TestPyPI | `testpypi` | [TestPyPI project settings](https://test.pypi.org/manage/project/continuous-assurance/settings/publishing/) |
+| PyPI | `pypi` | [PyPI project settings](https://pypi.org/manage/project/continuous-assurance/settings/publishing/) or a [pending publisher for the first upload](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/) |
+
+In GitHub, restrict deployments for each environment to the `main` branch. For `pypi`,
+enable **Required reviewers**, select the people or teams allowed to approve
+production, and clear **Allow administrators to bypass configured protection
+rules**. Before handing off wheels for production, the workflow checks that
+GitHub reports a required reviewer and has disabled bypass. GitHub then holds
+the upload job until a reviewer approves the deployment.
+[Repository environment settings](https://github.com/hirendra-rathor/continuous-assurance/settings/environments)
+
+Only the two upload jobs can request a Trusted Publishing token. The TestPyPI
+job uses the reviewed wheel hashes and disables separate Sigstore attestations.
+The PyPI job uses the publishing action’s default attestations. The candidate
+manifest records the original build commit and its wheel hashes.
+
 ## Publish the selected build
 
-The TestPyPI project `continuous-assurance` trusts GitHub owner `hirendra-rathor`,
-repository `continuous-assurance`, workflow filename `publish-testpypi.yml`,
-and environment `testpypi`. The GitHub environment allows deployments from the
-`main` branch. Only the upload job can request the short-lived identity token.
-This staging workflow uses the reviewed wheel hashes for verification and
-keeps separate Sigstore attestations disabled.
-[TestPyPI publisher settings](https://test.pypi.org/manage/project/continuous-assurance/settings/publishing/)
+Set `package_index` to `testpypi` (the default) or `pypi`. Both destinations
+use the same build ID and attempt. A direct PyPI publication reads only PyPI.
 
 ```sh
+package_index=testpypi
 gh workflow run publish-testpypi.yml --ref main -f mode=publish \
-  -f candidate_run_id="$build_run_id" -f candidate_attempt="$build_attempt"
+  -f index="$package_index" -f candidate_run_id="$build_run_id" -f candidate_attempt="$build_attempt"
 ```
 
-The workflow checks the build’s provenance, its place in `main` history and
-the retained wheels against the original builder hashes. It compares the
-reviewed files with those already on TestPyPI and uploads only missing wheels.
-After an interrupted upload, select the **same build and attempt** again.
-Matching files are skipped. An unexpected, yanked or mismatched file stops
-publication and requires investigation. If the originals have expired or the
-package version or platform declarations have changed, build and review a new
-candidate. Rebuilding a version can produce different bytes.
+To promote a build you already staged, select PyPI and request the extra
+TestPyPI check. Preparation stops unless all five staging filenames and SHA-256
+hashes match the build. The production job uploads the retained build files.
 
-After publication, pass the reviewed wheel hashes to the
+```sh
+gh workflow run publish-testpypi.yml --ref main -f mode=publish -f index=pypi \
+  -f candidate_run_id="$build_run_id" -f candidate_attempt="$build_attempt" -f verify_testpypi=true
+```
+
+Preparation checks the build’s provenance, its place in `main` history and the
+retained wheels against the original builder hashes. It then compares the
+reviewed files with the selected destination and selects only missing wheels.
+For PyPI, review the destination, source revision, build attempt and filenames in
+the run summary before approving. A complete match finishes without an upload.
+
+After an interrupted upload, select the **same destination, build and attempt**
+again. An unexpected, duplicate, yanked or mismatched file stops publication.
+If the originals have expired or the package version or platform declarations
+have changed, build and review a new candidate. Rebuilding a version can produce
+different bytes. Wheels with changed bytes need a new version if that filename
+was already published. After publication, pass the reviewed wheel hashes to the
 [release qualification workflow](../tools/release_qualification/operations.md#run-the-manual-github-workflow).
