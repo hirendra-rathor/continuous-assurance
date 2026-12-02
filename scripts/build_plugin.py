@@ -162,7 +162,7 @@ def validate_package(files):
         for required in ("SKILL.md", "agents/openai.yaml"):
             if prefix + required not in files:
                 raise ValueError(f"Missing {prefix}{required}")
-    for guide in ("software-system-language.md", "using-source-evidence.md"):
+    for guide in ("software-system-language.md", "using-source-evidence.md", "diagrams.md"):
         if len({files[f"skills/{name}/references/{guide}"] for name in SKILLS}) != 1:
             raise ValueError(f"The two exported copies of {guide} differ")
     return manifest

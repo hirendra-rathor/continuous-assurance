@@ -1,6 +1,8 @@
 # Proposal diagram examples
 
 Let callers pass `-` to count lines in piped text while preserving the existing behavior for named files.
+In both line-counter examples, the command-line user pipes two lines to `lines -`.
+The working directory contains the two-line file `two.txt` and no file named `-`.
 
 ## Expanded summary
 
@@ -12,11 +14,18 @@ The input router currently treats every argument as a file path. Interpreting
 and a two-line named file should each produce a count of two. Both counts
 could be correct even if the router closed the caller's stream.
 
-The image follows input selection inside the CLI. In a full overview, name
-the shell that supplies the stream alongside the CLI that consumes it. The
-input-selection rule constrains the choice of source by reserving `-` for
-standard input. The borrowing rule protects the caller's control of the
+The overview connects the command-line user to the shell that supplies the
+stream and the CLI that consumes it. Today the router tries to open a file
+named `-` and fails before counting. The input-selection rule constrains the
+choice of source by reserving `-` for standard input. A caller could still
+name the literal file as `./-`. The borrowing rule protects the caller's control of the
 stream by requiring it to stay open after counting.
+
+## Implementation collaboration
+
+![The shell launches the CLI, which asks the input router for a stream. The router opens a named file or borrows stdin and passes the stream to the line counter. Gray marks existing context, blue marks changed routing, and green marks the new borrowed input.](../assets/collaboration.svg)
+
+The same counter can read either stream. The router chooses the source and closes a file it opens. A focused test can supply a readable stream for `-`, call the router and confirm that the stream remains open afterward. The author would run both this check and the CLI checks to verify the proposal's separate promises.
 
 ## Stream ownership
 
@@ -30,11 +39,5 @@ reads from the same stream?
 
 I recommend borrowing standard input because the caller supplied it and
 controls its lifetime. The router still closes a named file it opens itself.
-
-## Implementation collaboration
-
-![The shell supplies INPUT to the input router, which opens a named file or borrows stdin and passes the stream to the line counter. Gray marks existing context, blue marks changed routing, and green marks the new borrowed input.](../assets/collaboration.svg)
-
-The same counter can read either stream. The router chooses the source and closes a file it opens. A focused test can supply a readable stream for `-`, call the router and confirm that the stream remains open afterward. The author would run both this check and the CLI checks to verify the proposal's separate promises.
 
 Use the [diagram guide](diagrams.md) for layout and rendering. Choose subjects from the system under review and give each relationship a meaning the reader can verify.
