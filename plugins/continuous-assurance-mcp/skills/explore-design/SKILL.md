@@ -1,6 +1,6 @@
 ---
 name: explore-design
-description: Explores a system by tracing a behavior across its components. Use when a developer asks how a system works or what a change would affect. The assistant uses the relevant design perspectives and cites code, tests, and documentation to show which component applies a rule, how state changes, and what callers see on success or failure. It diagrams the interactions when seeing them helps explain the outcome. When a registered Design Graph is available, the assistant checks its claims against the source.
+description: Explore a system by tracing a behavior across its components. Use when a developer asks how a system works or what a change would affect. The assistant uses the relevant design perspectives and cites code, tests, and documentation to show which component applies a rule, how state changes, and what callers see on success or failure. It diagrams the interactions when seeing them helps explain the outcome. When a registered Design Graph is available, the assistant checks its claims against the source.
 ---
 
 # Explore Design

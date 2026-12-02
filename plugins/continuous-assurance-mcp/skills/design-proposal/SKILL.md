@@ -1,6 +1,6 @@
 ---
 name: design-proposal
-description: Drafts a design proposal that links domain needs to architecture and implementation choices. Use when a developer asks to plan a software or workflow change or revise a design proposal. The assistant diagrams the change across six design perspectives, showing how the parts work together and what test would distinguish the proposed behavior from today’s. Excludes implementation-only requests and reviews of existing pull requests.
+description: Draft a proposal linking domain, architecture and implementation. Use when a developer asks to plan a software or workflow change or revise a design proposal. The assistant diagrams the change across six design perspectives, showing how the parts work together and what test would distinguish the proposed behavior from today’s. Excludes implementation-only requests and reviews of existing pull requests.
 ---
 
 # Design Proposal
