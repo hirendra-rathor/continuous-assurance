@@ -22,8 +22,9 @@ The skills-only **Continuous Assurance** plugin packages Design Proposal and Exp
 from `plugins/continuous-assurance/skills/`. The [public marketplace](../.claude-plugin/marketplace.json)
 lets users [install both skills](../README.md#install-the-continuous-assurance-plugin) directly from GitHub.
 They work without the Python toolkit. Keep the diagram and language guides and each skill’s
-line-counter example in sync across the two plugins. Within each plugin, the two skills
-share a source evidence guide. The MCP version includes the registered Design Graph procedure.
+line-counter example, including its two SVGs, in sync across the two plugins. Update
+`proposal-decisions-and-checks.md` in both copies of Design Proposal. Within each plugin,
+the two skills share a source evidence guide. The MCP version includes the registered Design Graph procedure.
 Use the [plugin testing guide](testing-plugin.md) to check installation or build the plugin ZIP.
 
 Use the prepared checkout’s interpreter to validate a skill, for example

@@ -13,27 +13,27 @@
 <text x="34" y="115" font-size="13" font-weight="500" text-anchor="start" fill="#3f5766">External launcher</text>
 <text x="34" y="138" font-size="19" font-weight="700" text-anchor="start" fill="#192f40">Shell</text>
 <text x="34" y="160" font-size="15" font-weight="400" text-anchor="start" fill="#192f40">Launches the command.</text></g>
-<path d="M 130 197 V 762" fill="none" stroke="#aabfc7" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 4"/>
+<path d="M 130 197 V 776" fill="none" stroke="#aabfc7" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 4"/>
 <g id="cli"><rect x="297" y="95" width="216" height="102" rx="6" fill="#f7fafb" stroke="#3b82f6" stroke-width="2"/>
 <rect x="435" y="85" width="69" height="21" rx="4" fill="#3b82f6" stroke="none" stroke-width="1"/><text x="469.5" y="100" font-size="12.5" font-weight="700" text-anchor="middle" fill="#12232c">changed</text>
 <text x="309" y="115" font-size="13" font-weight="500" text-anchor="start" fill="#3f5766">Internal command</text>
 <text x="309" y="138" font-size="19" font-weight="700" text-anchor="start" fill="#192f40">Line-counter CLI</text>
 <text x="309" y="160" font-size="15" font-weight="400" text-anchor="start" fill="#566673">Today: counts files.</text>
 <text x="309" y="178" font-size="15" font-weight="400" text-anchor="start" fill="#192f40">Proposed: also counts pipes.</text></g>
-<path d="M 405 197 V 762" fill="none" stroke="#aabfc7" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 4"/>
+<path d="M 405 197 V 776" fill="none" stroke="#aabfc7" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 4"/>
 <g id="router"><rect x="553" y="95" width="254" height="102" rx="6" fill="#f7fafb" stroke="#3b82f6" stroke-width="2"/>
 <rect x="729" y="85" width="69" height="21" rx="4" fill="#3b82f6" stroke="none" stroke-width="1"/><text x="763.5" y="100" font-size="12.5" font-weight="700" text-anchor="middle" fill="#12232c">changed</text>
 <text x="565" y="115" font-size="13" font-weight="500" text-anchor="start" fill="#3f5766">Component</text>
 <text x="565" y="138" font-size="19" font-weight="700" text-anchor="start" fill="#192f40">Input router</text>
 <text x="565" y="160" font-size="15" font-weight="400" text-anchor="start" fill="#566673">Today: opens each path.</text>
 <text x="565" y="178" font-size="15" font-weight="400" text-anchor="start" fill="#192f40">Proposed: borrows stdin for “-”.</text></g>
-<path d="M 680 197 V 762" fill="none" stroke="#aabfc7" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 4"/>
+<path d="M 680 197 V 776" fill="none" stroke="#aabfc7" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 4"/>
 <g id="counter"><rect x="859" y="95" width="216" height="102" rx="6" fill="#f7fafb" stroke="#a3a3a3" stroke-width="2"/>
 <rect x="1004" y="85" width="62" height="21" rx="4" fill="#a3a3a3" stroke="none" stroke-width="1"/><text x="1035" y="100" font-size="12.5" font-weight="700" text-anchor="middle" fill="#12232c">context</text>
 <text x="871" y="115" font-size="13" font-weight="500" text-anchor="start" fill="#3f5766">Component</text>
 <text x="871" y="138" font-size="19" font-weight="700" text-anchor="start" fill="#192f40">Line counter</text>
 <text x="871" y="160" font-size="15" font-weight="400" text-anchor="start" fill="#192f40">Counts lines in a stream.</text></g>
-<path d="M 967 197 V 762" fill="none" stroke="#aabfc7" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 4"/>
+<path d="M 967 197 V 776" fill="none" stroke="#aabfc7" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 4"/>
 <rect x="18" y="217" width="1074" height="29" rx="4" fill="#e8f1f2" stroke="none" stroke-width="0"/><text x="30" y="237" font-size="15.8" font-weight="700" text-anchor="start" fill="#192f40">Two lines piped into lines -</text>
 <g data-from="shell" data-to="cli"><path d="M 130 268 H 405" fill="none" stroke="#486477" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
 <text x="267.5" y="262" font-size="15.4" font-weight="600" text-anchor="middle" fill="#192f40" stroke="white" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Launch with “-” and piped input</text></g>
