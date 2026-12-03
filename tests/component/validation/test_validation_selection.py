@@ -151,7 +151,7 @@ def test_test_module_imports_are_reachable_through_declared_consumers():
 
 @pytest.mark.parametrize('path', [
     'plugins/continuous-assurance-mcp/skills/design-proposal/SKILL.md',
-    'plugins/continuous-assurance-mcp/skills/design-proposal/references/perspectives.md',
+    'plugins/continuous-assurance-mcp/skills/design-proposal/references/proposal-decisions-and-checks.md',
     'plugins/continuous-assurance-mcp/skills/design-proposal/references/diagrams.md',
     'plugins/continuous-assurance-mcp/skills/design-proposal/agents/openai.yaml',
     'plugins/continuous-assurance-mcp/skills/trace-modeling/SKILL.md',

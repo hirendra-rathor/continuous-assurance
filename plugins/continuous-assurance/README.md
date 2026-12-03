@@ -3,7 +3,9 @@
 Use these skills with Codex or Claude Code to connect the behavior users expect to the design decisions and tests behind it.
 
 - **Design Proposal** takes a proposed change through all six design perspectives before implementation. Your assistant diagrams how the affected parts would work together and identifies a test that would distinguish the new behavior from what the software does today. You can question a rule or revise the plan before approving it. Try “Propose a change that lets a reader edit a saved note.”
-- **Explore Design** uses the perspectives that explain how your system works today. Your assistant follows one case through the code, cites evidence from tests and documentation, and points out what still needs checking. Try “When a reader reopens the app, where does their saved note come from, and which part of that path do the tests cover?”
+- **Explore Design** uses the six perspectives to explain how your system works today. Your assistant follows one case through the code, cites evidence from tests and documentation, and points out what still needs checking. By default, the answer includes a six-perspective overview followed by one or more collaboration diagrams. Try “When a reader reopens the app, where does their saved note come from, and which part of that path do the tests cover?”
+
+The line-counter examples follow the same input through both skills. [Explore the existing behavior](skills/explore-design/references/diagram-examples.md) · [Review the proposed change](skills/design-proposal/references/diagram-examples.md)
 
 ## The six design perspectives
 

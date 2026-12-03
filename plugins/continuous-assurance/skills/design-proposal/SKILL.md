@@ -40,8 +40,8 @@ current chat. Write a separate proposal document when the developer requests one
 5. **System boundary and affected facets.** Read the
    [system language guide](references/software-system-language.md) to establish the
    system boundary and its consumers, including when the system is a library or
-   framework. Use the [perspective guide](references/perspectives.md) to establish
-   the required domain intentions and select the other affected facets from the six
+   framework. Use [Proposal decisions and checks](references/proposal-decisions-and-checks.md)
+   to establish the required domain intentions and select the other affected facets from the six
    perspectives. Investigate deeper behavior when the change or a governing
    requirement makes it material to the proposal.
 
@@ -55,15 +55,17 @@ choice needs its own heading, nest it under the affected facet's heading, such a
 1. **Opening sentence and overview.** Begin every proposal with one sentence
    stating who needs the requested outcome and why. Follow it immediately with a
    rendered overview in six side-by-side perspective columns, read from left to
-   right. Name the principal participants and show which capability serves each
-   intention and who provides it. Connect each domain rule to the intention it
+   right. Include at least one box for each of the
+   [four required Domain facets](references/diagrams.md#expanded-summary).
+   Name the principal participants and show which capability
+   serves each intention and who provides it. Connect each domain rule to the intention it
    protects or the capability it constrains. Trace the change through its
    implementation to a check that distinguishes the proposed outcome from today's
    behavior. Even when one component changes, show the surrounding callers and
    guarantees that explain its scope. Mark unchanged subjects as `context`.
 
-2. **Collaboration diagram.** Introduce the technical explanation with a second
-   rendered diagram showing how the affected parts collaborate. Follow the
+2. **Collaboration diagrams.** Introduce the technical explanation with one or
+   more rendered diagrams showing how the affected parts collaborate. Follow the
    developer's case through the participants that actually do the work. For a small
    change, one call from its caller through the responsible component to the result
    can suffice. When the developer specifies an expected value, carry it through to
@@ -103,8 +105,9 @@ words of prose or fewer, including table text, with space for material compariso
 and uncertainties.
 
 The [diagram guide](references/diagrams.md) explains how to draw the overview and
-the collaboration diagram and where a sequence, instance diagram, or decision
-table can clarify the case.
+the collaboration diagrams and where a sequence, instance diagram, or decision
+table can clarify the case. For both views, follow the proposal guidance on
+[choosing context, comparing subjects, and marking changes](references/proposal-decisions-and-checks.md#select-useful-surrounding-context).
 Keep diagram sources and rendered images with the response, outside the repository
 unless the developer requests another location. Use the diagram guide's
 [delivery instructions](references/diagrams.md#examples-and-rendering) for inline
