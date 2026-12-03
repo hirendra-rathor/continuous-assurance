@@ -1,13 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1470 642" width="1470" height="642" role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1470 656" width="1470" height="656" role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, sans-serif">
 <title id="title">Why the line counter opens a file for “-”</title>
 <desc id="desc">Starting design. The command-line user needs a line count. The input selection rule requires a named file. The shell launches the CLI, whose router interprets a dash as a filename. The failed open for dash leaves the pipe unread. The line counter counts a successfully opened file. The existing named-file check expects two.</desc>
 <defs>
   <marker id="arrow-normal" orient="auto" viewBox="0 0 9 8" refX="8.5" refY="4" markerWidth="7" markerHeight="7"><path d="M0 0 9 4 0 8Z" fill="#486477"/></marker>
 </defs>
-<rect x="0" y="0" width="1470" height="642" rx="0" fill="white" stroke="none" stroke-width="1"/>
+<rect x="0" y="0" width="1470" height="656" rx="0" fill="white" stroke="none" stroke-width="1"/>
 <text x="24" y="34" font-size="28" font-weight="700" text-anchor="start" fill="#192f40">Why the line counter opens a file for “-”</text>
 <text x="24" y="61" font-size="17" font-weight="400" text-anchor="start" fill="#3f5766">Two piped lines with “-” and no file named “-”. The two-line file two.txt provides the comparison.</text>
-<rect x="20" y="78" width="1430" height="42" rx="5" fill="#e8f0f3" stroke="none" stroke-width="1"/>
+<rect x="8" y="78" width="263" height="568" rx="5" fill="#eff4f8"/>
+<rect x="279" y="78" width="233" height="568" rx="5" fill="#f5f7fa"/>
+<rect x="520" y="78" width="230" height="568" rx="5" fill="#eff4f8"/>
+<rect x="758" y="78" width="230" height="568" rx="5" fill="#f5f7fa"/>
+<rect x="996" y="78" width="230" height="568" rx="5" fill="#eff4f8"/>
+<rect x="1234" y="78" width="230" height="568" rx="5" fill="#f5f7fa"/>
 <text x="152" y="105" font-size="17" font-weight="700" text-anchor="middle" fill="#192f40">Domain</text>
 <text x="397" y="105" font-size="17" font-weight="700" text-anchor="middle" fill="#192f40">Architecture</text>
 <text x="635" y="105" font-size="17" font-weight="700" text-anchor="middle" fill="#192f40">Subsystem Design</text>

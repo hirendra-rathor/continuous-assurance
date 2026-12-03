@@ -21,6 +21,8 @@ Keep subjects from different facets in separate boxes.
    space is tight, provide a full-size view or split the overview into legible
    figures. Each overview keeps the six columns and repeats the subjects that
    connect it to the others.
+   Alternate light neutral backgrounds for the full height of the columns so
+   each heading stays visibly connected to its subjects.
 
 2. **Domain outcomes and rules.** In Domain, identify who seeks the outcome, what
    they want to achieve, and which capability they need. Give each material rule
