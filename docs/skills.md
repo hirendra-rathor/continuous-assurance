@@ -5,7 +5,9 @@ The [Python package](install-skills.md#public-skills) supplies four skills in th
 `design-graph`, `design-proposal`, `explore-design`, and `trace-modeling`.
 The modeler coordinates graph authoring through the CLI. Proposal and Explore investigate the
 repository’s code, tests, and documentation and consult its registered Design Graph when
-the Continuous Assurance MCP reader is available. Trace Modeling explains the execution
+the Continuous Assurance MCP reader is available. Design Proposal shows a six-perspective
+overview followed by one or more collaboration diagrams. Explore Design uses the same
+sequence by default. Trace Modeling explains the execution
 that produced or maintained a graph.
 
 Build a candidate wheel and use `ca setup --assistant codex` or `claude`
@@ -19,7 +21,9 @@ wheel builds and the separate portable export.
 The skills-only **Continuous Assurance** plugin packages Design Proposal and Explore Design
 from `plugins/continuous-assurance/skills/`. The [public marketplace](../.claude-plugin/marketplace.json)
 lets users [install both skills](../README.md#install-the-continuous-assurance-plugin) directly from GitHub.
-They work without the Python toolkit. Keep their shared language and source evidence guides in sync.
+They work without the Python toolkit. Keep the diagram and language guides and each skill’s
+line-counter example in sync across the two plugins. Within each plugin, the two skills
+share a source evidence guide. The MCP version includes the registered Design Graph procedure.
 Use the [plugin testing guide](testing-plugin.md) to check installation or build the plugin ZIP.
 
 Use the prepared checkout’s interpreter to validate a skill, for example

@@ -1,6 +1,7 @@
 """Component checks for self-contained skill packages, metadata, and references.
 
-Real packages establish reference completeness; temporary copies exercise
+Real packages establish reference completeness and check the design resources
+shared by both plugins. Temporary copies exercise
 rejections without modifying installed skills or executing their workflows.
 Subprocesses qualify checkout commands with selected and foreign resource roots.
 """
@@ -23,8 +24,23 @@ def test_standalone_skills_ship_the_same_guides_and_own_their_installations():
     explore = SOURCE_ROOT / 'explore-design'
     for package in (proposal, explore):
         assert (package / OWNER).read_text(encoding='utf-8') == f'{package.name}:v1\n'
-    for filename in ('software-system-language.md', 'using-source-evidence.md'):
+    for filename in ('software-system-language.md', 'using-source-evidence.md', 'diagrams.md'):
         assert (proposal / 'references' / filename).read_bytes() == (explore / 'references' / filename).read_bytes()
+
+
+@pytest.mark.parametrize('name', ('design-proposal', 'explore-design'))
+def test_plugin_sources_match_for_shared_design_guidance_and_examples(name):
+    plugins = Path(__file__).resolve().parents[3] / 'plugins'
+    public = plugins / 'continuous-assurance/skills' / name
+    mcp = plugins / 'continuous-assurance-mcp/skills' / name
+    shared = [
+        'references/software-system-language.md', 'references/diagrams.md',
+        'references/diagram-examples.md', 'assets/expanded-summary.svg', 'assets/collaboration.svg',
+    ]
+    if name == 'design-proposal':
+        shared.append('references/proposal-decisions-and-checks.md')
+    for relative in shared:
+        assert (public / relative).read_bytes() == (mcp / relative).read_bytes(), relative
 
 
 def test_heading_links_resolve_markdown_names_and_detect_removed_targets(tmp_path):
@@ -99,7 +115,7 @@ def test_invalid_package_fails_before_installation(tmp_path, fault, code):
     elif fault == 'missing-interface':
         (package / 'agents/openai.yaml').unlink()
     elif fault == 'missing-reference':
-        (package / 'references/perspectives.md').unlink()
+        (package / 'references/proposal-decisions-and-checks.md').unlink()
     elif fault == 'escaping-reference':
         (tmp_path / 'external.md').write_text('Outside the package\n')
         entry.write_text(entry.read_text() + '\n[Outside](../external.md)\n')
