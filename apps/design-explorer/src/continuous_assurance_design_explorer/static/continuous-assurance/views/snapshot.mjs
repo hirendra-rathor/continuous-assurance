@@ -79,8 +79,7 @@ function updateAdvice(diagnostics) {
     element("h2", { text: "Update recommended" }),
     element("p", {}, "See ", link, " for the reason."),
     element("details", { className: "ca-update-help" }, element("summary", { text: "How to update" }),
-      element("p", { text: "Paste this into your coding assistant." }),
-      element("p", { text: `"Update the repository's design graph."` })));
+      element("p", { text: `Paste this into your coding assistant. "Update the repository's design graph."` })));
 }
 
 function renderSnapshot(root, payload) {

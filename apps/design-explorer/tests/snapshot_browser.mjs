@@ -71,8 +71,14 @@ try {
   assert.equal(await page.$eval('.ca-snapshot-source', node => node.open), false);
   if (expectedVerification === "unverified") {
     assert.equal(await page.$eval('.ca-update-note > p', node => node.textContent), 'See Diagnostics for the reason.');
+    await page.click('.ca-update-help > summary');
     assert.deepEqual(await page.$$eval('.ca-update-help p', nodes => nodes.map(node => node.textContent)),
-      ["Paste this into your coding assistant.", `"Update the repository's design graph."`]);
+      [`Paste this into your coding assistant. "Update the repository's design graph."`]);
+    assert.ok(await page.$eval('.ca-update-help p', paragraph => {
+      const text = document.createRange();
+      text.selectNodeContents(paragraph);
+      return text.getClientRects().length === 1;
+    }), 'The update instruction and quoted prompt share one line on a desktop');
     await page.click('.ca-update-note a');
     assert(await page.$eval('#graph-diagnostics', node => node.open));
     assert.doesNotMatch(await page.$eval('.ca-snapshot-source', node => node.textContent), /observed at capture start|validation attempt|per-perspective check/i);
@@ -81,6 +87,14 @@ try {
   await page.click('.ca-snapshot-source > summary');
   await page.click('.ca-technical-details > summary');
   await page.setViewport({ width: 390, height: 844 });
+  if (expectedVerification === "unverified") {
+    assert.ok(await page.$eval('.ca-update-help p', paragraph => {
+      const text = document.createRange();
+      text.selectNodeContents(paragraph);
+      const lines = [...text.getClientRects()];
+      return lines.length > 1 && lines.every(line => line.left >= 0 && line.right <= innerWidth);
+    }), 'The update prompt wraps within the phone viewport');
+  }
   assert.ok(await page.$eval('.ca-page-header a.ca-action-link', link => {
     const box = link.getBoundingClientRect();
     return box.top >= document.querySelector('.ca-page-header > div').getBoundingClientRect().bottom

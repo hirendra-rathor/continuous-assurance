@@ -71,7 +71,7 @@ try {
   const vocabulary = await page.$eval('.hero', node => node.textContent);
   for (const term of ['perspective', 'semantic area', 'topics', 'sections']) assert(vocabulary.includes(term));
   const openGraph = '.split-hero a[href="/semantic-areas/explorer/"]';
-  assert.equal(await page.$eval(openGraph, link => link.textContent), 'Design graph vocabulary');
+  assert.equal(await page.$eval(openGraph, link => link.textContent), 'Open definition graph');
   for (const width of [390, 1600]) {
     await page.setViewport({ width, height: 1000 });
     assert(await page.$eval(openGraph, link => {
@@ -85,6 +85,7 @@ try {
   await page.screenshot({ path: screenshot.replace(/\.png$/, '-catalog.png'), fullPage: true });
   await enter('[data-area-id="area:architecture"] h3 a');
   assert.equal(new URL(page.url()).pathname, '/semantic-areas/area:architecture/');
+  assert.equal(await page.$eval('#openAreaExplorer', link => link.textContent.trim()), 'Open definition graph');
   assert.deepEqual(await page.$$eval('.breadcrumb a', links => links.map(link => link.textContent)), ['Design vocabulary']);
   await page.goBack();
   await page.waitForSelector('.area-card');

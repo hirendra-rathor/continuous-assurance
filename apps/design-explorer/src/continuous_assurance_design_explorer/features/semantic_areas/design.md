@@ -16,8 +16,8 @@ defines their permitted kinds and meanings. A Perspective applies a Semantic
 Area to a system; topics and sections correspond to stored Facets and Aspects.
 The topic definitions heading introduces the formal names at every screen size. Navigation, counts, and
 headings use **topic** and **section** throughout the vocabulary. The catalog
-retains the selected modeler and revision. **Design graph vocabulary** opens the
-graph of permitted types and relationships.
+retains the selected modeler and revision. Readers select **Open definition graph**
+to explore permitted types and relationships on the **Design graph vocabulary** page.
 
 ## Definition Reading
 
