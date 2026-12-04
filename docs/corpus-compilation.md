@@ -40,6 +40,11 @@ Changes that are made and undone between checks are outside this guarantee.
 Select one `corpus-context.yaml` for the operation. Its Perspectives have local IDs such as
 `perspective:architecture`. To compile another model, start a separate invocation.
 
+The compiler reads schemas from the local tooling root and reuses prepared validators across
+compilations in the same process. Keep tooling resources unchanged while the process is
+running. After an edit, start a new compiler process. If Design Explorer or the MCP server
+hosts the compiler, restart that server.
+
 Inspect the result before handing it to a consumer:
 
 | Result | Operator interpretation |

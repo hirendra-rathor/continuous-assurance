@@ -62,6 +62,18 @@ def test_all_documented_calls_conform_at_their_declared_boundary(repository, exa
     assert not validate_payload(repository, "workspace-service-status", examples["snapshot_context"], definition="workspaceContext")
 
 
+def test_documented_perspectives_use_model_local_ids(repository, examples):
+    for name, case in examples["graph_calls"].items():
+        result = case["result"]
+        ids = {key for key, node in result.get("nodes", {}).items()
+               if node["node_kind"] == "perspective"}
+        ids.update(result.get("perspectives", []))
+        ids.update(result.get("unavailable_perspectives", []))
+        for identity in ids:
+            errors = validate_payload(repository, "corpus-common", identity, definition="perspectiveId")
+            assert not errors, (name, identity, errors)
+
+
 @pytest.mark.parametrize("value,valid", [
     ("text", True), (False, True), (1.5, True), (None, True),
     ({"$ref": "new:identity"}, True), ([], False), ({}, False),

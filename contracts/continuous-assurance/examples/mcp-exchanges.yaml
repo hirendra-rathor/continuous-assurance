@@ -520,12 +520,12 @@ graph_calls:
       records:
       - category: structural
         source: perspective:design
-        target: example:requirements
+        target: perspective:requirements
         predicate: depends-on
       nodes:
         perspective:design: {label: Design, node_kind: perspective}
-        example:requirements: {label: Requirements, node_kind: perspective}
-      perspectives: ['perspective:design', 'example:requirements']
+        perspective:requirements: {label: Requirements, node_kind: perspective}
+      perspectives: ['perspective:design', 'perspective:requirements']
       unavailable_perspectives: []
       diagnostics: []
       complete: true

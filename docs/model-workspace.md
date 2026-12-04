@@ -41,14 +41,28 @@ requires no branch. Dirty files require the user's informed consent.
 
 ### Models created with an earlier layout
 
-Workspace preparation preserves existing files and rejects unsupported layouts. To retain an
-older model, keep its original checkout or commit. When converting a copy, use the selected
-layout and modeler, change Perspective IDs and dependency targets to `perspective:<area-name>`,
-and update all qualified links and evidence IDs together. The source repository binding stays
-in `model/source.yaml`. Remove the old context selectors and per-Perspective system references.
-A previous validation receipt identifies the old bytes. Keep it with the original records and
-validate the converted model before use. A successful content check does not qualify an old
-construction or maintenance baseline.
+Workspace preparation preserves existing files and rejects unsupported layouts. To convert
+a single-repository model from layout 0.8.0 to 0.9.0, keep the complete original model
+directory or a commit that contains it.
+
+1. Copy only `model/` into an empty model directory. Leave `state.yaml`, `validation.yaml`,
+   `source-inventory.yaml`, and the workflow records with the original. They describe the
+   old model and its checks.
+2. In `model/corpus-context.yaml`, set `layout_version` to `0.9.0` and select a
+   compatible modeler revision.
+   Copy the `title` of the `modeled_system` entry whose ID matches `system` to the
+   top-level `title`. Omit it only if you want to display the repository title from
+   `model/source.yaml`. Remove `corpus`, `namespace`, `system`, `modeled_system`, and
+   each Perspective’s `system` field. Keep the source repository binding in `model/source.yaml`.
+3. Update system references to `model:system`, Perspective IDs and dependency targets to
+   `perspective:<area-name>`, and all affected links and evidence IDs together.
+   [Validate the copy](corpus-integrity.md#validate-current-files) with
+   `ca validate-model --corpus-root /path/to/copy --repository-id repo:example`,
+   substituting the repository ID from `model/source.yaml`. A pass checks the converted content.
+4. To establish a new maintenance baseline for a committed Git source, run
+   `ca associate-model /path/to/copy` from the source worktree. Complete
+   [construction and reconciliation](../apps/agent-tools/model-lifecycle-operations.md)
+   for all four construction groups in the converted directory.
 
 ### Personal and shared models
 

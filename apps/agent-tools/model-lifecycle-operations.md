@@ -21,9 +21,10 @@ measurement logs belong outside the managed model directory.
 
 1. **Workspace preparation.** Run `ca modeler workspace prepare` for the
    selected source. Preparation selects the installed default for a new model and
-   preserves the declared layout of an existing lifecycle workspace. Supply intended
-   Corpus/System/Repository identities. New setup derives titles, repository name
-   and available canonical remote. Git supplies the branch name when there is one.
+   preserves the declared layout of an existing lifecycle workspace. Supply the source
+   Repository ID. New setup derives the repository title, name, and available canonical
+   remote. Supply `--system-title` if the system should display a different title.
+   Git supplies the branch name when there is one.
    Omit `--branch` for a detached HEAD or a directory outside Git. Use it to check a
    known branch declaration.
 
