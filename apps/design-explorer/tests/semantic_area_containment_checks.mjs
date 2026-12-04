@@ -27,7 +27,7 @@ export async function verifyContainmentReview(page, baseUrl) {
   assert.match(await page.$eval('#inspector', e => e.textContent), /Derived connection/);
   await page.click('#clearFocusButton');
   assert.equal(await page.$eval('#clearFocusButton', e => e.disabled), true);
-  assert.match(await page.$eval('#inspector', e => e.textContent), /Explorer overview/);
+  assert.match(await page.$eval('#inspector', e => e.textContent), /Select a definition or relationship/);
   await page.click('#allAreasButton');
   await page.click('#expandFacetsButton');
   await page.$eval('[data-node-id="verification:tests:verification-approach"]', e => e.dispatchEvent(new MouseEvent('click', {bubbles:true})));

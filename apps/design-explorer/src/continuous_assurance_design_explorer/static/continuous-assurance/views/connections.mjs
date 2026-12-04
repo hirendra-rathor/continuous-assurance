@@ -1,5 +1,6 @@
 // Present shared query results; question eligibility and graph semantics belong
 // to the corpus lens service. Pagination retains each bounded support chunk.
+import { evidenceDetails } from "./evidence.mjs";
 import { button, element } from "../dom.mjs";
 
 const OMISSIONS = Object.freeze({
@@ -10,7 +11,7 @@ const OMISSIONS = Object.freeze({
 });
 
 function locationText(location) {
-  return `${location.repository} · ${location.path}:${location.span.start.line}:${location.span.start.column}`;
+  return `${location.path}:${location.span.start.line}:${location.span.start.column}`;
 }
 
 function selectionHref(href, selection) {
@@ -23,7 +24,7 @@ function selectionHref(href, selection) {
 function referenceLinks(payload) {
   if (!payload.connections_href) return null;
   return element("nav", { className: "ca-connection-controls", attrs: { "aria-label": "Connection categories" } },
-    [["All connections", "all", "both"], ["Relationship Claims", "claims", "both"],
+    [["All connections", "all", "both"], ["Recorded relationships", "claims", "both"],
      ["Incoming claims", "claims", "incoming"], ["Outgoing claims", "claims", "outgoing"],
      ["References", "references", "outgoing"], ["Referenced by", "references", "incoming"]].map(([text, category, direction]) =>
       element("a", { className: "ca-action-link ca-action-secondary", text,
@@ -44,15 +45,15 @@ function connectionCards(records, endpoints, evidence, labels) {
   const card = record => {
     if (record.category === "derived") {
       return element("article", { className: "ca-relationship-card ca-derived-connection", dataset: { category: "derived" } },
-        element("p", { className: "ca-kicker", text: "Derived Facet summary" }),
+        element("p", { className: "ca-kicker", text: "Summary of topic connections" }),
         direction(record, record.predicate || "references"),
-        element("p", { text: `Supporting connections ${record.support_offset + 1}–${record.support_offset + record.supports.length} of ${record.total_supports} found by this query. This summary does not establish a whole-Facet claim.` }),
+        element("p", { text: `Supporting connections ${record.support_offset + 1}–${record.support_offset + record.supports.length} of ${record.total_supports} found by this query. This summary adds no separate relationship between the topics. Expand it to see the original connections.` }),
         element("details", { className: "ca-connection-supports" },
           element("summary", { text: "Inspect supporting relationships" }), record.supports.map(card)),
       );
     }
     const value = record.claim || record.reference || record.edge;
-    const kind = { "relationship-claim": "Authored Relationship Claim", "content-reference": "Content reference", structural: "Structural relationship" }[record.category];
+    const kind = { "relationship-claim": "Recorded relationship", "content-reference": "Content reference", structural: "Structural relationship" }[record.category];
     return element("article", { className: "ca-relationship-card", dataset: { category: record.category } },
       element("p", { className: "ca-kicker", text: kind }), direction(value, value.predicate || "references"),
       (value.context || record.context) ? element("p", { text: value.context || record.context }) : null,
@@ -62,7 +63,7 @@ function connectionCards(records, endpoints, evidence, labels) {
         value.evidence.map(id => {
           const item = evidence.get(id);
           return element("div", {}, element("strong", { text: item?.content.title || "Evidence unavailable" }),
-            item ? element("pre", {}, element("code", { text: JSON.stringify(item.content, null, 2) })) : element("code", { text: id }));
+            item ? element("pre", {}, element("code", { text: evidenceDetails(item.content) })) : element("code", { text: id }));
         })) : null,
       value.accepts ? element("p", { text: `Accepted Semantic Area releases: ${value.accepts}` }) : null,
       (value.location || value.origin) ? element("code", { className: "ca-connection-source", text: locationText(value.location || value.origin) }) : null,
@@ -120,7 +121,7 @@ function connectionPage(payload, services, diagnostics) {
   update();
   return element("section", { className: "ca-connected-reading" },
     element("p", {}, "Selected focus: ", element("a", { href: payload.focus.href, text: payload.focus.label })),
-    element("p", { className: "ca-hero-copy", text: "One hop from this selection, including its contained Facets and Aspects. Arrows retain the authored direction; context and evidence qualify each relationship." }),
+    element("p", { className: "ca-hero-copy", text: "See the direct connections for this selection, including its topics and sections. Each arrow follows the recorded relationship." }),
     referenceLinks(payload),
     element("nav", { className: "ca-connection-controls", attrs: { "aria-label": "Connection detail" } },
       [["Individual connections", false], ["Facet summaries", true]].map(([text, aggregate]) => element("a", {

@@ -167,3 +167,5 @@
 @media (max-width: 600px) {
   .map-design-tools { padding: 10px; }
 }
+
+.map-connection-heading { margin: 0; padding: 6px 12px; font-size: .95rem; color: var(--design-explorer-ink); overflow-wrap: anywhere; }

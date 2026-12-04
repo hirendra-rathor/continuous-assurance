@@ -1,10 +1,9 @@
-// Unit tests for definition graph normalization, inspection, visibility, palettes, focus, and indexed search.
+// Unit tests for definition graph normalization, inspection, visibility, palettes, and focus.
 // Small synthetic definitions isolate browser projection rules from model parsing.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { normalizeGraph } from "../src/continuous_assurance_design_explorer/static/semantic-model/normalization.js";
 import { areaPalette, visibleModel, focusSets, isSelectionVisible, selectedAreaId, selectedEdge, retainedSelection } from "../src/continuous_assurance_design_explorer/static/semantic-model/projection.js";
-import { searchGraph } from "../src/continuous_assurance_design_explorer/static/semantic-model/model_search.js";
 import { computeLayout, constrainAspect } from "../src/continuous_assurance_design_explorer/static/semantic-model/layout.js";
 import { NODE_SIZE } from "../src/continuous_assurance_design_explorer/static/semantic-model/layout_primitives.js";
 
@@ -63,43 +62,6 @@ test("selection focuses adjacent definition links without changing area visibili
   const focus = focusSets(model, { type: "node", id: "area:one" });
   assert.deepEqual([...focus.nodes], ["one:facet:z", "one:facet", "area:one", "two:facet"]);
   assert.equal(model.nodes.length, 4);
-});
-
-test("search finds nested field structures and area explanations", () => {
-  const data = graph();
-  assert.equal(searchGraph(data, "checkpoint references", new Set())[0].id, "one:facet:z");
-  assert.equal(searchGraph(data, "recovery required", new Set())[0].id, "area:one");
-});
-
-test("search ranks a kind ID, authored name, or display label ahead of references", () => {
-  const id = "architecture:architectural-participants:role-and-scope";
-  const data = normalizeGraph({
-    areas: [{ id: "area:architecture", label: "Architecture" }],
-    nodes: [
-      { id: "architecture:architectural-participants", kind: "facet-kind",
-        area_id: "area:architecture", label: "Architectural participants",
-        details: { aspects: [{ id, label: "Role and scope" }] } },
-      { id, kind: "aspect-kind", area_id: "area:architecture", label: "Role and scope" },
-    ],
-    edges: [],
-  });
-  assert.equal(searchGraph(data, id, new Set())[0].id, id);
-  assert.equal(searchGraph(data, "role-and-scope", new Set())[0].id, id);
-  assert.equal(searchGraph(data, "Role and scope", new Set())[0].id, id);
-});
-
-test("search indexes graph content once while active-area ranking remains current", () => {
-  const data = graph();
-  let reads = 0;
-  data.nodes[0].details = { toJSON() { reads += 1; return { checkpoint: "references" }; } };
-  const first = searchGraph(data, "checkpoint", new Set())[0];
-  const active = searchGraph(data, "checkpoint", new Set(["area:one"]))[0];
-  assert.equal(active.id, first.id);
-  assert.equal(active.score, first.score + 5);
-  assert.equal(reads, 1);
-  const replacement = graph();
-  replacement.nodes[0].details = { field: "replacement" };
-  assert.equal(searchGraph(replacement, "replacement", new Set())[0].id, "one:facet:z");
 });
 
 test("compact graph reconstructs area inspection from kind and predicate details", () => {

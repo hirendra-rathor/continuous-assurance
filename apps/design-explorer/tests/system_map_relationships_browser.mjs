@@ -21,11 +21,11 @@ export async function checkMapRelationships(page, screenshot) {
       get context() { window.mapReview.cardReads++; return `Claim ${index + 1}`; },
     }]));
     view.scene.expanded = ['a', 'b']; view.scene.selected = null;
-    view.draw(); view.select('b/f', { inspectOnly: true, viewport: 'connections' }); view.connectionCanvas.fit();
+    view.draw(); view.connectionCanvas.fit();
   });
   const tip = await page.$eval('#selectedConnectionsCanvas [data-map-edge="summary"] title', node => node.textContent);
   assert.equal(tip.split('\n').length, 5);
-  assert.match(tip, /^satisfies · Derived from 203 aspect relationships\n/);
+  assert.match(tip, /^satisfies · Derived from 203 section relationships\n/);
   assert.equal(tip.split('\n').filter(line => line.startsWith('a · Repeated Facet')).length, 3);
   assert.match(tip, /…and 200 more\. Select the connection to inspect all claims\.$/);
   assert.equal(await page.evaluate(() => window.mapReview.cardReads), 0);
@@ -136,8 +136,8 @@ export async function checkMapReachability(page, screenshot) {
     await page.keyboard.press('Enter');
   };
   const positions = () => page.$$eval('#selectedConnectionsCanvas .map-facet', nodes => nodes.map(n => n.getAttribute('transform')));
-  assert.deepEqual(await connected(), []);
-  assert.deepEqual(await bright(), ['a/worker']);
+  assert.deepEqual(await connected(), ['component', 'domain', 'other-domain', 'peer']);
+  assert.deepEqual(await bright(), ['a/peer', 'a/worker', 'c/reader', 'd/intent', 'd/other']);
   assert.equal(await page.$('#selectedConnectionsCanvas [data-toggle-facet]'), null);
   assert.match(await page.$eval('.map-inspector details:has(.map-claims)', node => node.textContent), /Relationships within this topic.*supports.*Additional detail/is);
   const initialPositions = await positions();
@@ -149,6 +149,9 @@ export async function checkMapReachability(page, screenshot) {
   assert.equal(await page.evaluate(() => window.mapReview.view.scene.connectionRoot), 'a/worker');
   assert.deepEqual(await positions(), initialPositions);
   for (const id of ['a/peer', 'c/reader', 'd/intent', 'd/other']) await toggle(id);
+  await page.$eval('#systemMapCanvas [data-facet-header="a/worker"]', node => node.focus());
+  await page.keyboard.press('Enter');
+  assert.deepEqual(await connected(), [], 'Inspecting the same root preserves the paths the reader hid');
   await toggle('i/api');
   assert.deepEqual(await connected(), ['component', 'interface']);
   assert.equal(await page.$$eval('#selectedConnectionsCanvas .edge-label[visibility="visible"]', labels => labels.length), 2);
@@ -165,9 +168,9 @@ export async function checkMapReachability(page, screenshot) {
   await page.screenshot({ path: screenshot.replace('.png', '-facet-reachability.png'), fullPage: true });
   const camera = await page.$eval('#systemMapCanvas', svg => svg.getAttribute('viewBox'));
   await page.click('#systemMapCanvas [data-facet-header="d/intent"]');
-  assert.deepEqual(await bright(), ['d/intent']);
-  assert.deepEqual(await connected(), []);
-  await toggle('v/check');
+  assert.deepEqual(await bright(), ['a/worker', 'd/intent', 'd/rule', 'v/check']);
+  assert.deepEqual(await connected(), ['cycle', 'domain', 'local-domain']);
+  await toggle('d/rule'); await toggle('a/worker');
   assert.deepEqual(await connected(), ['cycle'], 'The direct link takes precedence over the longer path');
   assert.equal(await page.$eval('#systemMapCanvas', svg => svg.getAttribute('viewBox')), camera);
   await assertOverview();
@@ -248,7 +251,7 @@ export async function checkSplitView(page, screenshot) {
     assert.equal(await viewport(overview), overviewBox);
   }
   assert.deepEqual(await page.$$eval('#selectedConnectionsCanvas .map-facet:not(.muted)', nodes => nodes.map(n => n.dataset.facetId).sort()),
-    ['a/worker', 'd/intent', 'd/other']);
+    ['a/peer', 'a/worker', 'c/reader']);
   assert.deepEqual(await page.$$eval('.map-perspective-band', nodes => nodes.map(node => node.dataset.perspectiveId)), ['d', 'a', 'c', 'i', 's', 'v']);
 
   // Hiding a Perspective in the overview preserves its reachable facets on the right.

@@ -195,16 +195,3 @@
   font-size: 12px;
   text-anchor: middle;
 }
-
-.empty-state .empty-chip {
-  fill: var(--design-explorer-panel);
-  stroke: var(--design-explorer-line);
-  rx: 7px;
-}
-
-.empty-state .empty-chip-text {
-  fill: var(--design-explorer-muted);
-  font-size: 11px;
-  font-weight: 680;
-  text-anchor: middle;
-}

@@ -62,16 +62,12 @@ sequenceDiagram
         end
         Reader->>Map: Select a box in the guided view
         Map-->>Reader: Keep paths into and out of the selected box clear<br/>Label the predicates on those paths and fade other boxes and arrows in place and retain the view's scope
-        Reader->>Map: Choose the Cross-cutting paths tab
+        Reader->>Map: Choose the Topic Connections tab
         Map->>Map: Restore ordinary facet exploration
     else Ordinary facet exploration
     Reader->>Map: Select a Facet in the overview
     Map->>Map: Replace the selection and follow original claims<br/>Allow a local first step, then walk upstream and downstream separately without reversing
-    Map-->>Reader: Show the root and faded reachable Facets in Perspective bands<br/>Keep overview subjects fully visible without arrows
-    opt Inspect the root in Selected connections
-        Reader->>Map: Select the connection root
-        Map-->>Reader: Reveal its direct neighbors and label their connecting arrows
-    end
+    Map-->>Reader: Show direct neighbors and their labeled arrows in Perspective bands<br/>Keep more distant Facets faded and the overview free of arrows
     Reader->>Map: Select another Facet in Selected connections
     Map-->>Reader: Label direct claims or reveal and label every eligible indirect path<br/>Deselecting a Facet hides only its incident arrows<br/>Keep the root and existing intermediate Facets emphasized
     end

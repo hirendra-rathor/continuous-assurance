@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="dark light" />
     <script src="/assets/design-explorer/appearance.js"></script>
-    <title>Design vocabulary graph · Design Explorer</title>
+    <title>Design graph vocabulary · Design Explorer</title>
     <link rel="stylesheet" href="/assets/semantic-model/styles/base.css" />
     <link rel="stylesheet" href="/assets/semantic-model/styles/sidebar.css" />
     <link rel="stylesheet" href="/assets/semantic-model/styles/canvas.css" />
@@ -22,8 +22,7 @@
           <a class="design-explorer-link" href="/semantic-areas/">
             Back to Design vocabulary
           </a>
-          <div class="eyebrow">Reusable definitions</div>
-          <h1>Design vocabulary graph</h1>
+          <h1>Design graph vocabulary</h1>
           <div id="serverStatus" class="server-status" role="status" aria-live="polite">
             Loading semantic areas
           </div>
@@ -38,15 +37,15 @@
           <button id="clearFocusButton" class="button" type="button">Clear focus</button>
           <button id="fitButton" class="button" type="button">Fit</button>
           <button id="relayoutButton" class="button" type="button">Relayout</button>
-          <button id="collapseFacetsButton" class="button" type="button">Collapse facets</button>
-          <button id="expandFacetsButton" class="button" type="button">Expand facets</button>
+          <button id="collapseFacetsButton" class="button" type="button">Collapse topics</button>
+          <button id="expandFacetsButton" class="button" type="button">Expand topics</button>
         </section>
 
         <section class="section">
           <div class="section-heading">
             <div>
               <h2>Semantic areas</h2>
-              <p>Choose what is visible.</p>
+              <p>Select anywhere in a row to check or uncheck that area.</p>
             </div>
             <span id="areaSelectionCount" class="count-badge">0</span>
           </div>
@@ -61,24 +60,7 @@
       </aside>
 
       <main class="canvas-region">
-        <div class="canvas-toolbar">
-          <div class="search-wrap">
-            <label class="sr-only" for="searchInput">Search semantic areas, kinds and fields, and relationships</label>
-            <input
-              id="searchInput"
-              class="search-input"
-              type="search"
-              autocomplete="off"
-              spellcheck="false"
-              placeholder="Search areas, kinds and fields, predicates, statements…"
-              aria-controls="searchResults"
-              aria-expanded="false"
-            />
-            <kbd class="search-shortcut" aria-hidden="true">/</kbd>
-          </div>
-          <div id="graphStats" class="graph-stats" aria-live="polite"></div>
-        </div>
-        <div id="searchResults" class="search-results hidden" role="listbox" aria-label="Search results"></div>
+        <div id="graphStats" class="graph-stats" aria-live="polite"></div>
         <div id="canvasHelp" class="canvas-help">
           <span>Scroll to zoom</span>
           <span>Drag canvas to pan</span>
@@ -88,7 +70,7 @@
           id="graphSvg"
           class="graph-svg"
           role="img"
-          aria-label="Semantic concept and relationship graph"
+          aria-label="Design graph vocabulary"
         ></svg>
       </main>
 

@@ -11,7 +11,7 @@ or export the four skills as the **Continuous Assurance MCP** plugin.
 | Upgrade an installed runtime | [Update the package and its native plugins](install-skills.md#update-an-installation) |
 | Build, resume, maintain, or review a model | [Model a source directory](modeling-skills.md) |
 | Browse an existing model | [Open Design Explorer](../apps/design-explorer/operations.md#run-and-configure) and [read the system perspectives](../modelers/compact/reading-a-model.md) |
-| Explore the definitions before building a model | [Open Reference without a model](../apps/design-explorer/operations.md#explore-model-definitions) |
+| Explore the definitions before building a model | [Open Design vocabulary without a model](../apps/design-explorer/operations.md#explore-model-definitions) |
 | Validate the selected model | [Check current files and interpret the result](corpus-integrity.md#validate-current-files) |
 | Connect an assistant to the model | [Configure stdio MCP](../apps/corpus-mcp/stdio-operations.md) and [query the model](../apps/corpus-mcp/operations.md) |
 | Recover from a failed Design Explorer reload | [Inspect the failure and recorded diagnostics](../apps/design-explorer/operations.md#reload-and-recover) |

@@ -1,6 +1,6 @@
+import { areaDisplayLabel } from "../semantic-model/normalization.js";
 // The area reader offers direct navigation to sibling definitions.
 import { setNavigation } from "./browse-navigation.js";
-import { areaDisplayLabel } from "./icons.js";
 import { semanticAreaHref } from "./shell.js";
 
 export function setAreaNavigation(areas, currentId) {

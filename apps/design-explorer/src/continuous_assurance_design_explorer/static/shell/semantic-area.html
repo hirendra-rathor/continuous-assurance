@@ -22,11 +22,8 @@
       </nav>
 
       <header class="hero compact area-hero">
-        <div class="eyebrow">Reusable definitions</div>
         <h1 id="areaTitle">Loading semantic area</h1>
-        <p id="areaDescription">
-          Loading the configured semantic-area workspace.
-        </p>
+        <p id="areaDescription"></p>
         <div class="hero-actions">
           <a
             id="openAreaExplorer"
@@ -35,7 +32,7 @@
             target="_blank"
             rel="noopener noreferrer"
           >
-            Explore in a graph
+            Open definition graph
           </a>
           <span id="areaStatus" class="status" role="status">Loading</span>
         </div>
@@ -66,20 +63,10 @@
           aria-labelledby="areaModelTab"
         >
           <div class="panel-heading" id="areaDefinitionHeading">
-            <div>
-              <div class="section-kicker">Reusable modeling lens</div>
-              <h2>Area definition</h2>
-            </div>
+            <h2>Area definition</h2>
           </div>
-          <div class="area-definition-layout">
-            <aside class="area-definition-intro">
-              <p>The Semantic Model defines meaning.</p>
-              <p>The Representation Profile declares the fields used to express
-                that meaning in a corpus.</p>
-            </aside>
-            <div id="areaDefinition"></div>
-          </div>
-          <section id="areaReader" class="area-reader" aria-label="Facet definition reader" hidden></section>
+          <div id="areaDefinition"></div>
+          <section id="areaReader" class="area-reader" aria-label="Topic definitions" hidden></section>
         </div>
 
         <div id="areaGraphsPanel" class="tab-panel" role="tabpanel" aria-labelledby="areaGraphsTab" hidden>

@@ -1,5 +1,5 @@
 // Browser integration checks for maintained definitions with no configured corpus.
-// Exercise section and definition navigation, layout, recursive fields, search, focus, zoom, and escaping.
+// Exercise area selection, section and definition navigation, layout, recursive fields, focus, zoom, and escaping.
 import { openExplorer } from "./browser_session.mjs";
 import assert from "node:assert/strict";
 import { launch } from "puppeteer";
@@ -40,7 +40,7 @@ try {
   await verifyGraphRecoveryAndReading(page, baseUrl);
   await page.goto(baseUrl);
   assert.deepEqual(await page.$$eval('[data-design-explorer-theme-link]', links => links.map(link => link.textContent)),
-    ['Explore', 'Reference']);
+    ['Explore', 'Design vocabulary']);
   await enter('[data-design-explorer-theme-link="semantic-areas"]');
   assert.equal(new URL(page.url()).pathname, '/semantic-areas/');
   assert.equal(await page.$eval('[data-design-explorer-theme-link="semantic-areas"]', link => link.getAttribute('aria-current')), 'page');
@@ -67,15 +67,25 @@ try {
   });
   assert.deepEqual(await page.$$eval(".area-card", nodes => nodes.map(node => node.dataset.areaId)),
     areaIds);
-  assert.match(await page.$eval("#areaCards", node => node.textContent), /Facet kinds/);
+  assert.match(await page.$eval("#areaCards", node => node.textContent), /topic types/);
   const vocabulary = await page.$eval('.hero', node => node.textContent);
-  for (const term of ['perspective', 'semantic area', 'topics', 'facets', 'sections', 'aspects']) assert(vocabulary.includes(term));
-  assert.equal(await page.$eval('.feature-link strong', node => node.textContent), 'Explore in a graph');
+  for (const term of ['perspective', 'semantic area', 'topics', 'sections']) assert(vocabulary.includes(term));
+  const openGraph = '.split-hero a[href="/semantic-areas/explorer/"]';
+  assert.equal(await page.$eval(openGraph, link => link.textContent), 'Open definition graph');
+  for (const width of [390, 1600]) {
+    await page.setViewport({ width, height: 1000 });
+    assert(await page.$eval(openGraph, link => {
+      const text = document.createRange();
+      text.selectNodeContents(link);
+      return text.getClientRects().length === 1 && link.getBoundingClientRect().right <= innerWidth;
+    }), `The vocabulary graph action fits on one line at ${width}px`);
+  }
   assert.doesNotMatch(await page.$eval('#areaCatalogStatus', node => node.textContent), /semantic areas/);
   await verifyNavigationShell(page);
   await page.screenshot({ path: screenshot.replace(/\.png$/, '-catalog.png'), fullPage: true });
   await enter('[data-area-id="area:architecture"] h3 a');
   assert.equal(new URL(page.url()).pathname, '/semantic-areas/area:architecture/');
+  assert.equal(await page.$eval('#openAreaExplorer', link => link.textContent.trim()), 'Open definition graph');
   assert.deepEqual(await page.$$eval('.breadcrumb a', links => links.map(link => link.textContent)), ['Design vocabulary']);
   await page.goBack();
   await page.waitForSelector('.area-card');
@@ -107,11 +117,53 @@ try {
   await page.waitForSelector(".definition-field-structure");
   await page.click(".area-reader-fields > summary");
   await verifyFieldDisclosure(page, "#areaReader");
+  assert.equal(await page.$eval("#areaStatus", node => getComputedStyle(node).display), "none");
+  assert.doesNotMatch(await page.$eval("#areaDefinitionHeading", node => node.textContent), /lens/i);
+  await page.goto(`${baseUrl}/semantic-areas/explorer/`);
+  await page.waitForSelector("#graphSvg .empty-state");
+  assert.deepEqual(await page.$$eval("#areasList .area-row", rows => rows.map(row => row.dataset.areaId)), areaIds);
+  assert.equal(await page.$eval("#serverStatus", node => getComputedStyle(node).display), "none");
+  assert.equal(await page.$("#graphSvg [role=button], #inspector button"), null);
+  assert.equal(await page.$('input[type="search"], #searchResults, .search-shortcut'), null);
+  const domain = '#areasList [data-area-id="area:domain"]';
+  const checked = () => page.$$eval('#areasList input:checked', inputs => inputs.map(input => input.closest('.area-row').dataset.areaId));
+  await page.click(`${domain} .area-title`);
+  assert.deepEqual(await checked(), ['area:domain']);
+  assert.equal(await page.$eval('#inspector h2', title => title.textContent), 'Domain');
+  assert.ok(await page.$('.area-frame[data-area-frame-id="area:domain"]'));
+  await page.click(domain, { offset: { x: 5, y: 5 } });
+  assert.deepEqual(await checked(), []);
+  assert.ok(await page.$('#graphSvg .empty-state'));
+  assert.equal(await page.$('#areasList .area-row.selected, #inspector .inspector-header'), null);
+  assert.match(await page.$eval('#graphStats', node => node.textContent), /^0 visible/);
+  await page.click(`${domain} input`);
+  const architectureCheck = '#areasList [data-area-id="area:architecture"] input';
+  await page.keyboard.press('Tab');
+  assert(await page.$eval(architectureCheck, input => input === document.activeElement));
+  await page.keyboard.press('/');
+  assert(await page.$eval(architectureCheck, input => input === document.activeElement));
+  await page.keyboard.press("Space");
+  assert(await page.$eval(architectureCheck, input => input.checked && input === document.activeElement));
+  assert.deepEqual(await checked(), ['area:domain', 'area:architecture']);
+  await page.click(`${domain} .area-meta`);
+  assert.deepEqual(await checked(), ['area:architecture']);
+  assert.equal(await page.$eval('#inspector h2', title => title.textContent), 'Architecture');
+  await page.keyboard.press('Space');
+  assert.deepEqual(await checked(), ['area:domain', 'area:architecture']);
+  assert.equal(await page.$eval('#areaSelectionCount', node => node.textContent), `2/${areaIds.length}`);
+  assert.equal(await page.$("#graphSvg .empty-state"), null);
+  assert.equal(await page.$("#inspector [data-only-area], #inspector [data-activate-area]"), null);
+  await page.$eval('.edge-hit[aria-label*="Architecture depends on area Semantic area Domain"]', edge => edge.focus());
+  await page.keyboard.press("Enter");
+  const dependencyDetails = await page.$eval("#inspector", node => node.innerText);
+  assert.match(dependencyDetails, /The area requires release/);
+  assert.match(dependencyDetails, /Linked definitions/i);
+  assert.doesNotMatch(dependencyDetails, /relationship that topics or sections can have/);
   await page.goto(`${baseUrl}/semantic-areas/explorer/?area=area:architecture`);
   await page.waitForSelector('.node[data-node-id="architecture:architectural-participants:role-and-scope"]');
-  await page.waitForFunction(() => document.title.includes(' · Design vocabulary graph · Design Explorer'));
-  assert.equal(await page.title(), `${checkout} · Design vocabulary graph · Design Explorer`);
-  assert.equal(await page.$eval('h1', node => node.textContent), 'Design vocabulary graph');
+  await page.waitForFunction(() => document.title.includes(' · Design graph vocabulary · Design Explorer'));
+  assert.equal(await page.title(), `${checkout} · Design graph vocabulary · Design Explorer`);
+  assert.equal(await page.$eval('h1', node => node.textContent), 'Design graph vocabulary');
   assert.equal(await page.$eval('.app-header .design-explorer-link', node => node.textContent.trim()), 'Back to Design vocabulary');
   await verifyGraphPaneDividers(page, {
     left: 'explorerControls', right: 'explorerInspector', center: '.canvas-region', minCenter: 400, threeColumnWidth: 981,
@@ -127,12 +179,11 @@ try {
   assert.equal(await page.$eval(`#inspector [data-select-node="${dependency.target}"]`, button => button.textContent),
     `${dependency.target} ${dependency.accepts}`);
   assert.match(await page.$eval("#inspector", node => node.textContent), /Competency questions/);
-  await page.type("#searchInput", "role-and-scope");
-  await page.waitForSelector(".search-row");
-  await page.click(".search-row");
+  await page.$eval('.node[data-node-id="architecture:architectural-participants:role-and-scope"]', node => node.focus());
+  await page.keyboard.press('Enter');
   await page.waitForFunction(() => document.querySelector("#inspector .definition-fields"));
   const inspector = await page.$eval("#inspector", node => node.textContent);
-  assert.match(inspector, /Aspect kind/);
+  assert.match(inspector, /Section type/);
   assert.match(inspector, /role/);
   assert.doesNotMatch(inspector, /knowledge-state|entry-points/);
   assert.equal(await page.$$eval("#inspector .definition-fields .source-card", nodes => nodes.length), 0);
@@ -191,7 +242,8 @@ try {
   assert.match(await page.$eval('#inspector', node => node.textContent), /Derived connection/);
   await page.click('#inspector [data-expand-edge]');
   assert.equal(await page.$$eval('.node[data-node-id="architecture:system-context:system-boundary-and-context"]', nodes => nodes.length), 1);
-  assert.match(await page.$eval('#inspector', node => node.textContent), /Predicate definition/);
+  assert.match(await page.$eval('#inspector', node => node.textContent), /Relationship definition/);
+  assert.match(await page.$eval('#inspector', node => node.textContent), /relationship that topics or sections can have/);
   await verifyPredicatePresentation(page, catalog.areas);
   await page.$eval('.area-frame[data-area-frame-id="area:architecture"]', node => node.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
   assert.match(await page.$eval('#inspector', node => node.textContent), /Competency questions/);
@@ -293,11 +345,11 @@ try {
   }
   for (const html of fallback.inspections) assert.doesNotMatch(html, /undefined/);
   assert.match(fallback.inspections[3], /&lt;missing&gt;/);
-  for (const html of fallback.inspections.slice(4)) assert.match(html, /Explorer overview/);
+  for (const html of fallback.inspections.slice(4)) assert.match(html, /Select a definition or relationship/);
   await verifyContainmentReview(page, baseUrl);
   await enter('.design-explorer-link');
   await page.waitForSelector('.area-card');
-  await enter('.feature-link');
+  await enter(openGraph);
   assert.equal(new URL(page.url()).pathname, '/semantic-areas/explorer/');
   await enter('[data-design-explorer-theme-link="semantic-areas"]');
   await page.waitForSelector('.area-card');

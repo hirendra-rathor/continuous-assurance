@@ -42,7 +42,7 @@ try {
   const locator = evidence + ' .ca-evidence-source-toggle';
   assert.match(await page.$eval(locator, el => el.textContent), /room_calendar\.py · lines 34–38/);
   await page.click(locator);
-  assert.match(await page.$eval(evidence + ' .ca-evidence-source-path:not([hidden])', el => el.textContent), /repo:fixture · room_calendar\.py/);
+  assert.match(await page.$eval(evidence + ' .ca-evidence-source-path:not([hidden])', el => el.textContent), /^room_calendar\.py$/);
   await page.click('[data-map-focus="edge-target"]');
   await page.waitForFunction(() => document.querySelector('.map-inspector')?.textContent.includes('number of days between bookings'));
   assert.equal(await page.$eval('[data-map-focus="reading-step:concepts"]', el => el.getAttribute('aria-current')), 'step');

@@ -141,7 +141,7 @@ export function renderDesignActions(view) {
     }
   }
   if (predicates.length) actions.append(el('h3', { text: facet.facet_kind === PARTICIPANT ? 'Assigned capabilities' : 'Offered capabilities' }),
-    related.size ? el('div', { className: 'map-actions' }, ...[...related.values()].map(node => action(node.label, () => view.show(node.id))))
-      : el('p', { text: 'No capability connections are recorded for this subject in the available graph.' }));
+    related.size ? el('ul', {}, ...[...related.values()].map(node => el('li', { text: node.label })))
+      : el('p', { text: 'No capability connections are recorded for this topic in the available graph.' }));
   if (predicates.length) inspector.prepend(actions);
 }

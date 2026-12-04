@@ -65,7 +65,7 @@ async function checkDomainView(page, screenshot) {
   const canvas = '#selectedConnectionsCanvas';
   const header = label => `${canvas} [aria-label="Inspect topic: ${label}"]`;
   assert.deepEqual(await page.$$eval('.map-design-choices button', buttons => buttons.map(button => button.textContent)),
-    ['Domain', 'High-level design', 'Low-level design', 'Verification', 'Cross-cutting paths']);
+    ['Domain', 'High-level design', 'Low-level design', 'Verification', 'Topic Connections']);
   await page.click(tab('domain'));
   assert(new URL(page.url()).searchParams.has('domain'));
   await checkDomainSteps(page, screenshot);
@@ -239,7 +239,7 @@ export async function checkDesignViews(page, screenshot) {
     ['architecture', 'subsystem-design', 'subsystem-interfaces', 'state-management']);
   await select(high.component); await uncluttered();
   assert(await page.$$eval('.map-design-inspect h3', nodes => nodes.some(node => node.textContent === 'Offered capabilities')));
-  assert(await page.$$eval('.map-design-inspect button', (nodes, label) => nodes.some(node => node.textContent === label), high.capability));
+  assert(await page.$$eval('.map-design-inspect li', (nodes, label) => nodes.some(node => node.textContent === label), high.capability));
   // Old Aspect search text must not hide the captured article's Aspect content.
   await page.evaluate(id => {
     const { view } = window.designReview; view.scene.childBrowsers[id] = { search: 'no-such-aspect' }; view.renderSelection();

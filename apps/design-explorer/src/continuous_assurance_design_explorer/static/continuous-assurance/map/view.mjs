@@ -99,9 +99,10 @@ class SystemMapView {
       this.scene.revealedPaths = toggleFacetPaths(this.scene.revealedPaths, this.scene.connectionRoot, id, this.reached.predecessors);
       this.connectionCanvas.drawEdges();
     }
+    const newRoot = !inspectOnly && node?.node_kind === 'facet' && this.scene.connectionRoot !== id;
     if (!inspectOnly) {
       if (node?.node_kind === 'facet') {
-        if (this.scene.connectionRoot !== id) {
+        if (newRoot) {
           this.scene.connectionViewBox = null;
           this.scene.revealedPaths = [];
         }
@@ -113,7 +114,7 @@ class SystemMapView {
     }
     selectNode(this.scene, id, { viewport });
     this.updateLocation(id);
-    this.draw({ overview, connections: !inspectOnly, designSelection: this.designSelection });
+    this.draw({ overview, connections: !inspectOnly, revealDirect: newRoot, designSelection: this.designSelection });
   }
 
   updateLocation(id) {
@@ -316,6 +317,7 @@ class SystemMapView {
     this.connectionSvg.setAttribute('aria-label', 'Selected connections canvas. Arrow keys pan; plus and minus zoom; F fits the connections.');
     this.connectionSvg.setAttribute('tabindex', '0'); this.connectionSvg.setAttribute('role', 'group');
     this.readableControl = action('Readable size', () => this.connectionCanvas.readable(this.scene.selected?.id));
+    this.connectionHeading = el('h2', { className: 'map-connection-heading', hidden: true });
     this.connectionEmpty = el('p', { className: 'map-connection-empty', text: 'Select a topic to see its connections across Perspectives.' });
     const pane = (title, svg, name, canvas, empty = null) => {
       const zoomOut = action('−', () => canvas().zoom(1.25), { attrs: { 'aria-label': `Zoom out ${title}` } });
@@ -323,7 +325,7 @@ class SystemMapView {
       if (name === 'connections') this.connectionZoom = { zoomOut, zoomIn };
       return el('section', {
         className: `map-pane map-${name}-pane`, dataset: { focusScope: name }, attrs: { 'aria-label': title },
-      }, el('div', { className: 'map-canvas' }, svg, empty,
+      }, name === 'connections' ? this.connectionHeading : null, el('div', { className: 'map-canvas' }, svg, empty,
         el('div', { className: 'map-zoom-controls', attrs: { role: 'group', 'aria-label': 'Canvas zoom' } },
           action('Fit', () => canvas().fit()), zoomOut, zoomIn, name === 'connections' ? this.readableControl : null)));
     };
@@ -432,7 +434,7 @@ class SystemMapView {
     }
   }
 
-  draw({ overview = true, connections = true, designSelection } = {}) {
+  draw({ overview = true, connections = true, revealDirect = false, designSelection } = {}) {
     const focused = captureFocus(this.root);
     const switchedView = this.root.dataset.designView !== this.scene.designView
       || this.root.dataset.readingStep !== (readingStep(this.scene)?.id || '');
@@ -447,10 +449,13 @@ class SystemMapView {
       this.designSelection = guided ? designSelection ?? selectDesign(this.scene) : null;
       const reached = guided ? this.designSelection : facetReachability(this.scene, root, this.order);
       this.reached = guided ? null : reached;
+      if (revealDirect && !guided && reached) this.scene.revealedPaths = toggleFacetPaths([], root, root, reached.predecessors);
       this.connectionCanvas.draw(reached);
       this.connectionEmpty.hidden = Boolean(reached?.facets.size);
       this.connectionEmpty.textContent = emptyConnectionMessage(this.scene, this.designSelection);
-      const { title } = MAP_VIEWS[this.scene.designView];
+      const title = !guided && reached ? `Connections for ${this.scene.nodes[root].label}` : MAP_VIEWS[this.scene.designView].title;
+      this.connectionHeading.textContent = title;
+      this.connectionHeading.hidden = guided || !reached;
       const pane = this.root.querySelector('.map-connections-pane');
       pane.setAttribute('aria-label', title);
       this.connectionZoom.zoomOut.setAttribute('aria-label', `Zoom out ${title}`);

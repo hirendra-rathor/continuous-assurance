@@ -78,7 +78,7 @@ export function renderAreaDefinition(definition, { interactive = false, showKind
         ${definitionLink(dependency.target, dependency.target, `${dependency.target} ${dependency.accepts}`, interactive)}
       </li>`).join("")}</ul>`
     : paragraph("This area declares no upstream dependencies.");
-  const kinds = showKinds ? `<h3>Facet and Aspect kinds</h3>${definition.facet_kinds.map(facet => details(
+  const kinds = showKinds ? `<h3>Topic and section types</h3>${definition.facet_kinds.map(facet => details(
     facet.label,
     `<h4>${escapeHtml(facet.label)}</h4>
      ${paragraph(facet.concern)}${paragraph(facet.boundary)}

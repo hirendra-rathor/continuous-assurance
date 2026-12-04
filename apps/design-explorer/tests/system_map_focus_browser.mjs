@@ -114,7 +114,6 @@ export async function checkFocusRendering(page, screenshot) {
 
   await page.evaluate(() => {
     const { view } = window.mapReview;
-    view.select('a/worker', { inspectOnly: true, viewport: 'connections' });
     const edge = view.connectionCanvas.edges.find(edge => view.scene.nodes[edge.source].node_kind === 'facet'
       && edge.claims.some(claim => claim.source !== edge.source));
     if (!edge) throw new Error('Fixture must provide a summary whose source projects an Aspect to a Facet.');

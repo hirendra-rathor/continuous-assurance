@@ -24,7 +24,7 @@ provenance from the snapshot description and omit file inventories, including
 the per-scope file lists used internally for content eligibility. Bounded child
 pages reuse returned node records when composing map nodes.
 
-Cross-cutting paths opens Perspective frames and their Facet-kind groups, showing
+Topic Connections opens Perspective frames and their Facet-kind groups, showing
 every discovered Facet. Each Perspective includes a box for every defined Facet
 kind, including kinds with zero discovered Facets. A reader can collapse each
 kind independently to focus on other kinds. Readers inspect a Facet’s Aspects in its article. Returning to the overview restores the open groups. Kind boxes are presentation groups; corpus
@@ -148,12 +148,12 @@ relationship wholly hidden inside one owner does not create a summary self-loop.
 Hovering, focusing,
 or selecting an arrow reveals its label at full opacity, even on a faded arrow.
 Selecting a Facet in a guided view also shows the predicates along its incoming
-and outgoing paths. In Cross-cutting paths, every revealed arrow shows its predicate.
+and outgoing paths. In Topic Connections, every revealed arrow shows its predicate.
 Captions occupy free space beside their arrows, avoiding cards and other
 captions. A short leader connects a displaced caption to its arrow.
-Cross-cutting paths shortens long predicate names to fit the space between cards.
+Topic Connections shortens long predicate names to fit the space between cards.
 For a summary, the hover tooltip retains
-the full predicate name, gives the supporting count as “Derived from 2 aspect relationships”, and previews up to three supporting claims with a remaining
+the full predicate name, gives the supporting count as “Derived from 2 section relationships”, and previews up to three supporting claims with a remaining
 count. Endpoint names include the owning Perspective for kind groups and for
 claims crossing Perspectives; Aspect names also include their Facet. This
 distinguishes repeated names without relying on frame colors. Selecting
@@ -221,7 +221,7 @@ preserves that context. Dragging either background pans with the selection intac
 ## Guided Views
 
 The view buttons are **Domain**, **High-level design**, **Low-level design**,
-**Verification**, and **Cross-cutting paths**, in that order. A fresh map opens at Domain’s Purpose step when supported, with Cross-cutting paths as the fallback. Explicit subject links and saved views take precedence. Each
+**Verification**, and **Topic Connections**, in that order. A fresh map opens at Domain’s Purpose step when supported, with Topic Connections as the fallback. Explicit subject links and saved views take precedence. Each
 guided view uses the same captured subjects and inspector.
 
 Domain and the two design views open at their first named reading step. A step pairs a question
@@ -310,7 +310,7 @@ subject when the reader visits another step or view, reloads, or returns from
 an article. This includes subjects inspected outside the visible kinds; changing
 a kind choice still clears an inspection that the new selection hides. Each view
 restores its last active step, including its inspection when opened by a URL
-that names only the view. Cross-cutting paths retains its own inspected subject across guided-view visits
+that names only the view. Topic Connections retains its own inspected subject across guided-view visits
 without changing its connection root. Saved kind choices from before reading steps become a customization
 of that view's first step. Older high-level detail toggles become explicit kind
 choices, while an older default diagram opens fitted to the first step. Existing
@@ -338,7 +338,7 @@ interface is visible only if a recorded provider has a selected classification.
 A selected consumer alone cannot qualify it. Selecting every classification or
 hiding the participant kind restores interfaces with unknown providers. The
 other steps initially include every classification. Explicit subject links
-use a step where the subject is visible or open Cross-cutting paths.
+use a step where the subject is visible or open Topic Connections.
 
 The filters follow the order in the
 snapshot's Domain definition. Discovered kinds without a definition appear
@@ -353,7 +353,7 @@ the snapshot's discovery qualifications.
 The Domain view can open when Domain is the only available Perspective. Guided views use the
 [view definitions](../src/continuous_assurance_design_explorer/static/continuous-assurance/map/view-definitions.mjs)
 to check the captured Compact releases and required Perspectives. A disabled button identifies
-the missing prerequisite. Cross-cutting paths lets readers explore relationships even when a
+the missing prerequisite. Topic Connections lets readers explore relationships even when a
 specialized view is unavailable. The two design views use Perspective colors. Discovery and
 snapshot qualifications remain visible.
 
@@ -420,7 +420,7 @@ map URL to a different subject still reveals that subject. If the current step
 hides it, the view opens the first reading step whose saved kind choices, or
 defaults for an unvisited step, include its Facet kind. This preserves custom
 filters. Subjects outside the view's kinds or hidden in every step open in
-Cross-cutting paths. Older saved subsystem scopes
+Topic Connections. Older saved subsystem scopes
 are discarded when restoring low-level design; saved row-layout viewports are
 also discarded so the force diagram opens in view.
 
@@ -435,12 +435,13 @@ omitted. Available Perspectives without reached Facets retain a labeled empty
 band so their position remains recognizable. Discovery qualifications remain
 visible; an empty band does not establish absent system behavior or coverage.
 
-Both canvases share an inspector. Selecting a Facet in the overview makes it the
-connection root. The right canvas shows the root at normal emphasis and fades
-the other reachable Facets in place. The dotted outline identifies the root.
-Selecting the root in the right canvas reveals each Facet one claim away from
-it and labels the connecting arrows with their predicates. This adds to any paths
-the reader has already revealed. The Perspective controls show each name and
+Both canvases share an inspector. Descriptive lists such as assigned capabilities
+use plain bullets so reading them keeps the reader's place. Selecting a new
+topic in the overview makes it the connection root. The right pane names that
+topic and immediately shows its directly connected topics and labeled arrows.
+A dotted outline marks the root. More distant topics remain faded until selected.
+Selecting the root in the right pane restores any hidden direct connections and
+preserves paths the reader has already revealed. The Perspective controls show each name and
 Facet count joined by a line in the Perspective’s color.
 
 Selecting a faded Facet reveals the original claims connecting it directly to

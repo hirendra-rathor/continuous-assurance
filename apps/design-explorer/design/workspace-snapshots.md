@@ -59,8 +59,7 @@ Design Explorer calls the shared [`read_workspace` reader](../../../src/continuo
 with its `WorkspaceSelection` and author-reported inspection enabled. A model
 without independent local provenance can expose readable scopes and its author's
 claim, but has no qualification and an incomplete inspection report. The overview recommends updating the graph when its checks are incomplete. Its
-Graph details disclosure labels local verification explicitly and keeps the
-author-reported pass separate.
+Diagnostics disclosure explains when a recorded pass could not be verified.
 A reload cannot replace locally qualified evidence with an unverified capture.
 That reader owns recorded lifecycle admission,
 source revision and cleanliness checks, external storage checks, and graph
@@ -138,17 +137,21 @@ results. The overview uses the snapshot's `availability` for current query
 availability. Failed preparation exposes its diagnostics and no available
 Perspectives even when the earlier validation passed. The HTTP boundary checks
 these shared exchanges for both the active result and any failed replacement.
-The browser labels recorded validation separately from graph preparation and
-shows the validated source commit, validation attempt, producing software, and
-current storage provenance in capture details. Rejected replacements cannot
-overwrite those values on the active capture.
+The overview separates recorded validation from graph preparation. **Graph details**
+shows the Git commit used for the graph and the state of the local checkout.
+The full commit, source and graph directories, and modeler revision remain
+available in **Technical details**. A failed replacement preserves the active
+capture. The checkout observation time, validation attempt identifiers, and
+per-Perspective check results stay out of the interface.
 
 A source-status observation compares
 local Git history with the modeled source commit and reports working
 tree changes separately. It is sampled at capture start and replaced with that
-build; rejected replacements retain the active observation. It neither polls
+build. It does not establish when the graph was created. Rejected replacements
+retain the active observation. It neither polls
 nor fetches. The reader uses the source commit identified by the model's recorded evidence.
-Missing or invalid source binding evidence reports unknown,
+If Git cannot compare the commits, **Local checkout** includes the recorded reason
+when available. Missing or invalid source binding evidence reports unknown,
 without inventing a model creation commit. See [source-distance operation](../operations.md#interpret-source-commit-distance).
 
 The API has no repository/publication selection parameters, catalog endpoint,

@@ -73,7 +73,7 @@ try {
   assert(contents.includes("The request handler provides submission within the inspected desk instance."));
   assert(contents.includes("The provider delegates retention to the request book; delivery remains unestablished."));
   assert(contents.includes("RequestBook construction and put") && contents.includes("Adapter.post"));
-  assert(contents.includes("does not establish a whole-Facet claim"));
+  assert(contents.includes("adds no separate relationship between the topics"));
   await page.$$eval('.ca-connection-supports, .ca-relationship-card .ca-source-disclosure', nodes => nodes.forEach(n => { n.open = true; }));
   await page.screenshot({ path: screenshotPath, fullPage: true });
   await page.$$eval('[data-category="relationship-claim"]', nodes => nodes.find(n => n.querySelector('[title="subsystem-interfaces:binds-provider"]')).querySelector('a').dataset.providerLink = 'true');

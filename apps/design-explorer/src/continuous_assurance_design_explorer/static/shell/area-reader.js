@@ -1,3 +1,4 @@
+import { areaDisplayLabel } from "../semantic-model/normalization.js";
 import { details, escapeHtml, kv, paragraph } from "../semantic-model/dom.js";
 import { definitionLink, installFieldControls, renderFields, renderPredicateConstraints } from "../semantic-model/definition_views.js";
 import { element, plural } from "./shell.js";
@@ -37,22 +38,22 @@ function articleMarkup(area, facet, labels, baseUrl) {
   const next = definition.facet_kinds[index + 1];
   return `<div class="area-reader-article-inner">
     <header class="area-reader-article-header">
-      <div class="section-kicker">Facet kind</div>
+      <div class="section-kicker">Topic type</div>
       <h2 tabindex="-1">${escapeHtml(facet.label)}</h2>
-      <p class="area-reader-meta">${escapeHtml(area.label)} · Release ${escapeHtml(definition.version)} · ${plural(facet.aspects.length, "aspect kind")}</p>
+      <p class="area-reader-meta">${escapeHtml(areaDisplayLabel(area.label))} · Release ${escapeHtml(definition.version)} · ${plural(facet.aspects.length, "section type")}</p>
       <p class="area-reader-concern">${escapeHtml(facet.concern)}</p>
       <span class="area-reader-explorer">${definitionLink(definition.id, facet.id, "Explore this definition")}</span>
     </header>
     <section class="area-reader-boundary">
-      <h3>Facet boundary</h3>${paragraph(facet.boundary)}
+      <h3>Topic scope</h3>${paragraph(facet.boundary)}
     </section>
-    <div class="area-reader-field-tools" role="group" aria-label="All aspect fields">
-      <span>Aspect kind definitions</span>
+    <div class="area-reader-field-tools" role="group" aria-label="All section fields">
+      <span>Section definitions</span>
       <button type="button" data-reader-fields="expand">Expand all fields</button>
       <button type="button" data-reader-fields="collapse">Collapse all fields</button>
     </div>
     ${facet.aspects.map((aspect, number) => `<section class="area-reader-aspect" data-aspect-id="${escapeHtml(aspect.id)}">
-      <div class="area-reader-aspect-meta"><span>Aspect ${String(number + 1).padStart(2, "0")}</span>
+      <div class="area-reader-aspect-meta"><span>Section ${String(number + 1).padStart(2, "0")}</span>
         <span>${aspect.required ? "Required" : "When applicable"}</span></div>
       <h3 tabindex="-1">${escapeHtml(aspect.label)}</h3>
       ${paragraph(aspect.meaning)}
@@ -61,12 +62,12 @@ function articleMarkup(area, facet, labels, baseUrl) {
         ${renderFields(aspect.fields)}</details>
       <span class="area-reader-explorer">${definitionLink(definition.id, aspect.id, "Explore this definition")}</span>
     </section>`).join("")}
-    ${!facet.aspects.length ? paragraph("This facet kind declares no aspect kinds.") : ""}
+    ${!facet.aspects.length ? paragraph("This topic type has no sections.") : ""}
     ${relationships(definition, facet, labels, baseUrl)}
     <div class="area-reader-identity">${details("Definition identifier", `<code>${escapeHtml(facet.id)}</code>`)}</div>
   </div>
-  <footer class="area-reader-footer"><span>${escapeHtml(area.label)} · Reusable definitions</span>
-    ${next ? kindLink(definition, next.id, `Next facet kind: ${next.label} →`, baseUrl) : ""}</footer>`;
+  <footer class="area-reader-footer"><span>${escapeHtml(areaDisplayLabel(area.label))} definitions</span>
+    ${next ? kindLink(definition, next.id, `Next topic type: ${next.label} →`, baseUrl) : ""}</footer>`;
 }
 
 // Area-page navigation owns selection and retains article DOM across facet changes.
@@ -82,13 +83,13 @@ export function createAreaReader(container, area, areas, navigate) {
   let requestedAspect = null;
   if (!definition) return null;
   container.hidden = false;
-  container.innerHTML = `<div class="area-reader-heading"><h2>Facet definitions</h2>
+  container.innerHTML = `<div class="area-reader-heading"><div><h2>Topic definitions</h2>
+      <p>The formal definitions call a topic a facet and a section an aspect.</p></div>
       <a href="#areaDefinitionHeading" data-reader-overview>Definition overview</a></div>
     <p class="area-reader-status" role="status" aria-live="polite"></p>
     ${facets.length ? `<div class="area-reader-layout"><aside class="area-reader-sidebar">
-      <nav aria-label="Facet and aspect kinds"></nav>
-      <p>A facet kind groups one modeling concern. Its aspect kinds describe the knowledge within that concern.</p>
-    </aside><div class="area-reader-main"></div></div>` : paragraph("This area declares no facet kinds.")}`;
+      <nav aria-label="Topic and section types"></nav>
+    </aside><div class="area-reader-main"></div></div>` : paragraph("This area defines no topic types.")}`;
   const status = container.querySelector(".area-reader-status");
   const nav = container.querySelector("nav");
   const main = container.querySelector(".area-reader-main");
@@ -110,7 +111,7 @@ export function createAreaReader(container, area, areas, navigate) {
         articles.set(facet.id, article);
       }
       main.replaceChildren(articles.get(facet.id));
-      nav.innerHTML = `<h3>Facet kinds</h3><ul>${facets.map(item => `<li>
+      nav.innerHTML = `<h3>Topic types</h3><ul>${facets.map(item => `<li>
         <a href="${escapeHtml(readerLocation(url, item.id))}" data-read-kind data-facet-id="${escapeHtml(item.id)}"
           ${item.id === facet.id ? 'aria-current="page"' : ""}>${escapeHtml(item.label)}</a>
         ${item.id === facet.id ? `<ol>${item.aspects.map(aspect => `<li>

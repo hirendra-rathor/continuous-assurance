@@ -4,21 +4,17 @@ import {
   areaRelationshipCount,
   diagnosticCountsByArea,
 } from "./metrics.js";
-import { areaPalette } from "./model.js";
+import { areaPalette, selectedAreaId } from "./model.js";
 import { els, state } from "./state.js";
 
-export function setAreaActive(id, active) {
-  if (!id) return;
-  if (active) state.activeAreas.add(id);
-  else state.activeAreas.delete(id);
-}
-
 export function renderSidebar({ onChange }) {
+  const focused = document.activeElement;
+  const focusedArea = els.areasList.contains(focused) ? focused.closest(".area-row")?.dataset.areaId : null;
   els.areasList.replaceChildren();
   const diagnosticsByArea = diagnosticCountsByArea(state.graph);
   state.graph.areas.forEach((area, index) => {
     const palette = areaPalette(index, area.id);
-    const row = document.createElement("div");
+    const row = document.createElement("label");
     row.className = classNames(
       "area-row",
       state.activeAreas.has(area.id) && "active",
@@ -29,21 +25,21 @@ export function renderSidebar({ onChange }) {
     row.dataset.areaId = area.id;
     row.style.setProperty("--area-fill", palette.fill);
     row.style.setProperty("--area-stroke", palette.stroke);
-    row.tabIndex = 0;
-    row.setAttribute("role", "button");
-    row.setAttribute("aria-label", `Inspect ${area.label}`);
 
     const checkbox = document.createElement("input");
     checkbox.type = "checkbox";
     checkbox.checked = state.activeAreas.has(area.id);
     checkbox.setAttribute("aria-label", `Show ${area.label}`);
-    checkbox.addEventListener("click", (event) => {
-      event.stopPropagation();
-    });
-    checkbox.addEventListener("change", (event) => {
-      event.stopPropagation();
-      setAreaActive(area.id, checkbox.checked);
-      state.selected = { type: "area", id: area.id };
+    checkbox.addEventListener("change", () => {
+      if (checkbox.checked) {
+        state.activeAreas.add(area.id);
+        state.selected = { type: "area", id: area.id };
+      } else {
+        state.activeAreas.delete(area.id);
+        if (!state.activeAreas.size || selectedAreaId(state.graph, state.selected, state.currentModel) === area.id) {
+          state.selected = null;
+        }
+      }
       onChange({ fit: true, relayout: true });
     });
 
@@ -58,7 +54,7 @@ export function renderSidebar({ onChange }) {
     const meta = document.createElement("span");
     meta.className = "area-meta";
     meta.textContent = area.stats?.facet_kind_count !== undefined
-      ? `${area.version || "Unavailable"} · ${area.stats.facet_kind_count} Facet kinds · ${area.stats.aspect_kind_count} Aspect kinds`
+      ? `${area.version || "Unavailable"} · ${area.stats.facet_kind_count} topic types · ${area.stats.aspect_kind_count} section types`
       : `${areaDefinitionCount(state.graph, area.id)} definitions · ${areaRelationshipCount(state.graph, area.id)} links`;
     copy.append(title, meta);
 
@@ -71,18 +67,8 @@ export function renderSidebar({ onChange }) {
       diagnostic.title = `${count} definition diagnostic${count === 1 ? "" : "s"}`;
     }
     row.append(checkbox, mark, copy, diagnostic);
-    row.addEventListener("click", () => {
-      state.selected = { type: "area", id: area.id };
-      onChange();
-    });
-    row.addEventListener("keydown", (event) => {
-      if (event.key === "Enter" || event.key === " ") {
-        event.preventDefault();
-        state.selected = { type: "area", id: area.id };
-        onChange();
-      }
-    });
     els.areasList.append(row);
+    if (focusedArea === area.id) checkbox.focus({ preventScroll: true });
   });
   els.areaSelectionCount.textContent =
     `${state.activeAreas.size}/${state.graph.areas.length}`;

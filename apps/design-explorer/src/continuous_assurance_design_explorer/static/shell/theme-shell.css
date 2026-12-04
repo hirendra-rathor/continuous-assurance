@@ -179,25 +179,9 @@
   max-width: none;
 }
 .split-hero > div { min-width: 0; max-width: 740px; }
-.feature-link {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 4px 18px;
-  min-width: min(280px, 100%);
-  border: 1px solid rgb(15 118 110 / 23%);
-  border-radius: 14px;
-  background: var(--design-explorer-accent-soft);
-  color: var(--design-explorer-ink);
-  padding: 18px 20px;
-  text-decoration: none;
-  box-shadow: var(--design-explorer-shadow-sm);
-}
-.feature-link strong { font-size: 14px; }
-.feature-link:is(:hover, :focus-visible) { border-color: var(--design-explorer-accent); }
+.split-hero > .primary-link { flex: none; }
 @media (max-width: 820px) {
   .split-hero { flex-direction: column; }
-  .feature-link { width: min(100%, 440px); }
 }
 
 /* Reading pages share a persistent navigation column. Maps retain their canvas. */

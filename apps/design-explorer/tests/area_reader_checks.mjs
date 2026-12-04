@@ -27,6 +27,9 @@ export async function verifyAreaReader(page, area, screenshot) {
     });
     assert.equal(layout.overflow, false);
     assert.equal(width === 1600 ? layout.sideBySide : layout.stacked, true);
+    const terms = await page.$('.area-reader-heading p');
+    assert(await terms.isVisible(), `The formal terms should be readable at ${width}px`);
+    assert.match(await terms.evaluate(node => node.innerText), /a topic a facet and a section an aspect/);
   }
   await page.setViewport({ width: 1600, height: 1000 });
   const second = facets[1];
@@ -71,7 +74,7 @@ export async function verifyAreaReader(page, area, screenshot) {
   invalid.searchParams.set('facet', 'unavailable-kind');
   await page.goto(invalid.href);
   await page.waitForSelector('.area-reader-status:not([hidden])');
-  assert.match(await page.$eval('.area-reader-status', node => node.textContent), /facet kind is unavailable/);
+  assert.match(await page.$eval('.area-reader-status', node => node.textContent), /topic type is unavailable/);
   assert.equal(await selected(), facets[0].id);
   await choose(second.id);
   assert.equal(await page.$eval('.area-reader-status', node => node.hidden), true);
@@ -105,12 +108,12 @@ export async function verifyAreaReader(page, area, screenshot) {
     const reader = createAreaReader(host, fixture, [fixture], () => {});
     reader.open(new URL(window.location.origin));
     const result = { injected: Boolean(host.querySelector('img, script, iframe')), text: host.textContent };
-    result.singular = host.querySelector('.area-reader-meta').textContent.endsWith('1 aspect kind')
+    result.singular = host.querySelector('.area-reader-meta').textContent.endsWith('1 section type')
       && host.querySelector('.area-reader-fields > summary span').textContent === '1 field';
     fixture.definition.facet_kinds = [];
     const empty = document.createElement('section');
     createAreaReader(empty, fixture, [fixture], () => {}).open(new URL(window.location.origin));
-    result.empty = empty.textContent.includes('no facet kinds') && !empty.querySelector('nav');
+    result.empty = empty.textContent.includes('no topic types') && !empty.querySelector('nav');
     return result;
   }, area);
   assert.equal(escaped.injected, false);

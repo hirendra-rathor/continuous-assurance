@@ -94,7 +94,7 @@ function readingDiagnostics(items) {
   return diagnosticsDisclosure(items.map(item => {
     const location = item.source_location || item.location;
     return { ...item, severity: item.severity || "warning", source_location: location ? {
-      document: `${location.repository} · ${location.path}`,
+      document: location.path,
       line: `${location.span.start.line}:${location.span.start.column}`,
     } : null };
   }), null, { label: "Diagnostics" });

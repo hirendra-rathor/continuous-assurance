@@ -17,8 +17,8 @@ const CLAIMS_PER_PAGE = 25;
 export function sourceDisclosure(node, provenance) {
   const location = node.source_location || node.location;
   return el('details', { className: 'map-source' }, el('summary', { text: 'Source & graph details' }),
-    location ? el('code', { text: `${location.repository} · ${location.path}:${location.span.start.line}` }) : null,
-    ...provenance.repositories.map(repo => p(`${repo.id} · ${repo.revision || 'Captured tooling resource'}`)));
+    location ? el('code', { text: `${location.path}:${location.span.start.line}` }) : null,
+    ...provenance.repositories.map(repo => p(repo.revision ? `Revision: ${repo.revision}` : 'Captured tooling resource')));
 }
 
 function qualification(scene, node) {
@@ -108,8 +108,8 @@ export function renderInspector(view) {
   if (!selected) {
     inspector.append(el('div', { className: 'map-kicker', text: 'Start with the big picture' }),
       el('h2', { text: 'Explore the design graph' }),
-      p('Select a topic in Design graph to show its details and connections across Perspectives. Select a faded topic in Selected connections to reveal its paths. Select it again to hide its incident arrows.'),
-      el('div', { className: 'map-notice' }, p('Arrows appear in Selected connections. Solid arrows show authored claims; dashed summaries connect visible topics when original endpoints are hidden. Select an arrow to inspect its original claims.')));
+      p('Select a topic in the design graph to see its details and direct connections. Select a faded topic to reveal its paths, or select a highlighted neighbor to hide its arrows.'),
+      el('div', { className: 'map-notice' }, p('Solid arrows show recorded relationships. Dashed arrows summarize relationships between sections of the connected topics. Select an arrow to inspect its original claims.')));
     return;
   }
   if (selected.type === 'edge') {
@@ -172,7 +172,7 @@ function renderChildren(view, node) {
     list.replaceChildren(...matches.map(child => el('div', { className: 'map-child' },
       action(child.label, () => view.show(child.id), { dataset: { mapFocus: `child:${child.id}` } }),
       el('small', { text: discoveryLabel(view.scene, child) }))));
-    if (!matches.length) list.append(p(state.search ? 'No match among discovered subjects.' : 'No subjects discovered.'));
+    if (!matches.length) list.append(p(state.search ? 'No matching items.' : 'No items available.'));
     view.save(); restoreFocus(view.inspector, focused);
   };
   search.addEventListener('input', () => { state.search = search.value; render(); });

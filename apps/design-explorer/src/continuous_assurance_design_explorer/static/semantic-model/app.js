@@ -9,12 +9,7 @@ import { renderGraph } from "./graph_render.js";
 import { renderInspector } from "./inspector.js";
 import { installGraphInteractions } from "./interactions.js";
 import { indexes, normalizeGraph, visibleModel } from "./model.js";
-import { aspectOwners, retainedSelection } from "./projection.js";
-import {
-  hideSearch,
-  installSearchEvents,
-  renderSearch,
-} from "./search.js";
+import { retainedSelection } from "./projection.js";
 import { renderSidebar } from "./sidebar.js";
 import { els, state } from "./state.js";
 
@@ -28,7 +23,6 @@ function renderAll({ fit = false, relayout = false } = {}) {
   renderSidebar({ onChange: renderAll });
   renderGraphView(model, { fit, relayout });
   renderInspectorView(model);
-  renderSearch(selectSearchResult);
   updateCommands(model);
 }
 
@@ -39,7 +33,6 @@ function renderGraphView(
   renderGraph(model, {
     fit,
     relayout,
-    onActivateArea: activateArea,
     onNodePointerDown: graphInteractions?.beginNodeDrag,
     onSelect: selectAndRender,
     onToggleFacet: toggleFacet,
@@ -48,12 +41,6 @@ function renderGraphView(
 
 function renderInspectorView(model = state.currentModel) {
   renderInspector(model, { onChange: renderAll });
-}
-
-function activateArea(areaId) {
-  state.activeAreas.add(areaId);
-  state.selected = { type: "area", id: areaId };
-  renderAll({ fit: true, relayout: true });
 }
 
 function selectAndRender(selection) {
@@ -67,14 +54,6 @@ function toggleFacet(id) {
   else state.collapsedFacets.add(id);
   state.selected = { type: "node", id };
   renderAll({ relayout: true });
-}
-
-function selectSearchResult(result) {
-  state.collapsedFacets.delete(aspectOwners(state.graph).get(result.id));
-  state.selected = { type: result.type, id: result.id };
-  els.searchInput.value = "";
-  hideSearch();
-  renderAll();
 }
 
 async function loadGraph() {
@@ -102,9 +81,11 @@ async function loadGraph() {
     state.regionSlots = new Map();
     state.layoutKey = "";
     state.viewBox = null;
-    els.serverStatus.className = "server-status ready";
-    els.serverStatus.textContent =
-      `${state.graph.areas.filter(area => area.available).length} of ${state.graph.areas.length} reusable areas available`;
+    const unavailable = state.graph.areas.filter(area => !area.available);
+    els.serverStatus.hidden = unavailable.length === 0 && state.graph.areas.length > 0;
+    els.serverStatus.className = "server-status";
+    els.serverStatus.textContent = unavailable.length ? `Definitions unavailable: ${unavailable.map(area => area.label).join(", ")}.`
+      : state.graph.areas.length ? "" : "No areas are configured.";
     renderAll({ fit: true, relayout: true });
   } catch (error) {
     renderLoadError(
@@ -114,15 +95,16 @@ async function loadGraph() {
 }
 
 function renderLoadError(message) {
+  els.serverStatus.hidden = false;
   els.serverStatus.className = "server-status error";
-  els.serverStatus.textContent = "Adapter unavailable";
+  els.serverStatus.textContent = "Definitions unavailable";
   els.areasList.replaceChildren();
   els.graphSvg.replaceChildren();
   els.graphStats.textContent = "";
   els.inspector.innerHTML = `
     <div class="inspector-header">
       <div class="inspector-kicker">Load error</div>
-      <h2>Semantic graph unavailable</h2>
+      <h2>Design graph vocabulary unavailable</h2>
     </div>
     <div class="error-panel">${escapeHtml(message)}</div>
     ${paragraph(
@@ -140,5 +122,4 @@ graphInteractions = installGraphInteractions({
   renderInspector: renderInspectorView,
 });
 installCommandEvents({ renderAll });
-installSearchEvents({ onSelect: selectSearchResult });
 loadGraph();

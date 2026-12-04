@@ -20,10 +20,10 @@ test("reader defaults to authored order and resolves a facet's own aspect", () =
 
 test("missing kinds recover locally without treating another facet's aspect as selected", () => {
   for (const [query, facetId, diagnostic] of [
-    ["?facet=missing", "area:z", /facet kind is unavailable/],
+    ["?facet=missing", "area:z", /topic type is unavailable/],
     ["?facet=area:a&aspect=missing", "area:a", /does not belong/],
     ["?facet=area:a&aspect=area:z:first", "area:a", /does not belong/],
-    ["?facet=missing&aspect=area:z:first", "area:z", /facet kind is unavailable/],
+    ["?facet=missing&aspect=area:z:first", "area:z", /topic type is unavailable/],
   ]) {
     const selected = readerSelection(definition, location(query));
     assert.equal(selected.facet.id, facetId);

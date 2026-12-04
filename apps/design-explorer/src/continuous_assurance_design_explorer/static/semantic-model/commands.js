@@ -1,6 +1,5 @@
 import { graphBounds } from "./graph_geometry.js";
 import { selectedAreaId } from "./model.js";
-import { hideSearch } from "./search.js";
 import { els, state } from "./state.js";
 import { applyViewBox, fitBoundsToViewport } from "./viewport.js";
 
@@ -76,8 +75,6 @@ function resetExplorer(renderAll) {
   state.positions = new Map();
   state.viewBox = null;
   state.layoutKey = "";
-  els.searchInput.value = "";
-  hideSearch();
   renderAll({ fit: true, relayout: true });
 }
 
