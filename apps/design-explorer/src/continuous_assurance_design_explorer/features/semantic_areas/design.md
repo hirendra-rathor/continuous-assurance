@@ -10,14 +10,14 @@ it does not assert a relationship between system instances.
 
 ## Vocabulary And Entry Points
 
-The Reference catalog is titled **Design vocabulary**. It explains that the
+The header and catalog use **Design vocabulary**. It explains that the
 design graph contains concrete topics and relationships, while this reference
 defines their permitted kinds and meanings. A Perspective applies a Semantic
 Area to a system; topics and sections correspond to stored Facets and Aspects.
-Formal names remain visible in the definitions so readers can relate the
-interface to the graph representation. The catalog retains the selected modeler
-and revision without repeating the area total. **Explore in a graph** opens the
-definition graph; it does not describe a second system graph.
+The detailed definitions introduce the formal names. Navigation, counts, and
+headings use **topic** and **section** throughout the vocabulary. The catalog
+retains the selected modeler and revision. **Design graph vocabulary** opens the
+graph of permitted types and relationships.
 
 ## Definition Reading
 
@@ -60,8 +60,10 @@ assert multiple claims in a populated corpus.
 ## Explorer Graph And Derived Connections
 
 The catalog links each area to its definition and offers one entry to the full
-explorer. Readers choose areas, then select a kind to highlight its incident
-relationships. In the area inspector they can read Facet and Aspect definitions
+explorer. Its left list is the single chooser for one or more areas. The empty
+canvas points readers to the list. The inspector describes the selection, and
+unavailable definitions retain a visible warning. An area link can still open
+its graph directly. Selecting a kind highlights its incident relationships. In the area inspector they can read Facet and Aspect definitions
 inline. Each governing dependency links its area identity and accepted version
 together.
 

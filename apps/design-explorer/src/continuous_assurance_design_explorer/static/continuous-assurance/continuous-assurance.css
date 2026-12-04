@@ -93,9 +93,23 @@ p {
   padding: 32px 0 64px;
 }
 
-.ca-loading {
-  color: var(--ca-muted);
+.ca-app:has(> .ca-loading:only-child) {
+  display: grid;
+  place-items: center;
+  padding-block: 0;
 }
+
+.ca-loading {
+  margin: 0;
+  color: var(--ca-muted);
+  font-size: 1.25rem;
+  text-align: center;
+}
+
+.ca-git-details { display: grid; gap: .3em; }
+.ca-git-details dt { margin-top: .5em; font-weight: 600; color: var(--ca-ink); }
+.ca-git-details dd { margin: 0; overflow-wrap: anywhere; }
+.ca-technical-details { margin-top: 1em; }
 
 .ca-snapshot-status {
   display: grid;

@@ -184,6 +184,8 @@ h1 {
   white-space: nowrap;
 }
 
+.status[hidden] { display: none; }
+
 .status {
   background: var(--panel-strong);
   color: var(--muted);

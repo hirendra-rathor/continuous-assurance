@@ -110,8 +110,8 @@ a fresh session. A 403 response means the host or browser origin check failed.
 
 ## Explore model definitions
 
-Run `ca browse` from an existing directory, even one without a model. Choose **Reference** in the browser. Select a semantic area to read its definitions, or choose
-**Explore in a graph** to see how its definitions relate across areas.
+Run `ca browse` from an existing directory, even one without a model. Choose **Design vocabulary** in the browser. Select a semantic area to read its definitions, or choose
+**Design graph vocabulary** and check one or more areas in the left list to see their relationships.
 The selected package supplies these definitions independently
 of the source directory's model. If the package is unavailable, select a matching installation
 and restart.
@@ -129,7 +129,7 @@ status 2.
 The header identifies Continuous Assurance and Design Explorer. The overview and
 reading navigation identify the selected system; browser tabs retain the checkout
 or system name and current view. Use **Light theme** or **Dark theme** in the header
-to switch appearance. The choice is shared by Explore and Reference and remembered
+to switch appearance. The choice is shared by Explore and Design vocabulary and remembered
 for later visits.
 
 ## Reload And Recover
@@ -175,10 +175,11 @@ or mismatched modeler package instead stops startup with exit code 2 and a
 session is started. Supply the matching package and restart. The application
 does not create, migrate, or repair these inputs.
 
-The overview explains when an update is recommended. Its **Graph details** disclosure
-separates recorded validation from **Graph loading** and **Graph build**, and identifies the validated source commit,
-recorded validation attempt, and current model storage. These values describe
-the retained capture, including after a failed replacement. Source commit distance
+When the overview recommends an update, open **Diagnostics** for the reason or
+**How to update** for the instruction to give your coding assistant. **Graph details**
+shows the Git commit used for the graph and whether the local checkout has uncommitted
+changes. **Technical details** includes the graph’s location and overall check
+results. These values describe the retained capture, including after a failed replacement. Source commit distance
 uses the source commit recorded under the model’s layout. A validation pass
 does not establish semantic accuracy. Local source
 locators and external references remain explicit.

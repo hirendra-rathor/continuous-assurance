@@ -226,7 +226,7 @@ test('same-Perspective rollups connect different kinds and preserve unknown-defi
   assert.equal(edge.target, groupId('a', 'kind:other'));
   assert.equal(edge.category, 'summary');
   assert.equal(scene.nodes[edge.target].aspect_kinds, null);
-  assert.equal(summaryLabel(scene, edge), 'Derived from 1 aspect relationship');
+  assert.equal(summaryLabel(scene, edge), 'Derived from 1 section relationship');
   assert.equal(subjectLabel(scene, 'a/f/x'), 'Facet · Aspect');
   assert.equal(subjectLabel(scene, 'a/g'), 'Other kind');
   assert.equal(subjectLabel(scene, 'unavailable'), 'unavailable');

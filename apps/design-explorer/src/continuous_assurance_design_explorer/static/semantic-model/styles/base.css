@@ -122,6 +122,7 @@ input:focus-visible,
   text-underline-offset: 3px;
 }
 
+.server-status[hidden] { display: none; }
 .server-status {
   color: var(--muted);
   font-size: 12px;

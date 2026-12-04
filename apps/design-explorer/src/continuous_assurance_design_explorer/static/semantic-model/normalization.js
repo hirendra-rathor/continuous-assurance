@@ -1,3 +1,7 @@
+export function areaDisplayLabel(label) {
+  return label.replace(/ Semantic Model$/, "");
+}
+
 export function isDefinitionNode(node) {
   return ["semantic-area", "facet-kind", "aspect-kind", "concept"].includes(node?.kind);
 }
@@ -69,6 +73,7 @@ export function normalizeGraph(payload) {
 function normalizeNode(node, index) {
   const value = node && typeof node === "object" ? node : {};
   const name = stringValue(value.name || value.label || value.handle || value.id);
+  const label = stringValue(value.label || value.name || value.handle || value.id);
   const kind = normalizedKind(value.kind || value.node_kind || value.context_status);
   const suppliedAreaId = stringValue(value.area_id || value.area || value.semantic_area);
   const areaId = isDefinitionNode({ kind }) ? suppliedAreaId : "";
@@ -103,7 +108,7 @@ function normalizeNode(node, index) {
     occurrences,
     kind,
     name,
-    label: stringValue(value.label || value.name || value.handle || value.id),
+    label: kind === "semantic-area" ? areaDisplayLabel(label) : label,
     handle: stringValue(value.handle),
     definition: stringValue(value.definition || value.identity || value.description),
     constraints: stringValue(value.constraints || value.boundary || value.boundaries),
@@ -169,7 +174,7 @@ function normalizeArea(area, index, nodes, edges) {
   return {
     ...value,
     id,
-    label: stringValue(value.label || value.name || titleCase(id)),
+    label: areaDisplayLabel(stringValue(value.label || value.name || titleCase(id))),
     path: stringValue(value.path || value.source_path),
     node_ids: nodeIds.length ? nodeIds : nodes.filter((node) => node.area_id === id).map((node) => node.id),
     edge_ids: edgeIds.length ? edgeIds : edges.filter((edge) => edge.area_id === id).map((edge) => edge.id),

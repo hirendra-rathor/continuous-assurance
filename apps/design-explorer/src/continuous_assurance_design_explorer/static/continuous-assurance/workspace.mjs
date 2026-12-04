@@ -31,33 +31,27 @@ export function hasSystemMap(payload) {
 }
 
 export function sourceStatusLabel(status) {
-  if (!status) return "Source commit distance is unknown.";
-  if (status.state === "ahead") return `Source checkout is ${status.ahead} commit${status.ahead === 1 ? "" : "s"} ahead of the model’s recorded source basis.`;
-  if (status.state === "behind") return `Source checkout is ${status.behind} commit${status.behind === 1 ? "" : "s"} behind the model’s recorded source basis.`;
-  if (status.state === "equal") return "Source checkout is at the model’s recorded source commit.";
-  if (status.state === "diverged") return `Source checkout has diverged from the recorded basis: ${status.ahead} commits ahead and ${status.behind} behind.`;
-  return `Source commit distance is unknown. ${status.reason || "No usable recorded basis is available."}`;
+  if (!status) return "Git status unavailable.";
+  const location = status.branch === "detached HEAD" ? "On a detached Git commit"
+    : status.branch ? `On ${status.branch}` : "Local checkout";
+  const count = n => `${n} commit${n === 1 ? "" : "s"}`;
+  let relation = "commit comparison unavailable";
+  if (status.state === "equal") relation = "at the same commit";
+  if (status.state === "ahead") relation = `${count(status.ahead)} ahead of the graph`;
+  if (status.state === "behind") relation = `${count(status.behind)} behind the graph`;
+  if (status.state === "diverged") relation = `${count(status.ahead)} ahead and ${count(status.behind)} behind the graph`;
+  const changes = { clean: "with no uncommitted changes", modified: "with uncommitted changes" }[status.working_tree] || "local changes unknown";
+  return `${location}${status.state === "equal" ? " " : ", "}${relation}, ${changes}.`;
 }
 
-// A readable graph does not establish completed or currently applicable checks.
+// Readers can open a graph even when its recorded checks no longer apply.
 export function updateRecommendation(payload) {
-  if (payload.loading !== "complete" || payload.compilation !== "complete") {
-    return "The design graph could not be fully opened. See Diagnostics for the reason. Ask your coding assistant to update the graph and resolve the reported problems, then reopen the Explorer.";
-  }
-  if (payload.validation.outcome === "fail") {
-    return "The design graph opened, but its checks reported problems. See Diagnostics for the details. Ask your coding assistant to update the graph and resolve them before relying on it for a change.";
-  }
-  if (!payload.qualification && payload.reported_validation?.outcome === "pass") {
-    return "The design graph opened, but its author-reported passing checks could not be confirmed here. See Diagnostics for the reason. Update the graph to confirm its checks before relying on it for a change.";
-  }
-  if (payload.validation.outcome !== "pass" || payload.validation.coverage !== "complete") {
-    return "The design graph opened successfully, but its checks are incomplete. You can explore it now. Update it to complete the checks before relying on it for a change.";
-  }
-  if (!payload.qualification) {
-    return "The design graph opened successfully, but its recorded checks have not been confirmed here. Update it before relying on it for a change.";
-  }
-  if (payload.qualification.preparation.diagnostics.some(item => item.code === "design-explorer.qualification-stale")) {
-    return "The design graph opened using earlier checks. Changes to the source, graph storage, or supporting definitions mean those checks no longer confirm the current setup. See Diagnostics for the reason, and update the graph before relying on it for a change.";
-  }
+  if (payload.loading !== "complete" || payload.compilation !== "complete") return "The design graph could not be fully opened.";
+  if (payload.validation.outcome === "fail") return "The design graph’s checks reported problems.";
+  if (!payload.qualification && payload.reported_validation?.outcome === "pass") return "The graph records a passing result, but Explorer could not verify it.";
+  if (payload.validation.outcome !== "pass" || payload.validation.coverage !== "complete") return "The design graph’s checks are incomplete.";
+  if (!payload.qualification) return "Explorer could not verify the graph’s recorded checks.";
+  if (payload.qualification.preparation.diagnostics.some(item => item.code === "design-explorer.qualification-stale"))
+    return "Explorer could not confirm that the recorded checks still apply to this checkout.";
   return null;
 }

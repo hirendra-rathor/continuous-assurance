@@ -33,7 +33,7 @@ export async function checkGuidedCameras(page, owner) {
   assert.equal(await page.$eval('.ca-system-map', root => root.dataset.mapMode), 'focus');
   await page.focus('.map-canvas-divider'); await page.keyboard.press('Enter');
   await page.evaluate(id => window.designReview.view.show(id), owner);
-  await page.click('[aria-label="Zoom in Selected connections"]');
+  await page.click('[aria-label^="Zoom in Connections for "]');
   const explore = await camera(page);
   await page.click(tab('high-level'));
   await page.click('[aria-label="Zoom in High-level design"]');
@@ -102,23 +102,21 @@ export async function checkGuidedSubjects(page) {
     const facet = id => nodes[id].node_kind === 'aspect' ? nodes[id].owner : id;
     view.select(facet(assigned.source), { inspectOnly: true });
     const edge = view.connectionCanvas.edges.find(edge => nodes[edge.claims[0].source]?.node_kind === 'aspect');
-    return { capability: facet(assigned.target), aspect: edge.claims[0].source, facet: facet(edge.claims[0].source),
+    return { participant: facet(assigned.source), capability: facet(assigned.target), aspect: edge.claims[0].source, facet: facet(edge.claims[0].source),
       edge: edge.id, overview: view.scene.expanded.slice() };
   });
-  await page.click('.map-design-inspect button');
-  assert.equal(await page.evaluate(() => window.designReview.view.scene.selected.id), subjects.capability);
-  assert.equal(await page.$eval('.ca-system-map', root => root.dataset.designView), 'low-level');
-  assert.equal(await page.$(`#selectedConnectionsCanvas [data-facet-header="${subjects.capability}"]`), null);
+  assert.equal(await page.$('.map-design-inspect button, .map-design-inspect a'), null);
+  const capabilityLabel = await page.evaluate(id => window.designReview.view.scene.nodes[id].label, subjects.capability);
+  assert((await page.$$eval('.map-design-inspect li', items => items.map(item => item.textContent))).includes(capabilityLabel));
+  await page.click('.map-design-inspect li');
+  assert.equal(await page.evaluate(() => window.designReview.view.scene.selected.id), subjects.participant);
   const step = await page.$eval('.ca-system-map', root => root.dataset.readingStep);
   await page.click('[data-map-focus="reading-step:state"]');
   await page.click(`[data-map-focus="reading-step:${step}"]`);
-  assert.equal(await page.evaluate(() => window.designReview.view.scene.selected?.id), subjects.capability);
-  assert.equal(new URL(page.url()).searchParams.get('focus_id'), subjects.capability);
   await page.click(tab('high-level'));
   await page.click(tab('low-level'));
-  assert.equal(await page.evaluate(() => window.designReview.view.scene.selected?.id), subjects.capability);
-  assert.equal(new URL(page.url()).searchParams.get('focus_id'), subjects.capability);
-  assert.equal(await page.$(`#selectedConnectionsCanvas [data-facet-header="${subjects.capability}"]`), null);
+  assert.equal(await page.evaluate(() => window.designReview.view.scene.selected?.id), subjects.participant);
+  assert.equal(new URL(page.url()).searchParams.get('focus_id'), subjects.participant);
   await page.$$eval('#selectedConnectionsCanvas [data-map-edge-id]', (buttons, id) =>
     buttons.find(button => button.dataset.mapEdgeId === id).focus(), subjects.edge);
   await page.keyboard.press('Enter');

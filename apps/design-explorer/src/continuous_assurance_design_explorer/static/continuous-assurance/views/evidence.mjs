@@ -6,9 +6,11 @@ export function sourceLabel(source, peers = []) {
   const others = peers.filter(other => other.path !== source.path);
   let size = 1;
   while (size < parts.length && others.some(other => other.path.split("/").slice(-size).join("/") === parts.slice(-size).join("/"))) size++;
-  const path = parts.slice(-size).join("/");
-  return peers.some(other => other.path === source.path && other.repository !== source.repository)
-    ? `${source.repository} · ${path}` : path;
+  return parts.slice(-size).join("/");
+}
+
+export function evidenceDetails({ repository, ...details }) {
+  return JSON.stringify(details, null, 2);
 }
 
 export function sourceReference(source, peers = []) {
@@ -22,7 +24,7 @@ export function sourceReference(source, peers = []) {
   toggle.append(element("code", { text: label }));
   if (range) toggle.append(element("span", { text: ` · ${range}` }));
   const path = element("span", { className: "ca-evidence-source-path", attrs: { hidden: "" } },
-    element("span", { text: `${source.repository} · ` }), element("code", { text: source.path }));
+    element("code", { text: source.path }));
   toggle.addEventListener("click", () => {
     path.hidden = !path.hidden;
     toggle.setAttribute("aria-expanded", String(!path.hidden));

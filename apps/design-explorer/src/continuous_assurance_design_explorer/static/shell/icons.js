@@ -55,10 +55,6 @@ export function areaIcon(id, { badge = false } = {}) {
   return span;
 }
 
-export function areaDisplayLabel(label) {
-  return label.replace(/ Semantic Model$/, "");
-}
-
 export function descriptionSummary(description = "") {
   const text = description.trim().replace(/\s+/g, " ");
   const sentences = new Intl.Segmenter("en", { granularity: "sentence" }).segment(text);

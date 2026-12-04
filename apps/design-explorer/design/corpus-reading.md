@@ -41,7 +41,7 @@ The system status view continues to expose the associated build report.
 ### Application Shell
 
 The header identifies Continuous Assurance and Design Explorer, and links to
-**Explore** and **Reference**. The selected system remains visible in the overview
+**Explore** and **Design vocabulary**. The selected system remains visible in the overview
 and reading navigation; the header does not repeat its name. Browser tabs retain
 the checkout or single readable system, the current view, and Design Explorer.
 Definitions remain usable independently of model loading.
@@ -55,14 +55,14 @@ overview, Design graph, and available Perspectives.
 
 The shared header offers a keyboard-accessible light/dark switch on every page.
 Dark is the initial appearance; a saved choice applies before the page paints
-and persists across Explore and Reference. Denied or exhausted browser storage
+and persists across Explore and Design vocabulary. Denied or exhausted browser storage
 must not prevent switching for the current page. Both appearances retain the
 same layouts, controls, category hues, selection and focus distinctions.
 Source diagrams retain their authored colors inside their own rendering surface.
 
 The ordinary reading interface calls Facets **topics**, Facet kinds **topic types**,
 and Aspects **sections**. These are display labels; stored identities, authored
-subject prose, and graph semantics remain unchanged. Reference explains these
+subject prose, and graph semantics remain unchanged. The detailed vocabulary definitions explain these
 aliases and how a Perspective applies a Semantic Area to a system. It retains
 formal definitions, field structures, and permitted relationships.
 
@@ -91,9 +91,10 @@ Subsystem Interfaces, State Management, and Verification. The packaged
 `semantic-sources.yaml` supplies this display preference for compact
 areas; additional areas remain discoverable after those entries.
 
-The system overview uses captured system labels. The overview’s **Graph details** disclosure retains each Perspective’s governing
-area version and validation result, including unavailable Perspectives. Model capture details
-identify the corpus and its declared members. Available
+While the design graph opens, its loading message stays centered below the header.
+The system overview uses captured system labels. **Graph details** identifies the
+Git commit used for the graph and describes the local checkout. Its technical
+details include overall validation and the governing vocabulary versions. Available
 Perspectives supply the same navigation references to the overview and reader
 pages, grouped by captured system identity. The pane never infers that identity
 from a repository name or an identifier prefix. The snapshot store supplies the
@@ -101,14 +102,10 @@ fixed workspace context to every reader response, so labels and Overview links
 also work for direct links. Navigation failures retain the current reading page and
 report a presentation diagnostic; the server logs the exception for diagnosis.
 Available Perspective cards open from anywhere on their surface and show hover
-and keyboard focus feedback. Their diagnostic disclosures remain independently
-operable. Unavailable dependencies and diagnostics remain visible in the overview. Graph
-details retains compilation, validation, coverage, source, and package metadata.
-A readable graph with incomplete or unconfirmed checks receives a neutral
-**Update recommended** explanation with the reason and instructions to ask the
-coding assistant to update it and complete its checks. Earlier qualification
-that no longer applies also receives an update recommendation and points to its
-diagnostics. Incomplete checks alone do not justify deleting the graph.
+and keyboard focus feedback. An unavailable Perspective remains identifiable.
+When an update is recommended, **Diagnostics** opens the reason and any available
+findings. **How to update** supplies a single instruction to paste into a coding
+assistant. The overview omits individual check results for each Perspective.
 
 The system response links only available Perspectives. Reader construction or
 overview failure adds a presentation diagnostic while preserving the status
@@ -158,13 +155,14 @@ Filters compare the values recorded in the model.
 
 Facet articles retain each evidence description and show a compact source
 reference beneath descriptions of local-file evidence. The reference displays the
-filename and any recorded inclusive line range; repeated filenames include
-enough parent path or repository identity to distinguish them within the article.
+filename and any recorded inclusive line range. If filenames repeat, enough
+parent directories are shown to distinguish their paths.
 Source References linked within running prose use an inline control to preserve
 the sentence; this presentation does not turn the link into declared evidence.
-A keyboard-accessible disclosure reveals the full repository-relative path and
-repository identity. Missing ranges remain omitted. These locations use the
-captured Source Reference's recorded `repository`, `path`, and `lines` fields,
+A keyboard-accessible disclosure reveals the full repository-relative path.
+The checkout is already established for the session, so file references omit
+its identifier. Missing ranges remain omitted. These locations use the
+captured Source Reference's recorded `path` and `lines` fields,
 not the context file that declares the reference or a parsed URI. Other evidence
 links retain their existing presentation.
 The same display applies to standalone Facets, expanded Perspective articles,
@@ -223,7 +221,7 @@ escaped captured text with a diagnostic instead of rejecting the entire page.
 Supporting Markdown must be declared through the corpus context when it is
 outside the Facet grammar. Supporting document and diagram URLs use opaque
 handles issued by the active reader. Their responses retain the captured file
-binding so source disclosures identify the repository and full path. Resolution
+binding so source disclosures show the full repository-relative path. Resolution
 checks Perspective availability, the 4 MiB display limit, and UTF-8 decoding
 before returning a link. Successful eligibility checks are cached without
 retaining another copy of the text. Unsupported destinations,

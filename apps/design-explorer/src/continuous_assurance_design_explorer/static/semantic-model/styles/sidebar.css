@@ -141,6 +141,13 @@
 
 .area-copy {
   display: grid;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
   min-width: 0;
 }
 

@@ -24,7 +24,7 @@ const architectureSupport = {
 };
 const designView = {
   query: 'design', support: architectureSupport, capabilityActions: true, includeEmptyKinds: true,
-  inspectorHint: 'Select a subject to read its capabilities and inspect the original connections. Selection keeps this design view in place.',
+  inspectorHint: 'Select a topic to read its capabilities and inspect the original connections. Selection keeps this design view in place.',
 };
 
 export const MAP_VIEWS = {
@@ -56,8 +56,8 @@ export const MAP_VIEWS = {
     inspectorHint: 'Select a test to inspect its intended targets and find its source.',
   },
   explore: {
-    title: 'Selected connections', label: 'Cross-cutting paths', query: 'design', capabilityActions: true,
-    description: 'Choose a topic in the design graph. In Selected connections, select that topic to see its direct neighbors, or another topic to reveal its paths.',
+    title: 'Selected connections', label: 'Topic Connections', query: 'design', capabilityActions: true,
+    description: 'Choose a topic to see its direct connections. Select another topic in the connections pane to explore a longer path.',
   },
 };
 
@@ -66,7 +66,7 @@ export function supportsAreaRelease(perspective) {
 }
 
 function availabilityReason(modeler, perspectives, support) {
-  if (modeler?.id !== 'compact') return 'Guided views require a graph created with the Compact modeler. Use Cross-cutting paths to explore this graph.';
+  if (modeler?.id !== 'compact') return 'Guided views require a graph created with the Compact modeler. Use Topic Connections to explore this graph.';
   if (!perspectives.some(node => node.area_id === support.requiredArea)) {
     return `${support.areaLabel} is unavailable in this snapshot. Explore the available topics.`;
   }
@@ -74,7 +74,7 @@ function availabilityReason(modeler, perspectives, support) {
   if (unsupported) {
     const area = unsupported.area_id === support.requiredArea ? support.areaLabel : unsupported.label || unsupported.area_id.slice('area:'.length);
     const versions = new Intl.ListFormat('en', { type: 'disjunction' }).format(releasesByArea[unsupported.area_id]);
-    return `This view supports Compact ${area} versions ${versions}. Use Cross-cutting paths to read this snapshot.`;
+    return `This view supports Compact ${area} versions ${versions}. Use Topic Connections to read this snapshot.`;
   }
   return null;
 }

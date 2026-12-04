@@ -14,10 +14,10 @@ import {
   routeForLocation,
   payloadMatchesRoute,
 } from "../src/continuous_assurance_design_explorer/static/continuous-assurance/routing.mjs";
-import { groupPerspectives, singleSystemLabel, modelTitle, overviewHref, hasSystemMap, updateRecommendation } from "../src/continuous_assurance_design_explorer/static/continuous-assurance/workspace.mjs";
+import { groupPerspectives, singleSystemLabel, modelTitle, overviewHref, hasSystemMap, sourceStatusLabel, updateRecommendation } from "../src/continuous_assurance_design_explorer/static/continuous-assurance/workspace.mjs";
 import { sourceLabel } from "../src/continuous_assurance_design_explorer/static/continuous-assurance/views/evidence.mjs";
 
-test("evidence filenames distinguish directories and repositories only when needed", () => {
+test("evidence filenames distinguish directories and omit repository identifiers", () => {
   const sources = [
     { repository: "repo:a", path: "src/queue.py" },
     { repository: "repo:a", path: "src/worker/config.py" },
@@ -26,7 +26,7 @@ test("evidence filenames distinguish directories and repositories only when need
     { repository: "repo:b", path: "src/shared.py" },
   ];
   assert.deepEqual(sources.map(source => sourceLabel(source, sources)),
-    ["queue.py", "worker/config.py", "api/config.py", "repo:a · shared.py", "repo:b · shared.py"]);
+    ["queue.py", "worker/config.py", "api/config.py", "shared.py", "shared.py"]);
   assert.equal(sourceLabel(sources[0], [sources[0], sources[0]]), "queue.py");
 });
 
@@ -174,22 +174,32 @@ test("root overview has no publication selectors", () => {
   assert.equal(overviewHref(), "/");
 });
 
+test("checkout status distinguishes commit history from uncommitted local files", () => {
+  for (const [state, description] of [["equal", "at the same commit"], ["ahead", "1 commit ahead"],
+    ["behind", "2 commits behind"], ["diverged", "1 commit ahead and 2 commits behind"], ["unknown", "comparison unavailable"]]) {
+    const text = sourceStatusLabel({ branch: "main", working_tree: "modified", state, ahead: 1, behind: 2 });
+    assert.ok(text.includes(description) && text.includes("uncommitted changes"));
+  }
+  assert.match(sourceStatusLabel({ branch: "detached HEAD", state: "equal", working_tree: "clean" }), /detached.*no uncommitted changes/);
+  assert.match(sourceStatusLabel(null), /unavailable/);
+});
+
 test("update advice distinguishes readable but unconfirmed checks from failed preparation", () => {
   const ready = { loading: "complete", compilation: "complete", validation: { outcome: "pass", coverage: "complete" },
     qualification: { preparation: { diagnostics: [] } } };
   assert.equal(updateRecommendation(ready), null);
   const inspection = { ...ready, qualification: null, validation: { outcome: 'incomplete', coverage: 'partial' } };
-  assert.match(updateRecommendation({ ...inspection, reported_validation: { outcome: 'pass', coverage: 'complete' } }), /author-reported passing checks could not be confirmed/);
+  assert.match(updateRecommendation({ ...inspection, reported_validation: { outcome: 'pass', coverage: 'complete' } }), /records a passing result, but Explorer could not verify it/);
   assert.match(updateRecommendation(inspection), /checks are incomplete/);
   assert.match(updateRecommendation({ ...inspection, reported_validation: { outcome: 'pass' }, validation: { outcome: 'fail', coverage: 'partial' } }), /checks reported problems/);
   assert.match(updateRecommendation({ ...ready, validation: { outcome: "incomplete", coverage: "partial" } }), /checks are incomplete/);
-  assert.match(updateRecommendation({ ...ready, validation: { outcome: "fail", coverage: "complete" } }), /checks reported problems.*Diagnostics/);
+  assert.match(updateRecommendation({ ...ready, validation: { outcome: "fail", coverage: "complete" } }), /checks reported problems/);
   assert.match(updateRecommendation({ ...ready, qualification: { preparation: { diagnostics: [
     { code: "design-explorer.qualification-stale" },
-  ] } } }), /earlier checks.*See Diagnostics/);
+  ] } } }), /could not confirm that the recorded checks still apply/);
   for (const unavailable of [{ loading: 'failed' }, { loading: 'partial' }, { compilation: 'partial' }, { compilation: 'unavailable' }]) {
     const reason = updateRecommendation({ ...ready, ...unavailable, qualification: null });
-    assert.match(reason, /could not be fully opened.*Diagnostics/);
+    assert.match(reason, /could not be fully opened/);
     assert.doesNotMatch(reason, /opened successfully/);
   }
 });

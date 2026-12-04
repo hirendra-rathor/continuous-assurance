@@ -1,3 +1,4 @@
+import { areaDisplayLabel } from "../semantic-model/normalization.js";
 import { renderAreaDefinition } from "../semantic-model/definition_views.js";
 import { renderDiagnostics } from "../semantic-model/inspector_components.js";
 import { setAreaNavigation } from "./area-navigation.js";
@@ -94,7 +95,7 @@ function installTabs() {
 
 function renderArea(area, areas) {
   setAreaNavigation(areas, area.id);
-  const label = (area.label || area.id).replace(/ Semantic Model$/, " definitions");
+  const label = `${areaDisplayLabel(area.label || area.id)} definitions`;
   setDocumentTitle(label);
   document.getElementById("areaBreadcrumb").textContent = label;
   document.getElementById("areaTitle").textContent = label;
@@ -113,7 +114,8 @@ function renderArea(area, areas) {
   const location = new URL(window.location.href);
   reader?.open(location);
   if (activeView === "area-model" && (location.searchParams.has("facet") || location.searchParams.has("aspect"))) reader?.reveal();
-  setStatus(status, area.available ? "Definition available" : "Definition unavailable", area.available ? "ready" : "error");
+  status.hidden = area.available;
+  if (!area.available) setStatus(status, "Definition unavailable", "error");
 }
 
 async function loadAreaWorkspace() {
@@ -130,6 +132,7 @@ async function loadAreaWorkspace() {
     currentArea = area;
     if (!graphsPanel.hidden) await graphs.open(new URL(window.location.href));
   } catch (error) {
+    status.hidden = false;
     setStatus(status, "Unavailable", "error");
     document.getElementById("areaDescription").textContent = (
       error instanceof Error ? error.message : String(error)

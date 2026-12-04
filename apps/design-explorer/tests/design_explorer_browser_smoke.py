@@ -201,7 +201,7 @@ def test_source_workspace_opens_the_overview(tmp_path, monkeypatch):
                 path = opened.get(timeout=15)
                 page = _render(browser_executable(), path.as_uri())
                 assert "System overview" in page and "Reload model" not in page
-                assert "Graph details" in page and "Recorded validation" in page
+                assert "Graph details" in page and "Git commit used for this graph" in page
             finally:
                 if not serving.done():
                     http.shutdown()

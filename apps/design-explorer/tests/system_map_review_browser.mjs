@@ -228,12 +228,10 @@ export async function checkMapReview(page, screenshot) {
   assert.equal(await page.$('#systemMapCanvas .map-facet'), null);
   assert.equal(await page.$('#systemMapCanvas [data-map-edge], #systemMapCanvas marker'), null);
   assert.equal(await page.$('[data-map-focus="dependencies"]'), null);
-  await page.$eval('#selectedConnectionsCanvas [data-facet-header="b/f"]', node => node.focus());
-  await page.keyboard.press('Enter');
   const connection = '#selectedConnectionsCanvas [data-map-edge="summary"]';
   assert.equal(await page.$$(connection).then(nodes => nodes.length), 1);
   assert(await page.$(connection + ' .edge-path.derived'));
-  assert.equal(await page.$eval(connection, node => node.getAttribute('aria-label')), 'summary: a · Repeated Facet satisfies b · Repeated Facet · Derived from 1 aspect relationship');
+  assert.equal(await page.$eval(connection, node => node.getAttribute('aria-label')), 'summary: a · Repeated Facet satisfies b · Repeated Facet · Derived from 1 section relationship');
   assert.match(await page.$eval(connection + ' title', node => node.textContent), /a · Repeated Facet · Repeated Aspect → satisfies → b · Repeated Facet · Repeated Aspect/);
   await page.$eval(connection, node => node.focus());
   assert.equal(await page.$eval('#selectedConnectionsCanvas .edge-label[visibility="visible"]', node => node.textContent), 'satisfies');
@@ -283,7 +281,6 @@ export async function checkMapReview(page, screenshot) {
       } else {
         view.show('a/f/x'); view.show('b/f/x');
         view.select('a/f'); view.draw();
-        view.select('b/f', { inspectOnly: true, viewport: 'connections' });
         view.inspectEdge(view.connectionCanvas.edges[0]);
       }
       const before = JSON.stringify([view.scene.selected, view.scene.expanded, view.scene.viewBox]);

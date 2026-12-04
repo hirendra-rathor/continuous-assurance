@@ -12,7 +12,7 @@ const THEMES = Object.freeze({
     restoresLocation: true,
   },
   "semantic-areas": {
-    label: "Reference",
+    label: "Design vocabulary",
     home: "/semantic-areas/",
   },
 });

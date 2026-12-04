@@ -28,7 +28,6 @@ export function renderGraph(
   {
     fit = false,
     relayout = false,
-    onActivateArea = () => {},
     onNodePointerDown = () => {},
     onSelect = () => {},
     onToggleFacet = () => {},
@@ -65,7 +64,7 @@ export function renderGraph(
   els.graphSvg.replaceChildren();
   addMarkers();
   if (!state.activeAreas.size) {
-    renderEmptyGraph(onActivateArea);
+    renderEmptyGraph();
     const definitionCount =
       state.graph.stats.node_count ??
       state.graph.nodes.filter((node) => isDefinitionNode(node)).length;
@@ -449,66 +448,11 @@ function renderNode(
   return group;
 }
 
-function renderEmptyGraph(onActivateArea) {
+function renderEmptyGraph() {
   const group = svgEl("g", { class: "empty-state" });
-  const title = svgEl("text", {
-    class: "empty-title",
-    x: 500,
-    y: 257,
-  });
-  title.textContent = "Choose a semantic area";
-  const copy = svgEl("text", {
-    class: "empty-copy",
-    x: 500,
-    y: 284,
-  });
-  copy.textContent =
-    "The explorer starts empty so investigation remains intentional.";
-  const copyTwo = svgEl("text", {
-    class: "empty-copy",
-    x: 500,
-    y: 304,
-  });
-  copyTwo.textContent = "Select an area at left, or open one here.";
-  group.append(title, copy, copyTwo);
-
-  const areas = state.graph.areas.slice(0, 4);
-  const width = 190;
-  const gap = 12;
-  const total = areas.length * width + Math.max(0, areas.length - 1) * gap;
-  areas.forEach((area, index) => {
-    const x = 500 - total / 2 + index * (width + gap);
-    const chip = svgEl("g", {
-      transform: `translate(${x} 340)`,
-      tabindex: "0",
-      role: "button",
-      "aria-label": `Show ${area.label}`,
-      "data-empty-area-id": area.id,
-      style: "cursor: pointer",
-    });
-    chip.append(
-      svgEl("rect", { class: "empty-chip", width, height: 42 }),
-    );
-    const label = svgEl("text", {
-      class: "empty-chip-text",
-      x: width / 2,
-      y: 26,
-    });
-    label.textContent = truncate(area.label, 27);
-    chip.append(label);
-    const activate = (event) => {
-      event.stopPropagation();
-      onActivateArea(area.id);
-    };
-    chip.addEventListener("click", activate);
-    chip.addEventListener("keydown", (event) => {
-      if (event.key === "Enter" || event.key === " ") {
-        event.preventDefault();
-        activate(event);
-      }
-    });
-    group.append(chip);
-  });
+  const copy = svgEl("text", { class: "empty-copy", x: 500, y: 310 });
+  copy.textContent = "Select one or more areas on the left to see how their definitions connect.";
+  group.append(copy);
   els.graphSvg.append(group);
 }
 

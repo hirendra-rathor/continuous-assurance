@@ -10,9 +10,9 @@ export function readerSelection(definition, url) {
   const aspect = facet?.aspects.find(item => item.id === aspectId) || null;
   let message = "";
   if (facetId && facet?.id !== facetId) {
-    message = "The requested facet kind is unavailable. Choose a kind from the outline.";
+    message = "The requested topic type is unavailable. Choose a topic type from the outline.";
   } else if (aspectId && !aspect) {
-    message = "The requested aspect kind does not belong to this facet. Its definition is shown from the beginning.";
+    message = "The requested section type does not belong to this topic. Its definition is shown from the beginning.";
   }
   return { facet, aspect: message ? null : aspect, message };
 }

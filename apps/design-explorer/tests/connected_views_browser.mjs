@@ -47,7 +47,7 @@ try {
   assert.equal(await page.$eval('.ca-reading-header h1', node => node.textContent), "How is this realized?");
   const claim = await page.$eval('[data-category="relationship-claim"]', node => node.textContent);
   assert(claim.includes("contributes to") && claim.includes("does not establish delivery"));
-  assert(claim.includes("repo:corpus") && claim.includes("subsystem-design/local-capabilities/example.md"));
+  assert(!claim.includes("repo:corpus") && claim.includes("subsystem-design/local-capabilities/example.md"));
   await page.click('[data-category="relationship-claim"] .ca-source-disclosure > summary');
   assert(await page.$eval('[data-category="relationship-claim"] pre', node => node.textContent.includes("desk.py") && node.textContent.includes("1111111111111111111111111111111111111111")));
   assert.equal(await page.$eval('[data-category="relationship-claim"] .ca-source-disclosure strong', node => node.textContent), "Independent claim benchmark");
@@ -55,7 +55,7 @@ try {
   await view("connected-model");
   await page.click('.ca-connection-supports > summary');
   assert(await page.$('[data-category="derived"] [data-category="relationship-claim"]'));
-  assert(await page.$eval('[data-category="derived"]', node => node.textContent.includes("does not establish a whole-Facet claim")));
+  assert(await page.$eval('[data-category="derived"]', node => node.textContent.includes("supporting relationships")));
   await page.evaluate(() => { document.activeElement?.blur(); window.scrollTo(0, 0); });
   await page.screenshot({ path: "/tmp/def-612-lens.png", fullPage: true });
   await enter('.ca-origin-strip a');

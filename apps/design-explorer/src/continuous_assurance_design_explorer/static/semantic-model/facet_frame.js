@@ -17,12 +17,12 @@ export function renderFacetFrame(node, point, size, { palette, selected, focused
   });
   controls.style.setProperty("--node-stroke", palette.stroke);
   const header = svgEl("g", {
-    tabindex: "0", role: "button", "aria-label": inspectLabel || `Inspect Facet kind: ${node.label}`,
+    tabindex: "0", role: "button", "aria-label": inspectLabel || `Inspect topic type: ${node.label}`,
     "data-facet-header": node.id,
   });
   header.append(svgEl("rect", { class: "facet-header-hit", width: onToggle ? size.width - 46 : size.width, height: onToggle ? headerHeight : size.height }));
   const kicker = svgEl("text", { class: "node-kicker", x: 14, y: 19 });
-  kicker.textContent = truncate(kickerText || `FACET KIND · ${node.details?.aspects?.length || 0} ASPECT KINDS`, Math.floor((size.width - (onToggle ? 65 : 28)) / 5.8));
+  kicker.textContent = truncate(kickerText || `TOPIC TYPE · ${node.details?.aspects?.length || 0} SECTION TYPES`, Math.floor((size.width - (onToggle ? 65 : 28)) / 5.8));
   const label = svgEl("text", { class: "node-title", x: 14, y: 41 });
   label.textContent = truncate(node.label, Math.floor((size.width - (onToggle ? 70 : 28)) / 7.4));
   header.append(kicker, label);

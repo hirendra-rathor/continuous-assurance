@@ -5,7 +5,7 @@ import { state } from "./state.js";
 export function nodeTypeLabel(node) {
   if (node?.kind === "unresolved") return "Unresolved endpoint";
   if (node?.kind === "context") return "Context endpoint";
-  return { "semantic-area": "Semantic area", "facet-kind": "Facet kind", "aspect-kind": "Aspect kind" }[node?.kind] || "Definition";
+  return { "semantic-area": "Semantic area", "facet-kind": "Topic type", "aspect-kind": "Section type" }[node?.kind] || "Definition";
 }
 
 export function nodeAccessibilityLabel(node) {

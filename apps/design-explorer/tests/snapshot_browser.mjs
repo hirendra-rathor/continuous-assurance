@@ -12,7 +12,31 @@ try {
   const page = await browser.newPage();
   await openExplorer(page, launchFile);
   await page.setViewport({ width: 1280, height: 900 });
-  await page.goto(url);
+  // Hold the overview response so the real loading layout can be measured before it disappears.
+  let pendingOverview;
+  await page.setRequestInterception(true);
+  const holdOverview = request => {
+    if (new URL(request.url()).pathname === "/api/design-explorer/continuous-assurance/system") pendingOverview = request;
+    else request.continue();
+  };
+  page.on("request", holdOverview);
+  await page.goto(url, { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => document.querySelector(".ca-loading")?.textContent === "Opening the design graph…");
+  for (const viewport of [{width: 390, height: 844}, {width: 1280, height: 900}]) {
+    await page.setViewport(viewport);
+    await page.waitForFunction(() => {
+      const msg = document.querySelector(".ca-loading");
+      const box = msg.getBoundingClientRect();
+      const top = document.querySelector(".design-explorer-theme-header").getBoundingClientRect().bottom;
+      return Math.abs(box.x + box.width / 2 - innerWidth / 2) <= 2
+        && Math.abs(box.y + box.height / 2 - (innerHeight + top) / 2) <= 2
+        && parseFloat(getComputedStyle(msg).fontSize) >= 20;
+    });
+  }
+  await pendingOverview.continue();
+  await page.setRequestInterception(false);
+  page.off("request", holdOverview);
+
   await page.waitForSelector(".ca-snapshot-status");
   assert.equal(await page.$eval('html', node => node.dataset.appearance), 'dark');
   const darkBackground = await page.$eval('body', node => getComputedStyle(node).backgroundColor);
@@ -36,21 +60,25 @@ try {
     return false;
   }), false);
   if (expectedVerification === "unverified") {
-    assert.match(await page.$eval('.ca-local-verification', node => node.textContent), /Local verification: unverified/);
-    assert.match(await page.$eval('.ca-validation-basis', node => node.textContent), /Author-reported validation: pass/);
+    assert.match(await page.$eval('#graph-diagnostics', node => node.textContent), /records a passing result, but Explorer could not verify it/);
     assert.match(await page.$eval('.ca-snapshot-status', node => node.textContent), /Inspection validationIncomplete/);
   }
   if (expectedAhead) {
     assert.match(await page.$eval('.ca-source-status', node => node.textContent), new RegExp(`${expectedAhead} commits ahead`));
-    assert.match(await page.$eval('#continuousAssuranceApp', node => node.textContent), /Working tree: clean/);
+    assert.match(await page.$eval('#continuousAssuranceApp', node => node.textContent), /no uncommitted changes/);
   }
   assert.equal(await page.$eval('#designExplorerWorkspace', node => node.getBoundingClientRect().width), 0);
   assert.equal(await page.$eval('.ca-snapshot-source', node => node.open), false);
   if (expectedVerification === "unverified") {
-    assert.match(await page.$eval('.ca-update-note', node => node.innerText), /Update recommended.*author-reported passing checks could not be confirmed/s);
+    assert.equal(await page.$eval('.ca-update-note > p', node => node.textContent), 'See Diagnostics for the reason.');
+    assert.equal(await page.$eval('.ca-update-help p', node => node.textContent), "Update the repository's design graph.");
+    await page.click('.ca-update-note a');
+    assert(await page.$eval('#graph-diagnostics', node => node.open));
+    assert.doesNotMatch(await page.$eval('.ca-snapshot-source', node => node.textContent), /observed at capture start|validation attempt|per-perspective check/i);
     assert.equal(await page.$eval('.ca-update-note', node => node.classList.contains('ca-notice-warning')), false);
   }
   await page.click('.ca-snapshot-source > summary');
+  await page.click('.ca-technical-details > summary');
   await page.setViewport({ width: 390, height: 844 });
   assert.ok(await page.$eval('.ca-page-header a.ca-action-link', link => {
     const box = link.getBoundingClientRect();
@@ -99,10 +127,16 @@ try {
         payload.snapshot_id = null;
         payload.compilation = 'partial';
         payload.availability = [];
+        payload.qualification.preparation.diagnostics = [];
+        payload.validation.diagnostics = [];
+        payload.reading_diagnostics = [];
         delete payload.reading;
         renderSnapshot(document.querySelector('#continuousAssuranceApp'), payload);
       });
-      assert.match(await page.$eval('.ca-update-note', node => node.innerText), /could not be fully opened.*Diagnostics/s);
+      assert.equal(await page.$eval('#graph-diagnostics summary', node => node.textContent), 'Diagnostics');
+      await page.click('.ca-update-note a');
+      assert(await page.$eval('#graph-diagnostics', node => node.open && node.querySelector('summary') === document.activeElement));
+      assert.match(await page.$eval('#graph-diagnostics', node => node.innerText), /could not be fully opened/);
       assert.equal(await page.$eval('.ca-snapshot-source', node => node.open), false);
       assert.equal(await page.$$eval('.ca-availability-available', nodes => nodes.length), 0);
       assert.equal(await page.$$eval('.ca-availability-unavailable', nodes => nodes.length), 6);
@@ -132,9 +166,9 @@ try {
     assert.doesNotMatch(visibleText, /stale qualification|Validation resources have changed/i);
   };
   await assertNoStaleBanner();
-  assert.match(await page.$eval('.ca-source-status', node => node.textContent), /at the model’s recorded source commit/);
+  assert.match(await page.$eval('.ca-source-status', node => node.textContent), /at the same commit/);
   await page.click('.ca-snapshot-source summary');
-  assert.match(await page.$eval('.ca-snapshot-source', node => node.innerText), /assess the model’s accuracy.*compare its claims.*uncommitted changes/);
+  assert.match(await page.$eval('.ca-snapshot-source', node => node.innerText), /Git commit used for this graph.*Local checkout/s);
   if (preserved.qualification) {
     const staleDetails = await page.evaluateHandle(() => [...document.querySelectorAll('details')]
       .find(details => details.textContent.includes('design-explorer.qualification-stale')));

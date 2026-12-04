@@ -11,7 +11,7 @@ import { overviewHref } from "../workspace.mjs";
 import { perspectiveBody } from "./perspective.mjs";
 import { topicTypeLabel } from "../labels.mjs";
 import { articleContent } from "./article.mjs";
-import { sourceReference } from "./evidence.mjs";
+import { evidenceDetails, sourceReference } from "./evidence.mjs";
 import { connectionPage, locationText } from "./connections.mjs";
 
 function articleBody(payload) {
@@ -37,9 +37,9 @@ function sourceBody(payload) {
   return element("section", { className: "ca-source-panel" },
     element("h2", { text: "Source & evidence" }),
     payload.source_location ? element("code", { text: locationText(payload.source_location) }) : null,
-    payload.source_file ? element("code", { text: `${payload.source_file.repository} · ${payload.source_file.path}` }) : null,
+    payload.source_file ? element("code", { text: payload.source_file.path }) : null,
     ...payload.context.provenance.repositories.map(repo => element("p", {},
-      element("strong", { text: repo.id }), " · ",
+      "Revision: ",
       element("code", { text: repo.revision || "Local tooling resources captured for this snapshot" }))),
     ...(payload.aspects || []).map(aspect => element("details", { className: "ca-source-disclosure" },
       element("summary", { text: aspect.label }),
@@ -48,8 +48,8 @@ function sourceBody(payload) {
       aspect.evidence.length ? element("ul", {}, aspect.evidence.map(evidence => element("li", {},
         element("strong", { text: evidence.content.title || evidence.id }),
         sourceReference(evidence.content, peers),
-        element("pre", {}, element("code", { text: JSON.stringify(evidence.content, null, 2) })),
-      ))) : element("p", { text: "No evidence references are declared for this Aspect." }),
+        element("pre", {}, element("code", { text: evidenceDetails(evidence.content) })),
+      ))) : element("p", { text: "No evidence references are recorded for this section." }),
     )),
     diagnostics(payload.article?.diagnostics), diagnostics(payload.diagnostics),
   );
@@ -91,7 +91,7 @@ function diagramBody(payload) {
     value.svg ? viewport : element("p", { text: "The diagram could not be rendered. Its captured source remains available below." }),
     diagnostics(value.diagnostics),
     element("details", { className: "ca-source-disclosure" }, element("summary", { text: "Diagram source" }),
-      element("code", { text: `${value.source_file.repository} · ${value.source_file.path}` }), element("pre", {}, element("code", { text: value.source }))),
+      element("code", { text: value.source_file.path }), element("pre", {}, element("code", { text: value.source }))),
   );
 }
 

@@ -107,8 +107,6 @@ try {
   await page.screenshot({ path: screenshot, fullPage: true });
   await page.$eval('#systemMapCanvas [data-facet-header="example:domain:domain-rules/example"]', node => node.focus());
   await page.keyboard.press('Enter');
-  await page.$eval('#selectedConnectionsCanvas [data-facet-header^="example:verification:"]', node => node.focus());
-  await page.keyboard.press('Enter');
   const testTarget = await page.waitForSelector('#selectedConnectionsCanvas [data-map-edge][aria-label*=" targets "]');
   await testTarget.evaluate(node => node.focus());
   await page.keyboard.press('Enter');
@@ -173,8 +171,6 @@ try {
   const source = 'example:subsystem-interfaces:interfaces/example:interface-definition';
   const sourceSelector = `#systemMapCanvas .map-aspect[data-map-node="${source}"]`;
   assert.equal(await page.$(sourceSelector), null, 'The incoming claim source starts hidden in the overview');
-  await page.$eval('#selectedConnectionsCanvas [data-facet-header="example:subsystem-interfaces:interfaces/example"]', node => node.focus());
-  await page.keyboard.press('Enter');
   await page.$eval('#selectedConnectionsCanvas [data-map-edge][aria-label*=" is provided by "]' , node => node.focus());
   await page.keyboard.press('Enter');
   assert(await page.$('.map-inspector .map-claim'));

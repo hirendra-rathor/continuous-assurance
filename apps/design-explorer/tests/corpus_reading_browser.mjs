@@ -49,7 +49,7 @@ try {
     await target.keyboard.press('Enter');
     assert.equal(await target.$eval(selector, node => node.getAttribute('aria-expanded')), 'true');
     assert.equal(await target.$eval(selector, node => node.getAttribute('aria-label')), name);
-    assert.match(await target.$eval(`${scope} .ca-evidence-source-path`, node => node.innerText), /repo:.* · src\/queue_service\/admission\.py/);
+    assert.match(await target.$eval(`${scope} .ca-evidence-source-path`, node => node.innerText), /^src\/queue_service\/admission\.py$/);
     assert.deepEqual(await target.$eval(`${scope} .ca-evidence-source-path`, node => {
       const style = getComputedStyle(node);
       return [style.borderLeftStyle, style.borderLeftWidth, style.borderLeftColor];
@@ -76,14 +76,10 @@ try {
   await page.waitForSelector('.node[data-node-id="architecture:architectural-participants:role-and-scope"]');
   await page.goto(url);
   await page.waitForSelector('[data-perspective-id="queue-system:architecture"] h3 a');
-  assert.equal(await page.$eval('.ca-snapshot-source .ca-corpus-context', node => node.textContent),
-    'corpus:queue-system');
-  assert.equal(await page.$eval('[data-perspective-id="queue-system:architecture"] .ca-corpus-context', node => node.textContent),
-    'Version 0.2.1');
+  assert.match(await page.$eval('.ca-technical-details', node => node.textContent), /architecture · 0\.2\.1/);
   const overviewTitle = await page.$eval('h1', node => node.textContent);
-  const capturedBasis = await page.$eval('.ca-snapshot-source .ca-validation-basis', node => node.textContent);
-  assert.match(capturedBasis, /Validated source: repo:corpus at [0-9a-f]{40}/);
-  assert.match(capturedBasis, /Recorded validation: pass/);
+  const capturedBasis = await page.$eval('.ca-git-details', node => node.textContent);
+  assert.match(capturedBasis, /Git commit used for this graph/);
   assert.match(await page.$eval('.ca-snapshot-status', node => node.textContent), /Graph buildCompleteLast recorded validationPass/);
   const perspectiveCard = await page.$('[data-perspective-id="queue-system:architecture"]');
   const perspectiveHref = await perspectiveCard.$eval('h3 a', node => node.href);
@@ -348,7 +344,7 @@ try {
   assert(await page.$('.ca-diagnostic-error .ca-diagnostic-severity'));
   assert(await page.$('.ca-diagnostic-warning .ca-diagnostic-severity'));
   assert(await page.$eval('.ca-diagnostics summary', node => node.textContent.includes("1 error · 1 warning")));
-  assert(await page.$eval('.ca-diagnostic-error .ca-source-location', node => node.textContent.includes("repo:corpus") && node.textContent.includes("queue-capacity.md")));
+  assert(await page.$eval('.ca-diagnostic-error .ca-source-location', node => !node.textContent.includes("repo:corpus") && node.textContent.includes("queue-capacity.md")));
   await page.focus("#reading-tab-article");
   await page.keyboard.press("End");
   assert.equal(await page.$eval("#reading-tab-source", node => node.getAttribute("aria-selected")), "true");
@@ -396,7 +392,7 @@ try {
   assert.equal(await page.$$eval('a[href^="javascript:"]', nodes => nodes.length), 0);
   assert(await page.$(".ca-origin-strip a"));
   await page.click("#reading-tab-source");
-  assert(await page.$eval(".ca-source-panel", node => node.textContent.includes("repo:corpus · reading.md")));
+  assert(await page.$eval(".ca-source-panel", node => node.textContent.includes("reading.md") && !node.textContent.includes("repo:corpus")));
   await page.click("#reading-tab-supporting");
   await enter('a[href*="diagram_id="]');
   await view("diagram");
@@ -423,7 +419,7 @@ try {
   if (!['success', 'revision-mismatch'].includes(reloadResult)) {
     assert.equal(response.status, 503);
     assert.equal(response.body.error.code, 'reload-failed');
-    assert.equal(await page.$eval('.ca-snapshot-source .ca-validation-basis', node => node.textContent), capturedBasis);
+    assert.equal(await page.$eval('.ca-git-details', node => node.textContent), capturedBasis);
     if (reloadResult === 'invalid-corpus') {
       assert.match(response.body.error.message, /corpus.input-selection-invalid:.*requires a supported layout/);
     } else if (reloadResult === 'candidate-change') {

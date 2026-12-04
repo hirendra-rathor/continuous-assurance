@@ -14,6 +14,8 @@ export function setAreaActive(id, active) {
 }
 
 export function renderSidebar({ onChange }) {
+  const focused = document.activeElement;
+  const focusedArea = els.areasList.contains(focused) ? focused.closest(".area-row")?.dataset.areaId : null;
   els.areasList.replaceChildren();
   const diagnosticsByArea = diagnosticCountsByArea(state.graph);
   state.graph.areas.forEach((area, index) => {
@@ -29,9 +31,6 @@ export function renderSidebar({ onChange }) {
     row.dataset.areaId = area.id;
     row.style.setProperty("--area-fill", palette.fill);
     row.style.setProperty("--area-stroke", palette.stroke);
-    row.tabIndex = 0;
-    row.setAttribute("role", "button");
-    row.setAttribute("aria-label", `Inspect ${area.label}`);
 
     const checkbox = document.createElement("input");
     checkbox.type = "checkbox";
@@ -50,7 +49,9 @@ export function renderSidebar({ onChange }) {
     const mark = document.createElement("span");
     mark.className = "area-mark";
     mark.setAttribute("aria-hidden", "true");
-    const copy = document.createElement("span");
+    const copy = document.createElement("button");
+    copy.type = "button";
+    copy.setAttribute("aria-label", `Inspect ${area.label}`);
     copy.className = "area-copy";
     const title = document.createElement("span");
     title.className = "area-title";
@@ -58,7 +59,7 @@ export function renderSidebar({ onChange }) {
     const meta = document.createElement("span");
     meta.className = "area-meta";
     meta.textContent = area.stats?.facet_kind_count !== undefined
-      ? `${area.version || "Unavailable"} · ${area.stats.facet_kind_count} Facet kinds · ${area.stats.aspect_kind_count} Aspect kinds`
+      ? `${area.version || "Unavailable"} · ${area.stats.facet_kind_count} topic types · ${area.stats.aspect_kind_count} section types`
       : `${areaDefinitionCount(state.graph, area.id)} definitions · ${areaRelationshipCount(state.graph, area.id)} links`;
     copy.append(title, meta);
 
@@ -75,14 +76,8 @@ export function renderSidebar({ onChange }) {
       state.selected = { type: "area", id: area.id };
       onChange();
     });
-    row.addEventListener("keydown", (event) => {
-      if (event.key === "Enter" || event.key === " ") {
-        event.preventDefault();
-        state.selected = { type: "area", id: area.id };
-        onChange();
-      }
-    });
     els.areasList.append(row);
+    if (focusedArea === area.id) (focused.matches("input") ? checkbox : copy).focus({ preventScroll: true });
   });
   els.areaSelectionCount.textContent =
     `${state.activeAreas.size}/${state.graph.areas.length}`;

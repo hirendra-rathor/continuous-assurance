@@ -241,7 +241,7 @@ export function projectEdges(scene) {
 
 export function summaryLabel(scene, edge) {
   const aspects = edge.claims.every(c => [c.source, c.target].some(id => scene.nodes[id]?.node_kind === 'aspect'));
-  return `Derived from ${edge.claims.length} ${aspects ? 'aspect ' : ''}relationship${edge.claims.length === 1 ? '' : 's'}`;
+  return `Derived from ${edge.claims.length} ${aspects ? 'section ' : ''}relationship${edge.claims.length === 1 ? '' : 's'}`;
 }
 
 // Kind names need their Perspective outside the canvas frame. Other endpoints
