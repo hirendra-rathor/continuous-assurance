@@ -45,7 +45,7 @@ The [`--marketplace` option](https://code.claude.com/docs/en/plugins/install#add
 claude plugin install continuous-assurance --marketplace hirendra-rathor/continuous-assurance && claude plugin marketplace update continuous-assurance-plugins && claude plugin update continuous-assurance@continuous-assurance-plugins --scope user
 ```
 
-Open a new Claude Code session in your project or run `/reload-plugins` in your current session. Then use `/continuous-assurance:design-proposal` or `/continuous-assurance:explore-design`.
+Open a new Claude Code session in your project or run `/reload-plugins` in your current session. Type `/design-proposal` or `/explore-design` and select the matching skill from the command menu. If the name appears more than once, choose the entry with the `continuous-assurance:` prefix.
 
 ## Privacy and support
 
