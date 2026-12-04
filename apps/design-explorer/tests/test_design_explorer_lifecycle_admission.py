@@ -207,8 +207,10 @@ def test_design_explorer_revision_independence_preserves_contract_checks(ready_m
         assert result.snapshot is None
         if fault == "area-release":
             assert result.loading_diagnostics == ()
-            assert any(d["code"] == "corpus.context-invalid" and "selected Semantic Area release" in d["message"]
-                       for d in result.qualification["preparation"]["diagnostics"])
+            diagnostics = result.qualification["preparation"]["diagnostics"]
+            assert any(d["code"] == "corpus.context-invalid" and "selected release" in d["message"]
+                       and d.get("location", {}).get("path") == "model/corpus-context.yaml"
+                       for d in diagnostics), diagnostics
         else:
             diagnostics = [*result.loading_diagnostics, *result.qualification["preparation"]["diagnostics"]]
             assert "corpus.area-selection-invalid" in {d["code"] for d in diagnostics}

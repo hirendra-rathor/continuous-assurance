@@ -24,7 +24,7 @@ ROOT = Path(__file__).resolve().parents[3]
 def scope_index(*, missing=False, cycle=False):
     context = yaml.safe_load((ROOT / "contracts/continuous-assurance/examples/corpus/corpus-context.yaml").read_text())
     second = deepcopy(context["perspective"][0])
-    second["id"] = "queue-system:other-architecture"
+    second["id"] = "perspective:other-architecture"
     context["perspective"].append(second)
     binding = FileSelection("repo:corpus", "publication/corpus-context.yaml")
     captured = CapturedFile(binding, yaml.safe_dump(context).encode())
@@ -44,17 +44,17 @@ def test_upstream_faults_reach_all_dependent_perspectives_only(path):
     index = scope_index()
     finding = {"location": {"repository": "repo:semantic-areas", "path": f"deep/{path}",
                             "span": {"start": {"line": 1, "column": 1}}}}
-    owners = {"queue-system:architecture", "queue-system:other-architecture"}
+    owners = {"perspective:architecture", "perspective:other-architecture"}
     assert index.owners(finding) == owners
     assert index.owners({"subject": "area:deep"}) == owners
-    assert index.findings([finding], "queue-system:domain") == ()
-    assert index.findings([finding], "queue-system:architecture") == (finding,)
+    assert index.findings([finding], "perspective:domain") == ()
+    assert index.findings([finding], "perspective:architecture") == (finding,)
 
 
 def test_missing_upstream_manifest_and_cycles_keep_attributable_faults():
     finding = {"subject": "area:missing", "location": {"repository": "repo:semantic-areas", "path": "unknown/manifest.yaml",
                             "span": {"start": {"line": 1, "column": 1}}}}
-    owners = {"queue-system:architecture", "queue-system:other-architecture"}
+    owners = {"perspective:architecture", "perspective:other-architecture"}
     assert scope_index(missing=True).owners(finding) == owners
     assert scope_index(cycle=True).owners({"subject": "area:deep"}) == owners
 
@@ -64,65 +64,7 @@ def test_missing_upstream_manifest_and_cycles_keep_attributable_faults():
 def test_perspective_directory_attributes_incomplete_or_invalid_member_paths(path):
     finding = {"location": {"repository": "repo:corpus", "path": "publication/" + path,
                             "span": {"start": {"line": 1, "column": 1}}}}
-    assert scope_index().owners(finding) == {"queue-system:architecture"}
-
-
-@pytest.mark.parametrize("root", ["", "publication/"])
-@pytest.mark.parametrize("failure", ["layout", "schema"])
-def test_rejected_system_isolation_keeps_shared_registry_owners(root, failure):
-    value = yaml.safe_load((ROOT / "contracts/continuous-assurance/examples/corpus/corpus-context.yaml").read_text())
-    accepted = FileSelection("repo:corpus", "corpus-context.yaml")
-    rejected = FileSelection("repo:rejected", root + "corpus-context.yaml")
-    captured = CapturedFile(accepted, yaml.safe_dump(value).encode())
-    # This rejected root cannot contribute to the accepted namespace's scopes.
-    value["namespace"] = "independent"
-    value["perspective"] = []
-    if failure == "layout":
-        value["layout_version"] = "9.0.0"
-    else:
-        del value["system"]
-    requested = FileSelection("repo:rejected", root + "registries/shared.md")
-    resolved = FileSelection("repo:rejected", root + "registries/resolved.md")
-    loaded = LoadedSources((), (captured, CapturedFile(rejected, yaml.safe_dump(value).encode())),
-                           (), (resolved,), (), systems=(accepted, rejected),
-                           registry_bindings=((requested, resolved),))
-    index = ScopeIndex(loaded, ROOT)
-
-    def owners(binding):
-        return index.owners({"location": {**binding.binding(), "span": {"start": {"line": 1, "column": 1}}}})
-
-    assert owners(rejected) == set()
-    assert owners(FileSelection(rejected.repository, root + "architecture/decision.md")) == set()
-    for shared in (requested, resolved, FileSelection(rejected.repository, root + "registries/other.yaml")):
-        assert owners(shared) == set(index.perspectives)
-    assert owners(FileSelection("repo:unbound", root + "architecture/decision.md")) == set(index.perspectives)
-
-
-def test_contributing_root_uses_its_layout_and_shared_namespace():
-    value = yaml.safe_load((ROOT / "contracts/continuous-assurance/examples/corpus/corpus-context.yaml").read_text())
-    declaring = FileSelection("repo:corpus", "corpus-context.yaml")
-    contributor = FileSelection("repo:worker", "publication/model/corpus-context.yaml")
-    other = {key: value[key] for key in ("schema", "corpus", "namespace", "system")}
-    other.update(layout_version="0.8.0", modeler={"id": "compact", "revision": 1},
-                 modeled_system=value["modeled_system"])
-    # Missing lifecycle members prevent declaration use but preserve the root's
-    # known namespace and layout for conservative scope attribution.
-    loaded = LoadedSources((), (
-        CapturedFile(declaring, yaml.safe_dump(value).encode()),
-        CapturedFile(contributor, yaml.safe_dump(other).encode()),
-    ), (), (), (), systems=(declaring, contributor))
-    index = ScopeIndex(loaded, ROOT)
-
-    def owners(path):
-        return index.owners({"location": {"repository": "repo:worker", "path": path,
-                            "span": {"start": {"line": 1, "column": 1}}}})
-
-    assert owners("publication/model/architecture/decision/queue.md") == {"queue-system:architecture"}
-    for path in ("architecture", "architecture/decision", "architecture/notes.md",
-                 "architecture/decision/Queue-Capacity.md"):
-        assert owners("publication/model/" + path) == {"queue-system:architecture"}
-    assert owners("publication/model/source.yaml") == set(index.perspectives)
-    assert owners("publication/model/unknown.txt") == set(index.perspectives)
+    assert scope_index().owners(finding) == {"perspective:architecture"}
 
 
 @pytest.mark.parametrize('count', [100, 200])
@@ -130,8 +72,8 @@ def test_rejected_perspectives_and_diagnostics_are_indexed_once(count, monkeypat
     from types import SimpleNamespace
 
     binding = FileSelection('repo:corpus', 'corpus-context.yaml')
-    names = [f'ns:p{i}' for i in range(count)]
-    value = {'namespace': 'ns', 'system': 'ns:system', 'perspective': [
+    names = [f'perspective:p{i}' for i in range(count)]
+    value = {'perspective': [
         {'id': name, 'semantic_area': 'area:missing', 'depends_on': []} for name in names]}
     locations = {f'/perspective/{i}': {**binding.binding(), 'span': {
         'start': {'line': i * 2 + 1, 'column': 1}, 'end': {'line': i * 2 + 3, 'column': 1}}}
@@ -159,7 +101,6 @@ def test_rejected_perspectives_and_diagnostics_are_indexed_once(count, monkeypat
         assert index.owners(finding) == {name}
     partition = index.partition([findings[1], findings[0], findings[1]])
     assert partition.for_owners(names[:2]) == (findings[1], findings[0], findings[1])
-
 
 
 @pytest.mark.parametrize('count', [1000, 2000])
@@ -191,7 +132,7 @@ def test_availability_classifies_each_rejected_scope_finding_once(count, monkeyp
 
     loaded = LoadedSources((), (), (), (), ())
     index = ScopeIndex(loaded, ROOT, contexts=())
-    index.perspectives = {f'ns:p{i}': {'depends_on': []} for i in range(count)}
+    index.perspectives = {f'perspective:p{i}': {'depends_on': []} for i in range(count)}
     findings = tuple(diagnostic('corpus.context-invalid', 'Rejected declaration', subject=p)
                      for p in index.perspectives)
     visits = 0

@@ -142,7 +142,7 @@ def test_context_exposes_availability_and_work_gaps(config, monkeypatch):
     call, _, _ = client(config, monkeypatch, unavailable=True)
     page = call().structured_content
     assert not page["complete"] and page["total_records"] is None
-    assert page["unavailable_perspectives"] == ["model:missing"]
+    assert page["unavailable_perspectives"] == ["perspective:missing"]
     assert C not in page["nodes"]
     page = call(max_work=1).structured_content
     assert page["truncated"] and page["limit_reasons"] == ["max-work"]

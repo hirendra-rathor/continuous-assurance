@@ -18,7 +18,7 @@ from .checkout import admit_source, observe_checkout
 from .source_revision import _git, canonical_repository_url
 
 
-def prepare(source, scope, root, package, *, tooling, corpus_id, namespace, system_id, repository_id,
+def prepare(source, scope, root, package, *, tooling, repository_id,
             system_title=None, repository_title=None, repository_url=None, branch=None, checkout=None, accept_dirty=False, git_clone=False):
     root_identity = root.stat(follow_symlinks=False)
     metadata = root / "model"
@@ -38,9 +38,12 @@ def prepare(source, scope, root, package, *, tooling, corpus_id, namespace, syst
         except (OSError, YamlLoadError) as exc:
             raise InputError("corpus.workspace-context-invalid", f"Cannot read {path.name}: {exc}") from exc
     has_context, existing = existing_metadata(context_path)
-    if (isinstance(existing, dict) and isinstance(existing.get("layout_version"), str)
-            and existing["layout_version"] not in LIFECYCLE_LAYOUTS):
-        raise InputError("lifecycle.update-required", "Existing content uses another layout. Explicitly rebuild the model with the installed modeler; preparation does not migrate or discard it.")
+    if isinstance(existing, dict):
+        version = existing.get("layout_version")
+        if "layout_version" not in existing and existing.get("schema") == schema_id("corpus-context"):
+            raise InputError("lifecycle.update-required", "The existing model context has no Corpus Layout version. Rebuild explicitly with the installed modeler.")
+        if isinstance(version, str) and version not in LIFECYCLE_LAYOUTS:
+            raise InputError("lifecycle.update-required", "The existing model uses an unsupported layout. Rebuild explicitly with the installed modeler.")
     has_source, binding = existing_metadata(source_path)
     # Validate existing members before reading binding fields. Malformed metadata
     # must produce an actionable diagnostic without creating replacement files.
@@ -51,9 +54,6 @@ def prepare(source, scope, root, package, *, tooling, corpus_id, namespace, syst
             if failures:
                 raise InputError("corpus.workspace-context-invalid", f"Invalid {name}: {failures}")
     layout_version = CURRENT_LIFECYCLE_LAYOUT if existing is None else existing.get("layout_version")
-    if layout_version is None:
-        raise InputError("lifecycle.update-required",
-                         "The existing model context has no Corpus Layout version. Rebuild explicitly with the installed modeler.")
     # Existing source declarations preserve their established branch and target.
     # Preparation never relabels a model merely because the checkout moved.
     if binding:
@@ -83,18 +83,16 @@ def prepare(source, scope, root, package, *, tooling, corpus_id, namespace, syst
                                    **({"target_commit": binding["binding"]["target_commit"]}
                                       if binding and "target_commit" in binding["binding"] else {}),
                                    **({"construction_source": origin} if origin else {})}}
-    expected_context = {"schema": schema_id("corpus-context"), "layout_version": layout_version, "corpus": corpus_id,
-        "namespace": namespace, "system": system_id, "modeler": package.reference,
-        "modeled_system": [{"id": system_id, "title": system_title or system_id, "repositories": [repository_id]}]}
+    expected_context = {"schema": schema_id("corpus-context"), "layout_version": layout_version, "modeler": package.reference}
+    if system_title is not None:
+        expected_context["title"] = system_title
     for name, expected, schema in (("context", expected_context, "corpus-context"),
                                    ("source", expected_source, "model-source")):
         failures = validate_payload(tooling, schema, expected)
         if failures:
             raise InputError("corpus.workspace-context-invalid", f"Invalid {name}: {failures}")
-    if existing:
-        for key in ("corpus", "namespace", "system", "modeler"):
-            if existing[key] != expected_context[key]:
-                raise InputError("corpus.workspace-identity-mismatch", f"Existing {key} differs; explicitly update/rebuild rather than substituting a release or identity.")
+    if existing and existing["modeler"] != package.reference:
+        raise InputError("corpus.workspace-identity-mismatch", "Existing modeler differs; explicitly update or rebuild the model.")
     if binding:
         for key in ("repository", "branch", "scope"):
             if key == "branch" and origin and origin["kind"] != "git":
@@ -156,5 +154,4 @@ def prepare(source, scope, root, package, *, tooling, corpus_id, namespace, syst
     return {"operation": "workspace.prepare", "outcome": "ready", "source": {"repository": repository_id,
         "repository_path": str(source), "root": scope},
         "model_root": str(root), "context_path": str(context_path), "modeler": package.reference,
-        "modeler_root": str(package.root), "area_root": str(package.area_root), "corpus": corpus_id,
-        "namespace": namespace, "system": system_id, "created": created}
+        "modeler_root": str(package.root), "area_root": str(package.area_root), "created": created}

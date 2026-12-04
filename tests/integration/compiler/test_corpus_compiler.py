@@ -40,7 +40,7 @@ def test_complete_projection_preserves_declared_knowledge(
         "facet",
         "aspect",
     }
-    lifecycle = "queue-system:domain:lifecycle/work-retry"
+    lifecycle = "perspective:domain:lifecycle/work-retry"
     transition = nodes[lifecycle + ":transition"]
     assert set(transition["content"]) == {"from", "to", "trigger"}
     assert transition["content"]["from"]["_value"] == {"$ref": lifecycle + ":state"}
@@ -50,14 +50,14 @@ def test_complete_projection_preserves_declared_knowledge(
         == "A retry request keeps the work waiting for another processing attempt."
     )
     assert nodes[lifecycle + ":state"]["content"]["terminal"]["_value"] is False
-    choice = nodes["queue-system:architecture:decision/queue-capacity:choice"]
+    choice = nodes["perspective:architecture:decision/queue-capacity:choice"]
     assert (
         choice["content"]["rationale"]["_rows"][0]["operational-consideration"]
         == "Overload"
     )
     assert all("explanation" not in n for n in nodes.values())
     allocation = nodes[
-        "queue-system:architecture:subsystem/queue:responsibility-allocation"
+        "perspective:architecture:subsystem/queue:responsibility-allocation"
     ]
     assert len(allocation["content"]["responsibilities"]["_rows"]) == 2
     assert allocation["content"]["responsibilities"]["_rows"][0][
@@ -66,7 +66,7 @@ def test_complete_projection_preserves_declared_knowledge(
     assert len(graph["claims"]) == 1
     claim = graph["claims"][0]
     assert {k: v for k, v in claim.items() if k != "location"} == {
-        "id": "queue-system:architecture:decision/queue-capacity:relationships/governs-admission",
+        "id": "perspective:architecture:decision/queue-capacity:relationships/governs-admission",
         "predicate": "architecture:governs",
         "source": choice["id"],
         "target": allocation["id"],
@@ -86,14 +86,14 @@ def test_complete_projection_preserves_declared_knowledge(
     }
     assert len(edges) == len(graph["structural_edges"]) == 18
     assert ("contains", lifecycle, transition["id"]) in edges
-    assert ("provides-source-for", "repo:corpus", "demo:queue-system") in edges
+    assert ("provides-source-for", "repo:corpus", "model:system") in edges
     assert {
         e["source"]: e.get("accepts")
         for e in graph["structural_edges"]
         if e["predicate"] == "depends-on"
     } == {
         "area:architecture": "0.2.1",
-        "queue-system:architecture": None,
+        "perspective:architecture": None,
     }
     registry = {(r["category"], r["id"]): r for r in graph["registries"]}
     assert len(registry) == 24

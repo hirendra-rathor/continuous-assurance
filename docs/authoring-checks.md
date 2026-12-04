@@ -5,8 +5,8 @@ corpus. Activate the [installed environment](install-skills.md) and supply the c
 its declared source repository identity, and the context path relative to its root.
 
 ```sh
-ca check --corpus-root /path/to/corpus --corpus-id repo:example \
-  --system model/corpus-context.yaml --revision HEAD
+ca check --corpus-root /path/to/corpus --repository-id repo:example \
+  --context model/corpus-context.yaml --revision HEAD
 ```
 
 Use `ca check --help` for file selection. For current working files, use
@@ -14,17 +14,14 @@ Use `ca check --help` for file selection. For current working files, use
 
 ## Select Corpus Inputs
 
-Select the system's `corpus-context.yaml` with `--system PATH`; repeat the option
-for independent system roots in one repository. The default is
+Use `--context PATH` to select the model’s `corpus-context.yaml`. The default is
 `corpus-context.yaml` at the repository root. Its directory is the base for
 `corpus:/` links. The captured metadata selects the Corpus Layout through
 `layout_version`; the current layout uses `<area>/<facet-kind>/<subject>.md`.
 The metadata and Markdown are read from the same selected commit.
 
 The default document selection contains the Markdown members admitted by that
-layout. An uncapturable or invalid context contributes no discovered members;
-other selected roots still receive checks. The reader reports missing or unsupported layout
-declarations. Use repeated `--file` arguments to
+layout. If the checker cannot read a valid context, it reports the error and does not discover model files. Use repeated `--file` arguments to
 restrict the selection to admitted members; paths are relative to the corpus
 repository root. Facet paths use lowercase slugs. With the current layout,
 `documents` must be empty and supporting material belongs outside the model root.

@@ -4,8 +4,8 @@ import data.corpus_examples.architecture.graph
 import data.corpus_examples.architecture.graph_test as fixture
 import rego.v1
 
-older_facet := object.union(fixture.decision_facet, {"id": "queue-system:architecture:earlier-capacity"})
-older := fixture.aspect("queue-system:architecture:earlier-capacity:choice", older_facet.id, "architecture:decision:choice", {"choice": {"_type": "string", "_text": "Earlier queue choice"}, "disposition": {"_type": "string", "_text": "superseded"}, "rationale": {"_type": "object", "_text": "Replace the earlier choice."}})
+older_facet := object.union(fixture.decision_facet, {"id": "perspective:architecture:earlier-capacity"})
+older := fixture.aspect("perspective:architecture:earlier-capacity:choice", older_facet.id, "architecture:decision:choice", {"choice": {"_type": "string", "_text": "Earlier queue choice"}, "disposition": {"_type": "string", "_text": "superseded"}, "rationale": {"_type": "object", "_text": "Replace the earlier choice."}})
 replaces := fixture.claim("demo:replaces", "architecture:superseded-by", older.id, fixture.decision.id)
 payload := object.union(fixture.payload, {"nodes": array.concat(fixture.payload.nodes, [older_facet, older]), "claims": [fixture.governs, replaces]})
 
@@ -15,7 +15,7 @@ test_same_perspective_governs_and_replacement if {
 }
 
 test_unavailable_endpoints_and_wrong_kinds if {
-	missing := object.union(fixture.governs, {"target": "demo:missing"})
+	missing := object.union(fixture.governs, {"target": "perspective:missing"})
 	actual := graph.diagnostics with input as object.union(fixture.payload, {"claims": [missing]})
 	fixture.codes(actual) == {"architecture.relationship-endpoint-unavailable"}
 	wrong_kind := object.union(fixture.governs, {"target": fixture.boundary.id})

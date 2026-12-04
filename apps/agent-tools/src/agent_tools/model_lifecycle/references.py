@@ -65,7 +65,7 @@ def update(tool, attempt, *, path=None, start=None, end=None, identity=None, col
             # generated identities so repeated selection reuses existing anchors.
             if local_id[0].isdigit():
                 local_id = "ref-" + local_id
-            identity = tool.workspace.context["namespace"] + ":evidence/" + local_id
+            identity = "evidence:" + local_id
         anchor = {"id": identity, "title": selected, "source": "local-files", "repository": tool.workspace.binding["repository"], "path": path}
         if start is not None:
             anchor["lines"] = {"start": start, "end": end}

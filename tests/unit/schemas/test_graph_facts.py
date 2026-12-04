@@ -103,15 +103,15 @@ def test_non_aspect_nodes_do_not_acquire_aspect_fields(
     repository, graph, location, node_kind
 ):
     node = {
-        "id": "demo:unit",
+        "id": "perspective:unit" if node_kind == "perspective" else "demo:unit",
         "node_kind": node_kind,
         "content": {},
         "location": location,
     }
     if node_kind == "facet":
         node.update(
-            id="queue-system:architecture:subsystem/queue",
-            owner="queue-system:architecture",
+            id="perspective:architecture:subsystem/queue",
+            owner="perspective:architecture",
             facet_kind="architecture:subsystem",
         )
     assert validate_payload(repository, "graph-facts", node, definition="node") == []

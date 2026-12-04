@@ -196,10 +196,10 @@ def test_perspective_must_match_selected_area_version(authoring_inputs):
     )
     result = command(root, *area_options(resources), "--format", "json", resources=resources)
     assert result.returncode == 1
-    assert "selected Semantic Area release" in result.stdout
+    assert "local Semantic Area and selected release" in result.stdout
     context = root / "corpus-context.yaml"
     value = yaml.safe_load(context.read_text())
-    next(n for n in value["perspective"] if n["id"] == "queue-system:architecture")[
+    next(n for n in value["perspective"] if n["id"] == "perspective:architecture")[
         "version"
     ] = "0.3.0"
     context.write_text(yaml.safe_dump(value))
@@ -249,7 +249,7 @@ def test_nested_system_root_anchors_corpus_references(authoring_inputs):
     result = command(
         root,
         *area_options(resources),
-        "--system",
+        "--context",
         "systems/queue/corpus-context.yaml",
         "--format",
         "json",
@@ -321,13 +321,13 @@ def test_removed_area_arguments_are_usage_errors(tmp_path, capsys, subcommand, a
 @pytest.mark.parametrize("path", [
     "./corpus-context.yaml", "../x.yaml", "/abs.yaml", "a//b.yaml", "",
 ])
-def test_noncanonical_system_paths_are_usage_errors(tmp_path, capsys, subcommand, path):
+def test_noncanonical_context_paths_are_usage_errors(tmp_path, capsys, subcommand, path):
     with pytest.raises(SystemExit) as caught:
-        main([subcommand, "--corpus-root", str(tmp_path / "missing-corpus"), "--system", path])
+        main([subcommand, "--corpus-root", str(tmp_path / "missing-corpus"), "--context", path])
     assert caught.value.code == 2
     output = capsys.readouterr()
     assert output.out == ""
-    assert "argument --system: Invalid repository-relative path" in output.err
+    assert "argument --context: Invalid repository-relative path" in output.err
     assert repr(path) in output.err
     assert "Traceback" not in output.err
 
@@ -360,56 +360,24 @@ def test_removed_command_aliases_are_usage_errors(tmp_path, command):
 
 
 @pytest.mark.parametrize("binding", ["absent", "symlink", "wrong-name", "missing"])
-def test_bad_system_binding_stops_member_interpretation(
-    authoring_inputs, make_repository, binding
-):
-    root, _, resources = authoring_inputs
-    other, git = make_repository(
-        "other", {"outside.md": "# Outside\n", "real/context.yaml": "# Context\n"}
-    )
+def test_bad_context_binding_stops_member_interpretation(authoring_inputs, binding):
+    root, git, resources = authoring_inputs
     inputs = selection(root, resources)
-    systems = inputs.systems
-    if binding != "absent":
-        path = {
-            "symlink": "corpus-context.yaml",
-            "wrong-name": "real/context.yaml",
-            "missing": "missing/corpus-context.yaml",
-        }[binding]
+    if binding == "absent":
+        systems = ()
+        # Explicit files still need a context before they can declare model objects.
+        inputs = replace(inputs, repositories=(replace(inputs.repositories[0], files=("domain/lifecycle/work-retry.md",)),))
+    else:
+        path = {"symlink": "linked/corpus-context.yaml", "wrong-name": "context.yaml",
+                "missing": "missing/corpus-context.yaml"}[binding]
         if binding == "symlink":
-            (other / path).symlink_to("real/context.yaml")
+            (root / "linked").mkdir()
+            (root / path).symlink_to("../corpus-context.yaml")
             commit(git)
-        systems += (FileSelection("repo:other", path),)
-    inputs = replace(
-        inputs,
-        repositories=(*inputs.repositories, RepositorySelection("repo:other", other)),
-        systems=systems,
-    )
-    result = check_corpus(inputs, tooling_root=resources)
-    codes = {e["code"] for e in result.validation_result["diagnostics"]}
+        systems = (FileSelection("repo:corpus", path),)
+    result = check_corpus(replace(inputs, systems=systems), tooling_root=resources)
+    report = result.validation_result
+    codes = {e["code"] for e in report["diagnostics"]}
     assert ("corpus.source-unavailable" if binding == "missing" else "corpus.context-invalid") in codes
-    assert "corpus.source-facts-invalid" not in codes
-    assert result.source_facts["complete"] is False
-    assert {
-        "repository": "repo:other",
-        "path": "outside.md",
-    } not in result.validation_result["scope"]["files"]
-    assert result.validation_result["scope"]["perspectives"] == [
-        "queue-system:architecture",
-        "queue-system:domain",
-    ]
-    assert any(
-        d.value.get("aspect_kind") == "architecture:subsystem:boundary"
-        for d in result.declarations
-    )
-    explicit = replace(
-        inputs,
-        repositories=(
-            inputs.repositories[0],
-            RepositorySelection("repo:other", other, files=("outside.md",)),
-        ),
-    )
-    report = check_corpus(explicit, tooling_root=resources).validation_result
-    assert {"repository": "repo:other", "path": "outside.md"} not in report["scope"][
-        "files"
-    ]
     assert report["outcome"] == "fail" and report["coverage"] == "partial"
+    assert report["scope"]["perspectives"] == [] and not result.declarations

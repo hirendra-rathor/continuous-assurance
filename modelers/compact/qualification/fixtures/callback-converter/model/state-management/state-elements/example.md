@@ -8,7 +8,7 @@ Converted rows hold the information supplied to the receiver during one conversi
 
 ### evidence
 
-- [convert](corpus:converter:convert)
+- [convert](corpus:evidence:convert)
 
 ## state-implementation
 
@@ -22,11 +22,11 @@ Each invocation holds an ordered collection of converted rows in the local Pytho
 
 ### evidence
 
-- [convert](corpus:converter:convert)
+- [convert](corpus:evidence:convert)
 
 ## relationships
 
 | Key | Source | Predicate | Target | Context | Conditions | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| represents-concept-domain-concepts | [Source](corpus:/state-management/state-elements/example.md#state-definition) | state-management:represents-concept | [Target](corpus:/domain/domain-concepts/example.md#concept-definition) | The tuple represents the ordered collection of converted rows for one invocation. | None. | [convert](corpus:converter:convert) |
-| maintained-by-architectural-participants | [Source](corpus:/state-management/state-elements/example.md#state-implementation) | state-management:maintained-by | [Target](corpus:/architecture/architectural-participants/example.md#role-and-scope) | The row converter constructs the local tuple. This does not give it authority over copies retained by the receiver. | None. | [convert](corpus:converter:convert) |
+| represents-concept-domain-concepts | [Source](corpus:/state-management/state-elements/example.md#state-definition) | state-management:represents-concept | [Target](corpus:/domain/domain-concepts/example.md#concept-definition) | The tuple represents the ordered collection of converted rows for one invocation. | None. | [convert](corpus:evidence:convert) |
+| maintained-by-architectural-participants | [Source](corpus:/state-management/state-elements/example.md#state-implementation) | state-management:maintained-by | [Target](corpus:/architecture/architectural-participants/example.md#role-and-scope) | The row converter constructs the local tuple. This does not give it authority over copies retained by the receiver. | None. | [convert](corpus:evidence:convert) |

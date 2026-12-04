@@ -258,10 +258,10 @@ def graph(repository, inputs, location, model_source_facts):
         "complete": False,
         "nodes": [
             {
-                "id": "queue-system:architecture:decision/queue-capacity:choice",
+                "id": "perspective:architecture:decision/queue-capacity:choice",
                 "node_kind": "aspect",
                 "aspect_kind": "architecture:decision:choice",
-                "owner": "queue-system:architecture:decision/queue-capacity",
+                "owner": "perspective:architecture:decision/queue-capacity",
                 "content": {
                     "choice": section("Choice", "string", _text="Bounded queue"),
                     "rationale": section(
@@ -276,10 +276,10 @@ def graph(repository, inputs, location, model_source_facts):
                 "location": location,
             },
             {
-                "id": "queue-system:domain:lifecycle/work:state",
+                "id": "perspective:domain:lifecycle/work:state",
                 "node_kind": "aspect",
                 "aspect_kind": "domain:lifecycle:state",
-                "owner": "queue-system:domain:lifecycle/work",
+                "owner": "perspective:domain:lifecycle/work",
                 "content": {
                     "label": section("Label", "string", _text="Active"),
                     "terminal": section("Terminal", "boolean", _value=False),
@@ -292,8 +292,8 @@ def graph(repository, inputs, location, model_source_facts):
             {
                 "id": "demo:claims/example-link",
                 "predicate": "example:related-to",
-                "source": "queue-system:domain:lifecycle/work:state",
-                "target": "queue-system:architecture:decision/queue-capacity:choice",
+                "source": "perspective:domain:lifecycle/work:state",
+                "target": "perspective:architecture:decision/queue-capacity:choice",
                 "conditions": ["For this schema test"],
                 "evidence": ["demo:evidence/design"],
                 "location": location,
@@ -303,8 +303,8 @@ def graph(repository, inputs, location, model_source_facts):
         "structural_edges": [
             {
                 "predicate": "depends-on",
-                "source": "queue-system:domain",
-                "target": "queue-system:architecture",
+                "source": "perspective:domain",
+                "target": "perspective:architecture",
                 "origin": location,
             }
         ],

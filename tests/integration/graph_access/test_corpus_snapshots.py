@@ -296,10 +296,10 @@ def test_failed_build_retains_validation_and_candidate_graph(validation_inputs, 
     assert validate_build_result(result.to_payload(), tooling_root=inputs.tooling) == []
     if no_projection:
         scopes = {item["perspective"]: item for item in result.validation_result["perspectives"]}
-        assert scopes["queue-system:architecture"]["scope"] == {
-            "perspectives": ["queue-system:architecture", "queue-system:domain"], "files": [],
+        assert scopes["perspective:architecture"]["scope"] == {
+            "perspectives": ["perspective:architecture", "perspective:domain"], "files": [],
         }
-        assert scopes["queue-system:architecture"]["blocked_dependencies"] == ["queue-system:domain"]
+        assert scopes["perspective:architecture"]["blocked_dependencies"] == ["perspective:domain"]
         assert not any(item["available"] for item in scopes.values())
 
 
@@ -319,7 +319,7 @@ def test_captured_build_rejects_commit_change_without_reloading_inputs(validatio
 def test_snapshot_reading_index_rejects_mixed_or_invalid_extents(validation_inputs):
     inputs = validation_inputs
     snapshot = build_corpus(inputs.selection, tooling_root=inputs.tooling).snapshot
-    facet = "queue-system:architecture:decision/queue-capacity"
+    facet = "perspective:architecture:decision/queue-capacity"
     aspect = facet + ":choice"
     for hazard in ("missing", "extra", "file", "facet-start", "facet-end", "aspect-start", "aspect-end", "outside"):
         payload = snapshot.to_payload()
@@ -353,8 +353,8 @@ def test_availability_requires_governing_and_upstream_area_policy_evidence(valid
                 if item["phase"] == "graph" and item["owner"] != "corpus"}
     # A Domain Perspective need not claim Architecture's checks. Architecture
     # must still retain Domain's checks because its area depends on Domain.
-    scopes["queue-system:domain"]["graph"]["completed"].remove(policies["architecture"])
+    scopes["perspective:domain"]["graph"]["completed"].remove(policies["architecture"])
     assert validate_build_result(payload, tooling_root=inputs.tooling) == []
-    scopes["queue-system:architecture"]["graph"]["completed"].remove(policies["domain"])
+    scopes["perspective:architecture"]["graph"]["completed"].remove(policies["domain"])
     faults = validate_build_result(payload, tooling_root=inputs.tooling)
     assert any(d["pointer"].endswith("/graph/completed") for d in faults)

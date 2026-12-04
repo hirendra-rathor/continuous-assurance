@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from collections import Counter
 from pathlib import Path, PurePosixPath
 
+from ..contract_validation.schema_uris import schema_id
 from ..contract_validation.schemas import validate_payload
-from ..contract_validation.corpus.context import read_context, context_location
+from ..contract_validation.corpus.context import read_context
 from ..diagnostics import diagnostic, ordered_diagnostics
 from ..repository_files import (
     ToolingConfigurationError, ToolingFiles, TOOLING_REPOSITORY, AREA_REPOSITORY,
@@ -54,7 +54,7 @@ def load_sources(selection: SourceSelection, *, tooling_root: Path) -> LoadedSou
     policy_suite = None
     modeler = None
     area_root = selection.area_root
-    contexts = []
+    package_reference = None
 
     def result() -> LoadedSources:
         return LoadedSources(
@@ -97,53 +97,34 @@ def load_sources(selection: SourceSelection, *, tooling_root: Path) -> LoadedSou
     if too_many:
         errors.append(diagnostic("corpus.input-limit-exceeded", "Selected repository or member count exceeds the supported limit."))
         return result()
-    if not selection.repositories:
+    if len(selection.repositories) != 1 or len(selection.systems) > 1:
         errors.append(
             diagnostic(
                 "corpus.input-selection-invalid",
-                "Select at least one existing corpus repository or directory.",
+                "Select one source repository and at most one model context per operation.",
             )
         )
         return result()
     tooling_files = ToolingFiles(tooling_root, budget=accumulator.budget)
-    identities = Counter(item.id for item in selection.repositories)
-    for item in sorted(selection.repositories, key=lambda item: item.id):
-        if item.id in {TOOLING_REPOSITORY, AREA_REPOSITORY, MODELER_REPOSITORY}:
-            errors.append(
-                diagnostic(
-                    "corpus.input-selection-invalid",
-                    f"Repository identity {item.id} is reserved for tooling or Semantic Area resources.",
-                )
-            )
-            continue
-        if identities[item.id] != 1:
-            errors.append(
-                diagnostic(
-                    "corpus.input-selection-invalid",
-                    f"Repository identity {item.id!r} is selected more than once.",
-                )
-            )
-            continue
-        invalid = validate_payload(
-            tooling_root, "corpus-common", item.id, definition="qualifiedId"
+    item = selection.repositories[0]
+    if item.id in {TOOLING_REPOSITORY, AREA_REPOSITORY, MODELER_REPOSITORY}:
+        errors.append(diagnostic("corpus.input-selection-invalid",
+                                 f"Repository identity {item.id} is reserved for tooling or Semantic Area resources."))
+        return result()
+    invalid = validate_payload(tooling_root, "corpus-common", item.id, definition="qualifiedId")
+    if invalid:
+        errors.extend(invalid)
+        return result()
+    try:
+        repositories[item.id] = (
+            FilesystemSources(item.id, item.root, budget=accumulator.budget)
+            if isinstance(item, FilesystemRepositorySelection)
+            else GitCheckout(item.id, item.root, item.revision, budget=accumulator.budget)
         )
-        if invalid:
-            errors.extend(invalid)
-            continue
-        try:
-            repositories[item.id] = (
-                FilesystemSources(item.id, item.root, budget=accumulator.budget)
-                if isinstance(item, FilesystemRepositorySelection)
-                else GitCheckout(item.id, item.root, item.revision, budget=accumulator.budget)
-            )
-        except (ToolingConfigurationError, SourceChangedError):
-            raise
-        except (InputError, OSError, RuntimeError) as exc:
-            errors.append(
-                diagnostic(
-                    getattr(exc, "code", "corpus.repository-unavailable"), str(exc)
-                )
-            )
+    except (ToolingConfigurationError, SourceChangedError):
+        raise
+    except (InputError, OSError, RuntimeError) as exc:
+        errors.append(diagnostic(getattr(exc, "code", "corpus.repository-unavailable"), str(exc)))
 
     accumulator.readers = {TOOLING_REPOSITORY: tooling_files, **repositories}
     capture = accumulator.capture
@@ -157,8 +138,6 @@ def load_sources(selection: SourceSelection, *, tooling_root: Path) -> LoadedSou
         context_error = None
         if PurePosixPath(source.path).name != "corpus-context.yaml":
             context_error = "A selected system context must be named corpus-context.yaml."
-        elif source in systems:
-            context_error = "Select each corpus-context.yaml once."
         if context_error is not None:
             errors.append(
                 diagnostic(
@@ -186,38 +165,24 @@ def load_sources(selection: SourceSelection, *, tooling_root: Path) -> LoadedSou
             else:
                 systems.add(resolved)
                 entrypoint = CapturedFile(resolved, captures[resolved][0])
-                context, marks, invalid = read_context(tooling_root, entrypoint)
-                if invalid:
-                    errors.extend(invalid)
+                context, _, invalid = read_context(tooling_root, entrypoint)
+                errors.extend(invalid)
+                if not invalid:
+                    captured_contexts.append(context_record(context, resolved))
+                elif not isinstance(context, dict) or context.get("schema") != schema_id("corpus-context"):
                     continue
-                if any(item["corpus"] == context["corpus"] for item in captured_contexts):
-                    errors.append(diagnostic(
-                        "corpus.context-invalid",
-                        "Each selected corpus identity must own one context and member set.",
-                        subject=context["corpus"], pointer="/corpus",
-                        location=context_location(resolved, marks, "/corpus"),
-                    ))
-                captured_contexts.append(context_record(context, resolved))
                 try:
-                    layouts[resolved] = select_layout(tooling_root, entrypoint)
-                    contexts.append(context)
+                    layout = select_layout(tooling_root, entrypoint)
+                    if not invalid:
+                        layouts[resolved] = layout
+                        package_reference = context["modeler"]
                 except LayoutSelectionError as exc:
                     errors.append(selection_diagnostic(exc, "corpus.context-invalid"))
                 except LayoutDefinitionError as exc:
                     raise ToolingConfigurationError(str(exc)) from exc
 
-    # One area namespace and one layout govern a combined load. Never combine
-    # two package references.
-    references = {(c["modeler"]["id"], c["modeler"]["revision"]) if "modeler" in c else None
-                  for c in contexts}
-    if len(references) > 1 or len({layout["version"] for layout in layouts.values()}) > 1:
-        errors.append(diagnostic("corpus.modeler-selection-invalid",
-                                 "A combined load requires one Corpus Layout and one modeler reference. Load contexts separately."))
-        return result()
-    reference = next(iter(references), None)
-    if reference is not None or selection.modeler_root is not None:
-        package_reference = dict(zip(("id", "revision"), reference, strict=True)) if reference else None
-        package_root = selection.modeler_root or tooling_root / "modelers" / reference[0]
+    if package_reference is not None or selection.modeler_root is not None:
+        package_root = selection.modeler_root or tooling_root / "modelers" / package_reference["id"]
         try:
             modeler = resolve_modeler(package_root, tooling_root=tooling_root, reference=package_reference,
                                       require_revision=selection.require_modeler_revision, budget=accumulator.budget)

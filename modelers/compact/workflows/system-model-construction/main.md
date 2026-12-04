@@ -142,8 +142,9 @@ does not launch later groups or require all four when only the first is needed.
    - bounded corrections to existing prerequisite Facets under the repair
      conditions below;
    - `model/corpus-context.yaml` for selected Perspective declarations and explicit
-     dependencies, including direct dependencies required by those prerequisite
-     claims, preserving all groups' identities;
+     dependencies, including those required by prerequisite claims. Use the local
+     IDs created at group entry (for example, `perspective:architecture`) and
+     preserve the other groups’ declarations;
    - `model/source-references.yaml` for chosen evidence anchors;
    - this group's `construction/<group>/handoff.md`;
    - shared `source-inventory.yaml`, `state.yaml`, `model/source.yaml`, and

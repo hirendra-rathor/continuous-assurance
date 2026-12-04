@@ -162,12 +162,11 @@ def validate_snapshot(payload: dict, *, tooling_root: Path) -> list[dict]:
             except (YamlLoadError, ValueError, TypeError, KeyError, RecursionError):
                 revision = None
             if (not matching_contracts
-                    or context.get("corpus") != recorded["corpus"]
                     or revision != recorded["source_revision"]):
                 fault("Recorded qualification must identify the captured model and modeled-source revision.",
                       "/qualification/validation")
     if payload["inputs"].get("contexts", []) != contexts:
-        fault("Captured context metadata must preserve the captured corpus identity, governing releases and complete member set.",
+        fault("Captured context metadata must preserve the captured governing releases and complete member set.",
               "/inputs/contexts")
     modeler = payload["inputs"].get("modeler")
     references = [p.get("modeler") for p in contexts]

@@ -22,9 +22,9 @@ def page():
                     "content": {}, "heading": {"text": "First aspect"}},
         "model:b": {"id": "model:b", "node_kind": "aspect", "owner": "model:g", "aspect_kind": "other:facet:aspect",
                     "content": {}},
-        "model:f": {"id": "model:f", "node_kind": "facet", "owner": "model:p", "facet_kind": "area:facet",
+        "model:f": {"id": "model:f", "node_kind": "facet", "owner": "perspective:p", "facet_kind": "area:facet",
                     "content": {"title": "First facet"}},
-        "model:g": {"id": "model:g", "node_kind": "facet", "owner": "model:q", "facet_kind": "other:facet",
+        "model:g": {"id": "model:g", "node_kind": "facet", "owner": "perspective:q", "facet_kind": "other:facet",
                     "content": {"title": "Other facet"}},
     }
     claim = {"category": "relationship-claim", "claim": {"id": "model:claim", "source": "model:a",

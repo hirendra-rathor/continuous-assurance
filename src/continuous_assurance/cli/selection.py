@@ -8,7 +8,7 @@ from ..source_models import FileSelection
 from ..corpus_sources import FilesystemRepositorySelection, RepositorySelection, SourceSelection
 
 
-def _system_path(value: str) -> str:
+def _context_path(value: str) -> str:
     try:
         return checked_path(value)
     except InputError as exc:
@@ -30,7 +30,7 @@ def add_source_arguments(parser, *, allow_files: bool = True, filesystem: bool =
               else "Root of the existing local corpus Git repository."),
     )
     parser.add_argument(
-        "--corpus-id",
+        "--repository-id",
         default=None if selected_model else "repo:corpus",
         help=("Repository identity for an explicit --corpus-root (default: repo:corpus)." if selected_model
               else "Repository identity in the report (default: repo:corpus)."),
@@ -42,12 +42,12 @@ def add_source_arguments(parser, *, allow_files: bool = True, filesystem: bool =
             help="Corpus commit or local ref, which must match checked-out HEAD (default: HEAD).",
         )
     parser.add_argument(
-        "--system",
+        "--context",
         action="append",
-        type=_system_path,
+        type=_context_path,
         metavar="PATH",
         help=("Select a corpus-context.yaml by canonical path relative to the selected root; "
-              "repeat for independent system roots. Default: "
+              "select one model per invocation. Default: "
               + ("model/corpus-context.yaml." if filesystem else "corpus-context.yaml.")),
     )
     if allow_files and not filesystem:
@@ -56,7 +56,7 @@ def add_source_arguments(parser, *, allow_files: bool = True, filesystem: bool =
             action="append",
             metavar="PATH",
             help=("Select a repository-relative Markdown file; repeat as needed. "
-                  "Default: all tracked .md files under the selected system roots."),
+                  "Default: all tracked .md files in the selected model."),
         )
     else:
         parser.set_defaults(file=None)
@@ -79,16 +79,16 @@ def add_source_arguments(parser, *, allow_files: bool = True, filesystem: bool =
 def source_selection(options, *, tooling_root: Path, filesystem: bool = False) -> SourceSelection:
     files = None if options.file is None else tuple(options.file)
     repository = (
-        FilesystemRepositorySelection(options.corpus_id, options.corpus_root, files)
+        FilesystemRepositorySelection(options.repository_id, options.corpus_root, files)
         if filesystem else
-        RepositorySelection(options.corpus_id, options.corpus_root, options.revision, files)
+        RepositorySelection(options.repository_id, options.corpus_root, options.revision, files)
     )
     return SourceSelection(
         (repository,),
         modeler_root=getattr(options, "modeler_root", None),
         area_root=options.area_root,
         systems=tuple(
-            FileSelection(options.corpus_id, path)
-            for path in (options.system or ["model/corpus-context.yaml" if filesystem else "corpus-context.yaml"])
+            FileSelection(options.repository_id, path)
+            for path in (options.context or ["model/corpus-context.yaml" if filesystem else "corpus-context.yaml"])
         ),
     )

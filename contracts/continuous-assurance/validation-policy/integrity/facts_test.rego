@@ -11,13 +11,13 @@ manifest(area) := object.union(location, {"path": concat("/", [area, "manifest.y
 node(id, kind, content) := {"id": id, "node_kind": kind, "content": content, "location": location, "explanation": ""}
 area(id) := object.union(node(concat(":", ["area", id]), "semantic-area", {"title": id}), {"location": manifest(id)})
 
-perspective(area_id) := node(concat(":", ["queue", area_id]), "perspective", {
-	"title": area_id, "system": "system:queue", "semantic_area": concat(":", ["area", area_id]),
+perspective(area_id) := node(concat(":", ["perspective", area_id]), "perspective", {
+	"title": area_id, "system": "model:system", "semantic_area": concat(":", ["area", area_id]),
 	"version": "0.1.0", "depends_on": [],
 })
 
-facet := object.union(node("queue:domain:work", "facet", {"title": "Work"}), {"facet_kind": "domain:lifecycle", "owner": "queue:domain"})
-aspect(name) := object.union(node(concat(":", ["queue:domain:work", name]), "aspect", {"terminal": false}), {"aspect_kind": "domain:lifecycle:state", "owner": facet.id, "evidence": []})
+facet := object.union(node("perspective:domain:work", "facet", {"title": "Work"}), {"facet_kind": "domain:lifecycle", "owner": "perspective:domain"})
+aspect(name) := object.union(node(concat(":", ["perspective:domain:work", name]), "aspect", {"terminal": false}), {"aspect_kind": "domain:lifecycle:state", "owner": facet.id, "evidence": []})
 
 claim(id, source, target) := {"id": concat(":", ["claim", id]), "source": source, "target": target, "predicate": "domain:transition", "conditions": [], "evidence": [], "location": location}
 edge(predicate, source, target) := {"predicate": predicate, "source": source, "target": target, "origin": location}
@@ -52,7 +52,7 @@ codes(issues) := {d.code | some d in issues}
 test_unique_lookup_does_not_choose_duplicate_nodes if {
 	n := aspect("a")
 	facts.node(n.id) == n with input as payload
-	not facts.node("queue:missing") with input as payload
+	not facts.node("perspective:missing") with input as payload
 	every nodes in [[n, n], [n, object.union(n, {"content": {"terminal": true}})]] {
 		not facts.node(n.id) with input as object.union(payload, {"nodes": nodes})
 	}

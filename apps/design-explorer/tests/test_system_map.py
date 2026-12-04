@@ -57,7 +57,7 @@ def test_map_owners_dependencies_and_bounded_claims(connected_runtime, workspace
                for kind in overview.payload["facet_kinds"] for aspect in kind["aspects"])
     kinds = {(k["perspective"], k["id"]): k for k in overview.payload["facet_kinds"]}
     inventory = {n["id"]: n for n in overview.payload["nodes"]}
-    forms = kinds["example:subsystem-interfaces", "subsystem-interfaces:interfaces"]["aspects"][0]
+    forms = kinds["perspective:subsystem-interfaces", "subsystem-interfaces:interfaces"]["aspects"][0]
     assert {field["name"]: field["values"] for field in forms["classification_fields"]} == {
         "interface-kind": ["API", "callback", "command line", "RPC", "HTTP API", "REST-style HTTP API", "GraphQL", "messaging"],
         "process-locality": ["in-process", "cross-process"],
@@ -68,13 +68,13 @@ def test_map_owners_dependencies_and_bounded_claims(connected_runtime, workspace
         "subsystem-interfaces:interfaces/example:interface-definition": {"interface-kind": ["API"], "process-locality": ["in-process"]},
         "verification:tests/example:verification-approach": {"test-kind": ["unit"]},
     }.items():
-        assert inventory["example:" + aspect]["classifications"] == values
-    interface = "example:subsystem-interfaces:interfaces/example:interface-definition"
+        assert inventory["perspective:" + aspect]["classifications"] == values
+    interface = "perspective:subsystem-interfaces:interfaces/example:interface-definition"
     detail = request(runtime, snapshot, operation="focus", focus_id=interface).payload
     assert next(n for n in detail["nodes"] if n["id"] == interface) == inventory[interface]
-    capability_id = "example:domain:required-capabilities/example:capability-description"
+    capability_id = "perspective:domain:required-capabilities/example:capability-description"
     assert inventory[capability_id]["label"] == "Capability description"
-    assert kinds["example:domain", "domain:required-capabilities"]["aspects"][0]["label"] == "Capability description"
+    assert kinds["perspective:domain", "domain:required-capabilities"]["aspects"][0]["label"] == "Capability description"
     captured = runtime.snapshots.reader(snapshot).queries.node(capability_id)
     assert captured["heading"]["text"] == "capability-description"
     for node in inventory.values():
@@ -84,7 +84,7 @@ def test_map_owners_dependencies_and_bounded_claims(connected_runtime, workspace
             facet = inventory[node["owner"]]
             kind = kinds[facet["owner"], facet["facet_kind"]]
             assert node["aspect_kind"] in {a["id"] for a in kind["aspects"]}
-    architecture = next(n for n in overview.payload["nodes"] if n["id"] == "example:architecture")
+    architecture = next(n for n in overview.payload["nodes"] if n["id"] == "perspective:architecture")
     assert architecture["dependencies"]
     assert all(set(dependency) == {"target"} for dependency in architecture["dependencies"])
     invalid = deepcopy(architecture)
@@ -143,10 +143,10 @@ def test_map_uses_packaged_navigation_order_without_definition_catalog_requests(
 
 @pytest.mark.parametrize("options", [
     {"operation": "bogus"}, {"operation": "children"}, {"limit": 20},
-    {"operation": "focus", "focus_id": "example:system"},
-    {"operation": "children", "focus_id": "example:architecture", "limit": 101},
-    {"operation": "neighbors", "focus_id": "example:architecture", "direction": "reverse"},
-    {"operation": "children", "focus_id": "example:architecture", "cursor": "broken"},
+    {"operation": "focus", "focus_id": "model:system"},
+    {"operation": "children", "focus_id": "perspective:architecture", "limit": 101},
+    {"operation": "neighbors", "focus_id": "perspective:architecture", "direction": "reverse"},
+    {"operation": "children", "focus_id": "perspective:architecture", "cursor": "broken"},
 ])
 def test_map_rejects_unsupported_selections(connected_runtime, options):
     response = request(connected_runtime, ready(connected_runtime)["snapshot_id"], **options)
@@ -255,7 +255,7 @@ def test_perspective_groups_follow_definition_labels_and_order_before_unknown_ki
         resolutions.append((area_id, kwargs["version"]))
         return resolve(payload, area_id, **kwargs)
     monkeypatch.setattr(reading, "resolve_definition", count_resolution)
-    query = urlencode({"snapshot_id": snapshot, "perspective_id": "example:domain"})
+    query = urlencode({"snapshot_id": snapshot, "perspective_id": "perspective:domain"})
     result = runtime.continuous_assurance_get("/api/design-explorer/continuous-assurance/perspective", query)
     assert result.status == 200, result.payload
     expected = [(kind["id"], kind["label"]) for kind in definition["facet_kinds"]]
@@ -263,7 +263,7 @@ def test_perspective_groups_follow_definition_labels_and_order_before_unknown_ki
         *expected, (unknown["id"], structural_label(unknown["id"].split(":", 1)[-1]))]
     map_page = request(runtime, snapshot).payload
     assert [(kind["id"], kind["label"]) for kind in map_page["facet_kinds"]
-            if kind["perspective"] == "example:domain"] == expected
+            if kind["perspective"] == "perspective:domain"] == expected
     assert result.payload["complete"] and result.payload["diagnostics"] == []
     assert runtime.continuous_assurance_get("/api/design-explorer/continuous-assurance/perspective", query).payload == result.payload
     assert resolutions == [("area:domain", definition["version"])]
@@ -290,7 +290,7 @@ def test_perspective_definition_failure_is_scoped_and_keeps_captured_groups(conn
     def perspective(identity):
         return runtime.continuous_assurance_get("/api/design-explorer/continuous-assurance/perspective",
             urlencode({"snapshot_id": snapshot, "perspective_id": identity}))
-    result = perspective("example:domain")
+    result = perspective("perspective:domain")
     assert result.status == 200, result.payload
     assert result.payload["groups"] and not result.payload["complete"]
     assert all(group["label"] == structural_label(group["id"].split(":", 1)[-1]) for group in result.payload["groups"])
@@ -301,7 +301,7 @@ def test_perspective_definition_failure_is_scoped_and_keeps_captured_groups(conn
         assert result.payload["diagnostics"] == [fault]
     else:
         assert "99.0.0" in result.payload["diagnostics"][0]["message"]
-    other = perspective("example:architecture")
+    other = perspective("perspective:architecture")
     assert other.status == 200 and other.payload["complete"] and other.payload["diagnostics"] == []
 
 
@@ -330,8 +330,8 @@ def test_map_inventory_order_survives_early_cross_perspective_endpoints(connecte
     snapshot = ready(connected_runtime)["snapshot_id"]
     reader = connected_runtime.snapshots.reader(snapshot)
     scopes = [s["perspective"] for s in reader.availability if s["available"]]
-    origin_scope = "example:domain"
-    target_scope = "example:architecture"
+    origin_scope = "perspective:domain"
+    target_scope = "perspective:architecture"
     assert {origin_scope, target_scope} <= set(scopes)
     origins, _ = reader.queries.collect("select", selection=GraphSelection(perspective=origin_scope, node_kind="aspect"))
     facets, _ = reader.queries.collect("select", selection=GraphSelection(perspective=target_scope, node_kind="facet"))

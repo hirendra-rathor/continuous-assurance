@@ -9,12 +9,10 @@ properties:
   outcome: {enum: [ready, unavailable]}
   selection_context:
     type: object
-    required: [source_root, model_root, corpus_id, system_id, modeler]
+    required: [source_root, model_root, modeler]
     properties:
       source_root: {type: string}
       model_root: {type: string}
-      corpus_id: {type: string}
-      system_id: {type: string}
       modeler: {type: object}
   association: {enum: [repository-identity, unverified]}
   snapshot_id: {type: [string, 'null']}

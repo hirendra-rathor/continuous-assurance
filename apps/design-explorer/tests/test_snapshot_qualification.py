@@ -125,9 +125,9 @@ def test_current_model_reload_preserves_selection_guidance(tmp_path, monkeypatch
         model.root.rename(tmp_path / "replacement")
         model.root.symlink_to(tmp_path / "replacement", target_is_directory=True)
     elif change == "identity":
-        path = model.root / "model/corpus-context.yaml"
+        path = model.root / "model/source.yaml"
         context = yaml.safe_load(path.read_text())
-        context["corpus"] = "corpus:other"
+        context["repository"][0]["id"] = context["binding"]["repository"] = "repo:other"
         write(path, context)
     else:
         path = model.root / "model/corpus-context.yaml"

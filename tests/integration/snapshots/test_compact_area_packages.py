@@ -83,10 +83,10 @@ def test_calendar_preserves_direct_and_conditional_concept_dependencies(calendar
         dependencies[definitions[claim["source"]], definitions[claim["target"]]] = claim
     assert len(dependencies) == len(graph["claims"])
     assert {pair: set(claim["evidence"]) for pair, claim in dependencies.items()} == {
-        ("Reservation register", "Room reservation"): {"calendar:register"},
-        ("Room reservation", "Room"): {"calendar:booking", "calendar:repeat"},
-        ("Room reservation", "Time interval"): {"calendar:booking"},
-        ("Room reservation", "Recurrence rule"): {"calendar:repeat"},
+        ("Reservation register", "Room reservation"): {"evidence:register"},
+        ("Room reservation", "Room"): {"evidence:booking", "evidence:repeat"},
+        ("Room reservation", "Time interval"): {"evidence:booking"},
+        ("Room reservation", "Recurrence rule"): {"evidence:repeat"},
     }
     assert "For a recurring reservation" in dependencies["Room reservation", "Recurrence rule"]["context"]
 
@@ -110,7 +110,7 @@ def test_calendar_claims_obey_registered_constraints(calendar_model, fault, code
     if fault == "wrong-kind":
         claim["target"] = room_facet["id"]
     elif fault == "different-perspective":
-        other = {**nodes[room_facet["owner"]], "id": "calendar:other-domain"}
+        other = {**nodes[room_facet["owner"]], "id": "perspective:other-domain"}
         graph["nodes"].append(other)
         room_facet["owner"] = other["id"]
     elif fault == "different-repository":
@@ -379,7 +379,7 @@ def test_compact_reader_rejects_invalid_corpus_and_package(tmp_path, mutation):
         path.write_text(path.read_text().replace("architecture/architectural-participants/example.md#role-and-scope", "domain/intentions/example.md#intended-outcome"))
     elif mutation == "missing-evidence":
         path = corpus / "domain/intentions/example.md"
-        path.write_text(path.read_text().replace("### evidence\n\n- [RequestBook.put](corpus:parcel-desk:put)", "### evidence\n\nNo evidence supplied."))
+        path.write_text(path.read_text().replace("### evidence\n\n- [RequestBook.put](corpus:evidence:put)", "### evidence\n\nNo evidence supplied."))
     elif mutation == "reverse-dependency":
         path = package / "semantic-areas/domain/manifest.yaml"
         content = load_yaml(path)
@@ -522,7 +522,7 @@ def test_verification_target_scope_excludes_both_state_aspects(tmp_path, target)
         context_path = corpus / "corpus-context.yaml"
         context = load_yaml(context_path)
         verification = next(p for p in context["perspective"] if p["semantic_area"] == "area:verification")
-        verification["depends_on"].append({"target": "parcel-desk:state-management"})
+        verification["depends_on"].append({"target": "perspective:state-management"})
         context_path.write_text(json.dumps(context))
     check = corpus / "verification/tests/example.md"
     text = check.read_text().split("## relationships", 1)[0]
@@ -532,7 +532,7 @@ def test_verification_target_scope_excludes_both_state_aspects(tmp_path, target)
         "| intended-target | [Test](corpus:/verification/tests/example.md#verification-approach) "
         f"| verification:targets-for-testing | [Target](corpus:/{target}) "
         "| Synthetic intended-target correspondence for endpoint qualification. | None. "
-        "| [Test scenario](corpus:parcel-desk:check) |\n")
+        "| [Test scenario](corpus:evidence:check) |\n")
     result = build_corpus(selection(corpus), tooling_root=ROOT)
     if state_target:
         assert result.validation_result["outcome"] == "fail"
@@ -579,7 +579,7 @@ def test_compact_structure_uses_declared_cycle_constraints(tmp_path, area, facet
             f"| {area}:{predicate} "
             f"| [Target](corpus:/{area}/{facet}/{target}.md#{aspect}) "
             "| Synthetic graph-shape case for the declared endpoint and cycle constraints. "
-            "| None. | [Fixture construction](corpus:parcel-desk:construct) |\n"
+            "| None. | [Fixture construction](corpus:evidence:construct) |\n"
         )
 
     subject.write_text(account + table + row("example", "synthetic-other"))

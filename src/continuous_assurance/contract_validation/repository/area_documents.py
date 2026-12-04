@@ -292,7 +292,7 @@ def authored_template_targets(
         area, facet = kind.split(":")
         path = f"{area}/{facet}/example.md"
         context = SystemContext(
-            document["source"]["repository"], "", "example", {},
+            document["source"]["repository"], "", {},
             layout=corpus_layout,
         )
         identity, _, perspective = context.facet_address(path)
@@ -331,7 +331,7 @@ def decode_template(
     area, facet = facet_kind.split(":")
     instance["source"]["path"] = f"{area}/{facet}/example.md"
     context = SystemContext(
-        document["source"]["repository"], "", "example", {},
+        document["source"]["repository"], "", {},
         layout=corpus_layout,
     )
     context.targets.update(

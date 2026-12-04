@@ -1,30 +1,30 @@
 schema: https://hirendra-rathor.github.io/continuous-assurance/schema/source-references
 source_reference:
-- id: parcel-desk:put
+- id: evidence:put
   title: RequestBook.put
   uri: https://example.invalid/parcel-desk/blob/1111111111111111111111111111111111111111/desk.py#L16-L21
   revision: '1111111111111111111111111111111111111111'
-- id: parcel-desk:book
+- id: evidence:book
   title: RequestBook construction and put
   uri: https://example.invalid/parcel-desk/blob/1111111111111111111111111111111111111111/desk.py#L11-L21
   revision: '1111111111111111111111111111111111111111'
-- id: parcel-desk:submit
+- id: evidence:submit
   title: SubmissionService.submit
   uri: https://example.invalid/parcel-desk/blob/1111111111111111111111111111111111111111/desk.py#L28-L30
   revision: '1111111111111111111111111111111111111111'
-- id: parcel-desk:adapter
+- id: evidence:adapter
   title: Adapter.post
   uri: https://example.invalid/parcel-desk/blob/1111111111111111111111111111111111111111/desk.py#L37-L39
   revision: '1111111111111111111111111111111111111111'
-- id: parcel-desk:construct
+- id: evidence:construct
   title: make_desk composition
   uri: https://example.invalid/parcel-desk/blob/1111111111111111111111111111111111111111/desk.py#L42-L43
   revision: '1111111111111111111111111111111111111111'
-- id: parcel-desk:launch
+- id: evidence:launch
   title: Command-line entry
   uri: https://example.invalid/parcel-desk/blob/1111111111111111111111111111111111111111/desk.py#L58-L59
   revision: '1111111111111111111111111111111111111111'
-- id: parcel-desk:check
+- id: evidence:check
   title: check_duplicate_preserves_destination
   uri: https://example.invalid/parcel-desk/blob/1111111111111111111111111111111111111111/desk.py#L46-L55
   revision: '1111111111111111111111111111111111111111'

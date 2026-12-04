@@ -27,8 +27,7 @@ TOOLING = Path(__file__).resolve().parents[3]
 
 def arguments(source, modeler):
     return ["modeler", "workspace", "prepare", "--branch", "main", "--source-directory", str(source), "--source-scope", ".",
-            "--modeler", modeler, "--corpus-id", "corpus:example", "--namespace", "example",
-            "--system-id", "example:system", "--repository-id", "repo:example",
+            "--modeler", modeler, "--repository-id", "repo:example",
             "--system-title", "Example system", "--repository-title", "Example repository",
             "--repository-url", "urn:example:repository"]
 
@@ -76,7 +75,7 @@ def test_public_command_prepares_and_reuses_operator_storage_without_git_or_mode
     assert Path(result["modeler_root"]) == TOOLING / "modelers" / modeler
     assert Path(result["area_root"]).is_dir()
     context = load_yaml(Path(result["context_path"]))
-    assert context["layout_version"] == "0.8.0" and "perspective" not in context
+    assert context["layout_version"] == "0.9.0" and "perspective" not in context
     assert {name: (source / name).read_bytes() for name in before_source} == {
         name: value[0] for name, value in before_source.items()}
     (root / "construction").mkdir()
@@ -100,7 +99,7 @@ def test_context_without_a_layout_version_returns_rebuild_diagnostic(tmp_path, e
     context = {"schema": schema_id("corpus-context"), "corpus": "corpus:example",
                "namespace": "example", "system": "example:system",
                "modeled_system": [{"id": "example:system", "title": "Example", "repositories": ["repo:example"]}], "modeler": shipped_modeler_reference(), "documents": []}
-    assert validate_payload(TOOLING, "corpus-context", context) == []
+    assert validate_payload(TOOLING, "corpus-context", context)
     (metadata / "corpus-context.yaml").write_text(json.dumps(context))
     before = files(source)
 

@@ -163,8 +163,8 @@ export async function checkPartialDesign(page) {
       provenance: { ...state.payload.provenance, modeler: { id: 'compact', revision: 5 } } };
     const architecture = full.nodes.find(node => node.area_id === 'area:architecture');
     const partial = { ...full, nodes: [architecture], claims: [], discovery: [], facet_kinds: [],
-      availability: [{ perspective: architecture.id, available: true }, { perspective: 'example:subsystem-design',
-        available: false, blocked_dependencies: ['example:state-management'], diagnostics: [{ message: 'Fixture dependency unavailable' }] }] };
+      availability: [{ perspective: architecture.id, available: true }, { perspective: 'perspective:subsystem-design',
+        available: false, blocked_dependencies: ['perspective:state-management'], diagnostics: [{ message: 'Fixture dependency unavailable' }] }] };
     history.replaceState(null, '', '?snapshot_id=partial-guided-fixture&design=low-level');
     state.view = state.renderSystemMap(state.root, partial, { ...state.services, fetchPage: async () => full });
   });
@@ -173,7 +173,7 @@ export async function checkPartialDesign(page) {
     assert(await page.$eval(tab('domain'), node => node.disabled && node.title.includes('Domain is unavailable')));
     assert.equal(await page.$('.map-design-kinds input[data-facet-kind]'), null);
     assert.match(await page.$eval('.map-connection-empty', node => node.textContent), /No topics have been discovered/);
-    assert.match(await page.$eval('.map-unavailable', node => node.textContent), /example:state-management.*Fixture dependency unavailable/);
+    assert.match(await page.$eval('.map-unavailable', node => node.textContent), /perspective:state-management.*Fixture dependency unavailable/);
   }
   await page.click(tab('explore'));
   assert.match(await page.$eval('.map-design-description', node => node.textContent), /Choose a topic/);

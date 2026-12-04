@@ -1,17 +1,7 @@
-// Present one workspace while preserving the modeled system identities.
-
-export function groupPerspectives(perspectives) {
-  const systems = new Map();
-  for (const item of perspectives) {
-    if (!systems.has(item.system.id)) systems.set(item.system.id, { ...item.system, perspectives: [] });
-    systems.get(item.system.id).perspectives.push(item);
-  }
-  return [...systems.values()];
-}
+// Present the system and Perspectives in the selected model.
 
 export function singleSystemLabel(perspectives) {
-  const systems = groupPerspectives(perspectives);
-  return systems.length === 1 ? systems[0].label : null;
+  return perspectives[0]?.system?.label ?? null;
 }
 
 export function modelTitle(perspectives) {

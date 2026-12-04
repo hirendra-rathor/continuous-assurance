@@ -1,20 +1,12 @@
 schema: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-context
-layout_version: 0.8.0
-corpus: corpus:fictional-room-calendar-compact
+layout_version: 0.9.0
 modeler:
   id: compact
-  revision: 14
-namespace: calendar
-system: calendar:system
-modeled_system:
-- id: calendar:system
-  title: Room calendar
-  repositories:
-  - repo:fixture
+  revision: 15
+title: Room calendar
 perspective:
-- id: calendar:domain
+- id: perspective:domain
   title: Domain
-  system: calendar:system
   semantic_area: area:domain
   version: 0.9.0
   depends_on: []

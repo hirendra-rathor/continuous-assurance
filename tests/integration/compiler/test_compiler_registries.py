@@ -227,7 +227,7 @@ def test_failed_area_does_not_hide_invalid_universal_node_kind(compilation_input
     model = scenario.tooling / "modelers/compact/semantic-areas/architecture/semantic-model.md"
     model.write_text(model.read_text().replace('`"candidate"`', '"candidate"'))
     scenario.edit(
-        "corpus-context.yaml", "namespace: queue-system", "namespace: Bad Namespace"
+        "corpus-context.yaml", "title: Queue system", "title: false"
     )
     result = scenario.run()
     assert not result.graph_facts["complete"]

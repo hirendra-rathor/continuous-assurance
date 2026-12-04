@@ -210,7 +210,7 @@ def _membership_changes(before, after):
 def _baseline_graph(tool, baseline, loaded, expected):
     preparation = prepare_loaded_graph(loaded, tooling_root=tool.workspace.tooling)
     receipt = baseline["receipt"]
-    q = {"corpus": tool.workspace.context["corpus"], "attempt": "baseline-analysis", "status": "complete", "outcome": "pass", "coverage": "complete",
+    q = {"attempt": "baseline-analysis", "status": "complete", "outcome": "pass", "coverage": "complete",
          "source_revision": baseline["source_revision"], "model_storage": receipt["completion"]["model_storage"],
          "software_release": baseline["software_release"], "basis": expected,
          "scope": sorted(p["id"] for p in tool.workspace.context.get("perspective", [])), "entry": receipt["entry"], "completion": receipt["completion"]}

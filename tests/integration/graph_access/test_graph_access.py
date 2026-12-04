@@ -25,8 +25,8 @@ from continuous_assurance.graph_access import (
 )
 from tests.integration.corpus_cli.validation_support import filesystem_inputs, local_model
 
-ARCHITECTURE = "queue-system:architecture"
-DOMAIN = "queue-system:domain"
+ARCHITECTURE = "perspective:architecture"
+DOMAIN = "perspective:domain"
 DECISION = ARCHITECTURE + ":decision/queue-capacity"
 SUBSYSTEM = ARCHITECTURE + ":subsystem/queue"
 CHOICE = DECISION + ":choice"
@@ -390,7 +390,7 @@ def test_search_uses_one_capture_with_deterministic_bounded_continuation(capture
         ({"excerpt_limit": 1.0}, "invalid-query"), ({"identity": CHOICE}, "invalid-query"),
         ({"detail": "full"}, "invalid-query"), ({"predicates": ("depends-on",)}, "invalid-query"),
         ({"selection": GraphSelection(node_kind="unknown")}, "invalid-selection"),
-        ({"selection": GraphSelection(perspective="demo:missing")}, "identity-not-found"),
+        ({"selection": GraphSelection(perspective="perspective:missing")}, "identity-not-found"),
         ({"snapshot_id": "11111111-1111-4111-8111-111111111111"}, "snapshot-mismatch"),
         ({"cursor": "not-a-cursor"}, "invalid-cursor"),
         ({"cursor": encode_cursor(request.to_payload(), len(records))}, "invalid-cursor"),
@@ -484,7 +484,7 @@ def test_identity_selection_and_containment_retain_typed_records(captured_access
     claim = snapshot.graph["claims"][0]
     assert ask(access, "lookup", identity=claim["id"]).records[0]["claim"] == claim
     selected = valid_result(repository, ask(access, "select", selection=GraphSelection(
-        repository="repo:corpus", system="demo:queue-system", area="area:architecture",
+        repository="repo:corpus", system="model:system", area="area:architecture",
         perspective=ARCHITECTURE, facet_kind="architecture:decision", facet=DECISION,
         aspect_kind="architecture:decision:choice", aspect=CHOICE, node_kind="aspect",
     )))
@@ -558,7 +558,7 @@ def test_snapshot_description_retains_provenance_and_scope_without_file_inventor
         {"id": area["id"], "version": area["version"]} for area in snapshot.inputs["areas"]]
     assert {scope["perspective"] for scope in description["perspectives"]} == {ARCHITECTURE, DOMAIN}
     assert all("scope" not in scope and scope["available"] for scope in description["perspectives"])
-    assert all(scope["system"] == "demo:queue-system" and scope["repositories"] == ["repo:corpus"]
+    assert all(scope["system"] == "model:system" and scope["repositories"] == ["repo:corpus"]
                for scope in description["perspectives"])
     description["provenance"]["repositories"].clear()
     description["perspectives"][0]["dependencies"].clear()
@@ -899,7 +899,7 @@ def test_rejected_queries_use_stable_error_codes(captured_access, repository):
         (GraphQuery(snapshot.id, "select", limit=1.0), "invalid-query"),
         (GraphQuery(snapshot.id, "paths", identity=CHOICE), "invalid-query"),
         (GraphQuery("00000000-0000-4000-8000-000000000000", "select"), "snapshot-mismatch"),
-        (GraphQuery(snapshot.id, "lookup", identity="demo:missing"), "identity-not-found"),
+        (GraphQuery(snapshot.id, "lookup", identity="perspective:missing"), "identity-not-found"),
         (GraphQuery(snapshot.id, "lookup"), "invalid-selection"),
         (GraphQuery(snapshot.id, "lookup", identity=CHOICE, selection=GraphSelection(perspective=DOMAIN)), "invalid-selection"),
         (GraphQuery(snapshot.id, "select", selection=GraphSelection(facet=CHOICE)), "invalid-selection"),

@@ -8,10 +8,10 @@ The requester should be able to rely on the originally accepted destination when
 
 ### evidence
 
-- [RequestBook.put](corpus:parcel-desk:put)
+- [RequestBook.put](corpus:evidence:put)
 
 ## relationships
 
 | Key | Source | Predicate | Target | Context | Conditions | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| preserved-request | [Source](corpus:/domain/intentions/example.md#intended-outcome) | domain:concerns-concept | [Target](corpus:/domain/domain-concepts/example.md#concept-definition) | The inferred preservation effect concerns the existing request and its destination within one book. | None. | [Duplicate guard](corpus:parcel-desk:put) |
+| preserved-request | [Source](corpus:/domain/intentions/example.md#intended-outcome) | domain:concerns-concept | [Target](corpus:/domain/domain-concepts/example.md#concept-definition) | The inferred preservation effect concerns the existing request and its destination within one book. | None. | [Duplicate guard](corpus:evidence:put) |

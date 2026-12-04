@@ -33,8 +33,8 @@ def test_facet_claim_context_survives_compilation(validation_inputs, repository)
     assert graph["complete"]
     assert validate_payload(repository, "graph-facts", graph) == []
     claim = graph["claims"][0]
-    assert claim["source"] == "queue-system:architecture:decision/queue-capacity"
-    assert claim["target"] == "queue-system:architecture:subsystem/queue"
+    assert claim["source"] == "perspective:architecture:decision/queue-capacity"
+    assert claim["target"] == "perspective:architecture:subsystem/queue"
     assert claim["context"] == "Applies to admission; recovery is excluded."
     assert claim["evidence"] == ["demo:evidence/design"]
     assert claim["id"].endswith(":relationships/governs-admission")

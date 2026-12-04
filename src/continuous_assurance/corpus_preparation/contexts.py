@@ -1,6 +1,6 @@
 """Inventory captured context roots before semantic declaration checks.
 
-The context schema establishes namespace and declaration attribution facts.
+The context schema locates the declarations used to attribute diagnostics.
 Layout and semantic failures must not erase a selected root's contribution to scope.
 """
 
@@ -31,6 +31,11 @@ class ContextInventory:
 
 def read_context_inventory(repository, captures, systems, *, layouts=None):
     """Decode selected captures once, retaining scope despite member failures."""
+    systems = tuple(systems)
+    if len(systems) > 1:
+        return ContextInventory((), (diagnostic(
+            "corpus.input-selection-invalid", "Select one model context per operation."
+        ),))
     contexts, errors = [], []
     for source in sorted(systems):
         entrypoint = captures.get(source)

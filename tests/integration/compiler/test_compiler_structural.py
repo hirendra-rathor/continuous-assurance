@@ -20,19 +20,11 @@ def test_duplicate_structural_fields_leave_a_partial_graph(compilation_inputs, f
         value["dependencies"].append(deepcopy(value["dependencies"][0]))
         code = "corpus.structural-field-invalid"
     else:
-        path = scenario.corpus / "corpus-context.yaml"
+        path = scenario.corpus / ("source.yaml" if field == "repositories" else "corpus-context.yaml")
         value = load_yaml(path)
-        values = (
-            value["modeled_system"][0]["repositories"]
-            if field == "repositories"
-            else value["perspective"][0]["depends_on"]
-        )
+        values = value["repository"] if field == "repositories" else value["perspective"][0]["depends_on"]
         values.append(deepcopy(values[0]))
-        code = (
-            "corpus.schema-invalid"
-            if field in {"repositories", "perspective_dependencies"}
-            else "corpus.context-invalid"
-        )
+        code = "corpus.schema-invalid"
     path.write_text(yaml.safe_dump(value, sort_keys=False))
     if field != "area_dependencies":
         scenario.commit()

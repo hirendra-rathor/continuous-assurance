@@ -95,7 +95,7 @@ def compilation_inputs(repository, tmp_path):
 
     context = load_yaml(corpus / "corpus-context.yaml")
     context["perspective"][0]["depends_on"] = [
-        {"target": "queue-system:domain"}
+        {"target": "perspective:domain"}
     ]
     (corpus / "corpus-context.yaml").write_text(
         yaml.safe_dump(context, sort_keys=False)

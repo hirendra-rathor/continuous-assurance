@@ -75,18 +75,20 @@ try {
   await page.goto(new URL('/semantic-areas/explorer/?area=area:architecture', url).href);
   await page.waitForSelector('.node[data-node-id="architecture:architectural-participants:role-and-scope"]');
   await page.goto(url);
-  await page.waitForSelector('[data-perspective-id="queue-system:architecture"] h3 a');
-  assert.match(await page.$eval('.ca-technical-details', node => node.textContent), /architecture · 0\.2\.1/);
+  await page.waitForSelector('[data-perspective-id="perspective:architecture"] h3 a');
+  const technicalDetails = await page.$eval('.ca-technical-details', node => node.textContent);
+  assert.match(technicalDetails, /architecture · 0\.2\.1/);
+  assert.doesNotMatch(technicalDetails, /corpus:queue-system/);
   const overviewTitle = await page.$eval('h1', node => node.textContent);
   const capturedBasis = await page.$eval('.ca-git-details', node => node.textContent);
   assert.match(capturedBasis, /Git commit used for this graph/);
   assert.match(await page.$eval('.ca-snapshot-status', node => node.textContent), /Graph buildCompleteLast recorded validationPass/);
-  const perspectiveCard = await page.$('[data-perspective-id="queue-system:architecture"]');
+  const perspectiveCard = await page.$('[data-perspective-id="perspective:architecture"]');
   const perspectiveHref = await perspectiveCard.$eval('h3 a', node => node.href);
   assert.ok(await page.evaluate(() => matchMedia('(hover: hover)').matches), 'The card hover check requires a desktop pointer');
   await perspectiveCard.hover();
   await page.waitForFunction(() => {
-    const style = getComputedStyle(document.querySelector('[data-perspective-id="queue-system:architecture"]'));
+    const style = getComputedStyle(document.querySelector('[data-perspective-id="perspective:architecture"]'));
     return style.cursor === 'pointer' && style.transform !== 'none' && new DOMMatrix(style.transform).m42 === -3;
   });
   const perspectiveIcon = await perspectiveCard.$('.design-explorer-area-icon');
@@ -136,7 +138,7 @@ try {
   assert.equal(await page.$eval('nav[aria-label="Perspectives"]', node => node.getBoundingClientRect().top), perspectiveNavigationTop);
   // A small independent profile qualifies H6 source headings in an inline article.
   await page.click('[data-navigation-id="architecture:subsystem"]');
-  const nested = '.ca-facet-disclosure[data-facet-id="queue-system:architecture:subsystem/queue"]';
+  const nested = '.ca-facet-disclosure[data-facet-id="perspective:architecture:subsystem/queue"]';
   await page.click(`${nested} > summary`);
   await page.waitForSelector(`${nested} article [aria-level="8"]`);
   assert.equal(await page.$eval(`${nested} article [aria-level="8"]`, node => node.textContent), 'Enabled');
@@ -203,7 +205,9 @@ try {
   const inlineDiagram = await page.$eval('.ca-facet-reading-links a[href*="diagram_id="]', node => node.href);
   const diagramPage = await browser.newPage();
   await diagramPage.goto(inlineDiagram);
-  const inlineFrame = await diagramPage.waitForSelector('.ca-reading-diagram iframe');
+  const inlineFrame = await diagramPage.waitForSelector('.ca-reading-diagram iframe').catch(async error => {
+    assert.fail(error.message + '\n' + await diagramPage.$eval('main', node => node.innerText));
+  });
   await (await inlineFrame.contentFrame()).waitForSelector('svg');
   await diagramPage.close();
   assert.equal(facetRequests.length, 1, 'Closed Facets do not request their articles');

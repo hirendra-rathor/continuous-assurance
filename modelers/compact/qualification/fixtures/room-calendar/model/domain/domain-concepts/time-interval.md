@@ -8,8 +8,8 @@ A time interval is the span between a start and an end. The calendar uses it to 
 
 ### evidence
 
-- [TimeInterval](corpus:calendar:interval)
-- [Booking period](corpus:calendar:booking)
+- [TimeInterval](corpus:evidence:interval)
+- [Booking period](corpus:evidence:booking)
 
 ## relationships
 

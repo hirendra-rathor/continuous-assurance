@@ -20,12 +20,11 @@ from continuous_assurance.corpus_sources import (
 )
 
 
-def write_context(directory, *, namespace="example", corpus="corpus:example"):
+def write_context(directory):
     """Write current metadata while leaving semantic decoding to its owning suites."""
     context = {"schema": "https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-context",
-               "layout_version": "0.8.0", "modeler": shipped_modeler_reference(),
-               "corpus": corpus, "namespace": namespace,
-               "system": f"system:{namespace}", "modeled_system": [], "documents": []}
+               "layout_version": "0.9.0", "modeler": shipped_modeler_reference(),
+               "documents": []}
     (directory / "corpus-context.yaml").write_text(yaml.safe_dump(context))
     (directory / "source.yaml").write_text(yaml.safe_dump({
         "schema": "https://hirendra-rathor.github.io/continuous-assurance/schema/model-source",
@@ -72,13 +71,13 @@ def test_uncapturable_system_never_selects_unrelated_markdown(git_repository, to
     mixed = load_sources(replace(selection, systems=(
         *selection.systems, FileSelection("repo:corpus", "valid/corpus-context.yaml"),
     )), tooling_root=tooling_root)
-    assert mixed.corpus_files == (FileSelection("repo:corpus", "valid/example/item/selected.md"),)
-    assert mixed.systems == (FileSelection("repo:corpus", "valid/corpus-context.yaml"),)
+    assert mixed.corpus_files == ()
+    assert mixed.systems == ()
     assert not mixed.complete
 
 
 @pytest.mark.parametrize("selection_type", [RepositorySelection, FilesystemRepositorySelection])
-def test_repeated_system_keeps_the_captured_root(git_repository, tooling_root, selection_type):
+def test_repeated_context_is_rejected_before_capture(git_repository, tooling_root, selection_type):
     root, git = git_repository
     (root / "valid/example/item").mkdir(parents=True)
     (root / "valid/example/item/selected.md").write_text("# Selected\n")
@@ -90,30 +89,26 @@ def test_repeated_system_keeps_the_captured_root(git_repository, tooling_root, s
         (selection_type("repo:corpus", root),), systems=(source, source),
     ), tooling_root=tooling_root)
     error, = loaded.diagnostics
-    assert error["code"] == "corpus.context-invalid"
-    assert error["message"] == "Select each corpus-context.yaml once."
-    assert error["location"]["path"] == source.path
-    assert loaded.systems == (source,)
-    assert loaded.corpus_files == (FileSelection("repo:corpus", "valid/example/item/selected.md"),)
+    assert error["code"] == "corpus.input-selection-invalid"
+    assert loaded.systems == ()
+    assert loaded.corpus_files == ()
     assert not loaded.complete
 
 
-def test_corpus_identity_cannot_select_two_contexts(git_repository, tooling_root):
+def test_two_contexts_in_one_repository_are_rejected(git_repository, tooling_root):
     root, git = git_repository
     for name in ("first", "second"):
         directory = root / name
         (directory / "example/item").mkdir(parents=True)
         (directory / "example/item/selected.md").write_text("# Selected\n")
-        write_context(directory, namespace=name, corpus="corpus:shared")
+        write_context(directory)
     git("add", ".")
-    git("commit", "-m", "Duplicate corpus identity")
+    git("commit", "-m", "Two model contexts")
     loaded = load_sources(SourceSelection(
         (RepositorySelection("repo:corpus", root),),
         systems=tuple(FileSelection("repo:corpus", f"{name}/corpus-context.yaml")
                       for name in ("first", "second")),
     ), tooling_root=tooling_root)
     fault, = loaded.diagnostics
-    assert fault["code"] == "corpus.context-invalid"
-    assert fault["subject"] == "corpus:shared" and fault["pointer"] == "/corpus"
-    assert fault["location"]["path"] == "second/corpus-context.yaml"
-    assert len(loaded.corpus_files) == 2
+    assert fault["code"] == "corpus.input-selection-invalid"
+    assert not loaded.corpus_files

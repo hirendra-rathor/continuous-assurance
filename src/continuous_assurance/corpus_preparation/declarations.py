@@ -49,7 +49,7 @@ def prepare_checked_sources(
     """Return usable declarations and aggregate independent structural failures.
 
     The caller has validated the source-fact envelope. Invalid context or model
-    definitions stop the documents they govern; other selected systems continue.
+    definitions stop the documents they govern.
     Each selected area requires a captured manifest binding for its profile and
     templates. Missing bindings are selection errors, not profile failures.
     """
@@ -126,7 +126,6 @@ def prepare_checked_sources(
             definitions[area["id"]] = model
 
     contexts, nodes, targets, locations, dependencies, roles = [], {}, {}, {}, {}, {}
-    context_records, node_contexts, role_contexts = [], {}, {}
     candidates, collisions = {}, set()
     if context_inventory is None:
         captures = {
@@ -148,19 +147,8 @@ def prepare_checked_sources(
         origin = document_location(prepared_context.source)
         try:
             root = str(PurePosixPath(binding["path"]).parent)
-            if any(
-                c.repository == binding["repository"]
-                and (
-                    PurePosixPath(root).is_relative_to(c.root)
-                    or PurePosixPath(c.root).is_relative_to(root)
-                )
-                for c in contexts
-            ):
-                raise ValueError(
-                    "Selected system roots in one repository must not overlap."
-                )
             context = SystemContext(
-                binding["repository"], root, value["namespace"], targets, dependencies, layout
+                binding["repository"], root, targets, dependencies, layout
             )
             records = list(declared_context_records(value))
             local_roles = {}
@@ -192,18 +180,16 @@ def prepare_checked_sources(
                     )
                 local_roles[role_key] = document["role"]
             contexts.append(context)
-            context_records.append((context, value, origin))
             roles.update(local_roles)
-            role_contexts.update({key: context for key in local_roles})
             for pointer, node in records:
                 location = prepared_context.locations.get(pointer, origin)
-                candidates.setdefault(node["id"], []).append((context, value["system"], node, location))
+                candidates.setdefault(node["id"], []).append((node, location))
         except (ValueError, TypeError, yaml.YAMLError, RecursionError) as exc:
             errors.append(
                 diagnostic("corpus.context-invalid", str(exc)[:512], location=origin)
             )
     # Inventory every declaration before resolving any identity. A collision
-    # removes all candidates, while each root's unrelated records remain usable.
+    # removes all candidates with that address. Independent declarations remain usable.
     for identity, records in sorted(candidates.items()):
         if len(records) > 1:
             collisions.add(identity)
@@ -211,22 +197,19 @@ def prepare_checked_sources(
                 "corpus.declaration-duplicate",
                 f"Identity {identity} is declared more than once in the selected corpus.",
                 subject=identity, location=location,
-            ) for _, _, _, location in records)
+            ) for _, location in records)
             continue
-        context, system, node, location = records[0]
+        node, location = records[0]
         nodes[identity] = node
-        node_contexts[identity] = (context, system)
         locations[identity] = location
         perspective = identity if node["node_kind"] == "perspective" else None
         targets[identity] = ReferenceTarget(node["node_kind"], perspective, node_kind=node["node_kind"])
-    # Validate the shared inventory to a fixed point: rejecting a root removes
-    # its records, which may invalidate another root's shared prerequisites.
+    # Removing an invalid declaration can invalidate its dependents.
     while True:
         invalid_nodes = set()
         for identity, node in nodes.items():
-            context, system = node_contexts[identity]
             try:
-                check_node(node, context, system, selected_releases, nodes)
+                check_node(node, selected_releases, nodes)
             except (ValueError, TypeError) as exc:
                 errors.append(
                     diagnostic(
@@ -240,44 +223,8 @@ def prepare_checked_sources(
             nodes.pop(identity)
             targets.pop(identity)
             locations.pop(identity)
-            node_contexts.pop(identity)
-        namespaces, usable_records, rejected = {}, [], set()
-        for context, value, origin in context_records:
-            system = nodes.get(value["system"])
-            message = None
-            if (
-                system is None
-                or system["node_kind"] != "modeled-system"
-                or value["source_binding"]["repository"] not in system["content"]["repositories"]
-            ):
-                message = "The selected Modeled System must be declared and include its bound source repository."
-            elif (
-                context.namespace in namespaces
-                and namespaces[context.namespace] != value["system"]
-            ):
-                message = "A system namespace must identify one Modeled System across selected repositories."
-            if message:
-                errors.append(
-                    diagnostic("corpus.context-invalid", message, location=origin)
-                )
-                rejected.add(id(context))
-            else:
-                namespaces[context.namespace] = value["system"]
-                usable_records.append((context, value, origin))
-        for identity, (context, _) in list(node_contexts.items()):
-            if id(context) in rejected:
-                nodes.pop(identity)
-                targets.pop(identity)
-                locations.pop(identity)
-                node_contexts.pop(identity)
-        for key, context in list(role_contexts.items()):
-            if id(context) in rejected:
-                roles.pop(key)
-                role_contexts.pop(key)
-        context_records = usable_records
-        if not invalid_nodes and not rejected:
+        if not invalid_nodes:
             break
-    contexts = [context for context, _, _ in context_records]
     selected_contexts = {
         FileSelection(**binding)
         for binding in payload["inputs"].get("systems", [])
@@ -286,7 +233,7 @@ def prepare_checked_sources(
         errors.append(
             diagnostic(
                 "corpus.context-invalid",
-                "Select a captured corpus-context.yaml for each system root.",
+                "Select the captured corpus-context.yaml for the model.",
             )
         )
     for identity, node in nodes.items():

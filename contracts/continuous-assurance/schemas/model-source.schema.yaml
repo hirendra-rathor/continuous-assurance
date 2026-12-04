@@ -1,7 +1,7 @@
 $schema: https://json-schema.org/draft/2020-12/schema
 $id: https://hirendra-rathor.github.io/continuous-assurance/schema/model-source
 title: Model Source Declarations
-description: Captured Repository identities and the one source checkout selected for modeling.
+description: The source repository and checkout selected for this model.
 type: object
 additionalProperties: false
 required: [schema, repository, binding]
@@ -10,6 +10,7 @@ properties:
   repository:
     type: array
     minItems: 1
+    maxItems: 1
     items:
       type: object
       additionalProperties: false

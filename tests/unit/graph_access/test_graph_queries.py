@@ -26,25 +26,25 @@ def test_documented_exchange_example_is_valid(repository, name):
 @pytest.mark.parametrize("field", ["source_perspective", "target_perspective"])
 @pytest.mark.parametrize("value", [None, [], "", 42, "noncanonical"])
 def test_connection_endpoint_selectors_require_canonical_identity_strings(repository, field, value):
-    request = GraphQuery("00000000-0000-4000-8000-000000000000", "connections", identity="model:p").to_payload()
-    assert not validate_payload(repository, "graph-query", {**request, field: "model:q"})
+    request = GraphQuery("00000000-0000-4000-8000-000000000000", "connections", identity="perspective:p").to_payload()
+    assert not validate_payload(repository, "graph-query", {**request, field: "perspective:q"})
     assert validate_payload(repository, "graph-query", {**request, field: value})
 
 
-@pytest.mark.parametrize("operation,options", [("select", {}), ("summaries", {"identity": "model:p"}),
-    ("paths", {"identity": "model:p", "target": "model:q"}), ("context", {"identities": ("model:p:f:a",)})])
+@pytest.mark.parametrize("operation,options", [("select", {}), ("summaries", {"identity": "perspective:p"}),
+    ("paths", {"identity": "perspective:p", "target": "perspective:q"}), ("context", {"identities": ("perspective:p:kind/f:a",)})])
 def test_endpoint_filters_are_owned_by_connections(repository, operation, options):
     request = GraphQuery("00000000-0000-4000-8000-000000000000", operation, **options).to_payload()
     assert not validate_payload(repository, "graph-query", request)
     for field in ("source_perspective", "target_perspective"):
-        assert validate_payload(repository, "graph-query", {**request, field: "model:p"})
+        assert validate_payload(repository, "graph-query", {**request, field: "perspective:p"})
 
 
 def test_connection_results_require_effective_scope_even_when_empty(repository):
     schema = load_yaml(repository / "contracts/continuous-assurance/schemas/graph-result.schema.yaml")
     result = {**deepcopy(schema["examples"][0]), "operation": "connections", "records": [], "nodes": {},
               "offset": 0, "returned_count": 0, "total_records": 0}
-    scope = {"focus": "model:p", "source_perspective": "model:p", "target_perspective": None,
+    scope = {"focus": "perspective:p", "source_perspective": "perspective:p", "target_perspective": None,
              "direction": "both", "categories": ["relationship-claim"], "predicates": []}
     assert validate_payload(repository, "graph-result", result)
     result["connection_scope"] = scope
@@ -87,14 +87,14 @@ def test_request_bounds_and_vocabulary_are_closed(repository, field, value):
 
 @pytest.mark.parametrize("change", [
     {"complete": True, "truncated": True, "limit_reasons": ["max-work"]},
-    {"complete": True, "unavailable_perspectives": ["queue-system:architecture"]},
+    {"complete": True, "unavailable_perspectives": ["perspective:architecture"]},
     {"has_more": True, "next_cursor": None},
     {"has_more": False, "next_cursor": "cursor"},
     {"truncated": True, "limit_reasons": []},
     {"offset": -1}, {"returned_count": True}, {"total_records": -1},
     {"complete": True, "total_records": None},
     {"complete": False, "truncated": True, "limit_reasons": ["max-work"], "total_records": 20},
-    {"complete": False, "unavailable_perspectives": ["queue-system:architecture"], "total_records": 20},
+    {"complete": False, "unavailable_perspectives": ["perspective:architecture"], "total_records": 20},
     {"records": [{"category": "derived", "claim": {}}]},
     {"inputs": {"repositories": [], "files": [], "areas": [], "registries": []}},
 ])
@@ -119,7 +119,7 @@ def test_dependencies_reject_filters_that_exclude_dependency_edges(repository, c
 @pytest.mark.parametrize("change,valid", [
     ({"registry_category": "predicate"}, True), ({}, True),
     ({"registry_category": "unknown"}, False),
-    ({"identity": "queue-system:architecture"}, False),
+    ({"identity": "perspective:architecture"}, False),
     ({"selection": {"node_kind": "facet"}}, False),
     ({"predicates": ["depends-on"]}, False),
     ({"operation": "select", "registry_category": "predicate"}, False),
@@ -144,7 +144,7 @@ def test_detail_selection_is_owned_by_discovery(repository, operation, valid):
 ])
 def test_markdown_requires_identity_and_uses_its_own_text_bound(repository, change, valid):
     schema = load_yaml(repository / "contracts/continuous-assurance/schemas/graph-query.schema.yaml")
-    request = {**schema["examples"][0], "operation": "markdown", "identity": "queue-system:architecture:decision/queue-capacity", **change}
+    request = {**schema["examples"][0], "operation": "markdown", "identity": "perspective:architecture:decision/queue-capacity", **change}
     assert (validate_payload(repository, "graph-query", request) == []) == valid
 
 

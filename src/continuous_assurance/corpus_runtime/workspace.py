@@ -49,20 +49,6 @@ def _context(reader):
     return raw, context
 
 
-def _system_repositories(context):
-    declarations = context.get("modeled_system")
-    system = context.get("system")
-    if not isinstance(declarations, list) or not isinstance(system, str) or not system:
-        return ()
-    selected = [item for item in declarations if isinstance(item, dict) and item.get("id") == system]
-    if len(selected) != 1:
-        return ()
-    repositories = selected[0].get("repositories")
-    if not isinstance(repositories, list) or not all(isinstance(item, str) for item in repositories):
-        return ()
-    return tuple(sorted(repositories))
-
-
 def validation_binding(source_root, *, model_directory=None):
     """Read only the identity needed to start validation of the current files.
 
@@ -95,12 +81,9 @@ def validation_binding(source_root, *, model_directory=None):
 class WorkspaceSelection:
     source_root: Path
     model_root: Path
-    corpus_id: str
-    system_id: str
     modeler_root: Path
     modeler_id: str
     modeler_revision: int
-    repository_ids: tuple[str, ...]
     tooling_root: Path
     bound_repository: str
     require_modeler_revision: bool = True
@@ -125,11 +108,8 @@ class WorkspaceSelection:
         package = resolve_modeler(modeler_root or Path(tooling_root) / "modelers" / reference["id"],
                                   tooling_root=tooling_root, reference=reference,
                                   require_revision=require_modeler_revision)
-        if not all(isinstance(context.get(key), str) and context[key] for key in ("corpus", "system")):
-            raise ValueError("The model context must identify its corpus and modeled system.")
-        repositories = _system_repositories(context)
-        return cls(source, root, context["corpus"], context["system"], package.root,
-                   reference["id"], reference["revision"], repositories, Path(tooling_root).resolve(),
+        return cls(source, root, package.root,
+                   reference["id"], reference["revision"], Path(tooling_root).resolve(),
                    bound_repository, require_modeler_revision, package.revision,
                    selection, tuple((s.st_dev, s.st_ino) for s in (source.stat(), root.stat())))
 
@@ -149,7 +129,6 @@ class WorkspaceSelection:
     @property
     def context(self):
         return {"source_root": str(self.source_root), "model_root": str(self.model_root),
-                "corpus_id": self.corpus_id, "system_id": self.system_id,
                 "modeler": {"id": self.modeler_id, "revision": self.modeler_revision}}
 
     def key(self, requested):

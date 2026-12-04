@@ -163,7 +163,7 @@ def test_endpoint_scope_survives_mcp_pages_empty_results_and_work_bounds(config)
 
 
 @pytest.mark.parametrize("value,code", [("model:unknown", "identity-not-found"),
-    (A, "invalid-selection"), (C, "invalid-selection"), ("model:missing", "scope-unavailable")])
+    (A, "invalid-selection"), (C, "invalid-selection"), ("perspective:missing", "scope-unavailable")])
 def test_endpoint_scope_rejections_keep_identity_and_argument(config, value, code):
     access = access_fixture(unavailable=True)
     def query(request):

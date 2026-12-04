@@ -188,7 +188,7 @@ def test_colliding_context_identity_does_not_hide_independent_aspects(
     value = load_yaml(path)
     value["source_reference"].append(
         {
-            "id": "queue-system:architecture:subsystem/queue:boundary",
+            "id": "perspective:architecture:subsystem/queue:boundary",
             "title": "Collision",
             "uri": "https://example.invalid/collision",
             "revision": "1",
@@ -199,8 +199,8 @@ def test_colliding_context_identity_does_not_hide_independent_aspects(
     result = scenario.run()
     assert_partial(result, "corpus.declaration-duplicate")
     ids = {n["id"] for n in result.graph_facts["nodes"]}
-    assert "queue-system:architecture:subsystem/queue:boundary" not in ids
-    assert "queue-system:architecture:subsystem/queue:responsibility-allocation" in ids
+    assert "perspective:architecture:subsystem/queue:boundary" not in ids
+    assert "perspective:architecture:subsystem/queue:responsibility-allocation" in ids
     repeated = scenario.run()
     assert canonical_json(result.graph_facts) == canonical_json(repeated.graph_facts)
     assert result.diagnostics == repeated.diagnostics
@@ -221,8 +221,8 @@ def test_independent_faults_and_usable_aspects_survive(compilation_inputs):
         result, "corpus.field-value-invalid", "corpus.predicate-unregistered"
     )
     ids = {n["id"] for n in result.graph_facts["nodes"]}
-    assert "queue-system:architecture:decision/queue-capacity:choice" in ids
-    assert "queue-system:domain:lifecycle/work-retry:state" not in ids
+    assert "perspective:architecture:decision/queue-capacity:choice" in ids
+    assert "perspective:domain:lifecycle/work-retry:state" not in ids
 
 
 def test_complete_shape_is_not_a_validation_pass(compilation_inputs, repository):
@@ -313,7 +313,7 @@ def test_claim_identity_is_not_a_node_reference(compilation_inputs):
     scenario.edit(
         "architecture/decision/queue-capacity.md",
         "corpus:demo:evidence/design",
-        "corpus:queue-system:architecture:decision/queue-capacity:relationships/governs-admission",
+        "corpus:perspective:architecture:decision/queue-capacity:relationships/governs-admission",
     )
     result = scenario.run()
     assert_partial(result, "corpus.reference-unresolved")

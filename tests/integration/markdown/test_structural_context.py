@@ -13,9 +13,6 @@ from tests.contract_test_support import structural_payload
 from continuous_assurance.contract_validation.corpus.structural import decode_corpus
 from continuous_assurance.contract_validation.corpus.context import validate_context
 from continuous_assurance.contract_validation.schemas import validate_payload
-from continuous_assurance.contract_validation.corpus.source_facts import (
-    validate_source_facts,
-)
 from continuous_assurance.source_markdown import parse_document
 from continuous_assurance.source_models import CapturedFile, FileSelection
 
@@ -58,7 +55,7 @@ def test_context_validation_aggregates_independent_schema_errors(repository):
     payload, files, bindings = structural_payload(repository)
     value = context(payload)
     assert validate_context(repository, yaml.safe_load(payload["metadata"][0]["text"])) == []
-    del value["namespace"]
+    del value["modeler"]
     value["unknown"] = True
     replace_context(payload, value)
     declarations, errors = decode_corpus(
@@ -102,7 +99,6 @@ def test_typed_context_objects_normalize_with_their_authored_locations(repositor
     lines = payload["metadata"][0]["text"].splitlines()
     for collection in (
         "repository",
-        "modeled_system",
         "source_reference",
         "perspective",
         "semantic_area",
@@ -113,13 +109,31 @@ def test_typed_context_objects_normalize_with_their_authored_locations(repositor
                 "form": "node",
                 "id": record["id"],
                 "node_kind": collection.replace("_", "-"),
-                "content": {key: value for key, value in record.items() if key != "id"},
+                "content": {**{key: value for key, value in record.items() if key != "id"},
+                            **({"system": "model:system"} if collection == "perspective" else {})},
             }
             lines = next(m["text"].splitlines() for m in payload["metadata"]
                          if m["source"]["path"] == declaration.location["path"])
             start = declaration.location["span"]["start"]["line"]
             end = declaration.location["span"]["end"]["line"]
             assert f"id: {record['id']}" in "\n".join(lines[start - 1 : end])
+
+
+@pytest.mark.parametrize("title", ["Selected model", None])
+def test_single_system_uses_the_model_title_or_the_bound_repository(repository, title):
+    payload, files, bindings = structural_payload(repository)
+    value = context(payload)
+    value.pop("title", None)
+    if title is not None:
+        value["title"] = title
+    replace_context(payload, value)
+    declarations, errors = decode_corpus(repository, payload, corpus_files=files, area_bindings=bindings)
+    assert not errors
+    system, = (d for d in declarations if d.value.get("node_kind") == "modeled-system")
+    bound, = value["repository"]
+    assert system.value["id"] == "model:system"
+    assert system.value["content"] == {"title": title or bound["title"], "repositories": [bound["id"]]}
+    assert system.location["path"] == ("corpus-context.yaml" if title else "source.yaml")
 
 
 def test_perspective_template_produces_usable_context(repository):
@@ -131,8 +145,6 @@ def test_perspective_template_produces_usable_context(repository):
     ).read_text()
     template = text.split("```yaml\n", 1)[1].split("```", 1)[0]
     values = {
-        "system_namespace": example["namespace"],
-        "system_id": example["system"],
         "area_name": "architecture",
         "area_version": example["perspective"][0]["version"],
         "perspective_title": "Architecture",
@@ -155,7 +167,6 @@ def test_perspective_template_produces_usable_context(repository):
     "collection",
     [
         "repository",
-        "modeled_system",
         "source_reference",
         "perspective",
         "semantic_area",
@@ -219,7 +230,7 @@ def test_record_member_named_evidence_keeps_its_declared_type(repository):
         d.value
         for d in declarations
         if d.value["id"]
-        == "queue-system:architecture:subsystem/queue:responsibility-allocation"
+        == "perspective:architecture:subsystem/queue:responsibility-allocation"
     )
     assert [r["evidence"] for r in aspect["content"]["responsibilities"]["_rows"]] == [
         True,
@@ -232,18 +243,18 @@ def test_record_member_named_evidence_keeps_its_declared_type(repository):
     "mutation",
     [
         lambda v: v.update(namespace="other-system"),
-        lambda v: v.update(system="demo:missing"),
+        lambda v: v.update(system="perspective:missing"),
         lambda v: v["repository"].append(deepcopy(v["repository"][0])),
         lambda v: v["repository"][0].update(node_kind="facet"),
-        lambda v: v["modeled_system"][0].update(repositories=["repo:missing"]),
+        lambda v: v["perspective"][0].update(system="model:system"),
         lambda v: v["perspective"][-1].update(version="bad"),
         lambda v: v["perspective"][-1].update(version="9.0.0"),
         lambda v: v["perspective"][-1].update(depends_on="not a list"),
         lambda v: v["perspective"][-1].update(
-            depends_on=[{"target": "queue-system:architecture", "accepts": "0.2.0"}]
+            depends_on=[{"target": "perspective:architecture", "accepts": "0.2.0"}]
         ),
         lambda v: v["perspective"][-1].update(
-            depends_on=[{"target": "queue-system:missing"}]
+            depends_on=[{"target": "perspective:missing"}]
         ),
         lambda v: v.update(documents=[{"path": "../outside.md", "role": "supporting"}]),
         lambda v: v.update(documents=[{"path": "notes.md", "role": "supporting"}] * 2),
@@ -320,7 +331,7 @@ def test_dependency_cycles_are_reported(repository):
 def test_cross_perspective_reference_requires_selected_dependency(repository):
     payload, files, bindings = structural_payload(repository)
     value = context(payload)
-    next(n for n in value["perspective"] if n["id"] == "queue-system:architecture")["depends_on"] = []
+    next(n for n in value["perspective"] if n["id"] == "perspective:architecture")["depends_on"] = []
     replace_context(payload, value)
     index = next(
         i
@@ -342,9 +353,9 @@ def test_cross_perspective_reference_requires_selected_dependency(repository):
     )
     assert "corpus.reference-dependency-invalid" in {e["code"] for e in errors}
     value = context(payload)
-    next(n for n in value["perspective"] if n["id"] == "queue-system:architecture")[
+    next(n for n in value["perspective"] if n["id"] == "perspective:architecture")[
         "depends_on"
-    ] = [{"target": "queue-system:domain"}]
+    ] = [{"target": "perspective:domain"}]
     replace_context(payload, value)
     declarations, errors = decode_corpus(
         repository, payload, corpus_files=files, area_bindings=bindings
@@ -376,67 +387,12 @@ def test_invalid_referenced_aspect_cannot_resolve_silently(repository):
     assert "corpus.field-required" in {e["code"] for e in errors}
 
 
-def test_shared_context_across_repositories_is_order_independent(repository):
+def test_direct_decoder_rejects_combined_model_contexts(repository):
     payload, files, bindings = structural_payload(repository)
-    value = context(payload)
-    value["modeled_system"][0]["repositories"].append("repo:worker")
-    replace_context(payload, value)
-    other = {
-        "schema": value["schema"],
-        "layout_version": "0.8.0",
-        "corpus": "corpus:fixture",
-        "namespace": value["namespace"],
-        "system": value["system"],
-        "repository": [
-            {
-                "id": "repo:worker",
-                "title": "Worker repository",
-                "url": "https://example.invalid/worker",
-            }
-        ],
-        "documents": [],
-    }
-    add_context(payload, other, "repo:worker")
-    # A new file in the second repository uses the shared Perspective and a
-    # qualified reference to a Choice in the first repository.
-    original = next(
-        d
-        for d in payload["documents"]
-        if d["source"]["path"] == "architecture/subsystem/queue.md"
-    )
-    text = original["text"].replace(
-        "corpus:/architecture/decision/queue-capacity.md#choice",
-        "corpus:queue-system:architecture:decision/queue-capacity:choice",
-    )
-    source = FileSelection("repo:worker", "architecture/subsystem/worker.md")
-    payload["inputs"]["files"].append(source.binding())
-    payload["documents"].append(parse_document(CapturedFile(source, text.encode())))
-    files = (*files, source)
-    declarations, errors = decode_corpus(
-        repository, payload, corpus_files=files, area_bindings=bindings
-    )
-    assert errors == []
-    assert any(
-        d.value["id"]
-        == "queue-system:architecture:subsystem/worker:responsibility-allocation"
-        for d in declarations
-    )
-    payload["inputs"]["systems"].reverse()
-    assert decode_corpus(
-        repository, payload, corpus_files=files, area_bindings=bindings
-    ) == (
-        declarations,
-        errors,
-    )
-    # A root-local path must not be satisfied by the same qualified target in
-    # another repository, even when both roots share a system namespace.
-    payload["documents"][-1] = parse_document(
-        CapturedFile(source, original["text"].encode())
-    )
-    _, errors = decode_corpus(
-        repository, payload, corpus_files=files, area_bindings=bindings
-    )
-    assert "corpus.reference-unresolved" in {e["code"] for e in errors}
+    payload["inputs"]["systems"].append({"repository": "repo:other", "path": "corpus-context.yaml"})
+    declarations, errors = decode_corpus(repository, payload, corpus_files=files, area_bindings=bindings)
+    assert not declarations
+    assert any(e["code"] == "corpus.schema-invalid" and e.get("pointer") == "/inputs/systems" for e in errors)
 
 
 def test_unusable_model_preserves_other_areas_in_the_same_context(repository):
@@ -476,70 +432,6 @@ def change_document(payload, path, transform):
     )
 
 
-def add_context(payload, value, repository_id="repo:rogue"):
-    value = deepcopy(value)
-    value.update(layout_version="0.8.0", modeler={"id": "compact", "revision": 1})
-    value.setdefault("modeled_system", [])
-    repositories = value.pop("repository", [])
-    for record in repositories:
-        record.setdefault("name", record["id"].split(":")[-1])
-    source = {"schema": "https://hirendra-rathor.github.io/continuous-assurance/schema/model-source",
-              "repository": repositories, "binding": {"repository": repository_id,
-              "scope": ".", "construction_source": {"kind": "non-git"}}}
-    references = {"schema": "https://hirendra-rathor.github.io/continuous-assurance/schema/source-references",
-                  "source_reference": value.pop("source_reference", [])}
-    payload["inputs"]["repositories"].append({"id": repository_id, "revision": "b" * 40})
-    for path, data in (("corpus-context.yaml", value), ("source.yaml", source), ("source-references.yaml", references)):
-        binding = {"repository": repository_id, "path": path}
-        payload["inputs"]["files"].append(binding)
-        if path == "corpus-context.yaml":
-            payload["inputs"]["systems"].append(binding)
-        payload["metadata"].append({"source": binding, "text": yaml.safe_dump(data)})
-
-
-@pytest.mark.parametrize("repository_id", ["repo:a-worker", "repo:z-worker"])
-@pytest.mark.parametrize("referenced", [True, False])
-def test_context_collisions_drop_every_candidate_and_preserve_siblings(
-    repository, repository_id, referenced
-):
-    payload, files, bindings = structural_payload(repository)
-    value = context(payload)
-    value["modeled_system"][0]["repositories"].append(repository_id)
-    repeated = deepcopy(value["source_reference"][0])
-    if not referenced:
-        repeated["id"] = "demo:evidence/unreferenced"
-        value["source_reference"].append(repeated)
-        # Differing declarations are ambiguous just as identical repeats are.
-        repeated = {**repeated, "title": "Another title"}
-    replace_context(payload, value)
-    other = {key: value[key] for key in (
-        "schema", "layout_version", "namespace", "system", "documents"
-    )}
-    other.update(
-        corpus="corpus:worker",
-        repository=[{"id": repository_id, "title": "Worker", "url": "https://example.invalid/worker"}],
-        source_reference=[repeated, {**repeated, "id": "demo:evidence/independent"}],
-    )
-    add_context(payload, other, repository_id)
-    declarations, errors = decode_corpus(
-        repository, payload, corpus_files=files, area_bindings=bindings
-    )
-    identities = {declaration.value["id"] for declaration in declarations}
-    assert repeated["id"] not in identities
-    assert {repository_id, "repo:corpus", "queue-system:architecture",
-            "queue-system:domain", "demo:evidence/independent"} <= identities
-    collisions = [error for error in errors if error["code"] == "corpus.declaration-duplicate"]
-    assert len(collisions) == 2
-    assert {error["subject"] for error in collisions} == {repeated["id"]}
-    assert {error["location"]["repository"] for error in collisions} == {"repo:corpus", repository_id}
-    assert all(error["location"]["span"]["start"]["line"] > 1 for error in collisions)
-    assert any(error["code"] == "corpus.reference-unresolved" for error in errors) is referenced
-    payload["inputs"]["systems"].reverse()
-    assert decode_corpus(
-        repository, payload, corpus_files=files, area_bindings=bindings
-    ) == (declarations, errors)
-
-
 @pytest.mark.parametrize("collection", ["source_reference", "perspective"])
 def test_repeated_context_members_keep_distinct_diagnostic_locations(repository, collection):
     payload, files, bindings = structural_payload(repository)
@@ -552,7 +444,7 @@ def test_repeated_context_members_keep_distinct_diagnostic_locations(repository,
     )
     identities = {declaration.value["id"] for declaration in declarations}
     assert repeated["id"] not in identities
-    assert "queue-system:domain" in identities
+    assert "perspective:domain" in identities
     collisions = [error for error in errors if error["code"] == "corpus.declaration-duplicate"
                   and error.get("subject") == repeated["id"]]
     assert len(collisions) == 2
@@ -567,7 +459,7 @@ def test_lifecycle_composition_keeps_strict_identity_checks_for_direct_callers(r
     value = context(payload)
     value.pop("repository")
     value.pop("source_reference")
-    value.update(layout_version="0.8.0", modeler={"id": "compact", "revision": 1})
+    value.update(layout_version="0.9.0", modeler={"id": "compact", "revision": 1})
     source = {
         "schema": "https://hirendra-rathor.github.io/continuous-assurance/schema/model-source",
         "repository": [{"id": "repo:corpus", "name": "corpus", "title": "Corpus"} for _ in range(2)],
@@ -582,82 +474,15 @@ def test_lifecycle_composition_keeps_strict_identity_checks_for_direct_callers(r
                        "source_reference": []}).encode())
     captures = {item.source: item for item in (entrypoint, source_capture, references)}
     _, _, errors = read_system_context(repository, entrypoint, captures)
-    assert any(error["code"] == "corpus.context-invalid" and "unique" in error["message"]
+    assert any(error["code"] == "corpus.schema-invalid" and error["pointer"] == "/repository"
                and error["location"]["path"] == "model/source.yaml" for error in errors)
-    # Shared preparation inventories both candidates for global collision
-    # diagnostics instead of rejecting unrelated declarations in this root.
+    # Compilation and direct reads enforce the same one-repository boundary.
     inventory = read_context_inventory(repository, captures, (entrypoint.source,))
-    assert inventory.diagnostics == ()
-    assert inventory.contexts[0].members_usable
-    assert len(inventory.contexts[0].value["repository"]) == 2
+    assert inventory.diagnostics
+    assert not inventory.contexts[0].members_usable
 
 
-@pytest.mark.parametrize("reason", ["repository", "namespace"])
-def test_rejected_root_contributes_no_records_or_resolvable_evidence(
-    repository, reason
-):
-    payload, files, bindings = structural_payload(repository)
-    value = context(payload)
-    rogue = {
-        "schema": value["schema"],
-        "layout_version": "0.8.0",
-        "corpus": "corpus:fixture",
-        "namespace": "rogue" if reason == "repository" else value["namespace"],
-        "system": "demo:rogue",
-        "repository": [
-            {"id": "repo:rogue", "title": "Rogue", "url": "https://example.invalid"}
-        ],
-        "modeled_system": [
-            {
-                "id": "demo:rogue",
-                "title": "Rogue",
-                "repositories": [
-                    "repo:corpus" if reason == "repository" else "repo:rogue"
-                ],
-            }
-        ],
-        "source_reference": [
-            {
-                "id": "demo:evidence/rogue",
-                "title": "Rogue evidence",
-                "uri": "https://example.invalid",
-                "revision": "1",
-            }
-        ],
-        "documents": [],
-    }
-    add_context(payload, rogue)
-    change_document(
-        payload,
-        "architecture/subsystem/queue.md",
-        lambda t: t.replace(
-            "corpus:demo:evidence/design", "corpus:demo:evidence/rogue"
-        ),
-    )
-    source = FileSelection("repo:rogue", "notes.md")
-    payload["inputs"]["files"].append(source.binding())
-    payload["documents"].append(parse_document(CapturedFile(source, b"# Notes\n")))
-    declarations, errors = decode_corpus(
-        repository, payload, corpus_files=(*files, source), area_bindings=bindings
-    )
-    assert "corpus.reference-unresolved" in {e["code"] for e in errors}
-    assert not {"repo:rogue", "demo:rogue", "demo:evidence/rogue"} & {
-        d.value["id"] for d in declarations
-    }
-    assert any(
-        e["code"] == "corpus.context-invalid"
-        and e.get("location", {}).get("repository") == "repo:rogue"
-        and e.get("location", {}).get("path") in {"corpus-context.yaml", "source.yaml"}
-        for e in errors
-    )
-    assert not any(e.get("location", {}).get("path") == "notes.md" for e in errors)
-    assert any(
-        d.value.get("aspect_kind") == "architecture:decision:choice"
-        for d in declarations
-    )
-
-
-@pytest.mark.parametrize("target,copies", [("queue-system:domain", 1), ("queue-system:missing", 1), ("queue-system:domain", 2)])
+@pytest.mark.parametrize("target,copies", [("perspective:domain", 1), ("perspective:missing", 1), ("perspective:domain", 2)])
 def test_only_valid_dependencies_authorize_references(repository, target, copies):
     payload, files, bindings = structural_payload(repository)
     value = context(payload)
@@ -685,7 +510,7 @@ def test_only_valid_dependencies_authorize_references(repository, target, copies
     declarations, errors = decode_corpus(
         repository, payload, corpus_files=files, area_bindings=bindings
     )
-    valid = target == "queue-system:domain" and copies == 1
+    valid = target == "perspective:domain" and copies == 1
     expected = "corpus.schema-invalid" if copies > 1 else "corpus.reference-dependency-invalid"
     assert (expected in {e["code"] for e in errors}) is not valid
     assert any(d.value["id"].endswith("queue:boundary") for d in declarations) is valid
@@ -696,7 +521,7 @@ def test_only_valid_dependencies_authorize_references(repository, target, copies
 def test_identity_collision_keeps_independent_document_checks(repository):
     payload, files, bindings = structural_payload(repository)
     value = context(payload)
-    collision = "queue-system:architecture:subsystem/queue:boundary"
+    collision = "perspective:architecture:subsystem/queue:boundary"
     value["source_reference"].append({**value["source_reference"][0], "id": collision})
     replace_context(payload, value)
     change_document(
@@ -726,18 +551,18 @@ def test_identity_collision_keeps_independent_document_checks(repository):
 def test_context_schema_error_uses_authored_field_mark(repository):
     payload, files, bindings = structural_payload(repository)
     text = payload["metadata"][0]["text"].replace(
-        "namespace: queue-system", "namespace: Bad Namespace"
+        "title: Queue system", "title: false"
     )
     payload["metadata"][0]["text"] = text
     _, errors = decode_corpus(
         repository, payload, corpus_files=files, area_bindings=bindings
     )
-    error = next(e for e in errors if e.get("pointer") == "/namespace")
+    error = next(e for e in errors if e.get("pointer") == "/title")
     assert error["code"] == "corpus.schema-invalid"
     assert error["location"]["span"]["start"]["line"] == next(
         i
         for i, line in enumerate(text.splitlines(), 1)
-        if line.startswith("namespace:")
+        if line.startswith("title:")
     )
 
 

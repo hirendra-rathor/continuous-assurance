@@ -50,7 +50,6 @@ measurement logs belong outside the managed model directory.
    ```sh
    "$CA_PYTHON" -I -m continuous_assurance modeler workspace prepare \
      --source-directory /absolute/source --source-scope . --modeler compact \
-     --corpus-id corpus:example --namespace example --system-id example:system \
      --repository-id repo:example
    "$CA_PYTHON" -I -m continuous_assurance modeler lifecycle begin --source-root /absolute/source \
      --operation state-and-subsystem --producer author-context --exclusive \

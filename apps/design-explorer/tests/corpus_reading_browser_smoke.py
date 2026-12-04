@@ -65,7 +65,7 @@ def test_compact_perspectives_and_inline_facets_in_browser(tmp_path):
         "### classifications\n\n- external consumer\n\n### scope\n\n"
         "The client initiates intake from outside the desk.\n\n"
         "### implementation-mapping\n\nThe desk reads the client's input from standard input.\n\n"
-        "### evidence\n\n- [Command entry](corpus:parcel-desk:launch)\n"
+        "### evidence\n\n- [Command entry](corpus:evidence:launch)\n"
     )
     record_model_validation(tmp_path)
     runtime = DesignExplorerRuntime(REPO_ROOT, source_root=tmp_path)

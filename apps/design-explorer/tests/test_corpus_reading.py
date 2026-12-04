@@ -131,7 +131,7 @@ def test_supporting_links_require_displayable_captured_text(reading_inputs, tmp_
     (root / "oversized.txt").write_bytes(b"a" * (4 * 1024 * 1024 + 1))
     (root / "notes.txt").write_text("Readable supporting text.\n")
     context = yaml.safe_load((root / "model/corpus-context.yaml").read_text())
-    target = "corpus:" + context["system"]
+    target = "corpus:model:system"
     with (root / "reading.md").open("a") as file:
         file.write("\n[Binary](plan.png)\n\n[Malformed](malformed.txt)\n\n[Too large](oversized.txt)\n\n[Text](notes.txt)\n"
                    f"\n[System]({target})\n\n![Text alternative](notes.txt)\n")
@@ -139,7 +139,7 @@ def test_supporting_links_require_displayable_captured_text(reading_inputs, tmp_
     runtime = DesignExplorerRuntime(reading_inputs.tooling, source_root=reading_inputs.corpus)
     status = system(runtime)
     reader = runtime.snapshots.reader(status.payload["snapshot_id"])
-    article = reader.content.article(FileSelection("repo:corpus", "reading.md"), "queue-system:architecture")
+    article = reader.content.article(FileSelection("repo:corpus", "reading.md"), "perspective:architecture")
     assert not any(link["target"] in {"plan.png", "malformed.txt", "oversized.txt"} for link in article["links"])
     assert any("plan.png" in d["message"] and "not captured" in d["message"] for d in article["diagnostics"])
     assert any("malformed.txt" in d["message"] and "UTF-8" in d["message"] for d in article["diagnostics"])
@@ -151,20 +151,17 @@ def test_supporting_links_require_displayable_captured_text(reading_inputs, tmp_
     assert "Text alternative</a>" in article["html"]
 
 
-def test_unused_repository_does_not_mark_perspective_pages_incomplete(reading_inputs, tmp_path):
-    context_path = reading_inputs.model_root / "model/source.yaml"
-    context = yaml.safe_load(context_path.read_text())
-    context["repository"].append({"id": "repo:extra", "name": "extra", "title": "Unused repository", "url": "https://example.invalid/extra"})
-    context_path.write_text(yaml.safe_dump(context, sort_keys=False))
-    reading_inputs.record_validation()
+def test_reader_rejects_a_second_source_repository(reading_inputs):
+    path = reading_inputs.model_root / "model/source.yaml"
+    source = yaml.safe_load(path.read_text())
+    source["repository"].append({"id": "repo:extra", "name": "extra", "title": "Extra repository"})
+    path.write_text(yaml.safe_dump(source, sort_keys=False))
+
     runtime = DesignExplorerRuntime(reading_inputs.tooling, source_root=reading_inputs.corpus)
     status = system(runtime)
-    assert status.payload["validation"]["outcome"] == "pass"
-    for perspective in status.payload["reading"]:
-        page = get_link(runtime, perspective["href"])
-        assert page.status == 200
-        assert page.payload["complete"] is True
-        assert page.payload["diagnostics"] == []
+    assert status.status == 503
+    assert "lifecycle.invalid-metadata" in status.payload["error"]["message"]
+    assert not runtime.snapshots.has_snapshot()
 
 
 def test_failed_recorded_validation_blocks_reading(reading_inputs, tmp_path):
@@ -199,7 +196,7 @@ def get_link(runtime, href):
 def test_corpus_diagram_keeps_source_when_only_a_checkout_tool_is_selected(reader_runtime, monkeypatch):
     status = system(reader_runtime).payload
     reader = reader_runtime.snapshots.reader(status["snapshot_id"])
-    link = reader.content.link("diagram.mmd", FileSelection("repo:corpus", "reading.md"), "queue-system:architecture")
+    link = reader.content.link("diagram.mmd", FileSelection("repo:corpus", "reading.md"), "perspective:architecture")
     checkout_tool = reader_runtime.source_root / "mmdc.exe"
     checkout_tool.touch()
     checkout_tool.chmod(0o755)
@@ -238,7 +235,7 @@ def test_readers_preserve_facet_kind_multiplicity_and_captured_content(reader_ru
     assert status.payload["validation"]["outcome"] == "pass", status.payload["validation"]["diagnostics"]
     assert len(status.payload["reading"]) == 2
     # Shared area names follow the packaged navigation order.
-    expected_order = ["queue-system:domain", "queue-system:architecture"]
+    expected_order = ["perspective:domain", "perspective:architecture"]
     assert [p["id"] for p in status.payload["reading"]] == expected_order
     assert sorted(status.payload["validation"]["scope"]["perspectives"]) == sorted(expected_order)
     href = next(p["href"] for p in status.payload["reading"] if p["id"].endswith(":architecture"))
@@ -348,7 +345,7 @@ def test_profile_reader_preserves_nested_sections_and_typed_references(profile_i
     build = build_corpus(profile_inputs.selection, tooling_root=profile_inputs.tooling)
     assert build.validation_result["outcome"] == "pass"
     reader = CorpusReader(build.snapshot, tooling_root=profile_inputs.tooling)
-    facet = reader.get("facet", "queue-system:architecture:subsystem/queue")
+    facet = reader.get("facet", "perspective:architecture:subsystem/queue")
     assert validate_payload(profile_inputs.tooling, "design-explorer-reading", facet) == []
     article = facet["article"]
     assert any(h["level"] == 6 and h["label"] == "Enabled" for h in article["outline"])
@@ -358,7 +355,7 @@ def test_profile_reader_preserves_nested_sections_and_typed_references(profile_i
     typed = next(link for link in article["links"] if link["target"].startswith("corpus:/"))
     authored = (profile_inputs.corpus / "architecture/subsystem/queue.md").read_text()
     line = authored.splitlines().index("## boundary" if slug_headings else "## Boundary") + 1
-    boundary = reader.queries.node("queue-system:architecture:subsystem/queue:boundary")
+    boundary = reader.queries.node("perspective:architecture:subsystem/queue:boundary")
     assert boundary["heading"]["text"] == ("boundary" if slug_headings else "Boundary")
     assert boundary["content"]["details"]["_sections"]["failure-and-recovery"]["_heading"] == (
         "failure-and-recovery" if slug_headings else "Failure And Recovery")
@@ -406,7 +403,7 @@ The hook validates the staged files.
     build = build_corpus(profile_inputs.selection, tooling_root=profile_inputs.tooling)
     assert build.validation_result["outcome"] == "pass", build.validation_result["diagnostics"]
     reader = CorpusReader(build.snapshot, tooling_root=profile_inputs.tooling)
-    facet = reader.get("facet", "queue-system:architecture:subsystem/queue")
+    facet = reader.get("facet", "perspective:architecture:subsystem/queue")
     article = facet["article"]
     line = authored.splitlines().index("#### pre-commit-hook") + 1
     heading = next(h for h in article["outline"] if h["anchor"] == f"line-{line}")
@@ -416,7 +413,7 @@ The hook validates the staged files.
     assert ">Observed behavior</h5>" in article["html"]
     link = next(link for link in article["links"] if link["target"] == "#pre-commit-hook")
     assert link["href"].endswith(f"#line-{line}")
-    boundary = reader.queries.node("queue-system:architecture:subsystem/queue:boundary")
+    boundary = reader.queries.node("perspective:architecture:subsystem/queue:boundary")
     account = boundary["content"]["details"]["_sections"]["pre-commit-hook"]
     assert account["_heading"] == "pre-commit-hook"
     assert account["_sections"]["observed-behavior"]["_heading"] == "observed-behavior"
@@ -449,7 +446,7 @@ def test_support_boundaries_diagram_failures_and_response_validation(reader_runt
     status = system(reader_runtime).payload
     reader = reader_runtime.snapshots.reader(status["snapshot_id"])
     source = FileSelection("repo:corpus", "reading.md")
-    perspective = "queue-system:architecture"
+    perspective = "perspective:architecture"
     for target in ("javascript:alert(1)", "data:text/html,hi", "//outside.invalid", "/etc/passwd", "../../../../../../etc/passwd", "bad%5Cpath", "#absent", "absent.md", "a.md?path=b", "https://user:secret@example.invalid", "bad\x00path"):
         with pytest.raises(GraphAccessError):
             reader.content.link(target, source, perspective)
@@ -588,7 +585,7 @@ def test_reader_retries_a_previously_failed_mermaid_render(reader_runtime, monke
         status = system(reader_runtime).payload
         reader = reader_runtime.snapshots.reader(status["snapshot_id"])
         return reader.content.link("diagram.mmd", FileSelection("repo:corpus", "reading.md"),
-                                   "queue-system:architecture")
+                                   "perspective:architecture")
     try:
         first = diagram_link()
         failed = get_link(reader_runtime, first).payload["diagram"]

@@ -106,5 +106,5 @@ def test_architecture_endpoint_policy_uses_projected_predicate_definition(
     assert {e["code"] for e in evaluate_policy("architecture", "graph", graph)} == {
         "architecture.relationship-kind-invalid"
     }
-    graph["claims"][0]["target"] = "queue-system:architecture:subsystem/queue:boundary"
+    graph["claims"][0]["target"] = "perspective:architecture:subsystem/queue:boundary"
     assert evaluate_policy("architecture", "graph", graph) == []

@@ -109,7 +109,7 @@ def test_work_and_availability_limits_never_emit_partial_context_units():
     access = access_fixture(unavailable=True)
     result = access.query(query())
     assert not result.complete and result.total_records is None
-    assert result.unavailable_perspectives == ("model:missing",)
+    assert result.unavailable_perspectives == ("perspective:missing",)
     assert [r["claim"]["target"] for r in result.records] == [B]
     assert C not in result.nodes
     with pytest.raises(GraphAccessError) as error:

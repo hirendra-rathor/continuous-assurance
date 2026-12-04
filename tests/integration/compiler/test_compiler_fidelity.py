@@ -1,123 +1,27 @@
 """C1 and C6–C8: preserve content, locations, and declared scope through compilation.
 
-Real compiler integration covers cross-repository assembly, including member
-revision ownership when Facets live outside their declaring context. These
-captures do not establish publication acceptance or exercise history checks.
+Real compiler integration covers model-local references, source locations, and
+rejection of selections spanning multiple repositories.
 """
 
 from dataclasses import replace
 from copy import deepcopy
 import shutil
 import yaml
-import pytest
-from tests.contract_test_support import initialize_git_repository
 
+from continuous_assurance.corpus_compiler import compile_corpus
 from continuous_assurance.source_models import FileSelection
-from continuous_assurance.corpus_sources import RepositorySelection
-from continuous_assurance.diagnostics import canonical_json
 from tools.yaml_loader import load_yaml
 
 
-def test_cross_repository_forward_references_and_selection_order(
-    compilation_inputs, tmp_path
-):
+def test_combining_repository_models_stops_before_capture(compilation_inputs, tmp_path):
     scenario = compilation_inputs
-    second = tmp_path / "upstream"
-    second.mkdir()
-    shutil.move(
-        scenario.corpus / "domain", second / "domain"
-    )
-    path = scenario.corpus / "corpus-context.yaml"
-    context = load_yaml(path)
-    source_path = scenario.corpus / "source.yaml"
-    source = yaml.safe_load(source_path.read_text())
-    source["repository"].append(
-        {
-            "id": "repo:upstream", "name": "upstream",
-            "title": "Upstream",
-            "url": "https://example.invalid/upstream",
-        }
-    )
-    source_path.write_text(yaml.safe_dump({**source, "repository": source["repository"][:1]}, sort_keys=False))
-    context["modeled_system"][0]["repositories"].append("repo:upstream")
-    path.write_text(yaml.safe_dump(context, sort_keys=False))
-    upstream_context = {key: context[key] for key in (
-        "schema", "layout_version", "namespace", "system", "documents", "modeler", "modeled_system",
-    )}
-    upstream_context.update(corpus="corpus:upstream", modeled_system=[])
-    (second / "corpus-context.yaml").write_text(
-        yaml.safe_dump(upstream_context, sort_keys=False)
-    )
-    upstream_source = {**source, "repository": [source["repository"][-1]], "binding": {**source["binding"], "repository": "repo:upstream"}}
-    (second / "source.yaml").write_text(yaml.safe_dump(upstream_source))
-    template = (
-        scenario.tooling
-        / "modelers/compact/semantic-areas/architecture/representation-profile/decision-record.template.md"
-    )
-    marker = "<!--\nRecord directed Relationship Claims"
-    original = template.read_text()
-    assert marker in original
-    template.write_text(
-        original.replace(
-            marker,
-            "<!--\nConsumed state.\n\nType: reference\nRequired: false\nTarget: domain:lifecycle:state\n-->\n### Related\n\n"
-            + marker,
-        )
-    )
-    scenario.edit(
-        "architecture/decision/queue-capacity.md",
-        "## Relationships",
-        "### Related\n\n[State](corpus:queue-system:domain:lifecycle/work-retry:state)\n\n## Relationships",
-    )
-    initialize_git_repository(second)
-    scenario.selection = replace(
-        scenario.selection,
-        repositories=(
-            *scenario.selection.repositories,
-            RepositorySelection("repo:upstream", second),
-        ),
-        systems=(
-            *scenario.selection.systems,
-            FileSelection("repo:upstream", "corpus-context.yaml"),
-        ),
-    )
-    result = scenario.run()
-    assert (
-        result.graph_facts["complete"] and result.diagnostics == ()
-    ), result.diagnostics
-    choice = next(n for n in result.graph_facts["nodes"] if n["id"].endswith(":choice"))
-    assert choice["content"]["related"]["_value"] == {
-        "$ref": "queue-system:domain:lifecycle/work-retry:state"
-    }
-    assert len(result.graph_facts["claims"]) == 1
-    # Member metadata stays with its declaration, not the repository storing
-    # its Facets. The second root contributes candidate inputs without members.
-    contexts = {item["corpus"]: item for item in result.graph_facts["inputs"]["contexts"]}
-    owner = contexts[context["corpus"]]
-    assert owner["source"] == {"repository": "repo:corpus", "path": "corpus-context.yaml"}
-    assert [member["id"] for member in owner["perspectives"]] == [
-        "queue-system:architecture", "queue-system:domain",
-    ]
-    assert contexts["corpus:upstream"]["source"] == {
-        "repository": "repo:upstream", "path": "corpus-context.yaml",
-    }
-    assert contexts["corpus:upstream"]["perspectives"] == []
-    compiled_domain = next(scope for scope in result.scopes if scope.perspective == "queue-system:domain")
-    assert compiled_domain.files == (FileSelection("repo:upstream", "domain/lifecycle/work-retry.md"),)
-    assert compiled_domain.complete
-    domain = next(n for n in result.graph_facts["nodes"] if n["id"] == "queue-system:domain")
-    assert domain["location"]["repository"] == "repo:corpus"
-    assert choice["content"]["related"]["_value"]["$ref"] in {
-        node["id"] for node in result.graph_facts["nodes"]
-        if node["location"]["repository"] == "repo:upstream"
-    }
-    scenario.selection = replace(
-        scenario.selection,
-        repositories=tuple(reversed(scenario.selection.repositories)),
-    )
-    assert canonical_json(scenario.run().graph_facts) == canonical_json(
-        result.graph_facts
-    )
+    first, = scenario.selection.repositories
+    second = replace(first, id="repo:other", root=tmp_path / "unread")
+    for inputs in ((first, second), (second, first)):
+        result = compile_corpus(replace(scenario.selection, repositories=inputs), tooling_root=scenario.tooling)
+        assert any(d["code"] == "corpus.input-selection-invalid" for d in result.diagnostics)
+        assert not (result.graph_facts or {}).get("nodes")
 
 
 def test_nested_record_reference_diagnostic_identifies_its_cell(compilation_inputs):
@@ -204,14 +108,14 @@ def test_unknown_context_fields_cannot_invent_structural_edges(compilation_input
     scenario = compilation_inputs
     path = scenario.corpus / "corpus-context.yaml"
     context = load_yaml(path)
-    context["modeled_system"][0]["owner"] = "repo:corpus"
+    context["owner"] = "repo:corpus"
     path.write_text(yaml.safe_dump(context, sort_keys=False))
     scenario.commit()
     result = scenario.run()
     assert not result.graph_facts["complete"]
     assert any(d["code"] == "corpus.schema-invalid" for d in result.diagnostics)
     assert not any(
-        e["predicate"] == "contains" and e["target"] == "demo:queue-system"
+        e["predicate"] == "contains" and e["target"] == "model:system"
         for e in result.graph_facts["structural_edges"]
     )
 
@@ -236,7 +140,7 @@ def test_another_area_needs_definitions_and_instances_without_compiler_changes(
     path = scenario.corpus / "corpus-context.yaml"
     context = load_yaml(path)
     perspective = deepcopy(context["perspective"][1])
-    perspective["id"] = "queue-system:lifecycle-review"
+    perspective["id"] = "perspective:lifecycle-review"
     perspective["semantic_area"] = "area:lifecycle-review"
     context["perspective"].append(perspective)
     path.write_text(yaml.safe_dump(context, sort_keys=False))

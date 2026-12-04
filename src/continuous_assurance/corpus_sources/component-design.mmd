@@ -7,7 +7,7 @@ config:
 %% Derived from source_capture, repository_sources and corpus_sources.
 %% Maintenance: ../../../DEVELOPMENT.md#maintain-review-diagrams
 flowchart TB
-    selection["corpus_sources.SourceSelection<br/>Corpus repositories, system roots, files<br/>Optional modeler path and legacy area supply"]
+    selection["corpus_sources.SourceSelection<br/>One repository, model context and files<br/>Optional modeler path and legacy area supply"]
     loader["corpus_sources.load_sources<br/>Capture context and select its layout<br/>Coordinate committed or current members"]
     git["corpus_sources.git.GitCheckout<br/>Check clean HEAD; discover tracked paths<br/>Read bytes through filesystem APIs"]
     filesystem["corpus_sources.filesystem.FilesystemSources<br/>Read current directories and files without Git<br/>No recheck after capture"]

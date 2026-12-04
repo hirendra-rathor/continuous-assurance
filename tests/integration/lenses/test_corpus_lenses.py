@@ -21,7 +21,7 @@ from tests.integration.lenses.compact_support import compact_inputs, PAIRS, endp
 def lens_inputs(compact_inputs):
     inputs = compact_inputs
     inputs.lens_pairs = {p: tuple(map(endpoint, pair)) for p, pair in PAIRS.items()}
-    inputs.lens_pairs["depends-on"] = ("example:architecture", "example:domain")
+    inputs.lens_pairs["depends-on"] = ("perspective:architecture", "perspective:domain")
     return inputs
 
 
@@ -68,9 +68,9 @@ def test_registered_zero_instances_and_inapplicable_kinds_are_distinct(lens_serv
     for aspect in ("state-definition", "state-implementation"):
         state = endpoint(f"state-management:state-elements:{aspect}")
         assert service.evaluate(LensQuery(snapshot.id, state, "what-verifies-this")).state == "inapplicable"
-    empty = service.evaluate(LensQuery(snapshot.id, "example:architecture", "what-verifies-this"))
+    empty = service.evaluate(LensQuery(snapshot.id, "perspective:architecture", "what-verifies-this"))
     assert empty.state == "empty" and empty.graph.complete
-    partial = service.evaluate(LensQuery(snapshot.id, "example:domain", "what-depends-on-this", max_work=1)).to_payload()
+    partial = service.evaluate(LensQuery(snapshot.id, "perspective:domain", "what-depends-on-this", max_work=1)).to_payload()
     assert not partial["complete"] and partial["state"] == "incomplete"
     assert validate_payload(repository, "lens-result", partial) == []
 
@@ -89,7 +89,7 @@ def test_aggregation_retains_support_without_promoting_it(lens_service, lens_inp
 
 def test_cursors_bind_policy_focus_and_request(lens_service, lens_inputs, repository, tmp_path):
     snapshot, original = lens_service
-    query = LensQuery(snapshot.id, "example:domain", "what-verifies-this", limit=1)
+    query = LensQuery(snapshot.id, "perspective:domain", "what-verifies-this", limit=1)
     policy = yaml.safe_load((repository / "contracts/continuous-assurance/lenses.yaml").read_text())
     definition = next(d for d in policy["lenses"] if d["id"] == query.lens_id)
     definition["predicates"].append("subsystem-design:contributes-to-required-capability")
@@ -101,7 +101,7 @@ def test_cursors_bind_policy_focus_and_request(lens_service, lens_inputs, reposi
     second = service.evaluate(replace(query, cursor=first.next_cursor))
     assert second.graph.records != first.graph.records
     assert validate_payload(repository, "lens-result", second.to_payload()) == []
-    for change in ({"focus": "example:architecture"}, {"aggregate": True}, {"limit": 2}, {"lens_id": "what-could-be-affected"}):
+    for change in ({"focus": "perspective:architecture"}, {"aggregate": True}, {"limit": 2}, {"lens_id": "what-could-be-affected"}):
         with pytest.raises(GraphAccessError, match="cursor"):
             service.evaluate(replace(query, cursor=first.next_cursor, **change))
     with pytest.raises(LensError, match="cursor"):
@@ -151,9 +151,9 @@ def test_references_do_not_supply_typed_support(lens_inputs, repository, tmp_pat
 
 def test_request_rejections_and_captured_registry(lens_service, lens_inputs, repository):
     snapshot, service = lens_service
-    query = LensQuery(snapshot.id, "example:architecture", "what-does-this-depend-on")
+    query = LensQuery(snapshot.id, "perspective:architecture", "what-does-this-depend-on")
     for change, code in [({"lens_id": "why-is-this-here"}, "unknown-lens"), ({"limit": 0}, "invalid-lens-query"),
-                         ({"focus": "example:system"}, "invalid-lens-query"),
+                         ({"focus": "model:system"}, "invalid-lens-query"),
                          ({"snapshot_id": "00000000-0000-4000-8000-000000000000"}, "snapshot-mismatch"),
                          ({"cursor": "garbage"}, "invalid-cursor")]:
         with pytest.raises(GraphAccessError) as error:

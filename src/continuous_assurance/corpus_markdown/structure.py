@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from pathlib import PurePosixPath
 import re
 
+from ..model_ids import perspective_id
 from ..semantic_areas.names import SLUG
 from ..source_layouts import classify_path
 from ..repository_files import ToolingConfigurationError
@@ -63,7 +64,6 @@ def raise_errors(errors):
 class SystemContext:
     repository: str
     root: str
-    namespace: str
     # Includes selected context records and declared Facet/Aspect addresses.
     targets: dict[str, ReferenceTarget]
     # Directly selected Perspective dependencies that passed context validation.
@@ -87,7 +87,7 @@ class SystemContext:
         captures = entry["captures"]
         area, kind, subject = (captures[key] for key in ("perspective", "facet_kind", "subject"))
         address = f"{kind}/{subject}"
-        perspective = f"{self.namespace}:{area}"
+        perspective = perspective_id(area)
         return f"{perspective}:{address}", f"{area}:{kind}", perspective
 
     def resolve(self, href: str, *, source: str, target_kind: str | tuple[str, ...] | None = None) -> str:
@@ -144,7 +144,7 @@ class SystemContext:
         ):
             raise StructureError(
                 "corpus.reference-unresolved",
-                "The corpus:/ target is absent from this selected repository root; use its qualified identity to reference another root.",
+                "The corpus:/ target is absent from the selected model.",
             )
         if (
             target.perspective

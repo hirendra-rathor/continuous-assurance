@@ -6,6 +6,7 @@ from pathlib import PurePosixPath
 
 from ..corpus_preparation.contexts import read_context_inventory
 from ..contract_validation.repository.semantic_area import manifest_members
+from ..model_ids import perspective_id
 from ..source_models import FileSelection
 from ..repository_files import AREA_REPOSITORY
 from ..source_layouts import classify_path
@@ -99,12 +100,10 @@ class ScopeIndex:
                 loaded.systems, layouts=dict(loaded.layouts),
             ).contexts
         self.roots = tuple(contexts)
-        self.namespace_owners = {}
         perspective_areas, dependencies = {}, {}
         for context in self.roots:
             for index, perspective in enumerate(context.value.get("perspective", [])):
                 identity = perspective["id"]
-                self.namespace_owners.setdefault(context.value["namespace"], set()).add(identity)
                 perspective_areas.setdefault(identity, set()).add(perspective["semantic_area"])
                 dependencies.setdefault(identity, set()).update(
                     dependency["target"] for dependency in perspective["depends_on"]
@@ -121,18 +120,6 @@ class ScopeIndex:
             identity: {"depends_on": [{"target": target} for target in sorted(targets)]}
             for identity, targets in sorted(dependencies.items())
         }
-        # A rejected context cannot supply a namespace. Other schema-valid
-        # contexts can still identify its repository as part of their system.
-        repositories = {}
-        for context in self.roots:
-            for system in context.value.get("modeled_system", []):
-                repositories.setdefault(system["id"], set()).update(system["repositories"])
-        self.repository_owners = {}
-        for context in self.roots:
-            owners = self.namespace_owners.get(context.value["namespace"], set())
-            for repository in repositories.get(context.value["system"], ()):
-                self.repository_owners.setdefault(repository, set()).update(owners)
-        self.uninterpreted_roots = self.systems - {context.source for context in self.roots}
         areas = {area.id: area for area in loaded.areas}
         self.known_areas = set(areas)
         self.area_owners = {}
@@ -206,14 +193,11 @@ class ScopeIndex:
             spans = self._span_owners(binding, position)
             if spans:
                 return subjects | spans
-            if any(binding.is_within_system(root) for root in self.uninterpreted_roots):
-                subjects.update(self.repository_owners.get(binding.repository, ()))
             local, paths = set(), set()
             for context in self.roots:
                 if not binding.is_within_system(context.source):
                     continue
-                namespace = context.value["namespace"]
-                local.update(self.namespace_owners.get(namespace, set()))
+                local.update(p["id"] for p in context.value.get("perspective", []))
                 if context.layout is None:
                     continue
                 relative = PurePosixPath(binding.path).relative_to(
@@ -221,7 +205,7 @@ class ScopeIndex:
                 )
                 perspective = _path_perspective(context.layout, relative)
                 if perspective is not None:
-                    identity = f'{namespace}:{perspective}'
+                    identity = perspective_id(perspective)
                     if identity in self.perspectives:
                         paths.add(identity)
             if paths or local:

@@ -10,9 +10,8 @@ available Git facts and distinguishes a directory outside Git from an unavailabl
 ## Preconditions And Result
 
 The caller supplies the source directory, declared source scope,
-modeler identity and optional package directory, and intended corpus, namespace,
-Modeled System, and source Repository identities. Titles are derived mechanically
-when omitted, and a canonical origin URL is retained when available. Reuse
+modeler identity and optional package directory, and source Repository ID. The graph uses
+the Repository title for the system unless the caller supplies a display title, and a canonical origin URL is retained when available. Reuse
 preserves existing labels and checks the supplied Repository locator and binding.
 
 Creation and association use the deterministic registry operations. Lookup

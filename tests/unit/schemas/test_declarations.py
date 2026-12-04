@@ -123,44 +123,44 @@ def test_file_bindings_use_repository_revision_without_file_digests(
     [
         (
             "qualifiedId",
-            "queue-system:architecture:decision/queue-capacity:choice",
+            "perspective:architecture:decision/queue-capacity:choice",
             "queue choice",
         ),
         (
             "qualifiedId",
-            "other-queue-system:architecture:decision/queue-capacity:choice",
+            "perspective:architecture:decision/queue-capacity:choice",
             "demo:../choice",
         ),
         ("kindId", "aspect", "Aspect"),
         ("kindId", "architecture:decision:choice", "architecture:"),
-        ("semanticAreaId", "area:architecture", "queue-system:architecture"),
+        ("semanticAreaId", "area:architecture", "perspective:architecture"),
         ("semanticAreaId", "area:state-design", "area:team/state-design"),
         ("facetKindId", "architecture:subsystem", "architecture:subsystem:boundary"),
         ("aspectKindId", "architecture:subsystem:boundary", "architecture:boundary"),
         (
             "perspectiveId",
-            "queue-system:architecture",
-            "queue-system:architecture:subsystem/queue",
+            "perspective:architecture",
+            "perspective:architecture:subsystem/queue",
         ),
         (
             "facetId",
-            "queue-system:architecture:subsystem/queue",
-            "queue-system:architecture/queue",
+            "perspective:architecture:subsystem/queue",
+            "perspective:architecture/queue",
         ),
         (
             "facetId",
-            "queue-system:architecture:workers/queue",
-            "queue-system:architecture:workers//queue",
+            "perspective:architecture:workers/queue",
+            "perspective:architecture:workers//queue",
         ),
         (
             "aspectId",
-            "queue-system:architecture:subsystem/queue:boundary",
+            "perspective:architecture:subsystem/queue:boundary",
             "architecture:queue:boundary",
         ),
         (
             "aspectId",
-            "queue-system:architecture:subsystem/queue:responsibility-allocation",
-            "queue-system:architecture:subsystem/queue:responsibilities//admission",
+            "perspective:architecture:subsystem/queue:responsibility-allocation",
+            "perspective:architecture:subsystem/queue:responsibilities//admission",
         ),
         ("version", "0.12.0", "01.2.0"),
         ("version", "0.1.0", "0.1.0-rc.1"),
@@ -209,7 +209,7 @@ def test_structured_content_preserves_types_and_unknown_knowledge(repository):
 
 
 def test_content_reference_has_one_explicit_encoding(repository):
-    value = {"next": {"$ref": "queue-system:domain:lifecycle/work:done"}}
+    value = {"next": {"$ref": "perspective:domain:lifecycle/work:done"}}
     assert (
         validate_payload(repository, "corpus-common", value, definition="content") == []
     )
@@ -224,22 +224,22 @@ def test_content_reference_has_one_explicit_encoding(repository):
     [
         {
             "form": "node",
-            "id": "queue-system:architecture",
+            "id": "perspective:architecture",
             "node_kind": "perspective",
             "content": {"title": "Architecture"},
         },
         {
             "form": "facet",
-            "id": "queue-system:architecture:decision/queue-capacity",
+            "id": "perspective:architecture:decision/queue-capacity",
             "facet_kind": "architecture:decision",
-            "owner": "queue-system:architecture",
+            "owner": "perspective:architecture",
             "content": {"title": "Decisions"},
         },
         {
             "form": "aspect",
-            "id": "queue-system:architecture:decision/queue-capacity:choice",
+            "id": "perspective:architecture:decision/queue-capacity:choice",
             "aspect_kind": "architecture:decision:choice",
-            "owner": "queue-system:architecture:decision/queue-capacity",
+            "owner": "perspective:architecture:decision/queue-capacity",
             "content": {
                 "choice": "Bounded queue",
                 "disposition": "adopted",
@@ -248,10 +248,10 @@ def test_content_reference_has_one_explicit_encoding(repository):
         },
         {
             "form": "relationship",
-            "id": "queue-system:architecture:decision/queue-capacity:relationships/governs",
-            "source": "queue-system:architecture:decision/queue-capacity:choice",
+            "id": "perspective:architecture:decision/queue-capacity:relationships/governs",
+            "source": "perspective:architecture:decision/queue-capacity:choice",
             "predicate": "architecture:governs",
-            "target": "queue-system:architecture:subsystem/queue:responsibility-allocation",
+            "target": "perspective:architecture:subsystem/queue:responsibility-allocation",
             "conditions": [],
             "evidence": [],
         },
@@ -287,26 +287,26 @@ def test_explicit_declaration_forms(repository, declaration):
         {
             "form": "aspect-table",
             "aspect_kind": "domain:lifecycle:state",
-            "owner": "queue-system:domain:lifecycle/work",
+            "owner": "perspective:domain:lifecycle/work",
         },
         {
             "form": "aspect",
             "encoding": "rows",
             "aspect_kind": "domain:lifecycle:state",
-            "owner": "queue-system:domain:lifecycle/work",
+            "owner": "perspective:domain:lifecycle/work",
         },
         {
             "form": "aspect",
             "encoding": "table",
             "aspect_kind": "domain:lifecycle:state",
-            "owner": "queue-system:domain:lifecycle/work",
+            "owner": "perspective:domain:lifecycle/work",
             "id": "demo:shared-row-id",
         },
         {
             "form": "aspect",
             "encoding": "section",
             "aspect_kind": "domain:lifecycle:state",
-            "owner": "queue-system:domain:lifecycle/work",
+            "owner": "perspective:domain:lifecycle/work",
         },
         {"form": "content-or-aspect", "owner": "demo:entry"},
     ],

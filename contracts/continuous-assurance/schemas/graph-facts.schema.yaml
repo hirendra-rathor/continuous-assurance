@@ -23,10 +23,10 @@ examples:
     registries: []
   complete: false
   nodes:
-  - id: queue-system:domain:lifecycle/work:state
+  - id: perspective:domain:lifecycle/work:state
     node_kind: aspect
     aspect_kind: domain:lifecycle:state
-    owner: queue-system:domain:lifecycle/work
+    owner: perspective:domain:lifecycle/work
     content: {label: Ready, terminal: false}
     evidence: []
     location:

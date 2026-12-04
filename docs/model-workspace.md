@@ -32,12 +32,23 @@ Linux when validation requires that bound. Read the
 [policy execution limits](corpus-integrity.md#policy-execution-limits) before
 selecting an externally supplied package.
 
-Choose the corpus, namespace, Modeled System, and source Repository identities
-explicitly. The corpus identity is a value such as `corpus:example`, independent
-of any enclosing storage directory. Titles are optional and can be derived from the supplied system ID and source
-directory name. Preparation records the observed Git branch or detached HEAD, commit when
+Choose the source Repository ID, for example `repo:example`. Preparation records it in
+`model/source.yaml` so evidence can refer to the source checkout. The model uses the
+repository title for the system unless you supply `--system-title`. Perspective IDs such as
+`perspective:architecture` are local to the selected model. Preparation records the observed Git branch or detached HEAD, commit when
 available, and whether working files have changes. A directory outside Git
 requires no branch. Dirty files require the user's informed consent.
+
+### Models created with an earlier layout
+
+Workspace preparation preserves existing files and rejects unsupported layouts. To retain an
+older model, keep its original checkout or commit. When converting a copy, use the selected
+layout and modeler, change Perspective IDs and dependency targets to `perspective:<area-name>`,
+and update all qualified links and evidence IDs together. The source repository binding stays
+in `model/source.yaml`. Remove the old context selectors and per-Perspective system references.
+A previous validation receipt identifies the old bytes. Keep it with the original records and
+validate the converted model before use. A successful content check does not qualify an old
+construction or maintenance baseline.
 
 ### Personal and shared models
 
@@ -95,9 +106,6 @@ ca modeler workspace prepare \
   --source-directory "$SOURCE_DIR" \
   --source-scope . \
   --modeler compact \
-  --corpus-id corpus:example \
-  --namespace example \
-  --system-id example:system \
   --repository-id repo:example
 ```
 
@@ -160,7 +168,6 @@ Successful output includes:
 | `source` | Source Repository identity, canonical directory, and relative scope. |
 | `model_root`, `context_path` | Resolved model directory and its context file. |
 | `modeler`, `modeler_root`, `area_root` | Selected package identity, revision, and resource paths. |
-| `corpus`, `namespace`, `system` | Validated context identities. |
 | `created` | Setup entries added during this invocation; `[]` when nothing changed. |
 
 These paths belong to the current invocation. Keep source files, the binding,

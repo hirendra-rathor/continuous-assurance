@@ -517,8 +517,6 @@ components:
       properties:
         source_root: {$ref: '#/components/schemas/CorpusSnapshotStatus/properties/workspace/properties/source_root'}
         model_root: {$ref: '#/components/schemas/CorpusSnapshotStatus/properties/workspace/properties/model_root'}
-        corpus_id: {$ref: '#/components/schemas/CorpusSnapshotStatus/properties/workspace/properties/corpus_id'}
-        system_id: {$ref: '#/components/schemas/CorpusSnapshotStatus/properties/workspace/properties/system_id'}
         modeler: {$ref: '#/components/schemas/CorpusSnapshotStatus/properties/workspace/properties/modeler'}
         configuration_error: {type: [string, 'null'], minLength: 1}
         reload: {$ref: '#/components/schemas/CorpusSnapshotStatus/properties/reload'}
@@ -526,13 +524,11 @@ components:
         properties:
           configuration_error: {type: 'null'}
       then:
-        required: [model_root, corpus_id, system_id, modeler]
+        required: [model_root, modeler]
       else:
         not:
           anyOf:
           - required: [model_root]
-          - required: [corpus_id]
-          - required: [system_id]
           - required: [modeler]
     CorpusSnapshotStatus:
       description: The corpus runtime returns this result from the shared snapshot builder. Graph and supporting-content
@@ -683,20 +679,12 @@ components:
           required:
           - source_root
           - model_root
-          - corpus_id
-          - system_id
           - modeler
           properties:
             source_root:
               type: string
               minLength: 1
             model_root:
-              type: string
-              minLength: 1
-            corpus_id:
-              type: string
-              minLength: 1
-            system_id:
               type: string
               minLength: 1
             modeler:

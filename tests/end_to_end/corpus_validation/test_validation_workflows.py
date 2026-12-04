@@ -9,7 +9,6 @@ import json
 import os
 import subprocess
 import sys
-from dataclasses import replace
 
 import pytest
 import yaml
@@ -17,10 +16,9 @@ import yaml
 from continuous_assurance import corpus_validation
 from continuous_assurance.corpus_snapshots import preparation as snapshot_preparation
 from continuous_assurance.contract_validation.schemas import validate_payload
-from continuous_assurance.corpus_sources import RepositorySelection, SourceChangedError
-from continuous_assurance.source_models import FileSelection
+from continuous_assurance.corpus_sources import SourceChangedError
 from tests.toolchain_test_support import copy_toolchain
-from tests.contract_test_support import corpus_state, initialize_git_repository
+from tests.contract_test_support import corpus_state
 
 
 @pytest.fixture
@@ -103,7 +101,7 @@ def test_cross_perspective_failures_have_source_locations(validation_inputs, com
     if fault == "direction":
         context["perspective"][0]["depends_on"] = []
         context["perspective"][1]["depends_on"] = [
-            {"target": "queue-system:architecture"},
+            {"target": "perspective:architecture"},
         ]
     elif fault == "version":
         context["perspective"][0]["version"] = "0.9.0"
@@ -158,7 +156,7 @@ def test_mixed_inputs_cannot_pass_integrated_validation(validation_inputs, monke
     assert report["outcome"] == "fail" and report["coverage"] == "partial"
     assert report["execution"]["projection"] is None
     assert report["scope"]["perspectives"] == [
-        "queue-system:architecture", "queue-system:domain",
+        "perspective:architecture", "perspective:domain",
     ]
     assert "corpus.compilation-input-invalid" in {d["code"] for d in report["diagnostics"]}
     assert report["execution"]["graph"]["completed"] == []
@@ -216,7 +214,7 @@ def test_same_release_partial_maintenance_checks_retained_content(validation_inp
 
 
 @pytest.fixture
-def two_systems(validation_inputs):
+def two_models(validation_inputs):
     inputs = validation_inputs
     originals = {p.relative_to(inputs.corpus): p.read_text()
                  for p in inputs.corpus.rglob("*") if p.is_file() and ".git" not in p.parts}
@@ -225,7 +223,6 @@ def two_systems(validation_inputs):
             target = inputs.corpus / system / relative
             target.parent.mkdir(parents=True, exist_ok=True)
             if system == "batch":
-                text = text.replace("queue-system", "batch-system").replace("demo:evidence/design", "demo:evidence/batch")
                 # Distinct bound sources share a capture repository; source.yaml
                 # owns modeled Repository identity, independently of capture provenance.
                 text = text.replace("repo:corpus", "repo:batch")
@@ -235,134 +232,49 @@ def two_systems(validation_inputs):
     return inputs
 
 
-def test_missing_context_does_not_expand_cli_scope(two_systems, command):
-    inputs = two_systems
-    (inputs.corpus / "stray").mkdir()
-    (inputs.corpus / "stray/unrelated.md").write_text("Unselected Markdown")
-    (inputs.corpus / "queue/corpus-context.yaml").unlink()
-    inputs.commit()
-    failed = command("--system", "queue/corpus-context.yaml")
-    assert failed["outcome"] == "fail" and failed["coverage"] == "partial"
-    assert failed["scope"] == {"files": [], "perspectives": []}
-    mixed = command("--system", "queue/corpus-context.yaml", "--system", "batch/corpus-context.yaml")
-    assert mixed["outcome"] == "fail" and mixed["coverage"] == "partial"
-    assert len(mixed["scope"]["files"]) == 3
-    assert all(f["path"].startswith("batch/") for f in mixed["scope"]["files"])
-    assert mixed["scope"]["perspectives"] == ["batch-system:architecture", "batch-system:domain"]
-    assert "source-structure" in mixed["execution"]["source"]["completed"]
-    assert "source-declarations" not in mixed["execution"]["source"]["blocked"]
-    assert not any(d.get("location", {}).get("path") == "stray/unrelated.md"
-                   for d in mixed["diagnostics"])
-
-
-@pytest.mark.parametrize("independent_fault", [False, True])
-def test_unsupported_layout_preserves_independent_system_validation(two_systems, command, independent_fault):
-    inputs = two_systems
-    inputs.edit("batch/corpus-context.yaml", "layout_version: 0.8.0", "layout_version: 9.0.0")
-    if independent_fault:
-        inputs.edit("queue/architecture/decision/queue-capacity.md", "\nadopted\n", "\ninvalid\n")
-    report = command("--system", "queue/corpus-context.yaml", "--system", "batch/corpus-context.yaml")
-    assert report["outcome"] == "fail" and report["coverage"] == "partial"
-    expected = {"corpus.context-invalid"}
-    if independent_fault:
-        expected.add("corpus.field-value-invalid")
-    codes = {d["code"] for d in report["diagnostics"]}
-    if independent_fault:
-        # Invalid content also invalidates its real references in the same system.
-        assert expected <= codes
-    else:
-        assert codes == expected
-    mismatch = next(d for d in report["diagnostics"] if d["code"] == "corpus.context-invalid")
-    assert mismatch["location"]["path"] == "batch/corpus-context.yaml"
-    assert [d for d in report["diagnostics"]
-            if d.get("location", {}).get("path", "").startswith("batch/")] == [mismatch]
-    scopes = {p["perspective"]: p for p in report["perspectives"]}
-    assert set(scopes) == {f"{system}-system:{perspective}"
-                           for system in ("queue", "batch") for perspective in ("domain", "architecture")}
-    assert scopes["queue-system:domain"]["available"]
-    assert scopes["queue-system:architecture"]["available"] is not independent_fault
-    for identity, perspective in scopes.items():
-        if identity.startswith("batch-system:"):
-            assert not perspective["available"]
-            assert mismatch in perspective["diagnostics"]
-        else:
-            assert mismatch not in perspective["diagnostics"]
-
-
-@pytest.mark.parametrize("failure", ["schema", "yaml"])
-def test_untrusted_context_blocks_possible_same_repository_contributors(two_systems, command, failure):
-    inputs = two_systems
-    path = inputs.corpus / "batch/corpus-context.yaml"
-    if failure == "schema":
-        value = yaml.safe_load(path.read_text())
-        value["unexpected"] = "Invalid context metadata"
-        path.write_text(yaml.safe_dump(value, sort_keys=False))
-    else:
-        path.write_text("invalid: [\n")
-    inputs.commit()
-    report = command("--system", "queue/corpus-context.yaml", "--system", "batch/corpus-context.yaml")
-    assert report["outcome"] == "fail" and report["coverage"] == "partial"
-    code = "corpus.schema-invalid" if failure == "schema" else "corpus.context-invalid"
-    fault, = [d for d in report["diagnostics"] if d["code"] == code]
-    assert fault["location"]["path"] == "batch/corpus-context.yaml"
-    scopes = {p["perspective"]: p for p in report["perspectives"]}
-    assert set(scopes) == {"queue-system:architecture", "queue-system:domain"}
-    for perspective in scopes.values():
-        assert not perspective["available"]
-        assert perspective["compilation"] == "partial"
-        assert fault in perspective["diagnostics"]
-
+def test_cli_selects_one_model_even_when_the_checkout_stores_two(two_models, command):
+    for root in ("queue", "batch"):
+        report = command("--context", root + "/corpus-context.yaml")
+        assert report["outcome"] == "pass", report["diagnostics"]
+        assert report["scope"]["perspectives"] == ["perspective:architecture", "perspective:domain"]
+        assert all(f["path"].startswith(root + "/") for f in report["scope"]["files"])
+    mixed = command("--context", "queue/corpus-context.yaml", "--context", "batch/corpus-context.yaml")
+    assert mixed["outcome"] == "fail"
+    assert any(d["code"] == "corpus.input-selection-invalid" for d in mixed["diagnostics"])
+    assert mixed["scope"] == {"files": [], "perspectives": []}
 
 @pytest.mark.parametrize("release", ["0.2.2", "0.3.0"])
-def test_area_upgrade_checks_all_applicable_perspectives_and_retained_content(two_systems, command, release):
-    inputs = two_systems
-    flags = ["--system", "queue/corpus-context.yaml", "--system", "batch/corpus-context.yaml"]
-    initial = command(*flags)
-    assert initial["outcome"] == "pass", initial
-    assert len(initial["scope"]["perspectives"]) == 4
-    assert len(initial["scope"]["files"]) == 6
-    manifest = inputs.tooling / "modelers/compact/semantic-areas/architecture/manifest.yaml"
-    value = yaml.safe_load(manifest.read_text())
-    value["version"] = release
-    manifest.write_text(yaml.safe_dump(value, sort_keys=False))
-    policy = inputs.tooling / "modelers/compact/semantic-areas/architecture/validation-policy/graph.rego"
-    policy.write_text(policy.read_text() + '''
+def test_area_upgrade_checks_the_governing_release_and_retained_content(validation_inputs, command, release):
+    inputs = validation_inputs
+    baseline = command()
+    assert baseline["outcome"] == "pass"
+    area = inputs.tooling / "modelers/compact/semantic-areas/architecture"
+    manifest = area / "manifest.yaml"
+    manifest.write_text(yaml.safe_dump({**yaml.safe_load(manifest.read_text()), "version": release}))
+    policy = area / "validation-policy/graph.rego"
+    policy.write_text(policy.read_text() + """
 diagnostics contains issue(node, "architecture.boundary-scope-too-short", "The upgraded contract requires at least 100 characters of scope explanation.") if {
     some node in input.nodes
     node.aspect_kind == "architecture:subsystem:boundary"
     count(node.content.scope._text) < 100
 }
-''')
-
-    def adopt(system):
-        context_path = inputs.corpus / system / "corpus-context.yaml"
-        context = yaml.safe_load(context_path.read_text())
-        context["perspective"][0]["version"] = release
-        context_path.write_text(yaml.safe_dump(context, sort_keys=False))
-
-    adopt("queue")
+""")
+    mismatch = command()
+    assert mismatch["outcome"] == "fail"
+    assert any(d["code"] == "corpus.context-invalid" and d["location"]["path"] == "corpus-context.yaml"
+               for d in mismatch["diagnostics"])
+    context_path = inputs.corpus / "corpus-context.yaml"
+    context = yaml.safe_load(context_path.read_text())
+    next(p for p in context["perspective"] if p["id"] == "perspective:architecture")["version"] = release
+    context_path.write_text(yaml.safe_dump(context))
     inputs.commit()
-    mixed = command(*flags)
-    assert mixed["outcome"] == "fail"
-    assert any(
-        d["code"] == "corpus.context-invalid"
-        and d["location"]["path"] == "batch/corpus-context.yaml"
-        for d in mixed["diagnostics"]
-    )
-    adopt("batch")
-    inputs.commit()
-    relabelled = command(*flags)
-    findings = [d for d in relabelled["diagnostics"] if d["code"] == "architecture.boundary-scope-too-short"]
-    assert {d["subject"] for d in findings} == {
-        "queue-system:architecture:subsystem/queue:boundary",
-        "batch-system:architecture:subsystem/queue:boundary",
-    }
-    assert relabelled["coverage"] == "complete" and relabelled["outcome"] == "fail"
-    for system in ("queue", "batch"):
-        inputs.edit(f"{system}/architecture/subsystem/queue.md",
-                    "Admit work into the queue and make admitted work available to workers.",
-                    "Admit work into the queue and make admitted work available to workers. The boundary includes admission and overload handling only.")
-    conforming = command(*flags)
-    assert conforming["outcome"] == "pass", conforming
-    assert conforming["scope"] == initial["scope"]
+    adopted = command()
+    assert adopted["coverage"] == "complete" and adopted["outcome"] == "fail"
+    assert {d["subject"] for d in adopted["diagnostics"] if d["code"] == "architecture.boundary-scope-too-short"} == {
+        "perspective:architecture:subsystem/queue:boundary"}
+    inputs.edit("architecture/subsystem/queue.md",
+                "Admit work into the queue and make admitted work available to workers.",
+                "Admit work into the queue and make admitted work available to workers. The boundary includes admission and overload handling only.")
+    conforming = command()
+    assert conforming["outcome"] == "pass" and conforming["scope"] == baseline["scope"]
     assert next(a["version"] for a in conforming["inputs"]["areas"] if a["id"] == "area:architecture") == release

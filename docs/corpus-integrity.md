@@ -39,12 +39,12 @@ applies to those inputs. Reviewers assess semantic accuracy, and the operator de
 publication.
 
 For an explicit filesystem model root, use
-`--corpus-root /path/to/model --corpus-id repo:example`. Supply the source Repository identity
+`--corpus-root /path/to/model --repository-id repo:example`. Supply the source Repository identity
 declared by the model. For a prepared model, the default context path is
-`model/corpus-context.yaml`. Repeat `--system` to select independent system roots if needed. A
-filesystem capture includes untracked and ignored model files within the selected roots.
+`model/corpus-context.yaml`. Use `--context PATH` if the model lives elsewhere in the checkout.
+A filesystem capture includes untracked and ignored files within the selected model.
 
-Each `--system` value must be a canonical path relative to the selected corpus root.
+The `--context` value must be a canonical path relative to the selected corpus root.
 Use `/` between nonempty path segments, with no absolute or drive-prefixed path,
 `.` or `..` segments, backslashes, or control characters. For example, use
 `model/corpus-context.yaml` without a leading `./`.
@@ -56,7 +56,7 @@ prepared payload at the root of its repository.
 
 ```sh
 ca validate --corpus-root /path/to/corpus --revision HEAD \
-  --corpus-id repo:example --system model/corpus-context.yaml --format json
+  --repository-id repo:example --context model/corpus-context.yaml --format json
 ```
 
 Use the repository identity declared by the model and the path relative to the corpus checkout.

@@ -129,7 +129,7 @@ def record_validation(workspace):
     attempt = uuid4().hex
     validation = {"schema": schema_id("model-lifecycle-validation"), "attempt": attempt,
                   "basis": basis, "software_release": software_release(), "checks": checks}
-    qualification = {"corpus": model.context["corpus"], "attempt": attempt, "status": "complete",
+    qualification = {"attempt": attempt, "status": "complete",
         "outcome": "pass", "coverage": "complete", "source_revision": {
             "repository": model.binding["repository"], "commit": model.binding["target_commit"]},
         "model_storage": observation["model_storage"], "software_release": software_release(),

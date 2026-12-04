@@ -180,8 +180,8 @@ def test_missing_target_preserves_independent_findings_and_partial_coverage(
     inputs = integrity_inputs
     inputs.edit(
         "corpus-context.yaml",
-        "target: queue-system:domain",
-        "target: queue-system:missing",
+        "target: perspective:domain",
+        "target: perspective:missing",
     )
     plan, compiled = prepare(inputs)
     assert not compiled.graph_facts["complete"]
@@ -531,7 +531,7 @@ def test_uncheckable_dependency_versions_block_coverage(integrity_inputs, field)
     inputs = integrity_inputs
     plan, compiled = prepare(inputs)
     graph = deepcopy(compiled.graph_facts)
-    next(n for n in graph["nodes"] if n["id"] == "queue-system:domain")[
+    next(n for n in graph["nodes"] if n["id"] == "perspective:domain")[
         "content"
     ][field] = "0.1"
     result = evaluate_graph(graph, plan, tooling_root=inputs.tooling)
@@ -674,7 +674,7 @@ def test_requested_perspective_must_exist_in_the_checked_scope(integrity_inputs,
     inputs = integrity_inputs
     plan, compiled = prepare(inputs)
     scope = {
-        "perspectives": ["queue-system:missing"],
+        "perspectives": ["perspective:missing"],
         "files": [f.binding() for f in plan.corpus_files],
     }
     operation, facts = (
@@ -701,7 +701,7 @@ def test_partial_facts_do_not_claim_requested_perspectives_are_absent(
         facts.update(nodes=[], claims=[], structural_edges=[], content_references=[])
     scope = {
         "files": [f.binding() for f in plan.corpus_files],
-        "perspectives": ["queue-system:not-yet-projected"],
+        "perspectives": ["perspective:not-yet-projected"],
     }
     operation = evaluate_source if phase == "source" else evaluate_graph
     result = operation(facts, plan, scope, tooling_root=inputs.tooling)
@@ -731,7 +731,7 @@ def test_failed_source_decoding_does_not_invent_a_scope_error(
     )
     scope = {
         "files": [f.binding() for f in plan.corpus_files],
-        "perspectives": ["queue-system:architecture"],
+        "perspectives": ["perspective:architecture"],
     }
     result = evaluate_source(
         compiled.source_facts, plan, scope, tooling_root=inputs.tooling

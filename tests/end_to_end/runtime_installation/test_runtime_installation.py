@@ -284,7 +284,7 @@ def test_in_place_wheel_upgrade_and_plugin_recovery(tmp_path, tmp_path_factory, 
     assert binary.is_relative_to(runtime) and not (runtime / 'bin/opa').exists()
     fixture = repo / 'modelers/compact/qualification/fixtures/parcel-desk'
     validate = [python, '-I', '-m', 'continuous_assurance', 'validate-model',
-                '--corpus-root', fixture, '--corpus-id', 'repo:fixture', '--format', 'json']
+                '--corpus-root', fixture, '--repository-id', 'repo:fixture', '--format', 'json']
     saved_binary = binary.rename(binary.with_suffix(".saved"))
     try:
         blocked = doctor("--plugin-root", skills.parent, ok=False, OPA=str(tmp_path / "absent"))

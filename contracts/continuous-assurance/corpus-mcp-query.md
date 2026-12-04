@@ -121,12 +121,9 @@ justify a no-impact conclusion.
 ## Workspace And Snapshot Context
 
 Stdio `corpus_snapshot` adds a workspace `selection_context` to the shared
-description. Its canonical `source_root` and `model_root`, `corpus_id`,
-`system_id`, `modeler`, and `repository_ids` describe the snapshot's fixed
-selection. The repository list contains every Repository declared by the selected
-Modeled System, including Repositories other than the locally bound checkout.
-Use these IDs as graph selectors. It supplies no catalog
-identity or monitored publication branch.
+description. Its canonical `source_root` and `model_root` identify the selected directories,
+`modeler` identifies the package, and `repository_ids` contains the single source repository
+available for graph selection. Perspective and Facet addresses resolve within this snapshot.
 
 When applicable, the description and `corpus_status` retain the shared reader's `qualification`.
 Its `validation` identifies the producer's latest passing whole-model record.
@@ -643,9 +640,9 @@ require the corresponding figures to be updated.
 
 | Bounded example | Dictionary | Repeated endpoint metadata |
 | --- | ---: | ---: |
-| Three connections | 2,507 | 3,849 |
-| Three alternative one-edge paths | 2,731 | 6,152 |
-| One rollup with three supports | 2,537 | 4,108 |
+| Three connections | 2,579 | 3,961 |
+| Three alternative one-edge paths | 2,815 | 6,348 |
+| One rollup with three supports | 2,605 | 4,224 |
 
 These examples demonstrate deduplication when endpoints recur. Adding useful
 labels can still increase a response relative to one containing only IDs.
@@ -666,8 +663,8 @@ possible existing query sequence.
 
 | Selection | Context calls / bytes | Focused calls / bytes | Batched calls / bytes | Whole-Facet calls / bytes |
 | --- | ---: | ---: | ---: | ---: |
-| One Aspect | 1 / 5,757 | 5 / 7,825 | 5 / 8,427 | 5 / 9,635 |
-| Two Aspects | 1 / 6,876 | 7 / 12,763 | 7 / 13,365 | 7 / 14,573 |
+| One Aspect | 1 / 5,731 | 5 / 7,792 | 5 / 8,392 | 5 / 9,608 |
+| Two Aspects | 1 / 6,847 | 7 / 12,702 | 7 / 13,302 | 7 / 14,518 |
 
 The same real fixture reconciles report counts against complete inventories in
 the selected Perspective. The table records tool calls and response bytes across
@@ -678,8 +675,8 @@ retains the individual supporting records. These are different levels of detail.
 
 | Report | Supporting inventory calls / bytes | Report calls / bytes |
 | --- | ---: | ---: |
-| Populated kinds | 1 / 2,171 | 1 / 1,786 |
-| Connection counts | 1 / 6,289 | 1 / 2,384 |
+| Populated kinds | 1 / 2,152 | 1 / 1,783 |
+| Connection counts | 1 / 6,232 | 1 / 2,381 |
 
 Schema tests MUST cover request constraints, optional defaults, typed knowledge, result
 families, completion states, errors, and vocabulary-independent references.

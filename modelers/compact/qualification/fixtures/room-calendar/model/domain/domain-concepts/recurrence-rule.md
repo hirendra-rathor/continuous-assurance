@@ -8,8 +8,8 @@ A recurrence rule specifies the number of days between bookings and how many add
 
 ### evidence
 
-- [RecurrenceRule](corpus:calendar:recurrence)
-- [Repeated bookings](corpus:calendar:repeat)
+- [RecurrenceRule](corpus:evidence:recurrence)
+- [Repeated bookings](corpus:evidence:repeat)
 
 ## relationships
 

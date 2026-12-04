@@ -16,7 +16,7 @@ This account covers conversion and callback invocation within `convert`. Reading
 
 ### evidence
 
-- [convert](corpus:converter:convert)
+- [convert](corpus:evidence:convert)
 
 ## relationships
 

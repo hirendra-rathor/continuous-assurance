@@ -17,7 +17,7 @@ and maintain. Corpus authors work in Markdown because explanatory knowledge,
 rationale, and local structure remain natural to produce and review there.
 The authored Markdown expresses the Corpus Graph. Deterministic compilation
 makes that structure available for integrity checks, impact analysis,
-cross-repository navigation, and question answering.
+navigation within the model, and question answering.
 
 ## Domain Intents
 
@@ -37,9 +37,8 @@ intent without reusing its identifier for a different outcome.
    validation, storage, and consumption MUST preserve the meaning and ownership
    of authored claims. A derived layer or Corpus Consumer cannot silently add,
    redefine, or repair corpus knowledge.
-4. **DI-04 — Modeling axes and ownership remain explicit.** Repository,
-   Modeled System, and Semantic Area MUST remain independent identities; a
-   Perspective applies one Semantic Area to one Modeled System, and its
+4. **DI-04 — Modeling axes and ownership remain explicit.** Each model describes one system in one source repository. A
+   Perspective applies one Semantic Area to that system. Its
    containment and canonical claim ownership remain inspectable without
    forcing all relationships into a tree.
 5. **DI-05 — Semantic Areas remain reusable and evolvable.** Each Semantic Area
@@ -71,7 +70,7 @@ intent without reusing its identifier for a different outcome.
 | --- | --- |
 | **Repository** | A versioned source and provenance container. A Repository supplies evidence for modeling but is not itself a Modeled System. |
 | **Modeler** | An independently maintained grouping of Semantic Areas and modeling workflows for constructing and maintaining a Corpus. The compact modeler is available; detailed modeling is reserved for a future implementation. Modeler identity remains distinct from package availability. |
-| **Modeled System** | The bounded software system whose knowledge the Corpus represents. It is the slice of the world selected for the product's current modeling work; a subsystem may be a Modeled System when it is the chosen boundary. One Repository may support several Modeled Systems, and one Modeled System may use sources from several Repositories. |
+| **Modeled System** | The bounded software system whose knowledge the Corpus represents. It is the slice of the world selected for the product's current modeling work; a subsystem may be a Modeled System when it is the chosen boundary. Each model draws its system boundary within one source repository. Users may keep independent models of the same repository. |
 | **Semantic Area** | A coherent scope of concepts and relationships with an ownership boundary. It governs a Semantic Model, Representation Profile, and Validation Policy that can be applied to many Modeled Systems, together with its dependencies on other Semantic Areas. |
 | **Semantic Model** | The explicit definition of a Semantic Area's concepts, their meanings, relationships, and constraints. It states the competency questions, boundaries, and dependencies that explain the scope of that knowledge. |
 | **Perspective** | One named Semantic Area applied to one Modeled System. Use a qualified name such as **Architecture Perspective** when the Semantic Area is not already clear. |
@@ -139,20 +138,16 @@ corpus acquisition, source-to-corpus branch selection, Git history, and publicat
 
 ## Semantic Organization
 
-Within a Corpus, the domain has three independent navigation axes:
+Each model distinguishes three responsibilities.
 
 - **Repository** identifies where source and provenance originate.
 - **Modeled System** identifies the bounded system being modeled.
 - **Semantic Area**, together with its version, identifies the reusable kind of
   knowledge being applied.
 
-A Perspective is the application of one Semantic Area to one Modeled System.
-It is therefore not equivalent to either a Repository or a Modeled System.
-The Repository view groups the Modeled Systems for which that Repository
-provides source; the grouping does not merge their identities.
-Corpus Consumers MUST preserve these axes independently so a user can compare
-one Semantic Area across several Modeled Systems, several Semantic Areas within
-one Modeled System, or the contribution of several Repositories.
+A Perspective applies one Semantic Area to the selected system. A reader can explore several
+Perspectives of that system and follow their claims back to the source Repository. To explore
+another system or another model of the same repository, the reader selects that model separately.
 
 Within a Perspective, the primary containment order is:
 

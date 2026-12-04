@@ -24,10 +24,10 @@ This internal participant owns `Adapter.post` and its caller-facing body represe
 
 ### evidence
 
-- [Adapter.post](corpus:parcel-desk:adapter)
+- [Adapter.post](corpus:evidence:adapter)
 
 ## relationships
 
 | Key | Source | Predicate | Target | Context | Conditions | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| desk-setting | [Source](corpus:/architecture/architectural-participants/adapter.md#role-and-scope) | architecture:participates-in-context | [Target](corpus:/architecture/system-context/example.md#system-boundary-and-context) | This participant operates inside the composed desk boundary in the inspected command-line setting. | None. | [Composition](corpus:parcel-desk:construct) [Launch](corpus:parcel-desk:launch) |
+| desk-setting | [Source](corpus:/architecture/architectural-participants/adapter.md#role-and-scope) | architecture:participates-in-context | [Target](corpus:/architecture/system-context/example.md#system-boundary-and-context) | This participant operates inside the composed desk boundary in the inspected command-line setting. | None. | [Composition](corpus:evidence:construct) [Launch](corpus:evidence:launch) |

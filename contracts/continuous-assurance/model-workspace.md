@@ -4,8 +4,7 @@ A user can associate a Git clone with one active model directory. That
 directory contains `model/` and the lifecycle records that accompany it.
 The [workspace layout](corpus-layout-release-resources.yaml) defines its
 members. Under the [model lifecycle contract](model-lifecycle.md#captured-metadata),
-`model/corpus-context.yaml` identifies the Corpus, Modeled System, modeler,
-and Perspectives. `model/source.yaml` identifies the Repository, scope, and
+`model/corpus-context.yaml` selects the modeler and declares the model’s Perspectives. `model/source.yaml` identifies the Repository, scope, and
 source observations. Both files travel with the model.
 
 ## Clone Registry And Private State

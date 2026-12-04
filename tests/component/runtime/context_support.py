@@ -17,7 +17,6 @@ class ControlledWorkspace:
     def __init__(self, identity="first"):
         self.identity = identity
         self.context = {"source_root": "/source", "model_root": "/source/.assurance",
-                        "corpus_id": "corpus:example", "system_id": "example:system",
                         "modeler": {"id": "compact", "revision": 1}}
         self.owner = self
         self.replacement = self
@@ -34,7 +33,7 @@ class ControlledWorkspace:
 
 
 def build_result(identity="first"):
-    availability = [{"perspective": "example:design", "available": True}]
+    availability = [{"perspective": "perspective:design", "available": True}]
     snapshot = SimpleNamespace(id=identity, build_id="build-" + identity,
                                availability=availability)
     return SimpleNamespace(id=snapshot.build_id, snapshot=snapshot,

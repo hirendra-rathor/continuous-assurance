@@ -37,12 +37,12 @@ try {
   const ends = await page.$$eval('[data-category="relationship-claim"] .ca-reading-connection a', nodes => nodes.filter(n => n.closest('article').querySelector('[title="subsystem-interfaces:binds-provider"]')).map(n => n.title));
   assert.equal(ends.length, 4);
   for (let index = 0; index < ends.length; index += 2) {
-    assert.equal(ends[index], "example:subsystem-interfaces:interfaces/example:interface-definition");
-    assert.equal(ends[index + 1], "example:architecture:architectural-participants/example:role-and-scope");
+    assert.equal(ends[index], "perspective:subsystem-interfaces:interfaces/example:interface-definition");
+    assert.equal(ends[index + 1], "perspective:architecture:architectural-participants/example:role-and-scope");
   }
   await enter(outgoing);
   await view("facet-connection");
-  assert(await page.$$eval('[data-category="relationship-claim"] .ca-reading-connection a:first-child', nodes => nodes.every(n => n.title === "example:architecture:architectural-participants/example:role-and-scope")));
+  assert(await page.$$eval('[data-category="relationship-claim"] .ca-reading-connection a:first-child', nodes => nodes.every(n => n.title === "perspective:architecture:architectural-participants/example:role-and-scope")));
   assert.equal(await page.$eval(outgoing, node => node.getAttribute("aria-current")), "page");
 
   await enter(incoming);
@@ -79,7 +79,7 @@ try {
   await page.$$eval('[data-category="relationship-claim"]', nodes => nodes.find(n => n.querySelector('[title="subsystem-interfaces:binds-provider"]')).querySelector('a').dataset.providerLink = 'true');
   await enter('[data-provider-link]');
   await view("facet");
-  assert(new URL(page.url()).searchParams.get("facet_id").startsWith("example:subsystem-interfaces:"));
+  assert(new URL(page.url()).searchParams.get("facet_id").startsWith("perspective:subsystem-interfaces:"));
   assert.match(new URL(page.url()).hash, /^#line-\d+$/);
   assert(await page.$(new URL(page.url()).hash));
 
@@ -87,20 +87,20 @@ try {
   query.pathname = "/continuous-assurance/facet-connection/";
   query.searchParams.delete("direction"); query.searchParams.delete("category");
   query.searchParams.delete("support_limit"); query.searchParams.set("aggregate", "false");
-  query.searchParams.set("focus_id", "example:domain:domain-rules/example:rule-definition");
+  query.searchParams.set("focus_id", "perspective:domain:domain-rules/example:rule-definition");
   await page.goto(query.href);
   await view("facet-connection");
   await openQuestion(query.searchParams.get('focus_id'), 'what-verifies-this');
   assert.equal(await page.$eval('.ca-reading-header h1', node => node.textContent), "What tests target this?");
   const links = await page.$$eval('[data-category="relationship-claim"] .ca-reading-connection a', nodes => nodes.map(n => ({ id: n.title, href: n.href })));
-  assert.equal(links[0].id, "example:verification:tests/example:verification-approach");
+  assert.equal(links[0].id, "perspective:verification:tests/example:verification-approach");
   assert.match(new URL(links[0].href).hash, /^#line-\d+$/);
   assert.equal(links[1].id, query.searchParams.get("focus_id"));
   assert.match(new URL(links[1].href).hash, /^#line-\d+$/);
   await enter('[data-category="relationship-claim"] .ca-reading-connection a');
   await view("facet");
-  assert.equal(new URL(page.url()).searchParams.get("facet_id"), "example:verification:tests/example");
-  query.searchParams.set("focus_id", "example:domain:required-capabilities/example:capability-description");
+  assert.equal(new URL(page.url()).searchParams.get("facet_id"), "perspective:verification:tests/example");
+  query.searchParams.set("focus_id", "perspective:domain:required-capabilities/example:capability-description");
   await page.goto(query.href);
   await view("facet-connection");
   await openQuestion(query.searchParams.get('focus_id'), 'how-is-this-realized');

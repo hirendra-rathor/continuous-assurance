@@ -21,11 +21,11 @@ def validation_inputs(lens_inputs):
     context_path = inputs.corpus / "source-references.yaml"
     context = yaml.safe_load(context_path.read_text())
     context["source_reference"].append({**context["source_reference"][0],
-        "id": "demo:evidence/benchmark", "title": "Independent claim benchmark"})
+        "id": "evidence:benchmark", "title": "Independent claim benchmark"})
     context_path.write_text(yaml.safe_dump(context, sort_keys=False))
     source = inputs.corpus / "subsystem-design/local-capabilities/example.md"
     article, table = source.read_text().split("\n## relationships")
-    source.write_text(article + "\n## relationships" + table.replace("example:put", "demo:evidence/benchmark"))
+    source.write_text(article + "\n## relationships" + table.replace("evidence:put", "evidence:benchmark"))
     inputs.commit()
     return inputs
 

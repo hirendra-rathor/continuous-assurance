@@ -163,7 +163,7 @@ def test_stdio_queries_and_process_isolation(recorded_workspace, tmp_path):
                 assert payload["selection_context"]["source_root"] == str(workspace.source_root)
                 assert payload["provenance"]["analyzed_source_revision"] == health["source_revision"]["commit"]
             assert status["snapshot_id"] == snapshot.id
-            assert description["selection_context"]["repository_ids"] == list(workspace.repository_ids)
+            assert description["selection_context"]["repository_ids"] == [workspace.bound_repository]
             for assertion in (assert_focused_context, assert_graph_support, assert_scoped_connections,
                               assert_inventory_reports, assert_registry_queries, assert_empty_path_queries,
                               assert_search_queries):

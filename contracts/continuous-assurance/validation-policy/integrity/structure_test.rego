@@ -41,7 +41,7 @@ test_local_source_reference_rejects_invalid_fields_paths_and_repository if {
 
 test_context_fields_and_types_are_closed if {
 	p := f.perspective("domain")
-	contents := [object.remove(p.content, {"version"}), object.union(p.content, {"version": 1}), object.union(p.content, {"extra": "field"}), object.union(p.content, {"depends_on": [{"target": "queue:domain", "accepts": ">=0.1.0"}]})]
+	contents := [object.remove(p.content, {"version"}), object.union(p.content, {"version": 1}), object.union(p.content, {"extra": "field"}), object.union(p.content, {"depends_on": [{"target": "perspective:domain", "accepts": ">=0.1.0"}]})]
 	every content in contents {
 		actual := rules.diagnostics with input as object.union(partial, {"nodes": [object.union(object.remove(p, {"content"}), {"content": content})], "claims": [], "structural_edges": []})
 		f.codes(actual) == {"corpus.graph-structure-invalid"}
@@ -49,7 +49,7 @@ test_context_fields_and_types_are_closed if {
 }
 
 test_missing_dependency_and_content_reference_targets if {
-	p := object.union(partial, {"structural_edges": [f.dependency("queue:architecture", "queue:missing")], "nodes": array.concat(f.payload.nodes, [object.union(f.aspect("c"), {"content": {"reference": {"$ref": "source:missing"}}})])})
+	p := object.union(partial, {"structural_edges": [f.dependency("perspective:architecture", "perspective:missing")], "nodes": array.concat(f.payload.nodes, [object.union(f.aspect("c"), {"content": {"reference": {"$ref": "source:missing"}}})])})
 	actual := rules.diagnostics with input as p
 	f.codes(actual) == {"corpus.graph-reference-unresolved"}
 	count(actual) == 2
@@ -83,7 +83,7 @@ test_duplicate_claims_and_node_claim_collisions if {
 }
 
 test_typed_references_are_not_coerced if {
-	every value in [{"$ref": 3}, {"$ref": ""}, {"$ref": "queue:domain", "label": "extra"}] {
+	every value in [{"$ref": 3}, {"$ref": ""}, {"$ref": "perspective:domain", "label": "extra"}] {
 		n := object.union(f.aspect("a"), {"content": {"reference": value}})
 		actual := rules.diagnostics with input as object.union(partial, {"nodes": [n], "claims": [], "structural_edges": []})
 		"corpus.graph-structure-invalid" in f.codes(actual)
@@ -101,7 +101,7 @@ test_missing_or_invented_structural_edges_are_rejected if {
 
 test_duplicate_edge_and_independent_missing_target_aggregate if {
 	e := f.edge("contains", f.facet.id, f.aspect("a").id)
-	p := object.union(partial, {"structural_edges": [e, e, f.dependency("queue:architecture", "queue:missing")]})
+	p := object.union(partial, {"structural_edges": [e, e, f.dependency("perspective:architecture", "perspective:missing")]})
 	actual := rules.diagnostics with input as p
 	f.codes(actual) == {"corpus.graph-structure-invalid", "corpus.graph-reference-unresolved"}
 }
@@ -174,11 +174,11 @@ test_large_structural_edge_inventory_preserves_duplicate_locations if {
 }
 
 test_complete_edges_compare_dependency_metadata_and_origin if {
-	p := object.union(f.perspective("architecture"), {"content": object.union(f.perspective("architecture").content, {"depends_on": [{"target": "queue:domain"}]})})
-	system := f.node("system:queue", "modeled-system", {"title": "Queue", "repositories": []})
+	p := object.union(f.perspective("architecture"), {"content": object.union(f.perspective("architecture").content, {"depends_on": [{"target": "perspective:domain"}]})})
+	system := f.node("model:system", "modeled-system", {"title": "Queue", "repositories": []})
 	nodes := [system, f.area("architecture"), f.area("domain"), f.perspective("domain"), p]
 	context_edges := [e | some n in [p, f.perspective("domain")]; some e in [f.edge("models", n.id, n.content.system), f.edge("applies", n.id, n.content.semantic_area)]]
-	e := f.dependency(p.id, "queue:domain")
+	e := f.dependency(p.id, "perspective:domain")
 	graph := object.union(f.payload, {"nodes": nodes, "claims": [], "structural_edges": array.concat(context_edges, [e])})
 	rules.diagnostics == set() with input as graph
 
@@ -186,7 +186,7 @@ test_complete_edges_compare_dependency_metadata_and_origin if {
 	every changed in [object.union(e, {"accepts": "0.2.0"}), object.union(e, {"origin": other_origin})] {
 		actual := rules.diagnostics with input as object.union(graph, {"structural_edges": array.concat(context_edges, [changed])})
 		actual == {
-			{"owner": "corpus", "severity": "error", "code": "corpus.graph-structure-invalid", "subject": e.source, "location": e.origin, "message": "The declared depends-on relationship to queue:domain is absent or disagrees with its structural edge."},
+			{"owner": "corpus", "severity": "error", "code": "corpus.graph-structure-invalid", "subject": e.source, "location": e.origin, "message": "The declared depends-on relationship to perspective:domain is absent or disagrees with its structural edge."},
 			{"owner": "corpus", "severity": "error", "code": "corpus.graph-structure-invalid", "subject": changed.source, "location": changed.origin, "message": "The structural edge must agree with its declared fields and declaration origin."},
 		}
 	}
@@ -195,7 +195,7 @@ test_complete_edges_compare_dependency_metadata_and_origin if {
 test_context_fault_preserves_correct_edges_and_independent_edge_checks if {
 	n := f.perspective("domain")
 	changed := object.union(n, {"content": object.union(n.content, {"extra": "invalid"})})
-	system := f.node("system:queue", "modeled-system", {"title": "Queue", "repositories": []})
+	system := f.node("model:system", "modeled-system", {"title": "Queue", "repositories": []})
 	correct := [rules.edge("models", n.id, n.content.system, n.location), rules.edge("applies", n.id, n.content.semantic_area, n.location)]
 
 	# Use the declared system identity for a resolvable edge target.

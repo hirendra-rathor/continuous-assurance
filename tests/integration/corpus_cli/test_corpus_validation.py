@@ -99,7 +99,7 @@ def test_operational_errors_use_one_escaped_stderr_line(command, target, error_t
     root_option = "--source-root" if command == "validate-model" else "--corpus-root"
     assert main([command, root_option, str(tmp_path)], tooling_root=tmp_path) == 2
     output = capsys.readouterr()
-    suffix = " For explicit selection use --corpus-root and --corpus-id." if error_type is ValueError else ""
+    suffix = " For explicit selection use --corpus-root and --repository-id." if error_type is ValueError else ""
     assert output.out == ""
     assert output.err == prefix + r"First 日本語\nSecond\r\x1b[2K\x07\u202e" + suffix + "\n"
 
@@ -117,7 +117,7 @@ def test_integrated_report_records_inputs_policies_checks_and_counts(validation_
         {"id": "repo:tooling", "source": "local-files"},
     ]
     assert report["scope"]["perspectives"] == [
-        "queue-system:architecture", "queue-system:domain",
+        "perspective:architecture", "perspective:domain",
     ]
     assert len(report["scope"]["files"]) == 3
     execution = report["execution"]
@@ -144,32 +144,20 @@ def test_integrated_report_records_inputs_policies_checks_and_counts(validation_
 
 
 @pytest.mark.parametrize("selection_type", [RepositorySelection, FilesystemRepositorySelection])
-@pytest.mark.parametrize("path,include_valid", [
-    ("./corpus-context.yaml", True), ("../context.yaml", True), ("", False),
-])
-def test_invalid_system_path_preserves_valid_reports(validation_inputs, selection_type, path, include_valid):
+@pytest.mark.parametrize("path", ["./corpus-context.yaml", "../context.yaml", ""])
+def test_invalid_model_context_path_stops_discovery(validation_inputs, selection_type, path):
     inputs = validation_inputs
-    valid_systems = inputs.selection.systems if include_valid else ()
-    selection = replace(
-        inputs.selection,
-        repositories=(selection_type("repo:corpus", inputs.corpus),),
-        systems=(*valid_systems, FileSelection("repo:corpus", path)),
-    )
-    for report in (
-        check_corpus(selection, tooling_root=inputs.tooling).validation_result,
-        validate_corpus(selection, tooling_root=inputs.tooling),
-    ):
+    selection = replace(inputs.selection, repositories=(selection_type("repo:corpus", inputs.corpus),),
+                        systems=(FileSelection("repo:corpus", path),))
+    for report in (check_corpus(selection, tooling_root=inputs.tooling).validation_result,
+                   validate_corpus(selection, tooling_root=inputs.tooling)):
         assert validate_payload(inputs.tooling, "validation-result", report) == []
         assert report["outcome"] == "fail" and report["coverage"] == "partial"
         error, = (item for item in report["diagnostics"] if item["code"] == "corpus.input-path-invalid")
-        assert error["code"] == "corpus.input-path-invalid"
-        assert repr(path) in error["message"]
-        assert "location" not in error
-        assert report["inputs"]["systems"] == [source.binding() for source in valid_systems]
-        assert len(report["scope"]["files"]) == (3 if include_valid else 0)
-        assert report["scope"]["perspectives"] == (
-            ["queue-system:architecture", "queue-system:domain"] if include_valid else []
-        )
+        assert repr(path) in error["message"] and "location" not in error
+        assert report["inputs"]["systems"] == []
+        assert report["scope"] == {"files": [], "perspectives": []}
+
 
 
 @pytest.mark.parametrize("arguments", [committed_arguments, filesystem_arguments])
@@ -346,7 +334,7 @@ def test_integrated_phases_enforce_requested_perspectives(validation_inputs, mon
     from continuous_assurance.corpus_snapshots import build as corpus_validation, preparation
 
     inputs = validation_inputs
-    missing = "queue-system:architecture"
+    missing = "perspective:architecture"
     if phase == "source":
         evaluate = corpus_validation.evaluate_source
 

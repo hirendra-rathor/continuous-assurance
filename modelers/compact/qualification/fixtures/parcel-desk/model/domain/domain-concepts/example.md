@@ -8,8 +8,8 @@ A dispatch request is a requester’s instruction to send a parcel to a destinat
 
 ### evidence
 
-- [RequestBook.put](corpus:parcel-desk:put)
-- [check_duplicate_preserves_destination](corpus:parcel-desk:check)
+- [RequestBook.put](corpus:evidence:put)
+- [check_duplicate_preserves_destination](corpus:evidence:check)
 
 ## relationships
 

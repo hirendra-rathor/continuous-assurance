@@ -5,6 +5,7 @@ from pathlib import Path, PurePosixPath
 
 import yaml
 
+from ...model_ids import MODELED_SYSTEM_ID
 from ...diagnostics import diagnostic
 from ...yaml_loader import decode_context_yaml
 from ...source_models import FileSelection
@@ -56,10 +57,10 @@ def read_system_context(repository, entrypoint, captured, *, decoded=None, check
     """Compose validated captured members without losing declaration provenance.
 
     The wire context remains source-free. The returned internal view supplies
-    existing graph consumers with one identity set and normalized null counters.
+    graph consumers with the repository binding and its evidence references.
     No file is read here; capture ownership remains with the caller.
     Preparation supplies its decoded context and defers identity uniqueness to
-    the inventory of all selected roots. Runtime callers retain strict checks.
+    the graph declaration inventory. Runtime callers retain strict checks.
     """
 
     value, marks, errors = read_context(repository, entrypoint) if decoded is None else decoded
@@ -90,19 +91,14 @@ def read_system_context(repository, entrypoint, captured, *, decoded=None, check
                           for pointer in member_marks if pointer.startswith("/" + field)})
         if name == "source":
             value["source_binding"] = supplied["binding"]
-            identities = [item["id"] for item in supplied["repository"]]
-            selected = [item for item in value.get("modeled_system", []) if item["id"] == value["system"]]
-            if ((check_identities and len(identities) != len(set(identities)))
-                    or supplied["binding"]["repository"] not in identities
-                    or (check_identities and len(selected) != 1)
-                    or any(supplied["binding"]["repository"] not in item["repositories"] for item in selected)):
+            if supplied["binding"]["repository"] != supplied["repository"][0]["id"]:
                 errors.append(diagnostic("corpus.context-invalid",
-                    "Declare each Repository once and bind one Repository of the selected Modeled System.",
+                    "The source binding must identify the declared repository.",
                     location=context_location(source, member_marks, "/binding/repository")))
     value.setdefault("documents", [])
     if check_identities:
-        seen = set()
-        for field in ("repository", "modeled_system", "source_reference", "perspective", "semantic_area"):
+        seen = {MODELED_SYSTEM_ID}
+        for field in ("repository", "source_reference", "perspective", "semantic_area"):
             for index, record in enumerate(value.get(field, [])):
                 if record["id"] in seen:
                     errors.append(diagnostic("corpus.context-invalid", "Context identities must be unique: " + record["id"],

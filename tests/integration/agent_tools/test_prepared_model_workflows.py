@@ -37,7 +37,6 @@ def test_prepared_template_delivers_guidance_and_shared_membership(tmp_path, arr
     if arrangement == "dedicated":
         (selected / ".git").mkdir()
     ready = prepare_workspace(source, source_scope="src", modeler="compact", branch="main",
-        corpus_id="corpus:fixture", namespace="fixture", system_id="fixture:system",
         repository_id="repo:fixture", tooling_root=TOOLING, model_directory=selected)
     assert ready["created"] == ["model", "model/source.yaml", "model/corpus-context.yaml"]
     template = yaml.safe_load((Path(ready["modeler_root"]) / "methodology/input.template.yaml").read_text())

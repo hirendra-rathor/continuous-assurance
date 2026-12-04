@@ -141,7 +141,7 @@ class WorkspaceService(SnapshotQueries):
         access = self._access(snapshot_id)
         description = access.graph.describe()
         return {**description,
-                "selection_context": {**access.selection_context, "repository_ids": list(self.config.repository_ids)},
+                "selection_context": {**access.selection_context, "repository_ids": [self.config.bound_repository]},
                 "provenance": {**description["provenance"], "analyzed_source_revision": self._analyzed_commit,
                                "software_release": software_release()},
                 "model_status": self._model_status(),

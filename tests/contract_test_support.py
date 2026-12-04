@@ -64,7 +64,7 @@ MODEL = """# Example Semantic Model
 """
 
 
-MARKDOWN = "# Queue\n\n## Choice\n\n```corpus\nform: aspect\nencoding: section\nid: queue-system:architecture:decision/queue-capacity:choice\naspect_kind: architecture:decision:choice\nowner: queue-system:architecture:decision/queue-capacity\ncontent: {choice: bounded}\nevidence: []\n```\n"
+MARKDOWN = "# Queue\n\n## Choice\n\n```corpus\nform: aspect\nencoding: section\nid: perspective:architecture:decision/queue-capacity:choice\naspect_kind: architecture:decision:choice\nowner: perspective:architecture:decision/queue-capacity\ncontent: {choice: bounded}\nevidence: []\n```\n"
 
 
 def span(start_line, start_column, end_line, end_column):

@@ -2,14 +2,20 @@
 
 import re
 
+from ..model_ids import MODELED_SYSTEM_ID, perspective_id
 from ..repository_files import checked_path
 
 
 def context_records(value):
     """Normalize typed authoring objects and retain their authored pointers."""
+    repository = value["repository"][0]
+    yield "/title" if "title" in value else "/repository/0", {
+        "id": MODELED_SYSTEM_ID,
+        "node_kind": "modeled-system",
+        "content": {"title": value.get("title", repository["title"]), "repositories": [repository["id"]]},
+    }
     for field in (
         "repository",
-        "modeled_system",
         "source_reference",
         "perspective",
         "semantic_area",
@@ -18,11 +24,14 @@ def context_records(value):
             yield f"/{field}/{index}", {
                 "id": record["id"],
                 "node_kind": field.replace("_", "-"),
-                "content": {key: item for key, item in record.items() if key != "id"},
+                "content": {
+                    **{key: item for key, item in record.items() if key != "id"},
+                    **({"system": MODELED_SYSTEM_ID} if field == "perspective" else {}),
+                },
             }
 
 
-def check_node(node, context, system, releases, nodes):
+def check_node(node, releases, nodes):
     content, kind = node["content"], node["node_kind"]
     fields = {
         "repository": {"title", "url"},
@@ -81,15 +90,14 @@ def check_node(node, context, system, releases, nodes):
     if kind == "perspective":
         area = content["semantic_area"]
         if (
-            content["system"] != system
-            or system not in nodes
-            or nodes[system]["node_kind"] != "modeled-system"
-            or node["id"] != f'{context.namespace}:{area.removeprefix("area:")}'
+            MODELED_SYSTEM_ID not in nodes
+            or nodes[MODELED_SYSTEM_ID]["node_kind"] != "modeled-system"
+            or node["id"] != perspective_id(area)
             or area not in releases
             or content["version"] != releases[area]
         ):
             raise ValueError(
-                "A Perspective must match its system namespace, Modeled System, and selected Semantic Area release."
+                "A Perspective must identify its local Semantic Area and selected release."
             )
         if not re.fullmatch(
             r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)", content["version"]

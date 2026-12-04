@@ -26,7 +26,6 @@ def inputs(tmp_path):
     model = tmp_path / "personal-model"
     model.mkdir()
     return dict(source_directory=source, model_directory=model, source_scope=".", modeler="compact", branch="main",
-                corpus_id="corpus:example", namespace="example", system_id="example:system",
                 repository_id="repo:example", tooling_root=TOOLING,
                 system_title="Example system", repository_title="Example source",
                 repository_url="urn:example:source")
@@ -319,12 +318,12 @@ def test_scope_aliases_with_ancestor_listing_permissions(inputs, listable, scope
 
 @pytest.mark.parametrize("field,value", [("corpus", "corpus:other"), ("namespace", "other"),
                                         ("system", "example:other")])
-def test_existing_identity_conflicts_preserve_context(inputs, field, value):
+def test_removed_context_fields_are_rejected_without_overwriting(inputs, field, value):
     prepare_workspace(**inputs)
     context = load_yaml(context_path(inputs))
     context[field] = value
     save_context(inputs, context)
-    rejected(inputs, "corpus.workspace-identity-mismatch")
+    rejected(inputs, "corpus.workspace-context-invalid")
 
 @pytest.mark.parametrize("reference", [{"id": "detailed", "revision": 1}, {"id": "compact", "revision": 999}])
 def test_existing_package_selection_is_preserved(inputs, reference):
@@ -401,7 +400,7 @@ def test_default_lifecycle_preparation_separates_metadata_and_is_idempotent(inpu
     assert validate_payload(TOOLING, "workspace-preparation", result) == []
     context = load_yaml(root / "model/corpus-context.yaml")
     source = load_yaml(root / "model/source.yaml")
-    assert context["layout_version"] == "0.8.0"
+    assert context["layout_version"] == "0.9.0"
     assert not {"repository", "source_reference", "description"} & context.keys()
     assert source["binding"] == {"repository": "repo:example", "scope": ".", "construction_source": {"kind": "non-git"}}
     assert source["repository"][0]["name"] == inputs["source_directory"].name

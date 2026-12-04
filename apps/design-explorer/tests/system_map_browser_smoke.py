@@ -58,7 +58,7 @@ def test_follow_concept_dependency_in_browser(tmp_path):
     # A recorded workspace can cite the local checkout as well as URI evidence.
     context_path = model / "source-references.yaml"
     context = yaml.safe_load(context_path.read_text())
-    repeat = next(ref for ref in context["source_reference"] if ref["id"] == "calendar:repeat")
+    repeat = next(ref for ref in context["source_reference"] if ref["id"] == "evidence:repeat")
     del repeat["uri"], repeat["revision"]
     repeat.update(source="local-files", repository="repo:fixture", path="room_calendar.py",
                   lines={"start": 34, "end": 38})

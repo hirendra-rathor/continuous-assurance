@@ -17,7 +17,7 @@ try {
   await page.goto(url);
   await page.waitForSelector('.ca-snapshot-perspective');
   assert.deepEqual(await page.$$eval('.ca-snapshot-perspective', nodes => nodes.map(node => node.dataset.perspectiveId)),
-    names.map(name => `parcel-desk:${name}`));
+    names.map(name => `perspective:${name}`));
   assert.equal(await page.$('nav[aria-label="Perspectives"]'), null);
   assert.match(await page.$eval('.ca-snapshot-source', node => node.textContent), /Modeler: compact revision \d+/);
 

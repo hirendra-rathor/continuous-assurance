@@ -27,7 +27,7 @@ try {
         renderReading(document.querySelector('main'), {
           id: name, label: name, view: 'diagram', complete: true, snapshot_id: 'probe', diagram,
           context: { system: { id: 'probe', label: 'Probe system' }, area_id: 'area:architecture', version: '1',
-            perspective: { id: 'probe:architecture', label: 'Architecture', href: '/' } },
+            perspective: { id: 'perspective:architecture', label: 'Architecture', href: '/' } },
         }, {});
       }, name);
       const iframe = await page.$('.ca-reading-diagram iframe');

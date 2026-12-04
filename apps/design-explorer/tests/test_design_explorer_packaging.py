@@ -263,7 +263,6 @@ source_git("add", "main.py")
 source_git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "-m", "Source")
 ready = prepare_workspace(
     source, source_scope=".", modeler="compact", tooling_root=resource_root,
-    corpus_id="corpus:packaged", namespace="packaged", system_id="packaged:system",
     repository_id="repo:packaged", system_title="Packaged system",
     repository_title="Packaged source", repository_url="urn:packaged:source", branch="main",
 )
@@ -300,7 +299,7 @@ receipts = lifecycle.basis()
 assert len(receipts["candidate"]) == 64
 resources = receipts["resources"]
 assert set(resources) == {"corpus_layout", "modeler", "areas"}
-assert resources["corpus_layout"] == "0.8.0" and resources["modeler"] == ready["modeler"]
+assert resources["corpus_layout"] == "0.9.0" and resources["modeler"] == ready["modeler"]
 assert len(resources["areas"]) == 6
 from continuous_assurance.model_lifecycle import receipts as receipt_module
 loaded = lifecycle._loaded()
@@ -336,11 +335,8 @@ for group in ("state-and-subsystem", "architecture", "domain", "verification"):
 
 context = CapturedFile(FileSelection("repo:fixture", "model/corpus-context.yaml"), json.dumps({
     "schema": "https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-context",
-    "layout_version": "0.8.0", "namespace": "queue",
-    "modeler": {"id": "compact", "revision": 1},
-    "modeled_system": [{"id": "queue:system", "title": "Queue", "repositories": ["repo:fixture"]}],
-    "corpus": "corpus:queue",
-    "system": "queue:system", "documents": [],
+    "layout_version": "0.9.0", "title": "Queue",
+    "modeler": {"id": "compact", "revision": 1}, "documents": [],
 }).encode())
 assert select_layout(Path(tooling), context)["id"] == "corpus-layout"
 layout = load_layout(Path(tooling), Path(tooling)/"contracts/continuous-assurance/semantic-area-layout-labels.yaml")

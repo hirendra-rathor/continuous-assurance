@@ -21,9 +21,9 @@ try {
   const view = async name => page.waitForSelector(`#continuousAssuranceApp[data-reader="corpus"][data-view="${name}"][aria-busy="false"]`);
   await page.setViewport({ width: 1280, height: 900 });
   await page.goto(url);
-  await page.waitForSelector('[data-perspective-id="example:domain"] h3 a');
+  await page.waitForSelector('[data-perspective-id="perspective:domain"] h3 a');
   const overviewTitle = await page.$eval('h1', node => node.textContent);
-  await enter('[data-perspective-id="example:domain"] h3 a');
+  await enter('[data-perspective-id="perspective:domain"] h3 a');
   await view("perspective");
   await page.click('[data-navigation-id="domain:required-capabilities"]');
   await page.click('.ca-facet-disclosure > summary');
@@ -66,14 +66,14 @@ try {
   assert(await page.$('nav[aria-label="Connection categories"] a[href*="direction=incoming"]'));
   const snapshotId = await page.$eval('#continuousAssuranceApp', node => node.dataset.snapshotId);
   const query = new URLSearchParams({ snapshot_id: snapshotId,
-    focus_id: "example:domain:domain-participants/example:role-and-contribution", category: "references", direction: "incoming" });
+    focus_id: "perspective:domain:domain-participants/example:role-and-contribution", category: "references", direction: "incoming" });
   await page.goto(new URL('/continuous-assurance/facet-connection/?' + query, url).href);
   await view("facet-connection");
   assert(await page.$('[data-category="content-reference"]'));
   assert.equal(await page.$('[data-category="relationship-claim"]'), null);
   await page.evaluate(() => { document.activeElement?.blur(); window.scrollTo(0, 0); });
   await page.screenshot({ path: "/tmp/def-612-references.png", fullPage: true });
-  query.set("focus_id", "example:state-management"); query.set("category", "all"); query.set("direction", "both"); query.set("limit", "1");
+  query.set("focus_id", "perspective:state-management"); query.set("category", "all"); query.set("direction", "both"); query.set("limit", "1");
   await page.goto(new URL('/continuous-assurance/facet-connection/?' + query, url).href);
   await view("facet-connection");
   assert.equal(await page.$$eval('.ca-relationship-list > article', nodes => nodes.length), 1);
@@ -114,7 +114,7 @@ try {
     systemUrl.search = systemSearch;
     const status = await (await window.fixtureFetch(systemUrl)).json();
     const apiUrl = new URL('/api/design-explorer/continuous-assurance/facet-connection', window.location.origin);
-    apiUrl.search = new URLSearchParams({ snapshot_id: status.snapshot_id, focus_id: 'example:state-management', limit: '1' });
+    apiUrl.search = new URLSearchParams({ snapshot_id: status.snapshot_id, focus_id: 'perspective:state-management', limit: '1' });
     const base = await (await window.fixtureFetch(apiUrl)).json();
     const root = document.getElementById('continuousAssuranceApp');
     const diagnostic = { code: 'corpus.graph-identity-conflict', severity: 'error', owner: 'corpus', message: 'Ambiguous supporting Aspect was withheld.' };

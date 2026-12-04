@@ -30,10 +30,10 @@ def test_missing_availability_does_not_poison_reader_construction(connected_runt
     assert runtime.snapshots.reader(snapshot.id) is reader
     assert reader.connected.service is None
     for view, selector, identity in [
-        ("perspective", "perspective_id", "example:architecture"),
-        ("facet", "facet_id", "example:domain:required-capabilities/example"),
-        ("facet-connection", "focus_id", "example:architecture"),
-        ("connected-model", "focus_id", "example:architecture"),
+        ("perspective", "perspective_id", "perspective:architecture"),
+        ("facet", "facet_id", "perspective:domain:required-capabilities/example"),
+        ("facet-connection", "focus_id", "perspective:architecture"),
+        ("connected-model", "focus_id", "perspective:architecture"),
     ]:
         options = {selector: identity}
         if view == "connected-model":
@@ -53,9 +53,9 @@ def test_failed_question_evaluation_preserves_articles_and_general_connections(c
         return evaluate(query)
     monkeypatch.setattr(reader.connected.service, "evaluate", fail_one)
     for view, selector, identity in [
-        ("perspective", "perspective_id", "example:architecture"),
-        ("facet", "facet_id", "example:domain:required-capabilities/example"),
-        ("facet-connection", "focus_id", "example:architecture"),
+        ("perspective", "perspective_id", "perspective:architecture"),
+        ("facet", "facet_id", "perspective:domain:required-capabilities/example"),
+        ("facet-connection", "focus_id", "perspective:architecture"),
     ]:
         response = request(runtime, snapshot.id, view, **{selector: identity})
         assert response.status == 200, response.payload
@@ -72,12 +72,12 @@ def test_claim_evidence_is_resolved_on_both_pages_and_missing_evidence_is_local(
     inputs = workspace_inputs
     context_path = inputs.model_root / "model/source-references.yaml"
     context = yaml.safe_load(context_path.read_text())
-    evidence = {**context["source_reference"][0], "id": "demo:evidence/benchmark", "title": "Independent claim benchmark"}
+    evidence = {**context["source_reference"][0], "id": "evidence:benchmark", "title": "Independent claim benchmark"}
     context["source_reference"].append(evidence)
     context_path.write_text(yaml.safe_dump(context, sort_keys=False))
     source = inputs.model_root / "model/subsystem-design/local-capabilities/example.md"
     text, table = source.read_text().split("\n## relationships")
-    source.write_text(text + "\n## relationships" + table.replace("example:put", evidence["id"]))
+    source.write_text(text + "\n## relationships" + table.replace("evidence:put", evidence["id"]))
     inputs.record_validation()
     # The runtime catalog was captured before the edit; Reload captures the
     # authored reference while leaving Aspect evidence unchanged.
@@ -85,7 +85,7 @@ def test_claim_evidence_is_resolved_on_both_pages_and_missing_evidence_is_local(
     runtime.reload_model()
     status = ready(runtime)
     snapshot = runtime.snapshots.snapshot(status["snapshot_id"])
-    facet = "example:domain:required-capabilities/example"
+    facet = "perspective:domain:required-capabilities/example"
     page = request(runtime, snapshot.id, "facet", facet_id=facet)
     assert page.status == 200, page.payload
     assert evidence["id"] not in {e["id"] for a in page.payload["aspects"] for e in a["evidence"]}
@@ -96,7 +96,7 @@ def test_claim_evidence_is_resolved_on_both_pages_and_missing_evidence_is_local(
     # structurally consistent snapshot, as Graph Access permits for diagnosis.
     graph = snapshot.graph
     claim = next(c for c in graph["claims"] if c["predicate"] == "subsystem-design:contributes-to-required-capability")
-    claim["evidence"].extend(["demo:evidence/missing", facet])
+    claim["evidence"].extend(["evidence:missing", facet])
     # The reader may expose this recorded locator as text, but never as a browser link.
     recorded = next(n for n in graph["nodes"] if n["id"] == evidence["id"])
     recorded["content"]["uri"] = "javascript:alert(1)"
@@ -113,14 +113,14 @@ def test_claim_evidence_is_resolved_on_both_pages_and_missing_evidence_is_local(
         assert response.status == 200, response.payload
         assert any(e["id"] == evidence["id"] for e in response.payload["evidence"])
         assert not response.payload["complete"]
-        assert any(d["code"] == "corpus.graph-reference-unresolved" and d["subject"] == "demo:evidence/missing"
+        assert any(d["code"] == "corpus.graph-reference-unresolved" and d["subject"] == "evidence:missing"
                    for d in response.payload["diagnostics"])
 
     page = request(runtime, snapshot.id, "system-map", operation="neighbors", focus_id=facet)
     assert page.status == 200, page.payload
     item = next(item for item in page.payload["evidence"] if item["reference"]["id"] == evidence["id"])
     assert item["reference"]["title"] == evidence["title"] and "href" not in item
-    assert any(d["subject"] == "demo:evidence/missing" and d["code"] == "corpus.graph-reference-unresolved"
+    assert any(d["subject"] == "evidence:missing" and d["code"] == "corpus.graph-reference-unresolved"
                for d in page.payload["evidence_diagnostics"])
     assert any(d["subject"] == facet and d["code"] == "reader.evidence-unavailable"
                for d in page.payload["evidence_diagnostics"])
@@ -138,7 +138,7 @@ def test_catalog_coverage_and_work_bounds_are_independent_of_record_paging(conne
     access._index = GraphIndex(SimpleNamespace(graph=graph, inputs=snapshot.inputs, availability=snapshot.availability))
     reader = runtime.snapshots.reader(snapshot.id)
     service = reader.connected.service
-    focus = "example:domain"
+    focus = "perspective:domain"
     captured = []
     evaluate = service.evaluate
     def record_query(query):
@@ -188,5 +188,5 @@ def test_node_cache_reuses_large_identity_sets_without_exposing_mutable_state(co
     assert len(calls) == len(identities) + 1
     for _ in range(2):
         with pytest.raises(GraphAccessError, match="not in this snapshot"):
-            queries.node("demo:missing")
-    assert calls[-2:] == ["demo:missing", "demo:missing"]
+            queries.node("perspective:missing")
+    assert calls[-2:] == ["perspective:missing", "perspective:missing"]

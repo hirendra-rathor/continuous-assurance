@@ -21,8 +21,8 @@ from continuous_assurance.corpus_sources import RepositorySelection
 from continuous_assurance.source_models import FileSelection
 
 
-ARCHITECTURE = "queue-system:architecture"
-DOMAIN = "queue-system:domain"
+ARCHITECTURE = "perspective:architecture"
+DOMAIN = "perspective:domain"
 
 
 def availability(inputs):
@@ -50,18 +50,18 @@ def test_complete_scopes_retain_executed_checks_and_declared_dependencies(valida
 def test_unicode_context_values_preserve_locations_and_availability(validation_inputs, separator):
     inputs = validation_inputs
     path = inputs.corpus / "corpus-context.yaml"
-    text = path.read_text().replace("title: Example source repository", f'title: "before{separator}after"')
+    text = path.read_text().replace("title: Queue system", f'title: "before{separator}after"')
     text = text.replace("title: domain", f'title: "domain{separator}title{separator}end"')
     path.write_text(text)
     inputs.commit()
     result, scopes = availability(inputs)
     assert result.validation_result["outcome"] == "pass", result.validation_result["diagnostics"]
     assert all(scope["available"] for scope in scopes.values())
-    for identity in ("demo:queue-system", DOMAIN):
+    for identity in ("model:system", DOMAIN):
         node = next(node for node in result.graph_facts["nodes"] if node["id"] == identity)
         expected_line = next(index for index, line in enumerate(text.split("\n"), 1)
-                             if line == "- id: " + identity)
-        assert node["location"]["span"]["start"] == {"line": expected_line, "column": 3}
+                             if (line.startswith("title:") if identity == "model:system" else line == "- id: " + identity))
+        assert node["location"]["span"]["start"] == {"line": expected_line, "column": 8 if identity == "model:system" else 3}
 
 
 def test_partial_compilation_does_not_hide_independent_perspective(validation_inputs):
@@ -99,10 +99,10 @@ def test_unreadable_markdown_preserves_independent_coverage(validation_inputs):
 
 def test_shared_context_failure_cannot_claim_scope_coverage(validation_inputs):
     inputs = validation_inputs
-    path = inputs.corpus / "corpus-context.yaml"
-    context = yaml.safe_load(path.read_text())
-    context["modeled_system"][0]["repositories"] = ["repo:missing"]
-    path.write_text(yaml.safe_dump(context))
+    path = inputs.corpus / "source.yaml"
+    source = yaml.safe_load(path.read_text())
+    source["binding"]["repository"] = "repo:undeclared"
+    path.write_text(yaml.safe_dump(source))
     inputs.commit()
     _, scopes = availability(inputs)
     assert set(scopes) == {ARCHITECTURE, DOMAIN}
@@ -219,77 +219,6 @@ def test_invalid_unrelated_package_does_not_hide_corpus_perspectives(validation_
     assert scopes[ARCHITECTURE]["available"] and scopes[DOMAIN]["available"]
 
 
-@pytest.fixture
-def shared_root(validation_inputs, tmp_path):
-    inputs = validation_inputs
-    upstream = tmp_path / "upstream"
-    upstream.mkdir()
-    shutil.move(inputs.corpus / "domain", upstream / "domain")
-    path = inputs.corpus / "corpus-context.yaml"
-    context = yaml.safe_load(path.read_text())
-    source_path = inputs.corpus / "source.yaml"
-    source = yaml.safe_load(source_path.read_text())
-    source["repository"].append({
-        "id": "repo:upstream", "name": "upstream", "title": "Upstream", "url": "https://example.invalid/upstream",
-    })
-    source_path.write_text(yaml.safe_dump({**source, "repository": source["repository"][:1]}, sort_keys=False))
-    context["modeled_system"][0]["repositories"].append("repo:upstream")
-    path.write_text(yaml.safe_dump(context, sort_keys=False))
-    other = {key: context[key] for key in ("schema", "layout_version", "namespace", "system", "documents", "modeler", "modeled_system")}
-    other.update(corpus="corpus:upstream", modeled_system=[])
-    (upstream / "corpus-context.yaml").write_text(yaml.safe_dump(other, sort_keys=False))
-    upstream_source = {**source, "repository": [source["repository"][-1]], "binding": {**source["binding"], "repository": "repo:upstream"}}
-    (upstream / "source.yaml").write_text(yaml.safe_dump(upstream_source))
-    inputs.commit()
-    initialize_git_repository(upstream)
-    inputs.selection = replace(
-        inputs.selection,
-        repositories=(*inputs.selection.repositories, RepositorySelection("repo:upstream", upstream)),
-        systems=(*inputs.selection.systems, FileSelection("repo:upstream", "corpus-context.yaml")),
-    )
-    return inputs, upstream
-
-
-@pytest.mark.parametrize("failure", ["facet", "context", "layout", "schema", "yaml"])
-def test_contributing_root_failures_block_the_shared_perspective(shared_root, failure):
-    inputs, upstream = shared_root
-    _, healthy = availability(inputs)
-    facet = {"repository": "repo:upstream", "path": "domain/lifecycle/work-retry.md"}
-    assert healthy[DOMAIN]["available"]
-    assert facet in healthy[DOMAIN]["scope"]["files"]
-    if failure == "facet":
-        path = upstream / facet["path"]
-        text = path.read_text()
-        path.write_text(text[:text.index("### Trigger")] + text[text.index("### Evidence", text.index("### Trigger")):])
-        code = "corpus.field-required"
-    elif failure == "yaml":
-        (upstream / "corpus-context.yaml").write_text("invalid: [\n")
-        code = "corpus.context-invalid"
-    else:
-        path = upstream / "corpus-context.yaml"
-        context = yaml.safe_load(path.read_text())
-        if failure == "layout":
-            context["layout_version"] = "9.0.0"
-        elif failure == "schema":
-            context["namespace"] = "untrusted"
-            del context["system"]
-        else:
-            context["system"] = "demo:missing-system"
-        path.write_text(yaml.safe_dump(context, sort_keys=False))
-        code = "corpus.schema-invalid" if failure == "schema" else "corpus.context-invalid"
-    run_git(upstream, "add", ".")
-    run_git(upstream, "commit", "-m", "Invalidate a contributing root")
-    result, scopes = availability(inputs)
-    assert result.validation_result["outcome"] == "fail"
-    assert not scopes[DOMAIN]["available"], scopes[DOMAIN]
-    assert scopes[DOMAIN]["compilation"] == "partial"
-    assert any(d["code"] == code and d["location"]["repository"] == "repo:upstream"
-               for d in scopes[DOMAIN]["diagnostics"])
-    assert not scopes[ARCHITECTURE]["available"]
-    assert scopes[ARCHITECTURE]["blocked_dependencies"] == [DOMAIN]
-    assert result.snapshot is None
-
-
 @pytest.mark.parametrize("path", ["architecture/notes.md", "architecture/decision/Unexpected-Facet.md"])
 def test_malformed_perspective_member_keeps_independent_scope_available(validation_inputs, path):
     inputs = validation_inputs
@@ -303,24 +232,3 @@ def test_malformed_perspective_member_keeps_independent_scope_available(validati
     assert scopes[DOMAIN]["available"], scopes[DOMAIN]
     assert not any(d.get("location", {}).get("path") == path for d in scopes[DOMAIN]["diagnostics"])
     assert result.snapshot is not None
-
-
-def test_colliding_perspectives_retain_all_requested_dependencies(shared_root):
-    inputs, upstream = shared_root
-    path = upstream / "corpus-context.yaml"
-    context = yaml.safe_load(path.read_text())
-    declared = yaml.safe_load((inputs.corpus / "corpus-context.yaml").read_text())
-    duplicate = deepcopy(declared["perspective"][1])
-    duplicate["depends_on"] = [{"target": "queue-system:missing"}]
-    context["perspective"] = [duplicate]
-    path.write_text(yaml.safe_dump(context, sort_keys=False))
-    run_git(upstream, "add", ".")
-    run_git(upstream, "commit", "-m", "Declare a conflicting Perspective")
-    result, scopes = availability(inputs)
-    assert scopes[DOMAIN]["dependencies"] == ["queue-system:missing"]
-    assert scopes[DOMAIN]["scope"]["perspectives"] == [DOMAIN, "queue-system:missing"]
-    assert not scopes[DOMAIN]["available"]
-    assert not any(node["id"] == DOMAIN for node in result.graph_facts["nodes"])
-    collisions = [d for d in scopes[DOMAIN]["diagnostics"]
-                  if d["code"] == "corpus.declaration-duplicate" and d.get("subject") == DOMAIN]
-    assert {d["location"]["repository"] for d in collisions} == {"repo:corpus", "repo:upstream"}

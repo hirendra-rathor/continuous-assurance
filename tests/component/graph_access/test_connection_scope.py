@@ -16,7 +16,7 @@ from continuous_assurance.graph_access.index import GraphIndex, endpoints
 from tests.component.graph_access.context_support import access_fixture, A, B, C, D, E, F, P, PRED, LOCATION, ROOT, SNAPSHOT
 
 
-Q, G = "model:q", "model:q:f"
+Q, G = "perspective:q", "perspective:q:kind/f"
 
 
 @pytest.fixture

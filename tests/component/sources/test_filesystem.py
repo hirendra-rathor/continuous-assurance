@@ -132,23 +132,15 @@ def test_system_scope_controls_dependency_and_nested_checkout_selection(tmp_path
     assert [source.path for source in scoped.corpus_files] == ["system/example/item/facet.md", "system/example/nested/facet.md"]
 
 
-def test_mixed_selection_retains_each_input_origin(git_repository, tooling_root):
-    root, git = git_repository
+def test_combined_committed_and_current_repository_selections_stop_before_capture(git_repository, tooling_root):
+    root, _ = git_repository
     selection = SourceSelection((
         RepositorySelection("repo:committed", root, files=("first.md",)),
         FilesystemRepositorySelection("repo:current", root, files=("first.md",)),
     ))
     result = load_sources(selection, tooling_root=tooling_root)
-    assert result.complete
-    assert result.inputs["repositories"] == [
-        {"id": "repo:committed", "revision": git("rev-parse", "HEAD")},
-        {"id": "repo:current", "source": "local-files"},
-        {"id": "repo:tooling", "source": "local-files"},
-    ]
-    assert [(item.source.repository, item.content) for item in result.files] == [
-        ("repo:committed", b"# First\r\n\r\nCommitted text.\r\n"),
-        ("repo:current", b"# First\r\n\r\nCommitted text.\r\n"),
-    ]
+    assert not result.complete and not result.files
+    assert codes(result) == {"corpus.input-selection-invalid"}
 
 
 @pytest.mark.parametrize("kind", ["absent", "file"])
@@ -276,20 +268,16 @@ def test_discovery_path_grammar_applies_to_markdown_and_traversed_directories(tm
 
 
 @pytest.mark.parametrize('total,complete', [(6, True), (5, False)])
-def test_combined_source_capture_shares_one_byte_budget(tmp_path, tooling_root, monkeypatch, total, complete):
+def test_model_files_share_one_capture_byte_budget(tmp_path, tooling_root, monkeypatch, total, complete):
     from continuous_assurance.corpus_sources import loading
     from continuous_assurance.repository_files import CaptureBudget, CaptureLimits
     from continuous_assurance.source_capture import SourceCapture
 
-    repositories = []
-    for name in ('one', 'two'):
-        root = tmp_path / name
-        root.mkdir()
-        (root / 'a.md').write_bytes(b'# a')
-        repositories.append(FilesystemRepositorySelection('repo:' + name, root))
+    for name in ("first.md", "second.md"):
+        (tmp_path / name).write_bytes(b"# a")
     budget = CaptureBudget(CaptureLimits(file_bytes=3, total_bytes=total, members=20))
     monkeypatch.setattr(loading, 'SourceCapture', lambda readers: SourceCapture(readers, budget=budget))
-    result = load_sources(SourceSelection(tuple(repositories)), tooling_root=tooling_root)
+    result = load_sources(select(tmp_path), tooling_root=tooling_root)
     assert result.complete == complete
     assert len(result.documents) == (2 if complete else 1)
     assert codes(result) == (set() if complete else {'corpus.input-limit-exceeded'})

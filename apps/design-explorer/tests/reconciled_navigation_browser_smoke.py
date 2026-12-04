@@ -27,6 +27,6 @@ def test_reconciled_navigation_in_browser(connected_runtime, tmp_path):
             "node", str(Path(__file__).with_name("reconciled_navigation_browser.mjs")),
             explorer.origin + "/continuous-assurance/facet-connection/?" + urlencode({
                 "snapshot_id": snapshot,
-                "focus_id": "example:architecture:architectural-participants/example:role-and-scope",
+                "focus_id": "perspective:architecture:architectural-participants/example:role-and-scope",
             }), str(explorer.launch_file), browser_executable(), str(tmp_path / "reconciled-navigation.png"),
         ], cwd=REPO_ROOT)
