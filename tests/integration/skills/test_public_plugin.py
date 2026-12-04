@@ -1,9 +1,9 @@
 """Integration checks for the public marketplace, directory listings, plugin ZIP, and release workflow.
 
 The builder runs in a disposable Git checkout to verify the packaged files and reject
-invalid listing fields, icons, or divergent shared skill guides. The tests resolve
-bundled Markdown references inside each skill and use local substitutes for GitHub
-Actions artifact downloads and GitHub Releases calls.
+invalid listing fields, misplaced icons, invalid diagram assets, or divergent skill
+guides. The tests resolve bundled Markdown references inside each skill and use local
+substitutes for GitHub Actions artifact downloads and GitHub Releases calls.
 """
 
 import hashlib
@@ -25,6 +25,7 @@ from tests.contract_test_support import initialize_git_repository, run_git
 ROOT = Path(__file__).resolve().parents[3]
 PACKAGE = Path("plugins/continuous-assurance")
 CATALOG = Path(".claude-plugin/marketplace.json")
+ICON = ".claude-plugin/icon.png"
 
 
 @pytest.fixture
@@ -77,7 +78,12 @@ def test_zip_and_local_trial_match_the_git_marketplace(checkout):
         assert portable["homepage"] == claude["homepage"] == listing["websiteURL"]
         assert portable["keywords"] == claude["keywords"]
         assert claude["classification"]["work_department"] == "engineering"
-        assert listing["logo"] == listing["composerIcon"] == claude["icon"] == "./assets/icon.png"
+        assert listing["logo"] == listing["composerIcon"] == claude["icon"] == f"./{ICON}"
+        diagrams = {
+            f"skills/{skill}/assets/{diagram}.png" for skill in ("design-proposal", "explore-design")
+            for diagram in ("expanded-summary", "collaboration")
+        }
+        assert {name for name in archive.namelist() if name.endswith((".png", ".svg"))} == diagrams | {ICON}
         assert listing["supportURL"] == claude["supportUrl"] == f"{claude['repository']}/issues"
         assert listing["privacyPolicyURL"] == claude["privacyPolicyUrl"]
         assert claude["privacyPolicyUrl"] == f"{claude['repository']}/blob/main/{PACKAGE.as_posix()}/PRIVACY.md"
@@ -104,8 +110,15 @@ def test_zip_and_local_trial_match_the_git_marketplace(checkout):
     (PACKAGE / ".mcp.json", {"mcpServers": {}}, "Unexpected file in the skills-only plugin: .mcp.json"),
     (PACKAGE / "README.md", None, "Missing plugin files: README.md"),
     (PACKAGE / "PRIVACY.md", None, "Missing plugin files: PRIVACY.md"),
-    (PACKAGE / "assets/icon.png", None, "The Claude icon must reference a packaged PNG"),
-    (PACKAGE / "assets/icon.png", "an image filename is insufficient", "The shared icon must be a PNG"),
+    (PACKAGE / ICON, None, f"Missing plugin files: {ICON}"),
+    (PACKAGE / ICON, "an image filename is insufficient", f"{ICON} must be a PNG"),
+    (PACKAGE / "assets/icon.png", "old icon copy", "Unexpected file in the skills-only plugin: assets/icon.png"),
+    (PACKAGE / "skills/design-proposal/assets/expanded-summary.png", None,
+     "Missing skills/design-proposal/assets/expanded-summary.png"),
+    (PACKAGE / "skills/explore-design/assets/collaboration.png", "<svg/>",
+     "skills/explore-design/assets/collaboration.png must be a PNG"),
+    (PACKAGE / "skills/explore-design/assets/collaboration.svg", "<svg/>",
+     "Package the PNG rendering instead of skills/explore-design/assets/collaboration.svg"),
     (PACKAGE / "skills/explore-design/references/diagrams.md", "Different drawing instructions",
      "The two exported copies of diagrams.md differ"),
 ])
@@ -113,6 +126,7 @@ def test_inconsistent_publication_fails_before_writing_outputs(checkout, path, c
     if content is None:
         (checkout / path).unlink()
     else:
+        (checkout / path).parent.mkdir(parents=True, exist_ok=True)
         (checkout / path).write_text(json.dumps(content))
     assert_build_rejected(checkout, diagnostic)
 
@@ -202,6 +216,7 @@ def test_missing_or_different_claude_listing_link_stops_the_build(checkout, fiel
 
 
 @pytest.mark.parametrize(("field", "value", "diagnostic"), [
+    ("icon", "./assets/icon.png", f"The Claude icon must reference ./{ICON}"),
     ("homepage", "http://example.com", "Claude homepage must be an HTTPS URL"),
     ("documentationUrl", "README.md", "Claude documentationUrl must be an HTTPS URL"),
     ("documentationUrl", "https://user@example.com/docs", "without embedded credentials"),
@@ -257,7 +272,7 @@ def test_earlier_listing_without_optional_directory_metadata_builds(checkout):
 
 @pytest.mark.parametrize("fault", ["nonsquare", "undersized", "oversized-dimensions", "oversized-file"])
 def test_shared_png_outside_claude_icon_guidance_stops_the_build(checkout, fault):
-    path = checkout / PACKAGE / "assets/icon.png"
+    path = checkout / PACKAGE / ICON
     data = bytearray(path.read_bytes())
     if fault == "nonsquare":
         data[20:24] = (800).to_bytes(4, "big")

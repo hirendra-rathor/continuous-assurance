@@ -15,9 +15,10 @@ from zipfile import ZIP_DEFLATED, BadZipFile, ZipFile, ZipInfo
 PLUGIN = Path("plugins/continuous-assurance")
 CATALOG = Path(".claude-plugin/marketplace.json")
 MANIFEST = ".claude-plugin/plugin.json"
+ICON = ".claude-plugin/icon.png"
 NAME = "continuous-assurance"
 SKILLS = ("design-proposal", "explore-design")
-PACKAGE_FILES = {MANIFEST, "plugin.json", "LICENSE", "README.md", "PRIVACY.md"}
+PACKAGE_FILES = {MANIFEST, ICON, "plugin.json", "LICENSE", "README.md", "PRIVACY.md"}
 DIST = Path("dist")
 
 
@@ -126,18 +127,21 @@ def validate_directory_listing(listing, manifest):
             raise ValueError(f"Claude {claude} must match OpenAI {openai}")
 
 
-def validate_shared_icon(listing, manifest, files):
-    icon = manifest.get("icon")
-    if not isinstance(icon, str) or not icon.startswith("./") or icon[2:] not in files:
-        raise ValueError("The Claude icon must reference a packaged PNG using a ./ path")
-    if listing.get("logo") != icon or listing.get("composerIcon") != icon:
-        raise ValueError("OpenAI logo and composerIcon must reference the shared Claude icon")
-    data = files[icon[2:]]
+def png_dimensions(path, data):
     if (not data.startswith(b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR")
             or not data.endswith(b"\x00\x00\x00\x00IEND\xaeB\x60\x82")):
-        raise ValueError("The shared icon must be a PNG with a header and an end chunk")
-    width = int.from_bytes(data[16:20], "big")
-    height = int.from_bytes(data[20:24], "big")
+        raise ValueError(f"{path} must be a PNG with a header and an end chunk")
+    return int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big")
+
+
+def validate_shared_icon(listing, manifest, files):
+    icon = f"./{ICON}"
+    if manifest.get("icon") != icon:
+        raise ValueError(f"The Claude icon must reference {icon}")
+    if listing.get("logo") != icon or listing.get("composerIcon") != icon:
+        raise ValueError("OpenAI logo and composerIcon must reference the shared Claude icon")
+    data = files[ICON]
+    width, height = png_dimensions(ICON, data)
     # Claude Code 2.1.332 recommends these bounds in the ICON_MISSING finding from
     # `claude plugin validate --profile directory`. Use them for the shared PNG.
     if width != height or not 512 <= width <= 2048 or len(data) >= 2_000_000:
@@ -184,16 +188,20 @@ def validate_package(files):
     missing = PACKAGE_FILES - files.keys()
     if missing:
         raise ValueError(f"Missing plugin files: {', '.join(sorted(missing))}")
-    folders = ("assets/", *(f"skills/{name}/" for name in SKILLS))
+    folders = tuple(f"skills/{name}/" for name in SKILLS)
     for path in files:
         if path not in PACKAGE_FILES and not path.startswith(folders):
             raise ValueError(f"Unexpected file in the skills-only plugin: {path}")
+        if path.lower().endswith(".svg"):
+            raise ValueError(f"Package the PNG rendering instead of {path}")
     manifest = validate_manifests(files)
     for name in SKILLS:
         prefix = f"skills/{name}/"
-        for required in ("SKILL.md", "agents/openai.yaml"):
+        for required in ("SKILL.md", "agents/openai.yaml", "assets/expanded-summary.png", "assets/collaboration.png"):
             if prefix + required not in files:
                 raise ValueError(f"Missing {prefix}{required}")
+            if required.endswith(".png"):
+                png_dimensions(prefix + required, files[prefix + required])
     for guide in ("software-system-language.md", "using-source-evidence.md", "diagrams.md"):
         if len({files[f"skills/{name}/references/{guide}"] for name in SKILLS}) != 1:
             raise ValueError(f"The two exported copies of {guide} differ")

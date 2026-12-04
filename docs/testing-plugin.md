@@ -17,7 +17,7 @@ The build checks the [repository catalog](../.claude-plugin/marketplace.json) an
 
 When releasing changed plugin contents, update the version in both `.claude-plugin/plugin.json` and `plugin.json` inside the plugin folder. The build checks that their shared metadata agrees. A Git tag on that commit lets users install the same release by name.
 
-Edit the OpenAI listing in `plugin.json` under `extensions["com.openai"].interface`. Both listings use the same C-and-tick icon and link to GitHub Issues for support. Their privacy links point to the policy on `main`. After merging and before submitting, open the privacy and support links as a visitor. [Shared icon](../plugins/continuous-assurance/assets/icon.png) · [Plugin privacy policy](../plugins/continuous-assurance/PRIVACY.md)
+Edit the OpenAI listing in `plugin.json` under `extensions["com.openai"].interface`. Its `logo` and `composerIcon` fields and Claude’s `icon` field point to [the same PNG](../plugins/continuous-assurance/.claude-plugin/icon.png) using the path `./.claude-plugin/icon.png` from the plugin root. Both listings link to GitHub Issues for support and to the [privacy policy](../plugins/continuous-assurance/PRIVACY.md) on `main`. After merging and before submitting, open the privacy and support links as a visitor.
 
 ## Review and publish a GitHub Release
 

@@ -27,8 +27,8 @@
         "privacyPolicyURL": "https://github.com/hirendra-rathor/continuous-assurance/blob/main/plugins/continuous-assurance/PRIVACY.md",
         "supportURL": "https://github.com/hirendra-rathor/continuous-assurance/issues",
         "termsOfServiceURL": "https://github.com/hirendra-rathor/continuous-assurance/blob/main/plugins/continuous-assurance/README.md#terms-of-use",
-        "logo": "./assets/icon.png",
-        "composerIcon": "./assets/icon.png"
+        "logo": "./.claude-plugin/icon.png",
+        "composerIcon": "./.claude-plugin/icon.png"
       }
     }
   }
