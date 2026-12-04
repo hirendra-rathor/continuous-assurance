@@ -45,7 +45,7 @@
           <div class="section-heading">
             <div>
               <h2>Semantic areas</h2>
-              <p>Check areas to show them in the graph. Select a name to read its definition.</p>
+              <p>Select anywhere in a row to check or uncheck that area.</p>
             </div>
             <span id="areaSelectionCount" class="count-badge">0</span>
           </div>
@@ -60,24 +60,7 @@
       </aside>
 
       <main class="canvas-region">
-        <div class="canvas-toolbar">
-          <div class="search-wrap">
-            <label class="sr-only" for="searchInput">Search definitions and relationships</label>
-            <input
-              id="searchInput"
-              class="search-input"
-              type="search"
-              autocomplete="off"
-              spellcheck="false"
-              placeholder="Search definitions and relationships…"
-              aria-controls="searchResults"
-              aria-expanded="false"
-            />
-            <kbd class="search-shortcut" aria-hidden="true">/</kbd>
-          </div>
-          <div id="graphStats" class="graph-stats" aria-live="polite"></div>
-        </div>
-        <div id="searchResults" class="search-results hidden" role="listbox" aria-label="Search results"></div>
+        <div id="graphStats" class="graph-stats" aria-live="polite"></div>
         <div id="canvasHelp" class="canvas-help">
           <span>Scroll to zoom</span>
           <span>Drag canvas to pan</span>

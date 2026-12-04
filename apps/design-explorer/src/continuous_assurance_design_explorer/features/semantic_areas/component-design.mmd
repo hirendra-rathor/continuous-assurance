@@ -19,7 +19,7 @@ flowchart TD
     catalog --> projection["graph.build_definition_graph<br/>kind nodes and definition links"]
     projection --> visible["projection.visibleModel<br/>area visibility and ownership<br/>derived connections for collapsed Facets"]
     visible --> layout["layout.computeLayout<br/>area and Facet bounds<br/>contained Aspect positions"]
-    layout --> browser["graph_render + facet_frame<br/>selectable containers and Aspect nodes<br/>collapse · search · focus · pan and zoom"]
+    layout --> browser["graph_render + facet_frame<br/>selectable containers and Aspect nodes<br/>collapse · focus · pan and zoom"]
     geometry["Shared graph geometry<br/>anchors use each container's size"] --> browser
     projection --> review["review_document.build_review_document<br/>generic review transport"]
     renderer["definition_views.js<br/>field structure and source explanations"] --> cards

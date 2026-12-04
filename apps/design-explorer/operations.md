@@ -110,8 +110,10 @@ a fresh session. A 403 response means the host or browser origin check failed.
 
 ## Explore model definitions
 
-Run `ca browse` from an existing directory, even one without a model. Choose **Design vocabulary** in the browser. Select a semantic area to read its definitions, or choose
-**Open definition graph** and check one or more areas in the left list to see their relationships.
+Run `ca browse` from an existing directory, even one without a model. Choose
+**Design vocabulary** in the browser. Select a semantic area to read its definitions,
+or choose **Open definition graph** to see relationships between areas. Click
+anywhere in a row on the left to check or uncheck that area.
 The selected package supplies these definitions independently
 of the source directory's model. If the package is unavailable, select a matching installation
 and restart.

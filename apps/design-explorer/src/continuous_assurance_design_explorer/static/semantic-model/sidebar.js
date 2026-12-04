@@ -4,14 +4,8 @@ import {
   areaRelationshipCount,
   diagnosticCountsByArea,
 } from "./metrics.js";
-import { areaPalette } from "./model.js";
+import { areaPalette, selectedAreaId } from "./model.js";
 import { els, state } from "./state.js";
-
-export function setAreaActive(id, active) {
-  if (!id) return;
-  if (active) state.activeAreas.add(id);
-  else state.activeAreas.delete(id);
-}
 
 export function renderSidebar({ onChange }) {
   const focused = document.activeElement;
@@ -20,7 +14,7 @@ export function renderSidebar({ onChange }) {
   const diagnosticsByArea = diagnosticCountsByArea(state.graph);
   state.graph.areas.forEach((area, index) => {
     const palette = areaPalette(index, area.id);
-    const row = document.createElement("div");
+    const row = document.createElement("label");
     row.className = classNames(
       "area-row",
       state.activeAreas.has(area.id) && "active",
@@ -36,22 +30,23 @@ export function renderSidebar({ onChange }) {
     checkbox.type = "checkbox";
     checkbox.checked = state.activeAreas.has(area.id);
     checkbox.setAttribute("aria-label", `Show ${area.label}`);
-    checkbox.addEventListener("click", (event) => {
-      event.stopPropagation();
-    });
-    checkbox.addEventListener("change", (event) => {
-      event.stopPropagation();
-      setAreaActive(area.id, checkbox.checked);
-      state.selected = { type: "area", id: area.id };
+    checkbox.addEventListener("change", () => {
+      if (checkbox.checked) {
+        state.activeAreas.add(area.id);
+        state.selected = { type: "area", id: area.id };
+      } else {
+        state.activeAreas.delete(area.id);
+        if (!state.activeAreas.size || selectedAreaId(state.graph, state.selected, state.currentModel) === area.id) {
+          state.selected = null;
+        }
+      }
       onChange({ fit: true, relayout: true });
     });
 
     const mark = document.createElement("span");
     mark.className = "area-mark";
     mark.setAttribute("aria-hidden", "true");
-    const copy = document.createElement("button");
-    copy.type = "button";
-    copy.setAttribute("aria-label", `Inspect ${area.label}`);
+    const copy = document.createElement("span");
     copy.className = "area-copy";
     const title = document.createElement("span");
     title.className = "area-title";
@@ -72,12 +67,8 @@ export function renderSidebar({ onChange }) {
       diagnostic.title = `${count} definition diagnostic${count === 1 ? "" : "s"}`;
     }
     row.append(checkbox, mark, copy, diagnostic);
-    row.addEventListener("click", () => {
-      state.selected = { type: "area", id: area.id };
-      onChange();
-    });
     els.areasList.append(row);
-    if (focusedArea === area.id) (focused.matches("input") ? checkbox : copy).focus({ preventScroll: true });
+    if (focusedArea === area.id) checkbox.focus({ preventScroll: true });
   });
   els.areaSelectionCount.textContent =
     `${state.activeAreas.size}/${state.graph.areas.length}`;

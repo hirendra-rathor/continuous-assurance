@@ -60,12 +60,16 @@ assert multiple claims in a populated corpus.
 ## Explorer Graph And Derived Connections
 
 The catalog links each area to its definition and offers one entry to the full
-explorer. Its left list is the single chooser for one or more areas. The empty
-canvas points readers to the list. The inspector describes the selection, and
-unavailable definitions retain a visible warning. An area link can still open
-its graph directly. Selecting a kind highlights its incident relationships. In the area inspector they can read Facet and Aspect definitions
-inline. Each governing dependency links its area identity and accepted version
-together.
+explorer. The list on the left lets readers choose one or more areas. Clicking
+anywhere in a row or pressing Space on its checkbox toggles that area. Checking
+an area shows its definitions in the graph and opens its details in the inspector.
+Unchecking it clears the inspector if it was showing that area. Other areas stay
+checked, and their relationships can still show definitions from unchecked areas
+as context. The empty canvas points readers to the list, and unavailable definitions
+retain a visible warning. An area link can still open its graph directly. Selecting a kind
+highlights its incident relationships. The area inspector shows Facet and
+Aspect definitions inline. Each governing dependency links its area identity
+and accepted version together.
 
 The area frame represents its model on the canvas. Facet Kind frames contain
 their Aspect Kind nodes. Area dependencies connect area boundaries, whole-Facet
@@ -73,8 +77,8 @@ predicates connect Facet boundaries, and Aspect predicates retain their original
 endpoints. Selecting a dependency explains which area release is required.
 Selecting a predicate explains the relationship that topics or sections can have.
 Selecting a container inspects its definition, while each Facet's
-disclosure control hides or reveals its Aspect kinds. Search and inspector
-navigation reveal a selected Aspect inside a collapsed Facet.
+disclosure control hides or reveals its Aspect kinds. Following an inspector
+link to an Aspect reveals it inside its collapsed Facet.
 
 When the controls or inspector sit beside the graph, readers can resize that
 pane by dragging its divider or using the arrow keys. Space released by one pane
@@ -211,12 +215,8 @@ nested fields and table columns. The shared definition exchange retains authored
 labels; display formatting leaves IDs, field names, and source locations intact.
 `graph.py` projects definitions into area, Facet-kind, and Aspect-kind nodes
 with dependency, permitted-ownership, and predicate-definition links.
-The graph carries kind structures once in node details. Browser normalization
-reuses those details to assemble area inspection, and search indexes the loaded
-graph once while applying current visibility preferences to result ranking.
-An exact kind ID or authored hyphenated name ranks ahead of definitions that
-only reference it, preserving direct lookup when the display label uses
-sentence case.
+The graph carries kind structures once in node details. The browser uses those
+details to assemble the area definition shown in the inspector.
 `review_document.py` adapts that graph to the shared review transport. The
 browser's common definition renderer supplies the area page and inspector.
 The server does not import the former Concept Register parser.
@@ -264,10 +264,10 @@ The shared-service tests check real maintained definitions, captured-source
 fidelity, nested field ordering, governing-version rejection, malformed
 explanations, and independent failures. Design Explorer integration tests check HTTP
 schemas, definition graph identities, availability, and exclusion of the old
-parser from active imports. Node tests cover search, visibility, and focus;
-the Chrome smoke test covers responsive definition layout, navigation in a new
-tab, field disclosure and expansion controls, diagnostic source locations,
-escaping, and graph controls with no corpus configured.
+parser from active imports. Node tests cover visibility and focus.
+The Chrome smoke test covers row and keyboard selection, responsive definition
+layout, navigation in a new tab, field disclosure and expansion controls,
+diagnostic source locations, escaping, and graph controls with no corpus configured.
 Explanation tests cover directory discovery across all six maintained areas,
 missing metadata, unsafe paths and symlinks, retained input bytes, article
 anchors, and failure recovery. The browser scenario uses real explanation

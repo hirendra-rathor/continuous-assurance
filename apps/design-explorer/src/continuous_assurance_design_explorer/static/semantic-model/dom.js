@@ -54,7 +54,3 @@ export function svgEl(tag, attributes = {}) {
 export function round(value) {
   return Math.round(Number(value) * 10) / 10;
 }
-
-export function clamp(value, minimum, maximum) {
-  return Math.min(maximum, Math.max(minimum, value));
-}

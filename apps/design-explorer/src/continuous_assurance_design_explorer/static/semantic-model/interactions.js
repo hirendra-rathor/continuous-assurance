@@ -2,7 +2,6 @@ import { createGraphInteractions } from "/graph-core/interactions.js";
 import { round } from "./dom.js";
 import { edgeGeometry } from "./graph_geometry.js";
 import { constrainNode } from "./layout.js";
-import { hideSearch } from "./search.js";
 import { els, POINTER_DRAG_THRESHOLD, state } from "./state.js";
 import {
   applyViewBox,
@@ -30,7 +29,6 @@ export function installGraphInteractions({
       event.clientX - drag.clientX,
       event.clientY - drag.clientY,
     ),
-    onPanStart: hideSearch,
     onSelect: (selection) => {
       state.selected = selection;
       renderAll();

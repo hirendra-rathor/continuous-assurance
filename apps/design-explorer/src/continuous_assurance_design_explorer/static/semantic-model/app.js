@@ -9,12 +9,7 @@ import { renderGraph } from "./graph_render.js";
 import { renderInspector } from "./inspector.js";
 import { installGraphInteractions } from "./interactions.js";
 import { indexes, normalizeGraph, visibleModel } from "./model.js";
-import { aspectOwners, retainedSelection } from "./projection.js";
-import {
-  hideSearch,
-  installSearchEvents,
-  renderSearch,
-} from "./search.js";
+import { retainedSelection } from "./projection.js";
 import { renderSidebar } from "./sidebar.js";
 import { els, state } from "./state.js";
 
@@ -28,7 +23,6 @@ function renderAll({ fit = false, relayout = false } = {}) {
   renderSidebar({ onChange: renderAll });
   renderGraphView(model, { fit, relayout });
   renderInspectorView(model);
-  renderSearch(selectSearchResult);
   updateCommands(model);
 }
 
@@ -60,14 +54,6 @@ function toggleFacet(id) {
   else state.collapsedFacets.add(id);
   state.selected = { type: "node", id };
   renderAll({ relayout: true });
-}
-
-function selectSearchResult(result) {
-  state.collapsedFacets.delete(aspectOwners(state.graph).get(result.id));
-  state.selected = { type: result.type, id: result.id };
-  els.searchInput.value = "";
-  hideSearch();
-  renderAll();
 }
 
 async function loadGraph() {
@@ -136,5 +122,4 @@ graphInteractions = installGraphInteractions({
   renderInspector: renderInspectorView,
 });
 installCommandEvents({ renderAll });
-installSearchEvents({ onSelect: selectSearchResult });
 loadGraph();

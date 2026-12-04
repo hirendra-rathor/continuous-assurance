@@ -10,4 +10,3 @@ export {
   visibleModel,
 } from "./projection.js";
 export { effectiveNodeAreaId, compareText } from "./normalization.js";
-export { searchGraph } from "./model_search.js";
