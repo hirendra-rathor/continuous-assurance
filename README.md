@@ -55,34 +55,41 @@ Both skills use the six perspectives shown below. They give developers, architec
 
 ## Install the Continuous Assurance plugin
 
-The **Continuous Assurance** plugin includes **Design Proposal** and **Explore Design**. Run the commands for your assistant to install both skills from this repository’s default branch. If you’ve already installed a skill named `design-proposal` or `explore-design`, choose the entry with the `continuous-assurance:` prefix to use this plugin’s copy.
+The **Continuous Assurance** plugin includes **Design Proposal** and **Explore Design**. Run the command for your assistant in a terminal to install both skills from this repository’s default branch. To update them later, run the same command again.
 
 ### Claude Code
 
+The [`--marketplace` option](https://code.claude.com/docs/en/plugins/install#add-and-install-from-your-shell) requires Claude Code 2.1.292 or later.
+
 ```sh
-claude plugin marketplace add hirendra-rathor/continuous-assurance
-claude plugin install continuous-assurance@continuous-assurance-plugins
+claude plugin install continuous-assurance --marketplace hirendra-rathor/continuous-assurance && claude plugin marketplace update continuous-assurance-plugins && claude plugin update continuous-assurance@continuous-assurance-plugins --scope user
 ```
 
-Start a new session and use `/design-proposal` or `/explore-design`.
+Start a new session or run `/reload-plugins` in your current session. Then use `/continuous-assurance:design-proposal` or `/continuous-assurance:explore-design`.
 
 ### Codex CLI
 
 ```sh
-codex plugin marketplace add hirendra-rathor/continuous-assurance
-codex plugin add continuous-assurance@continuous-assurance-plugins
+codex plugin marketplace add hirendra-rathor/continuous-assurance && codex plugin marketplace upgrade continuous-assurance-plugins && codex plugin add continuous-assurance@continuous-assurance-plugins
 ```
 
-In a new session, type `$` and search for `design-proposal` or `explore-design` in the skill picker.
+In a new session, type `$` and search for `design-proposal` or `explore-design` in the skill picker. If a name appears more than once, choose the entry with the `continuous-assurance:` prefix.
 
 ### Install from a Git tag
 
-Skills-only plugin releases use tags of the form `skills-plugin-v<version>`. You can also use any tag that contains the [marketplace catalog](.claude-plugin/marketplace.json). Replace `TAG_NAME` with the selected tag in the marketplace command for your assistant, then run its plugin install command above.
+To pin the plugin to a release when you first add the marketplace, replace `TAG_NAME` in the command for your assistant. Skills-only plugin releases use tags of the form `skills-plugin-v<version>`. You can also use any tag that contains the [marketplace catalog](.claude-plugin/marketplace.json).
 
-| Assistant | Add the marketplace at the selected tag |
-| --- | --- |
-| Claude Code | `claude plugin marketplace add 'hirendra-rathor/continuous-assurance#TAG_NAME'` |
-| Codex CLI | `codex plugin marketplace add hirendra-rathor/continuous-assurance --ref TAG_NAME` |
+**Claude Code**
+
+```sh
+claude plugin install continuous-assurance --marketplace "hirendra-rathor/continuous-assurance#TAG_NAME"
+```
+
+**Codex CLI**
+
+```sh
+codex plugin marketplace add hirendra-rathor/continuous-assurance --ref TAG_NAME && codex plugin add continuous-assurance@continuous-assurance-plugins
+```
 
 ## Try the skills on different codebases
 
