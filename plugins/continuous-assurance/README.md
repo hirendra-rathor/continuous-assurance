@@ -1,43 +1,52 @@
 # Continuous Assurance
 
-Use these skills with Codex or Claude Code to connect the behavior users expect to the design decisions and tests behind it.
+Continuous Assurance gives you a consistent way to work with Codex or Claude Code to connect the goals and rules of your domain to the system’s architecture, its implementation, and the tests that verify its behavior.
 
-- **Design Proposal** takes a proposed change through all six design perspectives before implementation. Your assistant diagrams how the affected parts would work together and identifies a test that would distinguish the new behavior from what the software does today. You can question a rule or revise the plan before approving it. Try “Propose a change that lets a reader edit a saved note.”
-- **Explore Design** uses the six perspectives to explain how your system works today. Your assistant follows one case through the code, cites evidence from tests and documentation, and points out what still needs checking. By default, the answer includes a six-perspective overview followed by one or more collaboration diagrams. Try “When a reader reopens the app, where does their saved note come from, and which part of that path do the tests cover?”
+**Design Proposal** starts with an outcome you want. Tell your assistant what people should be able to do, and it drafts a proposal using all six design perspectives. It diagrams how the parts of the system would work together and identifies a test that would distinguish the proposed behavior from what happens today. You can review and revise the design together before implementation.
 
-The line-counter examples follow the same input through both skills. [Explore the existing behavior](skills/explore-design/references/diagram-examples.md) · [Review the proposed change](skills/design-proposal/references/diagram-examples.md)
+**Explore Design** helps you understand how your system works today and what a change might affect. Ask about an operation, and your assistant traces it through the code to show which component applies a rule, what information changes, and what the caller sees on success or failure. It cites code, tests, and documentation and points out where the evidence leaves a question open. By default, you get a six-perspective overview followed by diagrams showing how the parts work together.
 
 ## The six design perspectives
 
-Suppose a reader edits a note and expects to find it on their next visit. You and your assistant can follow that one expectation through the design. [Enforcing Design Methodology with Coding Assistants](https://hirendra-rathor.github.io/articles/enforcing-design-methodology-with-coding-assistants/)
+Each perspective looks at the same behavior from a different angle. Together, they connect what people need from the software to what you can observe when it runs.
 
-| Perspective | Question about the saved note |
+| Perspective | What it describes |
 | --- | --- |
-| Domain | When the reader edits one article's note, what should they see on their next visit? |
-| Architecture | How do the library page, article API, and store share responsibility for saving an edit? |
-| Subsystem Design | Which component finds the article and writes the revised note? |
-| Subsystem Interfaces | What must the page send to the API, and how does it learn that the save succeeded? |
-| State Management | How does the revised text stay associated with the right article across restarts? |
-| Verification | After saving an edit and restarting the app, does the reader see the revised text beside that same article? |
+| **Domain** | Who the software serves, what they need to accomplish, and the concepts and rules that shape their work. |
+| **Architecture** | How the system is organized into subsystems, what each is responsible for, and how they work together and interact with people or systems outside its boundary. |
+| **Subsystem Design** | How the components inside each architectural subsystem carry out its responsibilities and which component makes each decision. |
+| **Subsystem Interfaces** | How one component uses another, what information passes between them, and how they communicate results or errors. |
+| **State Management** | What information the system keeps, how that information changes, and what needs to survive between operations or after a restart. |
+| **Verification** | Which tests exercise a behavior, what result each test checks, and what that result tells you about the original requirement. |
 
-## Install and invoke the plugin
+For more about the method, read [Enforcing Design Methodology with Coding Assistants](https://hirendra-rathor.github.io/articles/enforcing-design-methodology-with-coding-assistants/).
 
-Install from the repository’s public marketplace with the commands for your assistant.
+## Worked examples
+
+Both skills follow the same input through a command-line tool that counts lines. [Explore why the line counter fails on piped text](skills/explore-design/references/diagram-examples.md), then [read the design proposal to support that input](skills/design-proposal/references/diagram-examples.md).
+
+## Get started
+
+Install the plugin from the public marketplace using the commands for your assistant. Both skills work with the project files you make available.
+
+### Codex CLI
 
 ```sh
-# Claude Code
-claude plugin marketplace add hirendra-rathor/continuous-assurance
-claude plugin install continuous-assurance@continuous-assurance-plugins
-
-# Codex CLI
 codex plugin marketplace add hirendra-rathor/continuous-assurance
 codex plugin add continuous-assurance@continuous-assurance-plugins
 ```
 
-In a new Claude Code session, use `/design-proposal` or `/explore-design`. In Codex, type `$` and search for `design-proposal` or `explore-design` in the skill picker. If you’ve already installed a skill named `design-proposal` or `explore-design`, choose the entry with the `continuous-assurance:` prefix to use this plugin’s copy.
+Open a new Codex session in your project. Type `$` and search for `design-proposal` or `explore-design` in the skill picker. If a name appears more than once, choose the entry with the `continuous-assurance:` prefix.
 
-Both skills work directly with your repository. The plugin includes their instructions, references, and diagram examples. See [LICENSE](LICENSE) for the MIT license.
+### Claude Code
+
+```sh
+claude plugin marketplace add hirendra-rathor/continuous-assurance
+claude plugin install continuous-assurance@continuous-assurance-plugins
+```
+
+Open a new Claude Code session in your project and run `/continuous-assurance:design-proposal` or `/continuous-assurance:explore-design`.
 
 ## Privacy and support
 
-Read how the skills use your project files in the [plugin privacy policy](PRIVACY.md). For help, open an issue in the public [GitHub Issues tracker](https://github.com/hirendra-rathor/continuous-assurance/issues).
+The [plugin privacy policy](PRIVACY.md) explains how the skills use your project files. For help, [open a GitHub issue](https://github.com/hirendra-rathor/continuous-assurance/issues). The plugin is available under the [MIT License](LICENSE).
