@@ -1,8 +1,9 @@
 """Integration checks for the public marketplace, directory listings, plugin ZIP, and release workflow.
 
 The builder runs in a disposable Git checkout to verify the packaged files and reject
-invalid listing fields or icons. Release tests use local substitutes for GitHub Actions
-artifact downloads and GitHub Releases calls.
+invalid listing fields, icons, or divergent shared skill guides. The tests resolve
+bundled Markdown references inside each skill and use local substitutes for GitHub
+Actions artifact downloads and GitHub Releases calls.
 """
 
 import hashlib
@@ -16,6 +17,7 @@ from zipfile import ZipFile
 
 import pytest
 
+from continuous_assurance._tools.skill_packages import validate_markdown_references
 from scripts import publish_plugin
 from tests.contract_test_support import initialize_git_repository, run_git
 
@@ -82,12 +84,16 @@ def test_zip_and_local_trial_match_the_git_marketplace(checkout):
         assert listing["supportURL"] in archive.read("PRIVACY.md").decode()
         assert listing["termsOfServiceURL"] == claude["termsOfServiceUrl"]
         readme = archive.read("README.md").decode()
-        readme_links = (("documentationUrl", "Install and invoke the plugin"), ("termsOfServiceUrl", "Terms of use"))
+        readme_links = (("documentationUrl", "Get started"), ("termsOfServiceUrl", "Terms of use"))
         for field, heading in readme_links:
             fragment = heading.lower().replace(" ", "-")
             assert claude[field] == f"{claude['repository']}/blob/main/{PACKAGE.as_posix()}/README.md#{fragment}"
             assert f"## {heading}" in readme.splitlines()
         assert "[MIT License](LICENSE)" in readme.split("## Terms of use\n", 1)[1]
+
+    for skill in (trial / entry["source"] / "skills").iterdir():
+        for document in skill.rglob("*.md"):
+            validate_markdown_references(document, skill)
 
 
 @pytest.mark.parametrize(("path", "content", "diagnostic"), [
@@ -100,6 +106,8 @@ def test_zip_and_local_trial_match_the_git_marketplace(checkout):
     (PACKAGE / "PRIVACY.md", None, "Missing plugin files: PRIVACY.md"),
     (PACKAGE / "assets/icon.png", None, "The Claude icon must reference a packaged PNG"),
     (PACKAGE / "assets/icon.png", "an image filename is insufficient", "The shared icon must be a PNG"),
+    (PACKAGE / "skills/explore-design/references/diagrams.md", "Different drawing instructions",
+     "The two exported copies of diagrams.md differ"),
 ])
 def test_inconsistent_publication_fails_before_writing_outputs(checkout, path, content, diagnostic):
     if content is None:

@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1110 739" width="1110" height="739" role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, sans-serif">
+<title id="title">How the line counter handles a dash today</title>
+<desc id="desc">The shell launches the CLI with two piped lines and the argument dash. The input router tries to open a file named dash. With no such file, the open fails before the line counter runs. With the two-line file two.txt the router opens the file, the line counter returns 2 and the router closes the file.</desc>
+<defs><marker id="arrow" viewBox="0 0 9 8" refX="8.5" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 9 4 0 8Z" fill="#486477"/></marker></defs>
+<rect x="0" y="0" width="1110" height="739" rx="0" fill="white" stroke="none" stroke-width="0"/>
+<text x="20" y="33" font-size="26" font-weight="700" text-anchor="start" fill="#192f40">How the line counter handles a dash today</text>
+<text x="20" y="61" font-size="16" font-weight="400" text-anchor="start" fill="#3f5766">The shell captures the output. The directory contains two.txt and no file named “-”.</text>
+<g id="shell"><rect x="22" y="95" width="216" height="83" rx="6" fill="#f7fafb" stroke="#aac0c9" stroke-width="1.1"/>
+<text x="34" y="115" font-size="13" font-weight="500" text-anchor="start" fill="#3f5766">External launcher</text>
+<text x="34" y="138" font-size="19" font-weight="700" text-anchor="start" fill="#192f40">Shell</text>
+<text x="34" y="160" font-size="15" font-weight="400" text-anchor="start" fill="#192f40">Launches the command.</text></g>
+<path d="M 130 178 V 719" fill="none" stroke="#aabfc7" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 4"/>
+<g id="cli"><rect x="297" y="95" width="216" height="83" rx="6" fill="#f7fafb" stroke="#aac0c9" stroke-width="1.1"/>
+<text x="309" y="115" font-size="13" font-weight="500" text-anchor="start" fill="#3f5766">Internal command</text>
+<text x="309" y="138" font-size="19" font-weight="700" text-anchor="start" fill="#192f40">Line-counter CLI</text>
+<text x="309" y="160" font-size="15" font-weight="400" text-anchor="start" fill="#192f40">Accepts a filename.</text></g>
+<path d="M 405 178 V 719" fill="none" stroke="#aabfc7" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 4"/>
+<g id="router"><rect x="553" y="95" width="254" height="83" rx="6" fill="#f7fafb" stroke="#aac0c9" stroke-width="1.1"/>
+<text x="565" y="115" font-size="13" font-weight="500" text-anchor="start" fill="#3f5766">Component</text>
+<text x="565" y="138" font-size="19" font-weight="700" text-anchor="start" fill="#192f40">Input router</text>
+<text x="565" y="160" font-size="15" font-weight="400" text-anchor="start" fill="#192f40">Opens the selected file.</text></g>
+<path d="M 680 178 V 719" fill="none" stroke="#aabfc7" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 4"/>
+<g id="counter"><rect x="859" y="95" width="216" height="83" rx="6" fill="#f7fafb" stroke="#aac0c9" stroke-width="1.1"/>
+<text x="871" y="115" font-size="13" font-weight="500" text-anchor="start" fill="#3f5766">Component</text>
+<text x="871" y="138" font-size="19" font-weight="700" text-anchor="start" fill="#192f40">Line counter</text>
+<text x="871" y="160" font-size="15" font-weight="400" text-anchor="start" fill="#192f40">Counts lines in a stream.</text></g>
+<path d="M 967 178 V 719" fill="none" stroke="#aabfc7" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 4"/>
+<rect x="18" y="198" width="1074" height="29" rx="4" fill="#e8f1f2" stroke="none" stroke-width="0"/><text x="30" y="218" font-size="15.8" font-weight="700" text-anchor="start" fill="#192f40">Two lines piped into lines -</text>
+<g data-from="shell" data-to="cli"><path d="M 130 249 H 405" fill="none" stroke="#486477" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="267.5" y="243" font-size="15.4" font-weight="600" text-anchor="middle" fill="#192f40" stroke="white" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Launch with “-” and piped input</text></g>
+<g data-from="cli" data-to="router"><path d="M 405 279 H 680" fill="none" stroke="#486477" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="542.5" y="273" font-size="15.4" font-weight="600" text-anchor="middle" fill="#192f40" stroke="white" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Select input for “-”</text></g>
+<g data-from="router" data-to="router"><path d="M 680 308 h 31 v 12 h -31" fill="none" stroke="#486477" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="720" y="317" font-size="15" font-weight="500" text-anchor="start" fill="#192f40" stroke="white" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Open the literal path “-”</text></g>
+<g data-from="router" data-to="cli"><path d="M 680 361 H 405" fill="none" stroke="#486477" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+<text x="542.5" y="355" font-size="15.4" font-weight="600" text-anchor="middle" fill="#192f40" stroke="white" stroke-width="5" stroke-linejoin="round" paint-order="stroke">File-open error</text></g>
+<g data-from="cli" data-to="shell"><path d="M 405 399 H 130" fill="none" stroke="#486477" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+<text x="267.5" y="393" font-size="15.4" font-weight="600" text-anchor="middle" fill="#192f40" stroke="white" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Report error. No count.</text></g>
+<rect x="746" y="343" width="322" height="68" rx="6" fill="#f5f8fa" stroke="#b7c8ce" stroke-width="1"/>
+<text x="760" y="367" font-size="16" font-weight="700" text-anchor="start" fill="#192f40">The counter receives no stream.</text>
+<text x="760" y="393" font-size="15" font-weight="400" text-anchor="start" fill="#192f40">The two piped lines remain unread.</text>
+<rect x="18" y="447" width="1074" height="29" rx="4" fill="#e8f1f2" stroke="none" stroke-width="0"/><text x="30" y="467" font-size="15.8" font-weight="700" text-anchor="start" fill="#192f40">Two lines in the named file two.txt</text>
+<g data-from="shell" data-to="cli"><path d="M 130 497 H 405" fill="none" stroke="#486477" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="267.5" y="491" font-size="15.4" font-weight="600" text-anchor="middle" fill="#192f40" stroke="white" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Launch with two.txt</text></g>
+<g data-from="cli" data-to="router"><path d="M 405 527 H 680" fill="none" stroke="#486477" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="542.5" y="521" font-size="15.4" font-weight="600" text-anchor="middle" fill="#192f40" stroke="white" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Select input for two.txt</text></g>
+<g data-from="router" data-to="router"><path d="M 680 553 h 31 v 12 h -31" fill="none" stroke="#486477" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="720" y="562" font-size="15" font-weight="500" text-anchor="start" fill="#192f40" stroke="white" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Open two.txt</text></g>
+<g data-from="router" data-to="counter"><path d="M 680 592 H 967" fill="none" stroke="#486477" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="823.5" y="586" font-size="15.4" font-weight="600" text-anchor="middle" fill="#192f40" stroke="white" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Count the opened file stream</text></g>
+<g data-from="counter" data-to="router"><path d="M 967 622 H 680" fill="none" stroke="#486477" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+<text x="823.5" y="616" font-size="15.4" font-weight="600" text-anchor="middle" fill="#192f40" stroke="white" stroke-width="5" stroke-linejoin="round" paint-order="stroke">2 lines</text></g>
+<g data-from="router" data-to="router"><path d="M 680 646 h 31 v 12 h -31" fill="none" stroke="#486477" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="720" y="655" font-size="15" font-weight="500" text-anchor="start" fill="#192f40" stroke="white" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Close the stream the router opened</text></g>
+<g data-from="router" data-to="cli"><path d="M 680 687 H 405" fill="none" stroke="#486477" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+<text x="542.5" y="681" font-size="15.4" font-weight="600" text-anchor="middle" fill="#192f40" stroke="white" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Return 2</text></g>
+<g data-from="cli" data-to="shell"><path d="M 405 717 H 130" fill="none" stroke="#486477" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+<text x="267.5" y="711" font-size="15.4" font-weight="600" text-anchor="middle" fill="#192f40" stroke="white" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Write 2 to stdout</text></g>
+</svg>

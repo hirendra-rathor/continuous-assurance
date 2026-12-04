@@ -10,6 +10,21 @@ value.
 Name the public operation or setting through which the caller makes a choice before
 introducing a private helper that carries it out.
 
+## Domain and architectural participants
+
+A domain participant is a person or agent with a stake in the activity. Name
+their role and contribution. An architectural participant carries a logical
+responsibility relative to the selected system boundary. Classify it in the
+setting shown as **internal** when the system implements that responsibility,
+**external consumer** when an outside caller uses the system for its own purpose,
+or **external dependency** when another party supplies work or an execution
+environment the system relies on.
+
+In the line-counter example, the command-line user needs the result. The shell
+is an external dependency that launches the command on the user's behalf and
+supplies its input. The CLI implements the command. Connect the user to the
+shell by that contribution and the shell to the CLI by the invocation.
+
 ## Six perspectives
 
 Each perspective answers a different question about the system. Use the facet names below to distinguish the subjects that explain a decision and to follow their relationships across diagrams, prose, and checks.

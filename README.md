@@ -6,9 +6,9 @@ Continuous Assurance is a toolkit for teams that design, build, and deploy softw
 
 ## Propose a change or explore a system
 
-**Design Proposal** helps you decide how a system should change before implementation. Its overview diagram starts with the outcome a user needs and shows which domain rules and capabilities the change affects. It connects those capabilities to the parts of the architecture responsible for them, shows how those responsibilities would change, and identifies a check that would distinguish the proposed behavior from what happens today. A second diagram follows one scenario through the components, showing what they exchange and which component makes each decision. You can question a tradeoff or revise the design before asking the assistant to implement it.
+**Design Proposal** helps you decide how a system should change before implementation. Its overview diagram starts with the outcome a user needs and shows which domain rules and capabilities the change affects. It connects those capabilities to the parts of the architecture responsible for them, shows how those responsibilities would change, and identifies a check that would distinguish the proposed behavior from what happens today. One or more collaboration diagrams follow a scenario through the components, showing what they exchange and which component makes each decision. You can question a tradeoff or revise the design before asking the assistant to implement it.
 
-**Explore Design** helps you understand how a system works today. Ask what a caller sees when an operation fails or who depends on a particular rule. The assistant traces the behavior through the code, tests, and documentation. It cites the evidence for its answer and points out which questions remain open.
+**Explore Design** helps you understand how a system works today. Ask what a caller sees when an operation fails or who depends on a particular rule. The assistant traces the behavior through the code, tests, and documentation. It cites the evidence for its answer and points out which questions remain open. By default, its answer includes a six-perspective overview followed by one or more diagrams showing how the parts collaborate.
 
 ## Examples
 
@@ -55,34 +55,41 @@ Both skills use the six perspectives shown below. They give developers, architec
 
 ## Install the Continuous Assurance plugin
 
-The **Continuous Assurance** plugin includes **Design Proposal** and **Explore Design**. Run the commands for your assistant to install both skills from this repository’s default branch. If you’ve already installed a skill named `design-proposal` or `explore-design`, choose the entry with the `continuous-assurance:` prefix to use this plugin’s copy.
+The **Continuous Assurance** plugin includes **Design Proposal** and **Explore Design**. Run the command for your assistant in a terminal to install both skills from this repository’s default branch. To update them later, run the same command again.
 
 ### Claude Code
 
+The [`--marketplace` option](https://code.claude.com/docs/en/plugins/install#add-and-install-from-your-shell) requires Claude Code 2.1.292 or later.
+
 ```sh
-claude plugin marketplace add hirendra-rathor/continuous-assurance
-claude plugin install continuous-assurance@continuous-assurance-plugins
+claude plugin install continuous-assurance --marketplace hirendra-rathor/continuous-assurance && claude plugin marketplace update continuous-assurance-plugins && claude plugin update continuous-assurance@continuous-assurance-plugins --scope user
 ```
 
-Start a new session and use `/design-proposal` or `/explore-design`.
+Start a new session or run `/reload-plugins` in your current session. Type `/design-proposal` or `/explore-design` and select the matching skill from the command menu. If the name appears more than once, choose the entry with the `continuous-assurance:` prefix.
 
 ### Codex CLI
 
 ```sh
-codex plugin marketplace add hirendra-rathor/continuous-assurance
-codex plugin add continuous-assurance@continuous-assurance-plugins
+codex plugin marketplace add hirendra-rathor/continuous-assurance && codex plugin marketplace upgrade continuous-assurance-plugins && codex plugin add continuous-assurance@continuous-assurance-plugins
 ```
 
-In a new session, type `$` and search for `design-proposal` or `explore-design` in the skill picker.
+In a new session, type `$` and search for `design-proposal` or `explore-design` in the skill picker. If a name appears more than once, choose the entry with the `continuous-assurance:` prefix.
 
 ### Install from a Git tag
 
-Skills-only plugin releases use tags of the form `skills-plugin-v<version>`. You can also use any tag that contains the [marketplace catalog](.claude-plugin/marketplace.json). Replace `TAG_NAME` with the selected tag in the marketplace command for your assistant, then run its plugin install command above.
+To pin the plugin to a release when you first add the marketplace, replace `TAG_NAME` in the command for your assistant. Skills-only plugin releases use tags of the form `skills-plugin-v<version>`. You can also use any tag that contains the [marketplace catalog](.claude-plugin/marketplace.json).
 
-| Assistant | Add the marketplace at the selected tag |
-| --- | --- |
-| Claude Code | `claude plugin marketplace add 'hirendra-rathor/continuous-assurance#TAG_NAME'` |
-| Codex CLI | `codex plugin marketplace add hirendra-rathor/continuous-assurance --ref TAG_NAME` |
+**Claude Code**
+
+```sh
+claude plugin install continuous-assurance --marketplace "hirendra-rathor/continuous-assurance#TAG_NAME"
+```
+
+**Codex CLI**
+
+```sh
+codex plugin marketplace add hirendra-rathor/continuous-assurance --ref TAG_NAME && codex plugin add continuous-assurance@continuous-assurance-plugins
+```
 
 ## Try the skills on different codebases
 

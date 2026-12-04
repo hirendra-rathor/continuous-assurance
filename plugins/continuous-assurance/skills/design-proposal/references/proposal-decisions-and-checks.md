@@ -1,4 +1,4 @@
-# Proposal Perspectives
+# Proposal decisions and checks
 
 Select affected facets using the sixteen named concerns in the
 [system language guide](software-system-language.md). Use the concerns that help the developer decide what should change and how to verify it.
@@ -92,7 +92,7 @@ comparison.
 For a substantive change to a subsystem, explain the **Components** facet in a
 compact table under **Subsystem Design**. In the **Package or module** column, show
 each affected name or path with its
-[change marker](diagrams.md#colors-and-corner-tabs) (`new`, `changed`, or
+[change marker](#colors-and-corner-tabs) (`new`, `changed`, or
 `deleted`). Name the component under **Components** and compare its current and
 proposed responsibilities in the same row. Link to existing code where it
 establishes the comparison.
@@ -138,3 +138,105 @@ own the work.
    one already available, and flag missing checks or unknown entry points. For an
    actual run, report what was exercised and what happened. Explain separately
    which claims the evidence verifies and where coverage is still inadequate.
+
+## Select useful surrounding context
+
+Include participants supported by the implementation or needed for the proposed
+behavior.
+
+1. **Selection.** Include an unchanged subject when it explains why a change
+   matters, identifies a producer or consumer, establishes ownership, exposes an
+   interface that must remain compatible, or makes a preserved condition
+   understandable. An existing intention can explain a changed rule in the
+   overview. The client that uses the affected interface can show where the
+   collaboration begins.
+
+2. **Context and relationship markers.** Mark those subjects as `context` and state
+   their relevant role briefly. A context marker means no proposed semantic change
+   to that subject; the absence of a source-file edit does not establish that its
+   responsibility or behavior is unchanged. Mark a changed relationship
+   independently when its endpoints remain unchanged.
+
+Base each marker on the current implementation or governing contract.
+
+## Name subjects and compare changes
+
+Lead each box with its subject and keep behavior in the supporting text.
+
+| Perspective | Subject to name | Supporting text explains |
+| --- | --- | --- |
+| Domain | An intention, concept, participant, capability, or rule | Meaning, conditions, required outcome, and proposed change. |
+| Architecture | An architectural participant, system boundary, or runtime unit | Who performs the work and how responsibilities or placement change. |
+| Subsystem Design | A component, local capability, or configuration control | Its changed job, offered work, or behavioral effect. |
+| Subsystem Interfaces | A named interface or exchange | Providers, consumers, inputs, responses, and conditions. |
+| State Management | A named state element, such as a context, record, identity, or resource | Meaning, occurrence scope, representation, and affected operations. |
+| Verification | An existing or proposed test or test family | Its bounded subject, expected assertion or signal, and execution limits. |
+
+1. **Subject labels.** An interface title such as "Command-line input" names the
+   interface; "Agent checks inputs and routes work" does not. Keep state labels
+   centered on the information or resource. Keep the main label stable rather than
+   replacing it with an action sentence.
+
+2. **Responsibility and ownership.** Name both owners when responsibility moves.
+   When an owner stays the same, compare its old and new duties.
+
+3. **Existing, proposed, and continuing behavior.** In overviews and collaboration
+   diagrams, compare materially changed subjects against the existing behavior or
+   arrangement. Separate concise `Today:` and `Proposed:` text within the box.
+   Render the `Today:` passage in a muted, readable gray and the `Proposed:`
+   passage in the normal, stronger foreground. Keep both at a legible size, with
+   sufficient contrast against the actual background. Use text color to reduce the
+   old passage's emphasis; do not fade the whole box, subject name, status tab, or
+   relationship. The labels must make the comparison understandable without relying
+   on color alone.
+
+   Mute only the previous behavior being compared. Put continuing conditions in normal
+   text, so partial replacement does not imply that the whole subject or all of its
+   earlier behavior disappears. Keep unchanged context in normal text with its gray
+   outline and `context` tab. The temporal comparison and the change status have
+   different meanings.
+
+4. **Additions and removals.** A new subject should explain the gap it fills; a
+   deleted subject should identify what is removed. Do not invent a previous
+   arrangement to complete a comparison.
+
+5. **Baseline for comparison.** Use the same comparison baseline across views and
+   revisions: revising a proposal does not make a proposed new subject an existing
+   one. If the developer changes the baseline, reassess every comparison and
+   marker.
+
+## Colors and corner tabs
+
+For overviews and collaboration diagrams, use neutral fills with these outline
+colors and matching corner tabs. In a supplementary timeline, sequence, or
+instance diagram, label events, outcomes, and identities directly. Use change
+markers there only when the reader needs the comparison.
+
+| Meaning relative to the comparison baseline | Outline | Corner text |
+| --- | --- | --- |
+| New subject, relationship, or obligation | Green `#22a06b` | `new` |
+| Changed subject, relationship, or obligation | Blue `#3b82f6` | `changed` |
+| Deleted subject, relationship, or obligation | Red `#dc2626` | `deleted` |
+| Unchanged surrounding context | Gray `#a3a3a3` | `context` |
+
+1. **Legend and color meanings.** Place a compact legend in the upper-right corner
+   of each image. For each status used in that image, put its lowercase word inside
+   a badge filled with the corresponding color. Use contrasting text on both the
+   legend badges and the matching subject tabs. When edge colors mark change
+   status, say so in the image header. Include the color meanings in the image's
+   text alternative. Omit any footer that repeats the key.
+
+2. **Subject tabs and relationship edges.** Place the matching status tab on each
+   subject's upper-right border, clear of the subject and facet labels. Mark a
+   changed relationship on the edge and retain its relationship label even when its
+   endpoints are unchanged.
+
+3. **Extent of a change or removal.** Mark an aggregate as changed when the
+   proposal alters its behavior, responsibility, contract, state arrangement, or
+   placement. Split it when an important addition or deletion would otherwise be
+   hidden. Apply deletion to the thing actually removed, not to a broader
+   capability that remains. Keep retained conditions outside a removal group's
+   boundary. Do not invent deletions to use every color.
+
+4. **Changes to tests.** Verification uses the same notation: green means a new
+   test, not a passed check; red means removal, not failure.
