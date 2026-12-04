@@ -14,7 +14,7 @@ The header and catalog use **Design vocabulary**. It explains that the
 design graph contains concrete topics and relationships, while this reference
 defines their permitted kinds and meanings. A Perspective applies a Semantic
 Area to a system; topics and sections correspond to stored Facets and Aspects.
-The detailed definitions introduce the formal names. Navigation, counts, and
+The topic definitions heading introduces the formal names at every screen size. Navigation, counts, and
 headings use **topic** and **section** throughout the vocabulary. The catalog
 retains the selected modeler and revision. **Design graph vocabulary** opens the
 graph of permitted types and relationships.
@@ -70,7 +70,9 @@ together.
 The area frame represents its model on the canvas. Facet Kind frames contain
 their Aspect Kind nodes. Area dependencies connect area boundaries, whole-Facet
 predicates connect Facet boundaries, and Aspect predicates retain their original
-endpoints. Selecting a container inspects its definition, while each Facet's
+endpoints. Selecting a dependency explains which area release is required.
+Selecting a predicate explains the relationship that topics or sections can have.
+Selecting a container inspects its definition, while each Facet's
 disclosure control hides or reveals its Aspect kinds. Search and inspector
 navigation reveal a selected Aspect inside a collapsed Facet.
 

@@ -41,7 +41,9 @@ export function sourceStatusLabel(status) {
   if (status.state === "behind") relation = `${count(status.behind)} behind the graph`;
   if (status.state === "diverged") relation = `${count(status.ahead)} ahead and ${count(status.behind)} behind the graph`;
   const changes = { clean: "with no uncommitted changes", modified: "with uncommitted changes" }[status.working_tree] || "local changes unknown";
-  return `${location}${status.state === "equal" ? " " : ", "}${relation}, ${changes}.`;
+  const summary = `${location}${status.state === "equal" ? " " : ", "}${relation}, ${changes}.`;
+  const reason = status.state === "unknown" && status.reason?.trim();
+  return reason ? `${summary} ${reason}` : summary;
 }
 
 // Readers can open a graph even when its recorded checks no longer apply.

@@ -184,6 +184,16 @@ test("checkout status distinguishes commit history from uncommitted local files"
   assert.match(sourceStatusLabel(null), /unavailable/);
 });
 
+test("only an unavailable Git comparison includes its recorded reason", () => {
+  const status = { branch: "main", working_tree: "clean", state: "unknown" };
+  const fallback = "On main, commit comparison unavailable, with no uncommitted changes.";
+  assert.equal(sourceStatusLabel(status), fallback);
+  for (const reason of ["The recorded commit is missing from local history.", "The graph has no recorded source commit."]) {
+    assert.equal(sourceStatusLabel({ ...status, reason }), `${fallback} ${reason}`);
+    assert.equal(sourceStatusLabel({ ...status, state: "equal", reason }), "On main at the same commit, with no uncommitted changes.");
+  }
+});
+
 test("update advice distinguishes readable but unconfirmed checks from failed preparation", () => {
   const ready = { loading: "complete", compilation: "complete", validation: { outcome: "pass", coverage: "complete" },
     qualification: { preparation: { diagnostics: [] } } };

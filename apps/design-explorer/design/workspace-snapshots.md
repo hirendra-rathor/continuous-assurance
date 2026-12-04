@@ -150,7 +150,8 @@ tree changes separately. It is sampled at capture start and replaced with that
 build. It does not establish when the graph was created. Rejected replacements
 retain the active observation. It neither polls
 nor fetches. The reader uses the source commit identified by the model's recorded evidence.
-Missing or invalid source binding evidence reports unknown,
+If Git cannot compare the commits, **Local checkout** includes the recorded reason
+when available. Missing or invalid source binding evidence reports unknown,
 without inventing a model creation commit. See [source-distance operation](../operations.md#interpret-source-commit-distance).
 
 The API has no repository/publication selection parameters, catalog endpoint,

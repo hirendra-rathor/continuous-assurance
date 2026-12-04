@@ -71,7 +71,8 @@ try {
   assert.equal(await page.$eval('.ca-snapshot-source', node => node.open), false);
   if (expectedVerification === "unverified") {
     assert.equal(await page.$eval('.ca-update-note > p', node => node.textContent), 'See Diagnostics for the reason.');
-    assert.equal(await page.$eval('.ca-update-help p', node => node.textContent), "Update the repository's design graph.");
+    assert.deepEqual(await page.$$eval('.ca-update-help p', nodes => nodes.map(node => node.textContent)),
+      ["Paste this into your coding assistant.", `"Update the repository's design graph."`]);
     await page.click('.ca-update-note a');
     assert(await page.$eval('#graph-diagnostics', node => node.open));
     assert.doesNotMatch(await page.$eval('.ca-snapshot-source', node => node.textContent), /observed at capture start|validation attempt|per-perspective check/i);
@@ -141,6 +142,38 @@ try {
       assert.equal(await page.$$eval('.ca-availability-available', nodes => nodes.length), 0);
       assert.equal(await page.$$eval('.ca-availability-unavailable', nodes => nodes.length), 6);
       assert.match(await page.$eval('.ca-snapshot-status', node => node.textContent), /Graph buildPartialLast recorded validationPass/);
+      // Older reports can repeat one finding across scopes and supply another only for one perspective.
+      await page.evaluate(async () => {
+        const { renderSnapshot } = await import("/assets/continuous-assurance/views/snapshot.mjs");
+        const payload = await (await window.fixtureFetch('/api/design-explorer/continuous-assurance/system')).json();
+        const report = payload.validation;
+        const shared = { code: "corpus.graph-reference-unresolved", severity: "error", owner: "corpus", message: "A graph reference is missing." };
+        const scoped = { ...shared, message: "The target of this connection is missing." };
+        const atLine = line => ({ ...scoped, location: { repository: "repo:fixture", path: "model/links.md",
+          span: { start: { line, column: 1 }, end: { line, column: 2 } } } });
+        const phase = { completed: [], blocked: [] };
+        report.outcome = "fail";
+        report.diagnostics = [shared];
+        report.perspectives = report.scope.perspectives.map((perspective, index) => ({
+          perspective, scope: { perspectives: [perspective], files: [] }, compilation: "partial", coverage: "partial",
+          validation: "fail", available: false, dependencies: [], blocked_dependencies: [],
+          source: phase, graph: phase, diagnostics: index === 0 ? [shared, atLine(3), atLine(7)] : [shared],
+        }));
+        payload.source_status = { ...payload.source_status, state: "unknown", reason: "Local Git history does not contain the recorded commit." };
+        payload.qualification = null;
+        payload.availability = [];
+        payload.reading_diagnostics = [];
+        delete payload.reading;
+        renderSnapshot(document.querySelector('#continuousAssuranceApp'), payload);
+      });
+      await page.click('.ca-update-note a');
+      assert.deepEqual(await page.$$eval('#graph-diagnostics li p', nodes => nodes.map(node => node.innerText)),
+        ["A graph reference is missing.", "The target of this connection is missing.", "The target of this connection is missing."]);
+      assert.deepEqual(await page.$$eval('#graph-diagnostics li code', nodes => nodes.map(node => node.innerText)),
+        ["model/links.md:3:1", "model/links.md:7:1"]);
+      assert.equal(await page.$('.ca-perspective-card details'), null);
+      await page.click('.ca-snapshot-source > summary');
+      assert.match(await page.$eval('.ca-source-status', node => node.innerText), /Local Git history does not contain the recorded commit/);
     }
   }
   // Resource drift can make qualification stale even at the recorded source commit.

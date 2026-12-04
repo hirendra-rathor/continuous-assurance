@@ -103,9 +103,10 @@ also work for direct links. Navigation failures retain the current reading page 
 report a presentation diagnostic; the server logs the exception for diagnosis.
 Available Perspective cards open from anywhere on their surface and show hover
 and keyboard focus feedback. An unavailable Perspective remains identifiable.
-When an update is recommended, **Diagnostics** opens the reason and any available
-findings. **How to update** supplies a single instruction to paste into a coding
-assistant. The overview omits individual check results for each Perspective.
+When an update is recommended, **Diagnostics** opens the reason and the distinct
+findings from graph preparation, validation, and reading. An individual Perspective
+can supply a finding without exposing its check results. **How to update** tells
+the reader to paste the quoted prompt into their coding assistant.
 
 The system response links only available Perspectives. Reader construction or
 overview failure adds a presentation diagnostic while preserving the status

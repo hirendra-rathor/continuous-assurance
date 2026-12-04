@@ -62,16 +62,17 @@ function renderEdge(edge) {
     return;
   }
   const data = edge.details || {};
-  els.inspector.innerHTML = `${header(edge.category === "predicate-definition" ? "Relationship definition" : "Definition link", edge.predicate_label)}
+  const isPredicate = edge.category === "predicate-definition";
+  els.inspector.innerHTML = `${header(isPredicate ? "Relationship definition" : "Definition link", edge.predicate_label)}
     ${code(edge.relationship_id)}${paragraph(edge.meaning)}
-    ${paragraph("This definition describes a relationship that topics or sections can have in a design graph.")}
-    <h3>Endpoint kinds</h3>
+    ${isPredicate ? paragraph("This definition describes a relationship that topics or sections can have in a design graph.") : ""}
+    <h3>${isPredicate ? "Endpoint kinds" : "Linked definitions"}</h3>
     ${[edge.source_id, edge.target_id].map(id => {
       const endpoint = state.indexes.nodes.get(id);
       if (!endpoint) return code(id);
       return definitionLink(endpoint.area_id, id, `${nodeTypeLabel(endpoint)}: ${endpoint.label}`, true);
     }).join(" ")}
-    ${edge.category === "predicate-definition" ? renderPredicateConstraints(data) : ""}
+    ${isPredicate ? renderPredicateConstraints(data) : ""}
     ${sourceCard(edge.source)}`;
 }
 

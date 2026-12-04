@@ -83,12 +83,12 @@ export function createAreaReader(container, area, areas, navigate) {
   let requestedAspect = null;
   if (!definition) return null;
   container.hidden = false;
-  container.innerHTML = `<div class="area-reader-heading"><h2>Topic definitions</h2>
+  container.innerHTML = `<div class="area-reader-heading"><div><h2>Topic definitions</h2>
+      <p>The formal definitions call a topic a facet and a section an aspect.</p></div>
       <a href="#areaDefinitionHeading" data-reader-overview>Definition overview</a></div>
     <p class="area-reader-status" role="status" aria-live="polite"></p>
     ${facets.length ? `<div class="area-reader-layout"><aside class="area-reader-sidebar">
       <nav aria-label="Topic and section types"></nav>
-      <p>The formal definitions call a topic a facet and a section an aspect.</p>
     </aside><div class="area-reader-main"></div></div>` : paragraph("This area defines no topic types.")}`;
   const status = container.querySelector(".area-reader-status");
   const nav = container.querySelector("nav");

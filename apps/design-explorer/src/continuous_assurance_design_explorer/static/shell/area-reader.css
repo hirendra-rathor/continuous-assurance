@@ -45,6 +45,7 @@
 .area-reader { border-top: 1px solid var(--line); padding-top: 20px; }
 .area-reader-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
 .area-reader-heading h2 { font-size: 16px; margin: 0; font-weight: 600; }
+.area-reader-heading p { margin: 4px 0 0; font-size: 13px; color: var(--muted); line-height: 1.6; }
 .area-reader-heading a { font-size: 12px; }
 .area-reader-status { color: var(--danger); font-size: 13px; }
 .area-reader-sidebar {
@@ -63,7 +64,6 @@
 .area-reader-sidebar ol { margin: 4px 0 9px 16px; padding-left: 19px; border-left: 1px solid var(--line); font-size: 11px; color: var(--faint); }
 .area-reader-sidebar ol a { padding: 8px 7px; font-size: 12px; }
 .area-reader-sidebar a[aria-current="location"] { background: var(--panel-strong); color: var(--accent-dark); font-weight: 650; }
-.area-reader-sidebar > p { padding: 0 10px; font-size: 12px; color: var(--muted); line-height: 1.7; }
 .area-reader-main { min-width: 0; }
 .area-reader-article-inner { max-width: 830px; margin: auto; padding: 38px 42px; }
 .area-reader-article-header { padding-bottom: 27px; border-bottom: 1px solid var(--line); margin-bottom: 28px; }
@@ -103,7 +103,6 @@
 @media (max-width: 760px) {
   .area-reader-layout { grid-template-columns: minmax(0, 1fr); gap: 18px; }
   .area-reader-sidebar { position: static; max-height: none; overflow-y: visible; }
-  .area-reader-sidebar > p { display: none; }
   .area-reader-article-inner, .semantic-area-page #areaDefinition { padding: 24px; }
   .area-reader-article h2 { font-size: 29px; }
   .area-reader-article h3 { font-size: 23px; }

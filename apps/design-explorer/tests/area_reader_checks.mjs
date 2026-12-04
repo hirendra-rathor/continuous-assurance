@@ -27,6 +27,9 @@ export async function verifyAreaReader(page, area, screenshot) {
     });
     assert.equal(layout.overflow, false);
     assert.equal(width === 1600 ? layout.sideBySide : layout.stacked, true);
+    const terms = await page.$('.area-reader-heading p');
+    assert(await terms.isVisible(), `The formal terms should be readable at ${width}px`);
+    assert.match(await terms.evaluate(node => node.innerText), /a topic a facet and a section an aspect/);
   }
   await page.setViewport({ width: 1600, height: 1000 });
   const second = facets[1];

@@ -14,6 +14,18 @@ function sourceLocation(location) {
   return `${location.path}:${line}:${column}`;
 }
 
+function overviewDiagnostics({ qualification, validation, reading_diagnostics = [] }) {
+  const items = [...(qualification?.preparation.diagnostics || []), ...validation.diagnostics,
+    ...validation.perspectives.flatMap(scope => scope.diagnostics || []), ...reading_diagnostics];
+  // A graph and its perspectives may report the same message at the same source location.
+  const unique = new Map();
+  for (const item of items) {
+    const key = [item.severity, item.code, item.message, item.location && sourceLocation(item.location)];
+    unique.set(JSON.stringify(key), item);
+  }
+  return [...unique.values()];
+}
+
 function findings(diagnostics, reason, id) {
   if (!diagnostics.length && !reason) return null;
   return element("details", { className: "ca-dependency-disclosure", id },
@@ -67,7 +79,8 @@ function updateAdvice(diagnostics) {
     element("h2", { text: "Update recommended" }),
     element("p", {}, "See ", link, " for the reason."),
     element("details", { className: "ca-update-help" }, element("summary", { text: "How to update" }),
-      element("p", { text: "Update the repository's design graph." })));
+      element("p", { text: "Paste this into your coding assistant." }),
+      element("p", { text: `"Update the repository's design graph."` })));
 }
 
 function renderSnapshot(root, payload) {
@@ -86,8 +99,7 @@ function renderSnapshot(root, payload) {
   const reading = new Map((payload.reading || []).map(item => [item.id, item]));
   const multipleSystems = groupPerspectives(payload.reading || []).length > 1;
   const reason = updateRecommendation(payload);
-  const diagnostics = findings([...(qualification?.preparation.diagnostics || []), ...report.diagnostics,
-    ...(payload.reading_diagnostics || [])], reason, "graph-diagnostics");
+  const diagnostics = findings(overviewDiagnostics(payload), reason, "graph-diagnostics");
   const releases = [];
   const cards = perspectives.map(id => {
     const entry = reading.get(id);
