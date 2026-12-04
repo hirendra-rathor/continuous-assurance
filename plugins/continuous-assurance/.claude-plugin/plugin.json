@@ -6,9 +6,16 @@
   "author": {
     "name": "Hirendra Rathor"
   },
+  "homepage": "https://hirendra-rathor.github.io/#current-work",
   "repository": "https://github.com/hirendra-rathor/continuous-assurance",
   "license": "MIT",
+  "keywords": ["software-design", "software-architecture", "design-proposals", "codebase-exploration", "test-design"],
+  "classification": {
+    "work_department": "engineering"
+  },
+  "documentationUrl": "https://github.com/hirendra-rathor/continuous-assurance/blob/main/plugins/continuous-assurance/README.md#get-started",
   "privacyPolicyUrl": "https://github.com/hirendra-rathor/continuous-assurance/blob/main/plugins/continuous-assurance/PRIVACY.md",
   "supportUrl": "https://github.com/hirendra-rathor/continuous-assurance/issues",
+  "termsOfServiceUrl": "https://github.com/hirendra-rathor/continuous-assurance/blob/main/plugins/continuous-assurance/README.md#terms-of-use",
   "icon": "./assets/icon.png"
 }

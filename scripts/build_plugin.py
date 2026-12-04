@@ -68,6 +68,31 @@ def validate_listing_entries(listing, field, max_entries, max_length):
                              f"of at most {max_length} characters")
 
 
+def validate_https_url(label, value):
+    url = urlsplit(value) if isinstance(value, str) else None
+    if not url or url.scheme != "https" or not url.hostname or url.username is not None:
+        raise ValueError(f"{label} must be an HTTPS URL without embedded credentials")
+
+
+def validate_claude_listing(manifest):
+    for field in ("homepage", "documentationUrl", "termsOfServiceUrl"):
+        if field in manifest:
+            validate_https_url(f"Claude {field}", manifest[field])
+    if "keywords" in manifest:
+        keywords = manifest["keywords"]
+        if (not isinstance(keywords, list) or not keywords
+                or not all(isinstance(keyword, str) and keyword.strip() for keyword in keywords)):
+            raise ValueError("Plugin keywords must be a nonempty array of nonblank strings")
+    if "classification" in manifest:
+        classification = manifest["classification"]
+        if not isinstance(classification, dict) or not classification:
+            raise ValueError("Claude classification must be a nonempty object")
+        # This plugin supplies classification to identify its department in the directory.
+        department = classification.get("work_department")
+        if not isinstance(department, str) or not department.strip():
+            raise ValueError("Claude classification.work_department must be a nonblank string")
+
+
 def validate_directory_listing(listing, manifest):
     if listing.get("displayName") != manifest["displayName"]:
         raise ValueError("The OpenAI and Claude displayName must match")
@@ -82,17 +107,22 @@ def validate_directory_listing(listing, manifest):
         raise ValueError("The OpenAI listing needs a category")
     validate_listing_entries(listing, "defaultPrompt", 3, 128)
     validate_listing_entries(listing, "capabilities", 20, 120)
-    for field in ("websiteURL", "privacyPolicyURL", "supportURL"):
-        if field == "websiteURL" and field not in listing:
+    for field in ("websiteURL", "privacyPolicyURL", "supportURL", "termsOfServiceURL"):
+        if field in ("websiteURL", "termsOfServiceURL") and field not in listing:
             continue
         value = listing.get(field)
-        url = urlsplit(value) if isinstance(value, str) else None
-        if not url or url.scheme != "https" or not url.hostname or url.username is not None:
-            raise ValueError(f"OpenAI {field} must be an HTTPS URL without embedded credentials")
+        validate_https_url(f"OpenAI {field}", value)
         if len(value) > 1024:
             raise ValueError(f"OpenAI {field} must be at most 1024 characters")
-    for claude, openai in (("privacyPolicyUrl", "privacyPolicyURL"), ("supportUrl", "supportURL")):
-        if manifest.get(claude) != listing[openai]:
+    if "homepage" in manifest and "websiteURL" in listing and manifest["homepage"] != listing["websiteURL"]:
+        raise ValueError("OpenAI websiteURL must match the plugin homepage when both are present")
+    shared_links = (
+        ("privacyPolicyUrl", "privacyPolicyURL"),
+        ("supportUrl", "supportURL"),
+        ("termsOfServiceUrl", "termsOfServiceURL"),
+    )
+    for claude, openai in shared_links:
+        if (claude in manifest) != (openai in listing) or manifest.get(claude) != listing.get(openai):
             raise ValueError(f"Claude {claude} must match OpenAI {openai}")
 
 
@@ -121,10 +151,12 @@ def validate_manifests(files):
         raise ValueError(f"Expected plugin name {NAME} in {PLUGIN / MANIFEST}")
     shared_metadata = {"name", "version", "description", "author", "license", "repository",
                        "homepage", "keywords"}
-    claude_listing = {"displayName", "icon", "privacyPolicyUrl", "supportUrl"}
+    claude_listing = {"displayName", "icon", "classification", "documentationUrl", "privacyPolicyUrl",
+                      "supportUrl", "termsOfServiceUrl"}
     extra = manifest.keys() - shared_metadata - claude_listing
     if extra:
         raise ValueError(f"Unexpected fields in skills-only plugin metadata: {', '.join(sorted(extra))}")
+    validate_claude_listing(manifest)
     portable = json.loads(files["plugin.json"])
     expected = {key: value for key, value in manifest.items() if key in shared_metadata}
     expected["$schema"] = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json"

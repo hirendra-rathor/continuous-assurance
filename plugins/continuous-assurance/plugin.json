@@ -6,8 +6,10 @@
   "author": {
     "name": "Hirendra Rathor"
   },
+  "homepage": "https://hirendra-rathor.github.io/#current-work",
   "repository": "https://github.com/hirendra-rathor/continuous-assurance",
   "license": "MIT",
+  "keywords": ["software-design", "software-architecture", "design-proposals", "codebase-exploration", "test-design"],
   "extensions": {
     "com.openai": {
       "interface": {
@@ -21,9 +23,10 @@
           "Give me a design proposal. Ask what I want to change, then detail the architecture and design for implementing and verifying it.",
           "Let's explore the system architecture linking domain concerns to implementation and verification. Pick a feature of your choice."
         ],
-        "websiteURL": "https://github.com/hirendra-rathor/continuous-assurance",
+        "websiteURL": "https://hirendra-rathor.github.io/#current-work",
         "privacyPolicyURL": "https://github.com/hirendra-rathor/continuous-assurance/blob/main/plugins/continuous-assurance/PRIVACY.md",
         "supportURL": "https://github.com/hirendra-rathor/continuous-assurance/issues",
+        "termsOfServiceURL": "https://github.com/hirendra-rathor/continuous-assurance/blob/main/plugins/continuous-assurance/README.md#terms-of-use",
         "logo": "./assets/icon.png",
         "composerIcon": "./assets/icon.png"
       }

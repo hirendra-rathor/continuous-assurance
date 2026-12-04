@@ -49,4 +49,8 @@ Open a new Claude Code session in your project or run `/reload-plugins` in your 
 
 ## Privacy and support
 
-The [plugin privacy policy](PRIVACY.md) explains how the skills use your project files. For help, [open a GitHub issue](https://github.com/hirendra-rathor/continuous-assurance/issues). The plugin is available under the [MIT License](LICENSE).
+The [plugin privacy policy](PRIVACY.md) explains how the skills use your project files. For help, [open a GitHub issue](https://github.com/hirendra-rathor/continuous-assurance/issues).
+
+## Terms of use
+
+The [MIT License](LICENSE) covers the Continuous Assurance skills. When you use them with Claude or Codex, your assistant provider’s terms also apply.

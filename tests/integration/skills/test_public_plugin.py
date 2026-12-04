@@ -72,12 +72,24 @@ def test_zip_and_local_trial_match_the_git_marketplace(checkout):
         for path, content in expected.items():
             assert archive.read(path) == (trial / entry["source"] / path).read_bytes() == content
         claude = json.loads(archive.read(".claude-plugin/plugin.json"))
-        listing = json.loads(archive.read("plugin.json"))["extensions"]["com.openai"]["interface"]
+        portable = json.loads(archive.read("plugin.json"))
+        listing = portable["extensions"]["com.openai"]["interface"]
+        assert portable["homepage"] == claude["homepage"] == listing["websiteURL"]
+        assert portable["keywords"] == claude["keywords"]
+        assert claude["classification"]["work_department"] == "engineering"
         assert listing["logo"] == listing["composerIcon"] == claude["icon"] == "./assets/icon.png"
         assert listing["supportURL"] == claude["supportUrl"] == f"{claude['repository']}/issues"
         assert listing["privacyPolicyURL"] == claude["privacyPolicyUrl"]
         assert claude["privacyPolicyUrl"] == f"{claude['repository']}/blob/main/{PACKAGE.as_posix()}/PRIVACY.md"
         assert listing["supportURL"] in archive.read("PRIVACY.md").decode()
+        assert listing["termsOfServiceURL"] == claude["termsOfServiceUrl"]
+        readme = archive.read("README.md").decode()
+        readme_links = (("documentationUrl", "Get started"), ("termsOfServiceUrl", "Terms of use"))
+        for field, heading in readme_links:
+            fragment = heading.lower().replace(" ", "-")
+            assert claude[field] == f"{claude['repository']}/blob/main/{PACKAGE.as_posix()}/README.md#{fragment}"
+            assert f"## {heading}" in readme.splitlines()
+        assert "[MIT License](LICENSE)" in readme.split("## Terms of use\n", 1)[1]
 
     for skill in (trial / entry["source"] / "skills").iterdir():
         for document in skill.rglob("*.md"):
@@ -111,6 +123,7 @@ LISTING = (*OPENAI, "interface")
 
 @pytest.mark.parametrize(("keys", "value", "diagnostic"), [
     (("version",), "1.2.3", "must match the portable metadata"),
+    (("keywords",), ["other"], "must match the portable metadata"),
     ((*OPENAI, "hooks"), "./hooks.json", 'must be under extensions["com.openai"].interface'),
     (LISTING, [], 'must be under extensions["com.openai"].interface'),
     ((*LISTING, "displayName"), "Another name", "displayName must match"),
@@ -128,9 +141,11 @@ LISTING = (*OPENAI, "interface")
     ((*LISTING, "capabilities"), ["Two\nlines"], "capabilities entries must be nonblank, single-line strings"),
     ((*LISTING, "websiteURL"), "http://example.com", "websiteURL must be an HTTPS URL"),
     ((*LISTING, "websiteURL"), "https://example.com/".ljust(1025, "x"), "websiteURL must be at most 1024"),
+    ((*LISTING, "websiteURL"), "https://example.com/another-project", "websiteURL must match the plugin homepage"),
     ((*LISTING, "supportURL"), "file:///tmp/support", "supportURL must be an HTTPS URL"),
     ((*LISTING, "supportURL"), "https://user@example.com/", "without embedded credentials"),
     ((*LISTING, "privacyPolicyURL"), "", "privacyPolicyURL must be an HTTPS URL"),
+    ((*LISTING, "termsOfServiceURL"), "http://example.com/terms", "termsOfServiceURL must be an HTTPS URL"),
     ((*LISTING, "composerIcon"), "./skills/other.png", "must reference the shared Claude icon"),
 ])
 def test_invalid_portable_manifest_stops_the_build(checkout, keys, value, diagnostic):
@@ -158,6 +173,11 @@ def test_valid_optional_listing_fields_build(checkout, optional_fields):
     for field in ("defaultPrompt", "capabilities", "websiteURL"):
         listing.pop(field, None)
     listing.update(optional_fields)
+    if "websiteURL" in optional_fields:
+        claude_path = checkout / PACKAGE / ".claude-plugin/plugin.json"
+        claude = json.loads(claude_path.read_bytes())
+        claude["homepage"] = manifest["homepage"] = optional_fields["websiteURL"]
+        claude_path.write_text(json.dumps(claude))
     path.write_text(json.dumps(manifest))
     run_git(checkout, "commit", "-am", "Set optional listing fields")
     result = build(checkout)
@@ -167,6 +187,8 @@ def test_valid_optional_listing_fields_build(checkout, optional_fields):
 @pytest.mark.parametrize(("field", "value", "counterpart"), [
     ("privacyPolicyUrl", None, "privacyPolicyURL"),
     ("supportUrl", "https://example.com/support", "supportURL"),
+    ("termsOfServiceUrl", None, "termsOfServiceURL"),
+    ("termsOfServiceUrl", "https://example.com/terms", "termsOfServiceURL"),
 ])
 def test_missing_or_different_claude_listing_link_stops_the_build(checkout, field, value, counterpart):
     path = checkout / PACKAGE / ".claude-plugin/plugin.json"
@@ -177,6 +199,60 @@ def test_missing_or_different_claude_listing_link_stops_the_build(checkout, fiel
         manifest[field] = value
     path.write_text(json.dumps(manifest))
     assert_build_rejected(checkout, f"Claude {field} must match OpenAI {counterpart}")
+
+
+@pytest.mark.parametrize(("field", "value", "diagnostic"), [
+    ("homepage", "http://example.com", "Claude homepage must be an HTTPS URL"),
+    ("documentationUrl", "README.md", "Claude documentationUrl must be an HTTPS URL"),
+    ("documentationUrl", "https://user@example.com/docs", "without embedded credentials"),
+    ("termsOfServiceUrl", "http://example.com/terms", "Claude termsOfServiceUrl must be an HTTPS URL"),
+    ("keywords", "software-design", "keywords must be a nonempty array of nonblank strings"),
+    ("keywords", [], "keywords must be a nonempty array of nonblank strings"),
+    ("keywords", ["software-design", "  "], "keywords must be a nonempty array of nonblank strings"),
+    ("classification", {}, "classification must be a nonempty object"),
+    ("classification", "engineering", "classification must be a nonempty object"),
+    ("classification", {"work_departmnt": "engineering"}, "classification.work_department must be a nonblank string"),
+    ("classification", {"work_department": ["engineering"]}, "classification.work_department must be a nonblank string"),
+])
+def test_invalid_claude_directory_fields_stop_the_build(checkout, field, value, diagnostic):
+    path = checkout / PACKAGE / ".claude-plugin/plugin.json"
+    manifest = json.loads(path.read_bytes())
+    manifest[field] = value
+    path.write_text(json.dumps(manifest))
+    assert_build_rejected(checkout, diagnostic)
+
+
+@pytest.mark.parametrize(("claude_terms", "diagnostic"), [
+    (None, "Claude termsOfServiceUrl must be an HTTPS URL"),
+    ("https://example.com/terms", "Claude termsOfServiceUrl must match OpenAI termsOfServiceURL"),
+])
+def test_claude_terms_with_no_openai_terms(checkout, claude_terms, diagnostic):
+    plugin = checkout / PACKAGE
+    claude_path = plugin / ".claude-plugin/plugin.json"
+    claude = json.loads(claude_path.read_bytes())
+    claude["termsOfServiceUrl"] = claude_terms
+    claude_path.write_text(json.dumps(claude))
+    portable_path = plugin / "plugin.json"
+    portable = json.loads(portable_path.read_bytes())
+    del portable["extensions"]["com.openai"]["interface"]["termsOfServiceURL"]
+    portable_path.write_text(json.dumps(portable))
+    assert_build_rejected(checkout, diagnostic)
+
+
+def test_earlier_listing_without_optional_directory_metadata_builds(checkout):
+    for filename in (".claude-plugin/plugin.json", "plugin.json"):
+        path = checkout / PACKAGE / filename
+        manifest = json.loads(path.read_bytes())
+        del manifest["homepage"], manifest["keywords"]
+        if filename == "plugin.json":
+            del manifest["extensions"]["com.openai"]["interface"]["termsOfServiceURL"]
+        else:
+            for field in ("classification", "documentationUrl", "termsOfServiceUrl"):
+                del manifest[field]
+        path.write_text(json.dumps(manifest))
+    run_git(checkout, "commit", "-am", "Build without optional directory metadata")
+    result = build(checkout)
+    assert result.returncode == 0, result.stderr
 
 
 @pytest.mark.parametrize("fault", ["nonsquare", "undersized", "oversized-dimensions", "oversized-file"])
