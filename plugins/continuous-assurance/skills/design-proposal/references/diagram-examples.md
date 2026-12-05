@@ -6,7 +6,7 @@ The working directory contains the two-line file `two.txt` and no file named `-`
 
 ## Expanded summary
 
-![The command-line user wants to count lines without altering the text and runs the CLI through the shell. Gray marks that intention and the named-file check. Blue marks the routing change that would let a dash select standard input. Green marks the borrowed stream and new checks that two piped lines count as 2 and the stream stays open.](../assets/expanded-summary.png)
+![The command-line user wants to count lines without altering the text and runs the CLI through the shell. Gray marks that intention and the named-file check. Blue marks the routing change that would let a dash select standard input. Green marks the borrowed stream and new checks that two piped lines count as 2 and the stream stays open.](../assets/expanded-summary.svg)
 
 The intention is to learn how many lines a text contains without altering it.
 The input router currently treats every argument as a file path. Interpreting
@@ -23,7 +23,7 @@ stream by requiring it to stay open after counting.
 
 ## Implementation collaboration
 
-![The shell launches the CLI, which asks the input router for a stream. The router opens a named file or borrows stdin and passes the stream to the line counter. Gray marks existing context, blue marks changed routing, and green marks the new borrowed input.](../assets/collaboration.png)
+![The shell launches the CLI, which asks the input router for a stream. The router opens a named file or borrows stdin and passes the stream to the line counter. Gray marks existing context, blue marks changed routing, and green marks the new borrowed input.](../assets/collaboration.svg)
 
 The same counter can read either stream. The router chooses the source and closes a file it opens. A focused test can supply a readable stream for `-`, call the router and confirm that the stream remains open afterward. The author would run both this check and the CLI checks to verify the proposal's separate promises.
 

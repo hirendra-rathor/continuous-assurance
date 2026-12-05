@@ -80,7 +80,7 @@ def test_zip_and_local_trial_match_the_git_marketplace(checkout):
         assert claude["classification"]["work_department"] == "engineering"
         assert listing["logo"] == listing["composerIcon"] == claude["icon"] == f"./{ICON}"
         diagrams = {
-            f"skills/{skill}/assets/{diagram}.png" for skill in ("design-proposal", "explore-design")
+            f"skills/{skill}/assets/{diagram}.svg" for skill in ("design-proposal", "explore-design")
             for diagram in ("expanded-summary", "collaboration")
         }
         assert {name for name in archive.namelist() if name.endswith((".png", ".svg"))} == diagrams | {ICON}
@@ -113,12 +113,14 @@ def test_zip_and_local_trial_match_the_git_marketplace(checkout):
     (PACKAGE / ICON, None, f"Missing plugin files: {ICON}"),
     (PACKAGE / ICON, "an image filename is insufficient", f"{ICON} must be a PNG"),
     (PACKAGE / "assets/icon.png", "old icon copy", "Unexpected file in the skills-only plugin: assets/icon.png"),
-    (PACKAGE / "skills/design-proposal/assets/expanded-summary.png", None,
-     "Missing skills/design-proposal/assets/expanded-summary.png"),
-    (PACKAGE / "skills/explore-design/assets/collaboration.png", "<svg/>",
-     "skills/explore-design/assets/collaboration.png must be a PNG"),
-    (PACKAGE / "skills/explore-design/assets/collaboration.svg", "<svg/>",
-     "Package the PNG rendering instead of skills/explore-design/assets/collaboration.svg"),
+    (PACKAGE / "skills/design-proposal/assets/expanded-summary.svg", None,
+     "Missing skills/design-proposal/assets/expanded-summary.svg"),
+    (PACKAGE / "skills/explore-design/assets/collaboration.svg", "<svg",
+     "Could not parse skills/explore-design/assets/collaboration.svg as SVG"),
+    (PACKAGE / "skills/explore-design/assets/collaboration.svg", "<html/>",
+     "skills/explore-design/assets/collaboration.svg must have an SVG root element"),
+    (PACKAGE / "skills/explore-design/assets/collaboration.png", "obsolete rendering",
+     "Unexpected PNG copy of the example diagram at skills/explore-design/assets/collaboration.png"),
     (PACKAGE / "skills/explore-design/references/diagrams.md", "Different drawing instructions",
      "The two exported copies of diagrams.md differ"),
 ])
@@ -127,7 +129,7 @@ def test_inconsistent_publication_fails_before_writing_outputs(checkout, path, c
         (checkout / path).unlink()
     else:
         (checkout / path).parent.mkdir(parents=True, exist_ok=True)
-        (checkout / path).write_text(json.dumps(content))
+        (checkout / path).write_text(content if isinstance(content, str) else json.dumps(content))
     assert_build_rejected(checkout, diagnostic)
 
 
