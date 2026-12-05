@@ -1,12 +1,11 @@
 """Component checks for self-contained skill packages, metadata, and references.
 
-Real packages establish reference completeness and check the shared text and the
-SVG source used for each public PNG example. Temporary copies exercise
+Real packages establish reference completeness and verify that both plugins ship
+identical worked examples and SVG diagrams. Temporary copies exercise
 rejections without modifying installed skills or executing their workflows.
 Subprocesses qualify checkout commands with selected and foreign resource roots.
 """
 
-import hashlib
 import os
 from pathlib import Path
 import shutil
@@ -34,24 +33,17 @@ def test_plugin_sources_match_for_shared_design_guidance_and_examples(name):
     plugins = Path(__file__).resolve().parents[3] / 'plugins'
     public = plugins / 'continuous-assurance/skills' / name
     mcp = plugins / 'continuous-assurance-mcp/skills' / name
-    shared = ['references/software-system-language.md', 'references/diagrams.md']
+    shared = ['references/software-system-language.md', 'references/diagrams.md', 'references/diagram-examples.md']
     if name == 'design-proposal':
         shared.append('references/proposal-decisions-and-checks.md')
     for relative in shared:
         assert (public / relative).read_bytes() == (mcp / relative).read_bytes(), relative
 
-    example = 'references/diagram-examples.md'
-    expected_text = (mcp / example).read_text(encoding='utf-8')
+    example = (public / 'references/diagram-examples.md').read_text(encoding='utf-8')
     for stem in ('expanded-summary', 'collaboration'):
-        asset = f'assets/{stem}'
-        svg = (mcp / f'{asset}.svg').read_bytes()
-        png = (public / f'{asset}.png').read_bytes()
-        source_hash = hashlib.sha256(svg).hexdigest().encode('ascii')
-        assert b'tEXtSource-SHA256\0' + source_hash in png, f'Render {name}/{asset}.png from its current SVG'
-        link = f'](../{asset}.svg)'
-        assert link in expected_text
-        expected_text = expected_text.replace(link, f'](../{asset}.png)')
-    assert (public / example).read_text(encoding='utf-8') == expected_text
+        asset = f'assets/{stem}.svg'
+        assert (public / asset).read_bytes() == (mcp / asset).read_bytes(), asset
+        assert f'](../{asset})' in example
 
 
 def test_heading_links_resolve_markdown_names_and_detect_removed_targets(tmp_path):

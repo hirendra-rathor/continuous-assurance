@@ -12,7 +12,7 @@ make plugin
 
 The build checks the [repository catalog](../.claude-plugin/marketplace.json) and packages the tracked files under `plugins/continuous-assurance/`. It reports pending changes to packaging inputs by path. On success, it prints the source commit, the ZIP’s SHA-256 digest, and the local marketplace path.
 
-- `dist/continuous-assurance-plugin-<version>.zip` contains both plugin manifests, the shared icon, privacy policy, README, license, and the complete Design Proposal and Explore Design skill folders. This is the skills-only archive for OpenAI directory submission. For Anthropic’s directory, use the repository and set **Plugin path** to `plugins/continuous-assurance`.
+- `dist/continuous-assurance-plugin-<version>.zip` contains both plugin manifests, the shared PNG icon, privacy policy, README, license, and the complete Design Proposal and Explore Design skill folders with their SVG diagram examples. This is the skills-only archive for OpenAI directory submission. For Anthropic’s directory, use the repository and set **Plugin path** to `plugins/continuous-assurance`.
 - `dist/marketplace/` contains the repository catalog and the plugin extracted from the verified ZIP. Use this directory as the marketplace source to test the archive.
 
 When releasing changed plugin contents, update the version in both `.claude-plugin/plugin.json` and `plugin.json` inside the plugin folder. The build checks that their shared metadata agrees. A Git tag on that commit lets users install the same release by name.

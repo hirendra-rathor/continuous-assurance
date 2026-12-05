@@ -62,7 +62,6 @@ components:
     - .claude-plugin/marketplace.json
     - plugins/continuous-assurance/**
     - scripts/build_plugin.py
-    - scripts/render_plugin_diagrams.py
     - scripts/publish_plugin.py
     - docs/testing-plugin.md
     - plugins/continuous-assurance-mcp/skills/design-proposal/**

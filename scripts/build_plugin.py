@@ -9,6 +9,7 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 from urllib.parse import urlsplit
+from xml.etree import ElementTree
 from zipfile import ZIP_DEFLATED, BadZipFile, ZipFile, ZipInfo
 
 
@@ -183,6 +184,22 @@ def validate_manifests(files):
     return manifest
 
 
+def validate_diagram_assets(files, skill):
+    for diagram in ("expanded-summary", "collaboration"):
+        stem = f"skills/{skill}/assets/{diagram}"
+        svg, png = f"{stem}.svg", f"{stem}.png"
+        if svg not in files:
+            raise ValueError(f"Missing {svg}")
+        if png in files:
+            raise ValueError(f"Unexpected PNG copy of the example diagram at {png}")
+        try:
+            root = ElementTree.fromstring(files[svg])
+        except ElementTree.ParseError as error:
+            raise ValueError(f"Could not parse {svg} as SVG ({error})") from error
+        if root.tag != "{http://www.w3.org/2000/svg}svg":
+            raise ValueError(f"{svg} must have an SVG root element")
+
+
 def validate_package(files):
     """Reject the first invalid build input before staging any files."""
     missing = PACKAGE_FILES - files.keys()
@@ -192,16 +209,13 @@ def validate_package(files):
     for path in files:
         if path not in PACKAGE_FILES and not path.startswith(folders):
             raise ValueError(f"Unexpected file in the skills-only plugin: {path}")
-        if path.lower().endswith(".svg"):
-            raise ValueError(f"Package the PNG rendering instead of {path}")
     manifest = validate_manifests(files)
     for name in SKILLS:
         prefix = f"skills/{name}/"
-        for required in ("SKILL.md", "agents/openai.yaml", "assets/expanded-summary.png", "assets/collaboration.png"):
+        for required in ("SKILL.md", "agents/openai.yaml"):
             if prefix + required not in files:
                 raise ValueError(f"Missing {prefix}{required}")
-            if required.endswith(".png"):
-                png_dimensions(prefix + required, files[prefix + required])
+        validate_diagram_assets(files, name)
     for guide in ("software-system-language.md", "using-source-evidence.md", "diagrams.md"):
         if len({files[f"skills/{name}/references/{guide}"] for name in SKILLS}) != 1:
             raise ValueError(f"The two exported copies of {guide} differ")
