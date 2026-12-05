@@ -41,7 +41,7 @@ rationale as an object with prose and scalar table columns.
 The [context](../corpus-context.yaml), [source declarations](../source.yaml),
 and [evidence catalogue](../source-references.yaml) use the current Corpus Layout.
 The Semantic Area releases and their Perspectives use `version: 0.2.1`.
-The context supplies a stable corpus identity and the complete Perspective
+The context declares the complete Perspective
 member set. Validation and rebuilding preserve that membership and its governing
 area releases.
 

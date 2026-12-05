@@ -25,5 +25,5 @@ cd "$RUNNER_TEMP"
 unset OPA
 export PATH="$RUNNER_TEMP/ca-wheel/bin"
 if command -v opa; then exit 1; fi
-python -I -m continuous_assurance validate-model --corpus-root "$fixture" --corpus-id repo:fixture --format json > report.json
+python -I -m continuous_assurance validate-model --corpus-root "$fixture" --repository-id repo:fixture --format json > report.json
 python -I -c 'import json; r = json.load(open("report.json")); assert (r["outcome"], r["coverage"], r["diagnostics"]) == ("pass", "complete", [])'

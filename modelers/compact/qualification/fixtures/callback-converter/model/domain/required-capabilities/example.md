@@ -13,10 +13,10 @@ The receiver gets the rows in input order. After every receiver call returns, th
 
 ### evidence
 
-- [convert](corpus:converter:convert)
+- [convert](corpus:evidence:convert)
 
 ## relationships
 
 | Key | Source | Predicate | Target | Context | Conditions | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| concerns-concept-domain-concepts | [Supply converted rows](corpus:/domain/required-capabilities/example.md#capability-description) | domain:concerns-concept | [Input row](corpus:/domain/domain-concepts/example.md#concept-definition) | The receiver obtains each input row's fields and position from the converter. | None. | [convert](corpus:converter:convert) |
+| concerns-concept-domain-concepts | [Supply converted rows](corpus:/domain/required-capabilities/example.md#capability-description) | domain:concerns-concept | [Input row](corpus:/domain/domain-concepts/example.md#concept-definition) | The receiver obtains each input row's fields and position from the converter. | None. | [convert](corpus:evidence:convert) |

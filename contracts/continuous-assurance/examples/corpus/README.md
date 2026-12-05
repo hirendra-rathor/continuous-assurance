@@ -31,7 +31,7 @@ rejected examples isolate an incorrect governing version or a missing dependency
 | --- | --- | --- |
 | [Accepted context](corpus-context.yaml) | Architecture requires the selected Domain Perspective. | Complete validation passes. |
 | [Mismatched area version](rejected/mismatched-area-version.yaml) | Architecture declares version `0.9.0`, while its supplied area release is `0.2.1`. | Validation rejects the context with `corpus.context-invalid`; select and declare the intended governing area release. |
-| [Unknown dependency target](rejected/unknown-dependency-target.yaml) | Architecture names `queue-system:missing`, but this corpus declares no Perspective with that identity. | Validation rejects the dependency with `corpus.reference-unresolved`. Declare and select the intended Perspective or correct the target identity. |
+| [Unknown dependency target](rejected/unknown-dependency-target.yaml) | Architecture names `perspective:missing`, but this corpus declares no Perspective with that identity. | Validation rejects the dependency with `corpus.reference-unresolved`. Declare and select the intended Perspective or correct the target identity. |
 
 The integration test loads these files with the populated Facet files into
 disposable Git repositories and checks them through the real compiler and Rego

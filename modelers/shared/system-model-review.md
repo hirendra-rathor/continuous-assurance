@@ -54,7 +54,7 @@ establish all the bytes the reviewer observed. Review and validation writes stay
 
 1. **Report bindings.** Bind the report to all of the following.
 
-   - The selected model root, corpus identity, modeler, and Perspective
+   - The selected model root, source repository, modeler, and Perspective
      identities, with subject scope and competency questions from construction
      records.
    - The construction and reconciliation records, or the successful maintenance

@@ -2,8 +2,6 @@
 snapshot_context:
   source_root: /example/source
   model_root: /example/assurance-models/queue
-  corpus_id: corpus:example
-  system_id: example:system
   modeler: {id: compact, revision: 1}
   repository_ids: ['repo:example']
 graph_calls:
@@ -16,7 +14,7 @@ graph_calls:
       selection: {}
       records: []
       nodes: {}
-      perspectives: ['example:design']
+      perspectives: ['perspective:design']
       unavailable_perspectives: []
       diagnostics: []
       complete: true
@@ -173,13 +171,13 @@ graph_calls:
       selection: {facet_kind: 'example:component'}
       records:
       - category: node
-        id: example:design:component/admission
+        id: perspective:design:component/admission
         label: Admission
         node_kind: facet
         facet_kind: example:component
-        owner: example:design
+        owner: perspective:design
       nodes: {}
-      perspectives: ['example:design']
+      perspectives: ['perspective:design']
       unavailable_perspectives: []
       diagnostics: []
       complete: true
@@ -192,18 +190,18 @@ graph_calls:
       total_records: 1
   structured-knowledge:
     arguments:
-      request: {snapshot_id: 00000000-0000-4000-8000-000000000000, operation: lookup, identity: 'example:design:component/admission:rules'}
+      request: {snapshot_id: 00000000-0000-4000-8000-000000000000, operation: lookup, identity: 'perspective:design:component/admission:rules'}
     result:
       snapshot_id: 00000000-0000-4000-8000-000000000000
       operation: lookup
       selection: {}
       records:
       - category: node
-        id: example:design:component/admission:rules
+        id: perspective:design:component/admission:rules
         label: Admission rules
         node_kind: aspect
         aspect_kind: example:component:rules
-        owner: example:design:component/admission
+        owner: perspective:design:component/admission
         evidence: ['example:evidence/source']
         content:
           checks:
@@ -226,9 +224,9 @@ graph_calls:
               note: {type: string, value: ''}
               follow-up:
                 type: reference
-                value: {$ref: 'example:design:component/validation:rules'}
+                value: {$ref: 'perspective:design:component/validation:rules'}
       nodes: {}
-      perspectives: ['example:design']
+      perspectives: ['perspective:design']
       unavailable_perspectives: []
       diagnostics: []
       complete: true
@@ -241,33 +239,33 @@ graph_calls:
       total_records: 1
   labeled-path:
     arguments:
-      request: {snapshot_id: 00000000-0000-4000-8000-000000000000, operation: paths, identity: 'example:design:component/validation:rules',
-        target: 'example:design:component/admission:rules', direction: incoming}
+      request: {snapshot_id: 00000000-0000-4000-8000-000000000000, operation: paths, identity: 'perspective:design:component/validation:rules',
+        target: 'perspective:design:component/admission:rules', direction: incoming}
     result:
       snapshot_id: 00000000-0000-4000-8000-000000000000
       operation: paths
       selection: {}
       records:
       - category: path
-        nodes: ['example:design:component/validation:rules', 'example:design:component/admission:rules']
+        nodes: ['perspective:design:component/validation:rules', 'perspective:design:component/admission:rules']
         connections:
         - category: relationship-claim
           id: example:claim/admission-requires-validation
-          source: example:design:component/admission:rules
-          target: example:design:component/validation:rules
+          source: perspective:design:component/admission:rules
+          target: perspective:design:component/validation:rules
           predicate: example:requires
           context: A dependency of the admission decision, not a temporal sequence.
           conditions: [Only for released work]
           evidence: ['example:evidence/source']
         directions: [incoming]
       nodes:
-        example:design:component/admission:rules: {label: Admission rules, node_kind: aspect, owner: 'example:design:component/admission',
+        perspective:design:component/admission:rules: {label: Admission rules, node_kind: aspect, owner: 'perspective:design:component/admission',
           owner_label: Admission, aspect_kind: 'example:component:rules'}
-        example:design:component/validation:rules: {label: Validation rules, node_kind: aspect, owner: 'example:design:component/validation',
+        perspective:design:component/validation:rules: {label: Validation rules, node_kind: aspect, owner: 'perspective:design:component/validation',
           owner_label: Validation, aspect_kind: 'example:component:rules'}
-        example:design:component/admission: {label: Admission, node_kind: facet, owner: 'example:design', facet_kind: 'example:component'}
-        example:design:component/validation: {label: Validation, node_kind: facet, owner: 'example:design', facet_kind: 'example:component'}
-      perspectives: ['example:design']
+        perspective:design:component/admission: {label: Admission, node_kind: facet, owner: 'perspective:design', facet_kind: 'example:component'}
+        perspective:design:component/validation: {label: Validation, node_kind: facet, owner: 'perspective:design', facet_kind: 'example:component'}
+      perspectives: ['perspective:design']
       unavailable_perspectives: []
       diagnostics: []
       complete: true
@@ -281,40 +279,40 @@ graph_calls:
   connections:
     arguments:
       request: {snapshot_id: 00000000-0000-4000-8000-000000000000, operation: connections,
-        identity: 'example:design:component/admission:rules', source_perspective: 'example:design', target_perspective: 'example:design'}
+        identity: 'perspective:design:component/admission:rules', source_perspective: 'perspective:design', target_perspective: 'perspective:design'}
     result:
       snapshot_id: 00000000-0000-4000-8000-000000000000
       operation: connections
       selection: {}
       connection_scope:
-        focus: example:design:component/admission:rules
-        source_perspective: example:design
-        target_perspective: example:design
+        focus: perspective:design:component/admission:rules
+        source_perspective: perspective:design
+        target_perspective: perspective:design
         direction: outgoing
         categories: [relationship-claim, content-reference, structural]
         predicates: []
       records:
       - category: relationship-claim
         id: example:claim/admission-requires-validation
-        source: example:design:component/admission:rules
-        target: example:design:component/validation:rules
+        source: perspective:design:component/admission:rules
+        target: perspective:design:component/validation:rules
         predicate: example:requires
         context: A dependency of the admission decision, not a temporal sequence.
         conditions: [Only for released work]
         evidence: ['example:evidence/source']
       - category: content-reference
-        source: example:design:component/admission:rules
-        target: example:design:component/validation:rules
+        source: perspective:design:component/admission:rules
+        target: perspective:design:component/validation:rules
         pointer: /content/checks/_sections/follow-up/_value
         context: Validation rules
       nodes:
-        example:design:component/admission:rules: {label: Admission rules, node_kind: aspect, owner: 'example:design:component/admission',
+        perspective:design:component/admission:rules: {label: Admission rules, node_kind: aspect, owner: 'perspective:design:component/admission',
           owner_label: Admission, aspect_kind: 'example:component:rules'}
-        example:design:component/validation:rules: {label: Validation rules, node_kind: aspect, owner: 'example:design:component/validation',
+        perspective:design:component/validation:rules: {label: Validation rules, node_kind: aspect, owner: 'perspective:design:component/validation',
           owner_label: Validation, aspect_kind: 'example:component:rules'}
-        example:design:component/admission: {label: Admission, node_kind: facet, owner: 'example:design', facet_kind: 'example:component'}
-        example:design:component/validation: {label: Validation, node_kind: facet, owner: 'example:design', facet_kind: 'example:component'}
-      perspectives: ['example:design']
+        perspective:design:component/admission: {label: Admission, node_kind: facet, owner: 'perspective:design', facet_kind: 'example:component'}
+        perspective:design:component/validation: {label: Validation, node_kind: facet, owner: 'perspective:design', facet_kind: 'example:component'}
+      perspectives: ['perspective:design']
       unavailable_perspectives: []
       diagnostics: []
       complete: true
@@ -328,22 +326,22 @@ graph_calls:
   empty-cross-perspective-connections:
     arguments:
       request: {snapshot_id: 00000000-0000-4000-8000-000000000000, operation: connections,
-        identity: 'example:design', source_perspective: 'example:domain', target_perspective: 'example:design',
+        identity: 'perspective:design', source_perspective: 'perspective:domain', target_perspective: 'perspective:design',
         direction: incoming, categories: [relationship-claim]}
     result:
       snapshot_id: 00000000-0000-4000-8000-000000000000
       operation: connections
       selection: {}
       connection_scope:
-        focus: example:design
-        source_perspective: example:domain
-        target_perspective: example:design
+        focus: perspective:design
+        source_perspective: perspective:domain
+        target_perspective: perspective:design
         direction: incoming
         categories: [relationship-claim]
         predicates: []
       records: []
       nodes: {}
-      perspectives: ['example:design', 'example:domain']
+      perspectives: ['perspective:design', 'perspective:domain']
       unavailable_perspectives: []
       diagnostics: []
       complete: true
@@ -360,7 +358,7 @@ graph_calls:
         snapshot_id: 00000000-0000-4000-8000-000000000000
         operation: context
         identities:
-        - example:design:component/admission:rules
+        - perspective:design:component/admission:rules
         include_provenance: true
         max_response_bytes: 65536
     result:
@@ -370,8 +368,8 @@ graph_calls:
       records:
       - category: relationship-claim
         id: example:claim/admission-requires-validation
-        source: example:design:component/admission:rules
-        target: example:design:component/validation:rules
+        source: perspective:design:component/admission:rules
+        target: perspective:design:component/validation:rules
         predicate: example:requires
         context: A dependency of the admission decision, not a temporal sequence.
         conditions:
@@ -379,16 +377,16 @@ graph_calls:
         evidence:
         - example:evidence/source
       - category: content-reference
-        source: example:design:component/admission:rules
-        target: example:design:component/validation:rules
+        source: perspective:design:component/admission:rules
+        target: perspective:design:component/validation:rules
         pointer: /content/checks/_sections/follow-up/_value
         context: Validation rules
       nodes:
-        example:design:component/admission:rules:
+        perspective:design:component/admission:rules:
           label: Admission rules
           node_kind: aspect
           aspect_kind: example:component:rules
-          owner: example:design:component/admission
+          owner: perspective:design:component/admission
           evidence:
           - example:evidence/source
           content:
@@ -421,12 +419,12 @@ graph_calls:
                 follow-up:
                   type: reference
                   value:
-                    $ref: example:design:component/validation:rules
+                    $ref: perspective:design:component/validation:rules
           owner_label: Admission
-        example:design:component/validation:rules:
+        perspective:design:component/validation:rules:
           label: Validation rules
           node_kind: aspect
-          owner: example:design:component/validation
+          owner: perspective:design:component/validation
           owner_label: Validation
           aspect_kind: example:component:rules
           evidence:
@@ -438,18 +436,18 @@ graph_calls:
             qualifications:
               type: string
               value: Applies only to released work; a completed check is not approval.
-        example:design:component/admission:
+        perspective:design:component/admission:
           label: Admission
           node_kind: facet
-          owner: example:design
+          owner: perspective:design
           facet_kind: example:component
-        example:design:component/validation:
+        perspective:design:component/validation:
           label: Validation
           node_kind: facet
-          owner: example:design
+          owner: perspective:design
           facet_kind: example:component
       perspectives:
-      - example:design
+      - perspective:design
       unavailable_perspectives: []
       diagnostics: []
       complete: true
@@ -461,7 +459,7 @@ graph_calls:
       returned_count: 2
       total_records: 2
       requested_identities:
-      - example:design:component/admission:rules
+      - perspective:design:component/admission:rules
       predicates:
         example:requires:
           category: registry
@@ -500,10 +498,10 @@ graph_calls:
               type: string
               value: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
       provenance:
-        example:design:component/admission:rules:
+        perspective:design:component/admission:rules:
           repository: repo:example
           path: components/admission.md
-        example:design:component/validation:rules:
+        perspective:design:component/validation:rules:
           repository: repo:example
           path: components/validation.md
         example:claim/admission-requires-validation:
@@ -514,20 +512,20 @@ graph_calls:
           path: context.yaml
   perspective-dependencies:
     arguments:
-      request: {snapshot_id: 00000000-0000-4000-8000-000000000000, operation: dependencies, identity: 'example:design'}
+      request: {snapshot_id: 00000000-0000-4000-8000-000000000000, operation: dependencies, identity: 'perspective:design'}
     result:
       snapshot_id: 00000000-0000-4000-8000-000000000000
       operation: dependencies
       selection: {}
       records:
       - category: structural
-        source: example:design
-        target: example:requirements
+        source: perspective:design
+        target: perspective:requirements
         predicate: depends-on
       nodes:
-        example:design: {label: Design, node_kind: perspective}
-        example:requirements: {label: Requirements, node_kind: perspective}
-      perspectives: ['example:design', 'example:requirements']
+        perspective:design: {label: Design, node_kind: perspective}
+        perspective:requirements: {label: Requirements, node_kind: perspective}
+      perspectives: ['perspective:design', 'perspective:requirements']
       unavailable_perspectives: []
       diagnostics: []
       complete: true
@@ -540,7 +538,7 @@ graph_calls:
       total_records: 1
   rollup:
     arguments:
-      request: {snapshot_id: 00000000-0000-4000-8000-000000000000, operation: summaries, identity: 'example:design:component/admission',
+      request: {snapshot_id: 00000000-0000-4000-8000-000000000000, operation: summaries, identity: 'perspective:design:component/admission',
         support_limit: 1}
     result:
       snapshot_id: 00000000-0000-4000-8000-000000000000
@@ -549,8 +547,8 @@ graph_calls:
       records:
       - category: derived
         derivation: facet-connections
-        source: example:design:component/admission
-        target: example:design:component/validation
+        source: perspective:design:component/admission
+        target: perspective:design:component/validation
         connection_category: relationship-claim
         predicate: example:requires
         count: 1
@@ -559,20 +557,20 @@ graph_calls:
         supports:
         - category: relationship-claim
           id: example:claim/admission-requires-validation
-          source: example:design:component/admission:rules
-          target: example:design:component/validation:rules
+          source: perspective:design:component/admission:rules
+          target: perspective:design:component/validation:rules
           predicate: example:requires
           context: A dependency of the admission decision, not a temporal sequence.
           conditions: [Only for released work]
           evidence: ['example:evidence/source']
       nodes:
-        example:design:component/admission:rules: {label: Admission rules, node_kind: aspect, owner: 'example:design:component/admission',
+        perspective:design:component/admission:rules: {label: Admission rules, node_kind: aspect, owner: 'perspective:design:component/admission',
           owner_label: Admission, aspect_kind: 'example:component:rules'}
-        example:design:component/validation:rules: {label: Validation rules, node_kind: aspect, owner: 'example:design:component/validation',
+        perspective:design:component/validation:rules: {label: Validation rules, node_kind: aspect, owner: 'perspective:design:component/validation',
           owner_label: Validation, aspect_kind: 'example:component:rules'}
-        example:design:component/admission: {label: Admission, node_kind: facet, owner: 'example:design', facet_kind: 'example:component'}
-        example:design:component/validation: {label: Validation, node_kind: facet, owner: 'example:design', facet_kind: 'example:component'}
-      perspectives: ['example:design']
+        perspective:design:component/admission: {label: Admission, node_kind: facet, owner: 'perspective:design', facet_kind: 'example:component'}
+        perspective:design:component/validation: {label: Validation, node_kind: facet, owner: 'perspective:design', facet_kind: 'example:component'}
+      perspectives: ['perspective:design']
       unavailable_perspectives: []
       diagnostics: []
       complete: false
@@ -589,28 +587,28 @@ graph_calls:
         snapshot_id: 00000000-0000-4000-8000-000000000000
         operation: search
         text: queued batch
-        selection: {perspective: 'example:design'}
+        selection: {perspective: 'perspective:design'}
         excerpt_limit: 120
     result:
       snapshot_id: 00000000-0000-4000-8000-000000000000
       operation: search
       search_fields: [title, heading, markdown]
-      selection: {perspective: 'example:design'}
+      selection: {perspective: 'perspective:design'}
       records:
       - category: match
-        identity: example:design:component/admission:rules
+        identity: perspective:design:component/admission:rules
         label: Admission rules
         node_kind: aspect
-        perspectives: [example:design]
+        perspectives: [perspective:design]
         field: markdown
-        facet_id: example:design:component/admission
+        facet_id: perspective:design:component/admission
         # The illustrative extent begins "## Rules\n\n### Admission\n\nA ".
         excerpt_offset: 27
         citation: {repository: 'repo:corpus', path: model/design/component/admission.md}
         excerpt: queued batch must be complete before admission is considered.
         excerpt_complete: false
       nodes: {}
-      perspectives: ['example:design']
+      perspectives: ['perspective:design']
       unavailable_perspectives: []
       diagnostics: []
       complete: true
@@ -628,30 +626,30 @@ graph_calls:
         snapshot_id: 00000000-0000-4000-8000-000000000000
         operation: search
         text: queued batch
-        selection: {perspective: 'example:design', aspect_kind: 'example:component:rules'}
+        selection: {perspective: 'perspective:design', aspect_kind: 'example:component:rules'}
         search_fields: [{content_field: admission}]
         excerpt_limit: 120
     result:
       snapshot_id: 00000000-0000-4000-8000-000000000000
       operation: search
       search_fields: [{content_field: admission}]
-      selection: {perspective: 'example:design', aspect_kind: 'example:component:rules'}
+      selection: {perspective: 'perspective:design', aspect_kind: 'example:component:rules'}
       records:
       - category: match
-        identity: example:design:component/admission:rules
+        identity: perspective:design:component/admission:rules
         label: Admission rules
         node_kind: aspect
-        perspectives: [example:design]
+        perspectives: [perspective:design]
         field: content
         content_field: admission
-        facet_id: example:design:component/admission
+        facet_id: perspective:design:component/admission
         # The raw field body begins "\nA ", after the heading line ending.
         excerpt_offset: 3
         citation: {repository: 'repo:corpus', path: model/design/component/admission.md}
         excerpt: queued batch must be complete before admission is considered.
         excerpt_complete: false
       nodes: {}
-      perspectives: ['example:design']
+      perspectives: ['perspective:design']
       unavailable_perspectives: []
       diagnostics: []
       complete: true
@@ -673,10 +671,10 @@ graph_calls:
       request:
         snapshot_id: 11111111-1111-4111-8111-111111111111
         operation: paths
-        identity: example:design:component/validation:rules
-        target: example:design
+        identity: perspective:design:component/validation:rules
+        target: perspective:design
         selection:
-          perspective: example:design
+          perspective: perspective:design
         direction: outgoing
         categories:
         - relationship-claim
@@ -688,11 +686,11 @@ graph_calls:
       snapshot_id: 11111111-1111-4111-8111-111111111111
       operation: paths
       selection:
-        perspective: example:design
+        perspective: perspective:design
       records: []
       nodes: {}
       perspectives:
-      - example:design
+      - perspective:design
       unavailable_perspectives: []
       diagnostics: []
       complete: false
@@ -709,10 +707,10 @@ graph_calls:
       request:
         snapshot_id: 11111111-1111-4111-8111-111111111111
         operation: paths
-        identity: example:design:component/validation:rules
-        target: example:design
+        identity: perspective:design:component/validation:rules
+        target: perspective:design
         selection:
-          perspective: example:design
+          perspective: perspective:design
         direction: outgoing
         categories:
         - relationship-claim
@@ -726,11 +724,11 @@ graph_calls:
       snapshot_id: 11111111-1111-4111-8111-111111111111
       operation: paths
       selection:
-        perspective: example:design
+        perspective: perspective:design
       records: []
       nodes: {}
       perspectives:
-      - example:design
+      - perspective:design
       unavailable_perspectives: []
       diagnostics: []
       complete: true
@@ -750,13 +748,13 @@ graph_calls:
       selection: {}
       records:
       - category: node
-        id: example:design:component/admission
+        id: perspective:design:component/admission
         label: Admission
         node_kind: facet
         facet_kind: example:component
-        owner: example:design
+        owner: perspective:design
       nodes: {}
-      perspectives: ['example:design']
+      perspectives: ['perspective:design']
       unavailable_perspectives: []
       diagnostics: []
       complete: false
@@ -776,13 +774,13 @@ graph_calls:
       selection: {}
       records:
       - category: node
-        id: example:design:component/validation
+        id: perspective:design:component/validation
         label: Validation
         node_kind: facet
         facet_kind: example:component
-        owner: example:design
+        owner: perspective:design
       nodes: {}
-      perspectives: ['example:design']
+      perspectives: ['perspective:design']
       unavailable_perspectives: []
       diagnostics: []
       complete: true
@@ -811,12 +809,12 @@ graph_calls:
       selection: {}
       records:
       - category: node
-        id: example:design
+        id: perspective:design
         label: Design
         node_kind: perspective
       nodes: {}
       perspectives:
-      - example:design
+      - perspective:design
       unavailable_perspectives: []
       diagnostics: []
       complete: false
@@ -842,14 +840,14 @@ graph_calls:
       selection: {}
       records:
       - category: node
-        id: example:design:component/admission
+        id: perspective:design:component/admission
         label: Admission
         node_kind: facet
         facet_kind: example:component
-        owner: example:design
+        owner: perspective:design
       nodes: {}
       perspectives:
-      - example:design
+      - perspective:design
       unavailable_perspectives: []
       diagnostics: []
       complete: false
@@ -871,7 +869,7 @@ graph_calls:
       selection: {}
       records: []
       nodes: {}
-      perspectives: ['example:design']
+      perspectives: ['perspective:design']
       unavailable_perspectives: []
       diagnostics: []
       complete: false
@@ -892,28 +890,28 @@ graph_calls:
         snapshot_id: 33333333-3333-4333-8333-333333333333
         operation: select
         selection:
-          perspective: example:design
+          perspective: perspective:design
           node_kind: perspective
     result:
       snapshot_id: 33333333-3333-4333-8333-333333333333
       operation: select
       selection:
-        perspective: example:design
+        perspective: perspective:design
         node_kind: perspective
       records:
       - category: node
-        id: example:design
+        id: perspective:design
         label: Design
         node_kind: perspective
       nodes: {}
       perspectives:
-      - example:design
+      - perspective:design
       unavailable_perspectives: []
       diagnostics:
       - code: example.review-warning
         severity: warning
         owner: area:example
-        subject: example:design
+        subject: perspective:design
         message: Review the authored design assumptions.
         citation:
           repository: repo:corpus
@@ -935,10 +933,10 @@ graph_calls:
       selection: {}
       records: []
       nodes: {}
-      perspectives: ['example:design']
-      unavailable_perspectives: ['example:missing']
+      perspectives: ['perspective:design']
+      unavailable_perspectives: ['perspective:missing']
       diagnostics:
-      - {code: corpus.graph-scope-unavailable, subject: 'example:missing', message: This Perspective did not qualify
+      - {code: corpus.graph-scope-unavailable, subject: 'perspective:missing', message: This Perspective did not qualify
           for consumption.}
       complete: false
       truncated: false
@@ -950,21 +948,21 @@ graph_calls:
       total_records: null
   captured-bytes:
     arguments:
-      request: {snapshot_id: 00000000-0000-4000-8000-000000000000, operation: content, identity: 'example:design:component/admission'}
+      request: {snapshot_id: 00000000-0000-4000-8000-000000000000, operation: content, identity: 'perspective:design:component/admission'}
     result:
       snapshot_id: 00000000-0000-4000-8000-000000000000
       operation: content
       selection: {}
       records:
       - category: content
-        identity: example:design:component/admission
+        identity: perspective:design:component/admission
         roles: [corpus]
         encoding: base64
         bytes: IyBBZG1pc3Npb24K
         offset: 0
         total_bytes: 12
       nodes: {}
-      perspectives: ['example:design']
+      perspectives: ['perspective:design']
       unavailable_perspectives: []
       diagnostics: []
       complete: true
@@ -974,20 +972,20 @@ graph_calls:
       next_cursor: null
   captured-markdown:
     arguments:
-      request: {snapshot_id: 00000000-0000-4000-8000-000000000000, operation: markdown, identity: 'example:design:component/admission'}
+      request: {snapshot_id: 00000000-0000-4000-8000-000000000000, operation: markdown, identity: 'perspective:design:component/admission'}
     result:
       snapshot_id: 00000000-0000-4000-8000-000000000000
       operation: markdown
       selection: {}
       records:
       - category: markdown
-        identity: example:design:component/admission
+        identity: perspective:design:component/admission
         text: |
           # Admission
         offset: 0
         total_characters: 12
       nodes: {}
-      perspectives: ['example:design']
+      perspectives: ['perspective:design']
       unavailable_perspectives: []
       diagnostics: []
       complete: true
@@ -997,7 +995,7 @@ graph_calls:
       next_cursor: null
   rejected-document:
     arguments:
-      request: {snapshot_id: 00000000-0000-4000-8000-000000000000, operation: document, identity: 'example:design:component/admission'}
+      request: {snapshot_id: 00000000-0000-4000-8000-000000000000, operation: document, identity: 'perspective:design:component/admission'}
     request_valid: false
     result:
       error:
@@ -1011,7 +1009,7 @@ graph_calls:
       request:
         snapshot_id: 00000000-0000-4000-8000-000000000000
         operation: content
-        selection: {perspective: 'example:design'}
+        selection: {perspective: 'perspective:design'}
         source: {repository: 'repo:corpus', path: model/design/component/admission.md}
     request_valid: false
     result:
@@ -1023,18 +1021,18 @@ graph_calls:
         diagnostics: []
   provenance:
     arguments:
-      request: {snapshot_id: 00000000-0000-4000-8000-000000000000, operation: provenance, identity: 'example:design:component/admission:rules'}
+      request: {snapshot_id: 00000000-0000-4000-8000-000000000000, operation: provenance, identity: 'perspective:design:component/admission:rules'}
     result:
       snapshot_id: 00000000-0000-4000-8000-000000000000
       operation: provenance
       selection: {}
       records:
       - category: provenance
-        identity: example:design:component/admission:rules
+        identity: perspective:design:component/admission:rules
         citation: {repository: 'repo:corpus', path: model/design/component/admission.md}
         evidence: ['example:evidence/source']
       nodes: {}
-      perspectives: ['example:design']
+      perspectives: ['perspective:design']
       unavailable_perspectives: []
       diagnostics: []
       complete: true
@@ -1059,7 +1057,7 @@ graph_calls:
   unknown-definition:
     arguments:
       request: {snapshot_id: 00000000-0000-4000-8000-000000000000, operation: registry, registry_category: predicate,
-        registry_id: 'example:missing'}
+        registry_id: 'perspective:missing'}
     result:
       error:
         code: identity-not-found
@@ -1085,11 +1083,11 @@ graph_calls:
         snapshot_id: 00000000-0000-4000-8000-000000000000
         operation: report
         report_kind: kinds
-        selection: {perspective: 'example:design', node_kind: facet}
+        selection: {perspective: 'perspective:design', node_kind: facet}
     result:
       snapshot_id: 00000000-0000-4000-8000-000000000000
       operation: report
-      selection: {perspective: 'example:design', node_kind: facet}
+      selection: {perspective: 'perspective:design', node_kind: facet}
       report_scope: {report_kind: kinds}
       denominators: {nodes: 2, facets: 2, aspects: 0}
       measurement_complete: true
@@ -1097,7 +1095,7 @@ graph_calls:
       - {category: kind-count, kind_category: facet-kind, kind: 'example:component', count: 2}
       - {category: kind-count, kind_category: node-kind, kind: facet, count: 2}
       nodes: {}
-      perspectives: ['example:design']
+      perspectives: ['perspective:design']
       unavailable_perspectives: []
       diagnostics: []
       complete: true
@@ -1114,9 +1112,9 @@ graph_calls:
         snapshot_id: 00000000-0000-4000-8000-000000000000
         operation: report
         report_kind: connections
-        identity: example:design
-        source_perspective: example:design
-        target_perspective: example:design
+        identity: perspective:design
+        source_perspective: perspective:design
+        target_perspective: perspective:design
         direction: outgoing
         categories: [relationship-claim]
         predicates: ['example:requires']
@@ -1126,9 +1124,9 @@ graph_calls:
       selection: {}
       report_scope:
         report_kind: connections
-        focus: example:design
-        source_perspective: example:design
-        target_perspective: example:design
+        focus: perspective:design
+        source_perspective: perspective:design
+        target_perspective: perspective:design
         direction: outgoing
         categories: [relationship-claim]
         predicates: ['example:requires']
@@ -1138,7 +1136,7 @@ graph_calls:
       - {category: connection-count, connection_category: relationship-claim, predicate: 'example:requires', occurrences: 3,
         distinct_aspect_pairs: 1, distinct_facet_pairs: 1, non_aspect_occurrences: 0, non_facet_occurrences: 0}
       nodes: {}
-      perspectives: ['example:design']
+      perspectives: ['perspective:design']
       unavailable_perspectives: []
       diagnostics: []
       complete: true
@@ -1155,9 +1153,9 @@ graph_calls:
         snapshot_id: 00000000-0000-4000-8000-000000000000
         operation: report
         report_kind: unconnected-facets
-        identity: example:design
-        source_perspective: example:design
-        target_perspective: example:design
+        identity: perspective:design
+        source_perspective: perspective:design
+        target_perspective: perspective:design
         direction: outgoing
         categories: [relationship-claim]
         predicates: ['example:requires']
@@ -1167,18 +1165,18 @@ graph_calls:
       selection: {}
       report_scope:
         report_kind: unconnected-facets
-        focus: example:design
-        source_perspective: example:design
-        target_perspective: example:design
+        focus: perspective:design
+        source_perspective: perspective:design
+        target_perspective: perspective:design
         direction: outgoing
         categories: [relationship-claim]
         predicates: ['example:requires']
       denominators: {facets: 2}
       measurement_complete: true
       records:
-      - {category: unconnected-facet, facet_id: 'example:design:component/validation', matching_connections: 0}
+      - {category: unconnected-facet, facet_id: 'perspective:design:component/validation', matching_connections: 0}
       nodes: {}
-      perspectives: ['example:design']
+      perspectives: ['perspective:design']
       unavailable_perspectives: []
       diagnostics: []
       complete: true
@@ -1195,9 +1193,9 @@ graph_calls:
         snapshot_id: 00000000-0000-4000-8000-000000000000
         operation: report
         report_kind: unconnected-facets
-        identity: example:design
-        source_perspective: example:design
-        target_perspective: example:design
+        identity: perspective:design
+        source_perspective: perspective:design
+        target_perspective: perspective:design
         direction: outgoing
         categories: [relationship-claim]
         predicates: ['example:requires']
@@ -1208,9 +1206,9 @@ graph_calls:
       selection: {}
       report_scope:
         report_kind: unconnected-facets
-        focus: example:design
-        source_perspective: example:design
-        target_perspective: example:design
+        focus: perspective:design
+        source_perspective: perspective:design
+        target_perspective: perspective:design
         direction: outgoing
         categories: [relationship-claim]
         predicates: ['example:requires']
@@ -1218,7 +1216,7 @@ graph_calls:
       measurement_complete: false
       records: []
       nodes: {}
-      perspectives: ['example:design']
+      perspectives: ['perspective:design']
       unavailable_perspectives: []
       diagnostics: []
       complete: false
@@ -1266,12 +1264,12 @@ graph_calls:
                 end: {type: number, value: 24}
         source_reference_citation: {repository: 'repo:corpus', path: model/corpus-context.yaml}
         consumer_kind: aspect
-        consumer_id: example:design:component/admission:rules
+        consumer_id: perspective:design:component/admission:rules
         evidence_index: 0
         evidence_pointer: /evidence/0
         support:
           category: structural
-          source: example:design:component/admission:rules
+          source: perspective:design:component/admission:rules
           target: example:evidence/worker
           predicate: grounded-by
         support_citation: {repository: 'repo:corpus', path: model/components/admission.md}
@@ -1282,39 +1280,39 @@ graph_calls:
         source_reference: *local_evidence
         source_reference_citation: {repository: 'repo:corpus', path: model/corpus-context.yaml}
         consumer_kind: relationship-claim
-        consumer_id: example:design:component/admission:requires-validation
+        consumer_id: perspective:design:component/admission:requires-validation
         evidence_index: 0
         evidence_pointer: /evidence/0
         support:
           category: relationship-claim
-          id: example:design:component/admission:requires-validation
-          source: example:design:component/admission:rules
-          target: example:design:component/validation
+          id: perspective:design:component/admission:requires-validation
+          source: perspective:design:component/admission:rules
+          target: perspective:design:component/validation
           predicate: example:requires
           conditions: []
           evidence: ['example:evidence/worker']
         support_citation: {repository: 'repo:corpus', path: model/components/admission.md}
       nodes:
-        example:design:component/admission:rules:
+        perspective:design:component/admission:rules:
           label: Admission rules
           node_kind: aspect
-          owner: example:design:component/admission
+          owner: perspective:design:component/admission
           owner_label: Admission
           aspect_kind: example:component:rules
-        example:design:component/admission:
+        perspective:design:component/admission:
           label: Admission
           node_kind: facet
-          owner: example:design
+          owner: perspective:design
           facet_kind: example:component
-        example:design:component/validation:
+        perspective:design:component/validation:
           label: Validation
           node_kind: facet
-          owner: example:design
+          owner: perspective:design
           facet_kind: example:component
         example:evidence/worker:
           label: Worker implementation
           node_kind: source-reference
-      perspectives: ['example:design']
+      perspectives: ['perspective:design']
       unavailable_perspectives: []
       diagnostics: []
       complete: true
@@ -1328,24 +1326,24 @@ graph_calls:
 reading_calls:
   facet:
     tool: read_facet
-    arguments: {snapshot_id: 00000000-0000-4000-8000-000000000000, facet_id: 'example:design:component/admission'}
+    arguments: {snapshot_id: 00000000-0000-4000-8000-000000000000, facet_id: 'perspective:design:component/admission'}
     authored_text: |
       # Admission
     metadata:
       snapshot_id: 00000000-0000-4000-8000-000000000000
-      identity: example:design:component/admission
+      identity: perspective:design:component/admission
       offset: 0
       total_characters: 12
       complete: true
       next_cursor: null
   aspect:
     tool: read_aspect
-    arguments: {snapshot_id: 00000000-0000-4000-8000-000000000000, aspect_id: 'example:design:component/admission:rules'}
+    arguments: {snapshot_id: 00000000-0000-4000-8000-000000000000, aspect_id: 'perspective:design:component/admission:rules'}
     authored_text: |
       ## Rules
     metadata:
       snapshot_id: 00000000-0000-4000-8000-000000000000
-      identity: example:design:component/admission:rules
+      identity: perspective:design:component/admission:rules
       offset: 0
       total_characters: 9
       complete: true

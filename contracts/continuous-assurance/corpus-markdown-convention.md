@@ -65,7 +65,7 @@ rules inspect actual content, not character counts or empty headings.
 Corpus documents are UTF-8 CommonMark with pipe tables. A leading UTF-8 byte-order
 mark is accepted as an encoding signature and excluded from Markdown parsing;
 captured text and source coordinates retain it. A selected system root
-and its metadata establish the system namespace, Modeled System, Perspectives,
+and its metadata identify the Perspectives,
 selected Semantic Area releases, dependencies, and evidence-source records.
 The root contains the Perspective directories and may be nested within a
 repository. `corpus-context.yaml` is its entrypoint. The
@@ -131,24 +131,24 @@ identity: `boundary` in `architecture:subsystem:boundary`, for example.
 | Semantic Area | `area:<area-name>` |
 | Facet Kind | `<area-name>:<facet-kind-name>` |
 | Aspect Kind | `<area-name>:<facet-kind-name>:<aspect-kind-name>` |
-| Perspective | `<system-namespace>:<area-name>` |
+| Perspective | `perspective:<area-name>` |
 | Facet | `<perspective-id>:<facet-kind-name>/<subject>` |
 | Aspect | `<facet-id>:<aspect-kind-name>` |
 | Relationship Claim | `<facet-id>:relationships/<key>` |
 
-A system namespace identifies one Modeled System across the selected
-repositories. Namespace assignment prevents collisions. A Facet is owned by
+Each model describes one system in one source repository. Its local graph address is
+`model:system`. Authors can use the same Perspective IDs in independently selected models. A Facet is owned by
 the Perspective supplied by its path; an Aspect is owned by its containing
 Facet. Their kinds must agree with that ownership and the selected Semantic
 Model. The name `relationships` is reserved for claim identities and
 cannot name an Aspect kind.
 
-For namespace `queue-system`, file `architecture/subsystem/queue.md` produces
-Facet `queue-system:architecture:subsystem/queue`, with kind
-`architecture:subsystem` and owner `queue-system:architecture`. Its `boundary`
-Aspect has identity `queue-system:architecture:subsystem/queue:boundary`.
+The file `architecture/subsystem/queue.md` produces
+Facet `perspective:architecture:subsystem/queue`, with kind
+`architecture:subsystem` and owner `perspective:architecture`. Its `boundary`
+Aspect has identity `perspective:architecture:subsystem/queue:boundary`.
 
-Changing a namespace, Perspective directory, Facet-kind directory, subject
+Changing a Perspective directory, Facet-kind directory, subject
 stem, or normalized Aspect-kind name changes the corresponding addresses.
 Moving the whole system root without changing that context or relative
 structure preserves them. Editing the Facet's H1 title or changing heading
@@ -157,9 +157,8 @@ Duplicate addresses are invalid even when contents match.
 References to changed addresses require corresponding updates; the compiler
 does not infer aliases from similar names.
 
-Area predicates and value sets use `<area-name>:<name>`. Other context
-identities use `<namespace>:<name>`, such as `demo:queue-system` or
-`repo:example`. The name after the colon may contain slash-separated slugs.
+Area predicates and value sets use `<area-name>:<name>`. The modeled system has the fixed graph ID `model:system`. A source
+repository has an ID such as `repo:example`, and generated evidence uses `evidence:<name>`. The name after the colon may contain slash-separated slugs.
 Governing versions remain separate from identity.
 
 ## Headings And Aspect Declarations
@@ -372,10 +371,11 @@ navigation rollups.
 
 ## Context Metadata
 
-At the selected system root, `corpus-context.yaml` identifies the Corpus, namespace, Modeled
-System, and selected layout. When the layout requires a package reference, the context records
+At the selected model root, `corpus-context.yaml` declares the layout and its Perspectives.
+An optional `title` supplies the system display name. Without it, readers use the title of the
+single repository declared in `source.yaml`. When the layout requires a package reference, the context records
 the selected modeler’s `id` and `revision`. A reader checks the available package against that
-selection. Each Perspective has an `id`, `system`,
+selection. Each Perspective has an `id`, `title`,
 `semantic_area`, `version` and explicit `depends_on` entries. The [context schema](schemas/corpus-context.schema.yaml) defines the
 permitted fields.
 
@@ -386,13 +386,13 @@ relative path and an optional line range. An immutable anchor records a URI and 
 source of a claim remains the file in which its declaration was captured.
 
 Additional context kinds require registration in the selected Semantic Area.
-The Perspective's system and area must agree with its derived identity.
+Each Perspective ID must match its declared area.
 `version` selects the governing Semantic Area release and is the Perspective's
 only version field. `depends_on` contains unique `{target}` records directed
 from consumer to dependency, with an empty list when there are none. These
 records contain no `accepts` range or revision selector; the supplied model
 basis fixes the selected dependencies. Dependencies must resolve within that
-selection, whether it contains local candidates or published corpus inputs. Each
+model. Each
 Perspective uses its selected area release throughout.
 
 For a prepared workspace, copy the selected package's `id` and integer `revision`
@@ -405,15 +405,3 @@ must agree with it. Neither corpus context nor area manifest contains
 A knowledge edit under the same governing area retains the Perspective's area
 release. An area upgrade records the release against which the whole applicable
 Corpus was reviewed, under the [versioning rules](../../product/design/versioning-specification.md#partial-maintenance-and-area-upgrades).
-
-### Shared Perspectives Across Roots
-
-Each selected corpus identity has one context that declares its member set.
-Roots in different repositories may share a namespace and Modeled System.
-Use distinct corpus identities for those contexts, declare shared context
-objects once, and include each participating repository in the Modeled System.
-Declare each shared Perspective in one context, even when other roots supply
-some of its Facets. A change to those Facets requires the operator to consider
-the whole Perspective and reconcile affected knowledge. The complete captured
-member set identifies the scopes to check; file placement creates no separate
-version or acceptance boundary.

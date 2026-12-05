@@ -44,7 +44,7 @@ def test_metadata_selects_the_family_and_layout_version(repository, entrypoint):
     ('invalid', 'layout.metadata-invalid'),
     (1, 'layout.metadata-invalid'),
     ('0.0.1', 'layout.version-unsupported'),
-    ('0.9.0', 'layout.version-unsupported'),
+    ('0.8.0', 'layout.version-unsupported'),
     ('9.0.0', 'layout.version-unsupported'),
     ('1.0.0', 'layout.version-unsupported'),
 ])
@@ -63,7 +63,7 @@ def test_filesystem_context_selects_its_published_layout(repository):
         repository / 'contracts/continuous-assurance/examples/model-workspace/context.yaml'
     )
     layout = select_layout(repository, captured('model/corpus-context.yaml', payload))
-    assert layout['version'] == '0.8.0'
+    assert layout['version'] == '0.9.0'
     assert layout['tree']['path'] == 'model'
 
 

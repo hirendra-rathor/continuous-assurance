@@ -19,7 +19,7 @@ flowchart TB
 
     subgraph D["Domain — modeled knowledge"]
         direction LR
-        REPOSITORY["Repository"] -->|"provides source for"| SYSTEM["Modeled System"]
+        REPOSITORY["Repository"] -->|"provides the model’s source for"| SYSTEM["Modeled System"]
         PERSPECTIVE["Perspective"] -->|"models"| SYSTEM
         PERSPECTIVE -->|"applies"| AREA["Semantic Area"]
         AREA -->|"governs"| MODEL["Semantic Model"]
@@ -40,7 +40,7 @@ flowchart TB
 
     subgraph A["Architecture — authoring, publication, and consumption"]
         direction LR
-        AUTHOR["Corpus Authoring And Review<br/>Agent skills use prepared roots<br/>Reconciles the supported scope"] --> MARKDOWN[/"Selected model directory<br/>Personal or shared model"/]
+        AUTHOR["Corpus Authoring And Review<br/>Agent skills use prepared roots<br/>Reconciles the supported scope"] --> MARKDOWN[/"One selected model directory<br/>Personal or shared model"/]
         MARKDOWN --> INTAKE["Corpus Source Loader<br/>→ Markdown Front End"]
         PACKAGE["Modeler package<br/>Identity, revision, and contents"] -.->|supplies area set| INTAKE
         PACKAGE -.->|supplies workflows| AUTHOR

@@ -2,7 +2,7 @@ import { setDocumentTitle } from "/assets/design-explorer/shell.js";
 import { element, isUnmodifiedClick, replace } from "../dom.mjs";
 import { areaIcon } from "/assets/design-explorer/icons.js";
 import { mapHref } from "../routing.mjs";
-import { groupPerspectives, hasSystemMap, modelTitle, sourceStatusLabel, updateRecommendation } from "../workspace.mjs";
+import { hasSystemMap, modelTitle, sourceStatusLabel, updateRecommendation } from "../workspace.mjs";
 
 function statusLabel(value) {
   const words = value.replaceAll("-", " ");
@@ -92,11 +92,9 @@ function renderSnapshot(root, payload) {
   // A whole-model report still declares the perspectives readers can open.
   const perspectives = report.perspectives.length ? report.perspectives.map(item => item.perspective) : report.scope.perspectives;
   const available = new Set(payload.availability.filter(item => item.available).map(item => item.perspective));
-  const contexts = report.inputs.contexts || [];
   const commit = payload.source_status?.basis_revision;
-  const members = new Map(contexts.flatMap(item => item.perspectives).map(item => [item.id, item]));
+  const members = new Map((report.inputs.contexts?.[0]?.perspectives || []).map(item => [item.id, item]));
   const reading = new Map((payload.reading || []).map(item => [item.id, item]));
-  const multipleSystems = groupPerspectives(payload.reading || []).length > 1;
   const reason = updateRecommendation(payload);
   const diagnostics = findings(overviewDiagnostics(payload), reason, "graph-diagnostics");
   const releases = [];
@@ -109,7 +107,6 @@ function renderSnapshot(root, payload) {
     },
       areaIcon(entry?.area_id, { badge: true }),
       element("div", { className: "ca-perspective-copy" },
-        multipleSystems && entry ? element("p", { className: "ca-kicker", text: entry.system.label }) : null,
         element("h3", {}, entry ? element("a", { className: "design-explorer-card-action", href: entry.href, text: entry.label }) : id),
         perspectiveDescriptions[entry?.area_id] ? element("p", { className: "ca-perspective-description", text: perspectiveDescriptions[entry.area_id] }) : null,
         available.has(id) ? null : element("strong", { className: "ca-availability-unavailable", text: "Unavailable in this preparation" }),

@@ -79,16 +79,14 @@ $defs:
     description: Canonical source and model paths and their fixed declared identities. Repository IDs are graph selectors, not catalog keys.
     type: object
     additionalProperties: false
-    required: [source_root, model_root, corpus_id, system_id, modeler, repository_ids]
+    required: [source_root, model_root, modeler, repository_ids]
     properties:
       source_root: {type: string, minLength: 1}
       model_root: {type: string, minLength: 1}
-      corpus_id: {type: string, minLength: 1}
-      system_id: {type: string, minLength: 1}
       modeler: {$ref: 'https://hirendra-rathor.github.io/continuous-assurance/schema/modeler#/$defs/packageReference'}
       repository_ids:
-        description: Every Repository declared by the selected Modeled System, available as graph selectors.
+        description: The source repository available for graph selection.
         type: array
         minItems: 1
-        uniqueItems: true
+        maxItems: 1
         items: {type: string, minLength: 1}

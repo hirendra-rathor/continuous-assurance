@@ -66,8 +66,7 @@ roots. A program or CI job can perform the same operations without a coding
 assistant. Skills must delegate filesystem setup, registry edits, and receipt
 management to the deterministic tools.
 
-Preparation validates the roots and the declared Corpus, Modeled System, source
-Repository, and modeler before changing model files. It preserves existing
+Preparation validates the roots, source Repository binding and selected modeler before changing model files. It preserves existing
 content and keeps the selection fixed during each run. The selected root holds
 the authored model, construction and review records, and portable validation
 evidence. Private receipts belong to the validating user. Grouping those
@@ -532,7 +531,7 @@ missing source references and incomplete corpus coverage remain possible.
 
 ### Optional Graph Database Projection
 
-A graph database adapter MAY be introduced when measured cross-Repository graph
+A graph database adapter MAY be introduced when measured graph
 volume, traversal latency, concurrency, or operational query requirements
 justify it. A projector loads the compiler's operational representation of a
 selected published Markdown revision into the database. It preserves the
@@ -716,25 +715,18 @@ Facet relationship rollups are derived from Aspect relationships and are
 marked as derived by Graph Access. An authored Facet relationship remains
 available only for a predicate registered as applying to whole Facets.
 
-## Multi-Repository Identity And Composition
+## Identity within the selected model
 
-Canonical identities include enough namespace to distinguish Modeled Systems,
-Semantic Areas, Perspectives, and local entries across selected Repositories.
-Composition retains the selected Modeler alongside area, kind, and predicate
-identifiers so independently defined names from different modelers remain distinct.
-The front end derives Facet and Aspect addresses from the selected system
-namespace and the paths and normalized kind headings defined by the Corpus
-Markdown Convention. Changing an identifying path or normalized kind name
-changes the address and requires reference updates, even when the modeled
-meaning survives.
-Display titles and source-code symbol names do not change an address unless
-its identifying structure also changes.
+The compiler and each reader operate on one model and one source repository at a time.
+The model directory selects the context. The source binding identifies the repository for
+evidence. Within that model, the compiler supplies the system node `model:system` and links
+each Perspective to it. A display title may change without changing any graph address.
 
-Graph Access may compose projections of several published Corpus revisions for
-comparison. It preserves each corpus identity, revision, and governing contract
-reference, and never merges equal-looking local identifiers without an explicit
-identity mapping. Cross-Repository relationships identify both endpoint
-namespaces and comply with the predicate's boundary rules.
+A Perspective has the model-local address `perspective:<area-name>`. The Markdown front end
+derives Facet and Aspect addresses from that Perspective, the relative file path and normalized
+kind headings. Moving an entire model preserves these addresses. Changing an identifying path
+or normalized kind name requires updating references. Model-local addresses resolve only in
+the selected snapshot. Opening a different model starts a separate selection.
 
 ## Engineering Contracts And JSON Schema
 

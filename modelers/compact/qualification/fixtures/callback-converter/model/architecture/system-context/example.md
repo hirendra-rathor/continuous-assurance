@@ -16,10 +16,10 @@ The surrounding application invokes the library directly and supplies its receiv
 
 ### evidence
 
-- [convert](corpus:converter:convert)
+- [convert](corpus:evidence:convert)
 
 ## relationships
 
 | Key | Source | Predicate | Target | Context | Conditions | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| serves-pursuit-purpose-and-scope | [Source](corpus:/architecture/system-context/example.md#system-boundary-and-context) | architecture:serves-pursuit | [Target](corpus:/domain/purpose-and-scope/example.md#purpose-and-context) | The library supplies row conversion within the declared callable boundary; file I/O and receiving work remain outside. | None. | [convert](corpus:converter:convert) |
+| serves-pursuit-purpose-and-scope | [Source](corpus:/architecture/system-context/example.md#system-boundary-and-context) | architecture:serves-pursuit | [Target](corpus:/domain/purpose-and-scope/example.md#purpose-and-context) | The library supplies row conversion within the declared callable boundary; file I/O and receiving work remain outside. | None. | [convert](corpus:evidence:convert) |

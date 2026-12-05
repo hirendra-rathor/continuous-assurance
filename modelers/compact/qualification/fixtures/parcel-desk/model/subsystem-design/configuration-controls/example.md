@@ -12,12 +12,12 @@ Book capacity limits the number of retained requests.
 
 ### evidence
 
-- [make_desk composition](corpus:parcel-desk:construct)
-- [RequestBook construction and put](corpus:parcel-desk:book)
+- [make_desk composition](corpus:evidence:construct)
+- [RequestBook construction and put](corpus:evidence:book)
 
 ## relationships
 
 | Key | Source | Predicate | Target | Context | Conditions | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| used-by-component-components | [Source](corpus:/subsystem-design/configuration-controls/example.md#configuration-description) | subsystem-design:used-by-component | [Target](corpus:/subsystem-design/components/example.md#role-and-implementation) | The request book reads capacity to decide whether it can add an entry. | None. | [make_desk composition](corpus:parcel-desk:construct) [RequestBook construction and put](corpus:parcel-desk:book) |
-| qualifies-capability-local-capabilities | [Source](corpus:/subsystem-design/configuration-controls/example.md#configuration-description) | subsystem-design:qualifies-capability | [Target](corpus:/subsystem-design/local-capabilities/example.md#capability-description) | Capacity changes the threshold at which retention rejects a new request in the examined path. | None. | [make_desk composition](corpus:parcel-desk:construct) [RequestBook construction and put](corpus:parcel-desk:book) |
+| used-by-component-components | [Source](corpus:/subsystem-design/configuration-controls/example.md#configuration-description) | subsystem-design:used-by-component | [Target](corpus:/subsystem-design/components/example.md#role-and-implementation) | The request book reads capacity to decide whether it can add an entry. | None. | [make_desk composition](corpus:evidence:construct) [RequestBook construction and put](corpus:evidence:book) |
+| qualifies-capability-local-capabilities | [Source](corpus:/subsystem-design/configuration-controls/example.md#configuration-description) | subsystem-design:qualifies-capability | [Target](corpus:/subsystem-design/local-capabilities/example.md#capability-description) | Capacity changes the threshold at which retention rejects a new request in the examined path. | None. | [make_desk composition](corpus:evidence:construct) [RequestBook construction and put](corpus:evidence:book) |

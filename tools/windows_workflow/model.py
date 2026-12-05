@@ -76,7 +76,7 @@ def browse(source, *, qualified, render=False):
                                    f"--user-data-dir={source.parent / 'edge-profile'}", "--dump-dom", path.as_uri()],
                                   capture_output=True, timeout=90)
             assert page.returncode == 0 and b"ca-snapshot-status" in page.stdout, page.stderr[-1500:]
-            assert b"<title>job-runner:system" in page.stdout
+            assert ("<title>" + model["reading"][0]["system"]["label"]).encode() in page.stdout
             print("Edge rendered the Job Runner system overview.", flush=True)
 
 

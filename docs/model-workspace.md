@@ -32,12 +32,37 @@ Linux when validation requires that bound. Read the
 [policy execution limits](corpus-integrity.md#policy-execution-limits) before
 selecting an externally supplied package.
 
-Choose the corpus, namespace, Modeled System, and source Repository identities
-explicitly. The corpus identity is a value such as `corpus:example`, independent
-of any enclosing storage directory. Titles are optional and can be derived from the supplied system ID and source
-directory name. Preparation records the observed Git branch or detached HEAD, commit when
+Choose the source Repository ID, for example `repo:example`. Preparation records it in
+`model/source.yaml` so evidence can refer to the source checkout. The model uses the
+repository title for the system unless you supply `--system-title`. Perspective IDs such as
+`perspective:architecture` are local to the selected model. Preparation records the observed Git branch or detached HEAD, commit when
 available, and whether working files have changes. A directory outside Git
 requires no branch. Dirty files require the user's informed consent.
+
+### Models created with an earlier layout
+
+Workspace preparation preserves existing files and rejects unsupported layouts. To convert
+a single-repository model from layout 0.8.0 to 0.9.0, keep the complete original model
+directory or a commit that contains it.
+
+1. Copy only `model/` into an empty model directory. Leave `state.yaml`, `validation.yaml`,
+   `source-inventory.yaml`, and the workflow records with the original. They describe the
+   old model and its checks.
+2. In `model/corpus-context.yaml`, set `layout_version` to `0.9.0` and select a
+   compatible modeler revision.
+   Copy the `title` of the `modeled_system` entry whose ID matches `system` to the
+   top-level `title`. Omit it only if you want to display the repository title from
+   `model/source.yaml`. Remove `corpus`, `namespace`, `system`, `modeled_system`, and
+   each Perspective’s `system` field. Keep the source repository binding in `model/source.yaml`.
+3. Update system references to `model:system`, Perspective IDs and dependency targets to
+   `perspective:<area-name>`, and all affected links and evidence IDs together.
+   [Validate the copy](corpus-integrity.md#validate-current-files) with
+   `ca validate-model --corpus-root /path/to/copy --repository-id repo:example`,
+   substituting the repository ID from `model/source.yaml`. A pass checks the converted content.
+4. To establish a new maintenance baseline for a committed Git source, run
+   `ca associate-model /path/to/copy` from the source worktree. Complete
+   [construction and reconciliation](../apps/agent-tools/model-lifecycle-operations.md)
+   for all four construction groups in the converted directory.
 
 ### Personal and shared models
 
@@ -95,9 +120,6 @@ ca modeler workspace prepare \
   --source-directory "$SOURCE_DIR" \
   --source-scope . \
   --modeler compact \
-  --corpus-id corpus:example \
-  --namespace example \
-  --system-id example:system \
   --repository-id repo:example
 ```
 
@@ -160,7 +182,6 @@ Successful output includes:
 | `source` | Source Repository identity, canonical directory, and relative scope. |
 | `model_root`, `context_path` | Resolved model directory and its context file. |
 | `modeler`, `modeler_root`, `area_root` | Selected package identity, revision, and resource paths. |
-| `corpus`, `namespace`, `system` | Validated context identities. |
 | `created` | Setup entries added during this invocation; `[]` when nothing changed. |
 
 These paths belong to the current invocation. Keep source files, the binding,

@@ -31,8 +31,8 @@ from continuous_assurance.corpus_markdown.values import decode_value
 from continuous_assurance.corpus_markdown.section_content import without_declarations
 
 ROOT = "systems/queue"
-FACET = "queue-system:architecture:subsystem/queue"
-CHOICE = "queue-system:architecture:decision/queue-capacity:choice"
+FACET = "perspective:architecture:subsystem/queue"
+CHOICE = "perspective:architecture:decision/queue-capacity:choice"
 EVIDENCE = "demo:evidence/design"
 PATH = f"{ROOT}/architecture/subsystem/queue.md"
 TOOLING_ROOT = Path(__file__).resolve().parents[3]
@@ -43,14 +43,13 @@ def context():
     return SystemContext(
         "repo:example",
         ROOT,
-        "queue-system",
         {
             FACET: ReferenceTarget(
-                "facet", "queue-system:architecture", "repo:example", PATH
+                "facet", "perspective:architecture", "repo:example", PATH
             ),
             f"{FACET}:boundary": ReferenceTarget(
                 "architecture:subsystem:boundary",
-                "queue-system:architecture",
+                "perspective:architecture",
                 "repo:example",
                 PATH,
                 "boundary",
@@ -58,7 +57,7 @@ def context():
             ),
             f"{FACET}:responsibility-allocation": ReferenceTarget(
                 "architecture:subsystem:responsibility-allocation",
-                "queue-system:architecture",
+                "perspective:architecture",
                 "repo:example",
                 PATH,
                 "responsibility-allocation",
@@ -66,7 +65,7 @@ def context():
             ),
             CHOICE: ReferenceTarget(
                 "architecture:decision:choice",
-                "queue-system:architecture",
+                "perspective:architecture",
                 "repo:example",
                 f"{ROOT}/architecture/decision/queue-capacity.md",
                 "choice",
@@ -304,11 +303,11 @@ def test_reference_kind_and_dependency_boundaries(context):
     with pytest.raises(StructureError, match="requires source-reference") as caught:
         context.resolve("#boundary", source=PATH, target_kind="source-reference")
     assert caught.value.code == "corpus.reference-kind-invalid"
-    context.targets["other:domain:item/x:state"] = ReferenceTarget(
-        "domain:item:state", "other:domain"
+    context.targets["perspective:domain:item/x:state"] = ReferenceTarget(
+        "domain:item:state", "perspective:domain"
     )
     with pytest.raises(StructureError) as caught:
-        context.resolve("corpus:other:domain:item/x:state", source=PATH)
+        context.resolve("corpus:perspective:domain:item/x:state", source=PATH)
     assert caught.value.code == "corpus.reference-dependency-invalid"
 
 
@@ -604,7 +603,7 @@ def test_nonstandard_evidence_count_retains_its_layout_diagnostic(context, model
 @pytest.mark.parametrize("explicit", [False, True])
 def test_whole_facet_claims_keep_context_and_source_locations(context, model, explicit):
     context.targets[FACET] = ReferenceTarget(
-        "architecture:subsystem", "queue-system:architecture", "repo:example", PATH,
+        "architecture:subsystem", "perspective:architecture", "repo:example", PATH,
         node_kind="facet",
     )
     model = replace(model, predicates={"architecture:governs": replace(
@@ -737,7 +736,7 @@ def test_direct_decoder_rejects_unsupported_field_definitions(definition, text):
         (
             "evidence",
             "No evidence supplied.",
-            "[Missing](corpus:demo:missing)",
+            "[Missing](corpus:perspective:missing)",
             "corpus.reference-unresolved",
         ),
     ],
@@ -785,18 +784,18 @@ def test_generic_aspect_target_rejects_other_node_roles(context, identity):
 def test_generic_aspect_target_preserves_resolution_and_direct_dependency_checks(
     context,
 ):
-    identity = "queue-system:domain:rule/governance:authority"
+    identity = "perspective:domain:rule/governance:authority"
     with pytest.raises(StructureError) as missing:
         context.resolve(f"corpus:{identity}", source=PATH, target_kind="aspect")
     assert missing.value.code == "corpus.reference-unresolved"
     context.targets[identity] = ReferenceTarget(
-        "domain:rule:authority", "queue-system:domain", node_kind="aspect"
+        "domain:rule:authority", "perspective:domain", node_kind="aspect"
     )
     with pytest.raises(StructureError) as unauthorized:
         context.resolve(f"corpus:{identity}", source=PATH, target_kind="aspect")
     assert unauthorized.value.code == "corpus.reference-dependency-invalid"
-    context.dependencies["queue-system:architecture"] = frozenset(
-        {"queue-system:domain"}
+    context.dependencies["perspective:architecture"] = frozenset(
+        {"perspective:domain"}
     )
     assert (
         context.resolve(f"corpus:{identity}", source=PATH, target_kind="aspect")

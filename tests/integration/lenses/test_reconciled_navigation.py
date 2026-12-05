@@ -106,7 +106,7 @@ def test_unavailable_verification_remains_visible(navigation_inputs):
     answer = service.evaluate(LensQuery(access.snapshot_id, target, "what-verifies-this", aggregate=True))
     assert answer.state == "incomplete" and not answer.scope_complete, build.snapshot.availability
     verification = next(scope for scope in build.snapshot.availability
-                        if scope["perspective"] == "example:verification")
+                        if scope["perspective"] == "perspective:verification")
     assert not verification["available"] and verification["diagnostics"]
     assert answer.graph.diagnostics
     assert not answer.graph.records

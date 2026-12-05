@@ -55,7 +55,7 @@ def local_model(inputs, identity="compact"):
 def filesystem_arguments(inputs, *extra):
     return [
         "validate-model", "--corpus-root", str(inputs.corpus),
-        "--system", "corpus-context.yaml",
+        "--context", "corpus-context.yaml",
         "--area-root", str(inputs.tooling / "modelers/compact/semantic-areas"),
         *extra,
     ]

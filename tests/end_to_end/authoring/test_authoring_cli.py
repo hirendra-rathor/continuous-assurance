@@ -46,8 +46,8 @@ def test_corpus_cli_is_repeatable_and_reads_one_commit(
     ]
     assert len(report["scope"]["files"]) == 3
     assert report["scope"]["perspectives"] == [
-        "queue-system:architecture",
-        "queue-system:domain",
+        "perspective:architecture",
+        "perspective:domain",
     ]
     assert (
         report["coverage"] == "partial"

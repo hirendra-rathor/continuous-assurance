@@ -121,16 +121,6 @@ def test_repeated_pointers_parallel_claims_and_whole_facet_endpoints(reports):
     base = graph["claims"][1]
     graph["claims"] = [base, {**base, "id": F + ":relationships/parallel", "conditions": ["Different qualification"]},
                        {**base, "id": F + ":relationships/whole", "source": F, "target": G}]
-    # Summary endpoints use the narrower Facet ID grammar. The scope fixture's
-    # shortened IDs otherwise satisfy only the general graph identity grammar.
-    facet_ids = {F: F + "/source", G: G + "/target"}
-    for node in graph["nodes"]:
-        node["id"] = facet_ids.get(node["id"], node["id"])
-        if "owner" in node:
-            node["owner"] = facet_ids.get(node["owner"], node["owner"])
-    for claim in graph["claims"]:
-        for endpoint in ("source", "target"):
-            claim[endpoint] = facet_ids.get(claim[endpoint], claim[endpoint])
     reindex(reports)
     query = report("connections", source_perspective=P, target_perspective=Q,
                    categories=("content-reference", "relationship-claim"))

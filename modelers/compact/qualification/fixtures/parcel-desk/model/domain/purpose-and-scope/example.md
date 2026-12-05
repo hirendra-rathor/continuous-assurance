@@ -12,12 +12,12 @@ The desk records accepted requests in the book used for that intake. Delivery of
 
 ### evidence
 
-- [Adapter.post](corpus:parcel-desk:adapter)
-- [RequestBook.put](corpus:parcel-desk:put)
-- [Command-line entry](corpus:parcel-desk:launch)
+- [Adapter.post](corpus:evidence:adapter)
+- [RequestBook.put](corpus:evidence:put)
+- [Command-line entry](corpus:evidence:launch)
 
 ## relationships
 
 | Key | Source | Predicate | Target | Context | Conditions | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| refined-by-intention | [Source](corpus:/domain/purpose-and-scope/example.md#purpose-and-context) | domain:is-refined-by-intention | [Target](corpus:/domain/intentions/example.md#intended-outcome) | Intake supplies the organizing situation and book scope for the specific inferred effect of preserving an existing request destination. | None. | [Adapter.post](corpus:parcel-desk:adapter) [RequestBook.put](corpus:parcel-desk:put) |
+| refined-by-intention | [Source](corpus:/domain/purpose-and-scope/example.md#purpose-and-context) | domain:is-refined-by-intention | [Target](corpus:/domain/intentions/example.md#intended-outcome) | Intake supplies the organizing situation and book scope for the specific inferred effect of preserving an existing request destination. | None. | [Adapter.post](corpus:evidence:adapter) [RequestBook.put](corpus:evidence:put) |

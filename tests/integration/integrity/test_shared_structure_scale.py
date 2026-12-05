@@ -38,7 +38,7 @@ def test_complete_graph_with_many_nodes_claims_and_required_edges(
     system = node("system:queue", "modeled-system", {"title": "Queue", "repositories": []})
     area = node("area:domain", "semantic-area", {"title": "Domain"})
     perspective = node(
-        "queue:domain", "perspective",
+        "perspective:domain", "perspective",
         {
             "title": "Domain", "system": system["id"], "semantic_area": area["id"],
             "version": "0.1.0",
@@ -46,12 +46,12 @@ def test_complete_graph_with_many_nodes_claims_and_required_edges(
         },
     )
     facet = node(
-        "queue:domain:lifecycle/work", "facet", {"title": "Work"},
+        "perspective:domain:lifecycle/work", "facet", {"title": "Work"},
         owner=perspective["id"], facet_kind="domain:lifecycle",
     )
     aspects = [
         node(
-            f"queue:domain:lifecycle/work:state-{i}", "aspect", {"terminal": False},
+            f"perspective:domain:lifecycle/work:state-{i}", "aspect", {"terminal": False},
             owner=facet["id"], aspect_kind="domain:lifecycle:state", evidence=[],
         )
         for i in range(8192)

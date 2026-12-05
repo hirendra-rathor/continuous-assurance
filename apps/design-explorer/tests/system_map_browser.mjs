@@ -67,7 +67,7 @@ try {
   const selectedKinds = () => page.$$eval('.map-design-kinds input[data-facet-kind]:checked', inputs => inputs.map(input => input.dataset.facetKind));
   assert.deepEqual(await selectedKinds(), ['verification:tests']);
   assert.equal(await page.$('[data-facet-kind="state-management:state-elements"]'), null);
-  const testCard = '#selectedConnectionsCanvas [data-facet-header^="example:verification:"]';
+  const testCard = '#selectedConnectionsCanvas [data-facet-header^="perspective:verification:"]';
   await page.$eval(testCard, node => node.focus()); await page.keyboard.press('Enter');
   assert.match(await page.$eval('.map-inspector', node => node.textContent), /Intended test targets/);
   const targets = '.map-test-targets';
@@ -75,7 +75,7 @@ try {
   assert.equal(await page.$(`${targets} :is(button, a, [tabindex])`), null);
   await page.click(`${targets} li`);
   assert.deepEqual(await selectedKinds(), ['verification:tests']);
-  assert(await page.$('#selectedConnectionsCanvas .map-facet.selected[data-facet-id^="example:verification:"]'));
+  assert(await page.$('#selectedConnectionsCanvas .map-facet.selected[data-facet-id^="perspective:verification:"]'));
   await page.click('[data-facet-kind="domain:domain-rules"]');
   const targetArrow = '#selectedConnectionsCanvas [data-map-edge][aria-label*=" targets "]';
   await page.waitForSelector(targetArrow);
@@ -92,7 +92,7 @@ try {
     y: node.transform.baseVal.getItem(0).matrix.f,
   })));
   assert.deepEqual(perspectives.map(node => node.id), ['domain', 'architecture', 'subsystem-design',
-    'subsystem-interfaces', 'state-management', 'verification'].map(area => `example:${area}`));
+    'subsystem-interfaces', 'state-management', 'verification'].map(area => `perspective:${area}`));
   assert(perspectives.every((node, index) => node.y === 0 && (!index || node.x > perspectives[index - 1].x)));
   assert(await page.$('#systemMapCanvas .map-facet'));
   assert.equal(await page.$('#systemMapCanvas .map-aspect'), null);
@@ -105,14 +105,14 @@ try {
       && name.getBoundingClientRect().right <= row.querySelector('small').getBoundingClientRect().left;
   })));
   await page.screenshot({ path: screenshot, fullPage: true });
-  await page.$eval('#systemMapCanvas [data-facet-header="example:domain:domain-rules/example"]', node => node.focus());
+  await page.$eval('#systemMapCanvas [data-facet-header="perspective:domain:domain-rules/example"]', node => node.focus());
   await page.keyboard.press('Enter');
   const testTarget = await page.waitForSelector('#selectedConnectionsCanvas [data-map-edge][aria-label*=" targets "]');
   await testTarget.evaluate(node => node.focus());
   await page.keyboard.press('Enter');
   assert.match(await page.$eval('.map-inspector', node => node.textContent), /intended test target.*test source to assess what its assertions check/);
   assert.match(await page.$eval('.map-inspector', node => node.textContent), /does not assert a new claim about the topics or their kinds/);
-  const state = 'example:state-management';
+  const state = 'perspective:state-management';
   const facetId = await page.$$eval('#systemMapCanvas .map-facet', (nodes, state) => nodes.find(node => node.dataset.facetId.startsWith(state + ':')).dataset.facetId, state);
   await page.$eval(`#systemMapCanvas [data-facet-header="${facetId}"]`, node => node.focus());
   await page.keyboard.press('Enter');
@@ -155,7 +155,7 @@ try {
   await page.waitForSelector('.map-inspector article h3');
   assert.equal(await page.$('.map-inspector .map-aspect-list'), null);
   await page.$eval('#systemMapCanvas', node => node.focus()); await page.keyboard.press('f');
-  const focus = 'example:architecture:architectural-participants/example:role-and-scope';
+  const focus = 'perspective:architecture:architectural-participants/example:role-and-scope';
   // Select a captured endpoint known to have a cross-Perspective claim.
   const snapshot = new URL(page.url()).searchParams.get('snapshot_id');
   const options = new URLSearchParams({ snapshot_id: snapshot, focus_id: focus });
@@ -168,7 +168,7 @@ try {
   const ownerFacet = await page.$eval('.map-owner-trail button:last-child', node => node.dataset.mapFocus.slice('owner:'.length));
   await page.$eval(`#systemMapCanvas [data-facet-header="${ownerFacet}"]`, node => node.focus());
   await page.keyboard.press('Enter');
-  const source = 'example:subsystem-interfaces:interfaces/example:interface-definition';
+  const source = 'perspective:subsystem-interfaces:interfaces/example:interface-definition';
   const sourceSelector = `#systemMapCanvas .map-aspect[data-map-node="${source}"]`;
   assert.equal(await page.$(sourceSelector), null, 'The incoming claim source starts hidden in the overview');
   await page.$eval('#selectedConnectionsCanvas [data-map-edge][aria-label*=" is provided by "]' , node => node.focus());
@@ -178,7 +178,7 @@ try {
   await page.click('.map-claim [data-map-focus="source"]');
   assert.equal(new URL(page.url()).searchParams.get('focus_id'), source);
   assert.equal(await page.$(sourceSelector), null);
-  assert(await page.$('#systemMapCanvas .map-facet.selected[data-facet-id="example:subsystem-interfaces:interfaces/example"]'));
+  assert(await page.$('#systemMapCanvas .map-facet.selected[data-facet-id="perspective:subsystem-interfaces:interfaces/example"]'));
   assert.equal(await page.$('#systemMapCanvas [data-map-edge]'), null);
   assert.equal(await page.$('.map-inspector .map-claims'), null);
   assert.equal(await page.$('.map-inspector [data-map-read]'), null);

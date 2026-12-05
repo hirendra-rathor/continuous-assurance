@@ -151,7 +151,6 @@ def test_mixed_contexts_do_not_share_the_area_namespace(compilation_inputs):
     inputs = compilation_inputs
     packaged(inputs)
     context = yaml.safe_load((inputs.corpus / "corpus-context.yaml").read_text())
-    context["corpus"] = "corpus:other"
     context["modeler"]["id"] = "detailed"
     path = inputs.corpus / "other/corpus-context.yaml"
     path.parent.mkdir()
@@ -160,7 +159,7 @@ def test_mixed_contexts_do_not_share_the_area_namespace(compilation_inputs):
     selection = replace(inputs.selection, systems=(*inputs.selection.systems,
                         FileSelection("repo:corpus", "other/corpus-context.yaml")))
     loaded = load_sources(selection, tooling_root=inputs.tooling)
-    assert {d["code"] for d in loaded.diagnostics} == {"corpus.modeler-selection-invalid"}
+    assert {d["code"] for d in loaded.diagnostics} == {"corpus.input-selection-invalid"}
     assert not loaded.areas and not loaded.corpus_files
 
 

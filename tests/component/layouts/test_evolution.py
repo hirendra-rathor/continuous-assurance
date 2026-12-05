@@ -90,7 +90,7 @@ def test_actual_corpus_shape_and_self_describing_context(repository, corpus, are
     assert read_members(repository, corpus, tmp_path, result, facet_grammar=area['markdown']['facet'])['diagnostics'] == []
     context = load_yaml(tmp_path / 'model/corpus-context.yaml')
     assert validate_payload(repository, 'corpus-context', context) == []
-    assert context['layout_version'] == '0.8.0'
+    assert context['layout_version'] == '0.9.0'
 
 
 @pytest.mark.parametrize('path', ['model/architecture/README.md', 'model/architecture/perspective.yaml',

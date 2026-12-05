@@ -14,7 +14,7 @@ its family.
 
 | Contract | Supported version | Source |
 | --- | --- | --- |
-| Corpus Layout | `0.8.0` | [Layout declaration](contracts/continuous-assurance/corpus-layout-release-resources.yaml) |
+| Corpus Layout | `0.9.0` | [Layout declaration](contracts/continuous-assurance/corpus-layout-release-resources.yaml) |
 | Semantic Area Layout | `0.5.0` | [Layout declaration](contracts/continuous-assurance/semantic-area-layout-labels.yaml) |
 
 ## Supplied modelers
@@ -24,7 +24,7 @@ instructions. Each modeler has its own revision sequence.
 
 | Modeler | Package revision | Source |
 | --- | --- | --- |
-| `compact` | `14` | [Package declaration](modelers/compact/modeler.yaml) |
+| `compact` | `15` | [Package declaration](modelers/compact/modeler.yaml) |
 
 ## Supplied Semantic Areas
 

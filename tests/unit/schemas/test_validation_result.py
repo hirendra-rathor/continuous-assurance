@@ -15,7 +15,7 @@ def result(inputs):
     return {
         "schema": "https://hirendra-rathor.github.io/continuous-assurance/schema/validation-result",
         "inputs": inputs,
-        "scope": {"perspectives": ["queue-system:architecture"], "files": []},
+        "scope": {"perspectives": ["perspective:architecture"], "files": []},
         "coverage": "complete",
         "phases": ["source", "compilation", "graph"],
         "outcome": "pass",
@@ -29,7 +29,7 @@ def issue(severity="error"):
         "severity": severity,
         "owner": "architecture",
         "message": "A decision must state its choice.",
-        "subject": "queue-system:architecture:decision/queue-capacity:choice",
+        "subject": "perspective:architecture:decision/queue-capacity:choice",
     }
 
 

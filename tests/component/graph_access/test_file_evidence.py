@@ -243,13 +243,13 @@ def mixed_evidence(graph, reference, unknown_count):
     """Place unresolved uses before the exact binding in consumer identity order."""
     template = deepcopy(next(n for n in graph["nodes"] if n["id"] == A))
     facet = deepcopy(next(n for n in graph["nodes"] if n["id"] == F))
-    facet["id"] = "model:p:early"
+    facet["id"] = "perspective:p:kind/early"
     graph["nodes"].append(facet)
     unknown = deepcopy(reference)
     unknown.update(id=E + "/uri", content={"title": "Remote", "uri": "https://example.test/source"})
     graph["nodes"].append(unknown)
     for position in range(unknown_count):
-        identity = f"model:p:early:unknown-{position:04}"
+        identity = f"perspective:p:kind/early:unknown-{position:04}"
         graph["nodes"].append({**deepcopy(template), "id": identity, "owner": facet["id"],
                                "evidence": [unknown["id"]]})
         graph["structural_edges"].append({"source": identity, "target": unknown["id"],
@@ -297,7 +297,7 @@ def test_omission_counts_keep_independent_problem_codes():
     def change(graph, reference):
         mixed_evidence(graph, reference, 50)
         for node in graph["nodes"]:
-            if node["id"].startswith("model:p:early:unknown-") and int(node["id"].rsplit("-", 1)[1]) >= 30:
+            if node["id"].startswith("perspective:p:kind/early:unknown-") and int(node["id"].rsplit("-", 1)[1]) >= 30:
                 node["evidence"] = ["model:missing-reference"]
     result = queried(change).query(request())
     summaries = {d["code"]: d["message"] for d in result.diagnostics if not d.get("subject")}

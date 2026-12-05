@@ -4,12 +4,12 @@ import data.corpus_examples.domain.graph
 import rego.v1
 
 location := {"repository": "repo:example", "path": "lifecycle.md", "span": {"start": {"line": 1, "column": 1}, "end": {"line": 2, "column": 1}}}
-active := {"id": "queue-system:domain:lifecycle/work:state", "owner": "queue-system:domain:lifecycle/work", "aspect_kind": "domain:lifecycle:state", "content": {"label": {"_type": "string", "_text": "Active"}, "terminal": {"_type": "boolean", "_value": false}}, "location": location}
-done := object.union(active, {"id": "queue-system:domain:lifecycle/work:done", "content": {"label": {"_type": "string", "_text": "Done"}, "terminal": {"_type": "boolean", "_value": true}}})
-transition := {"id": "queue-system:domain:lifecycle/work:complete", "owner": "queue-system:domain:lifecycle/work", "aspect_kind": "domain:lifecycle:transition", "location": location, "content": {"from": {"_type": "reference", "_value": {"$ref": "queue-system:domain:lifecycle/work:state"}}, "to": {"_type": "reference", "_value": {"$ref": "queue-system:domain:lifecycle/work:done"}}, "trigger": {"_type": "string", "_text": "Completion"}}}
+active := {"id": "perspective:domain:lifecycle/work:state", "owner": "perspective:domain:lifecycle/work", "aspect_kind": "domain:lifecycle:state", "content": {"label": {"_type": "string", "_text": "Active"}, "terminal": {"_type": "boolean", "_value": false}}, "location": location}
+done := object.union(active, {"id": "perspective:domain:lifecycle/work:done", "content": {"label": {"_type": "string", "_text": "Done"}, "terminal": {"_type": "boolean", "_value": true}}})
+transition := {"id": "perspective:domain:lifecycle/work:complete", "owner": "perspective:domain:lifecycle/work", "aspect_kind": "domain:lifecycle:transition", "location": location, "content": {"from": {"_type": "reference", "_value": {"$ref": "perspective:domain:lifecycle/work:state"}}, "to": {"_type": "reference", "_value": {"$ref": "perspective:domain:lifecycle/work:done"}}, "trigger": {"_type": "string", "_text": "Completion"}}}
 
 test_lifecycle_multiplicity_and_partial_input if {
-	facet := {"id": "queue-system:domain:lifecycle/work", "node_kind": "facet", "facet_kind": "domain:lifecycle", "content": {}, "location": location}
+	facet := {"id": "perspective:domain:lifecycle/work", "node_kind": "facet", "facet_kind": "domain:lifecycle", "content": {}, "location": location}
 	state := object.union(active, {"node_kind": "aspect"})
 	valid := graph.diagnostics with input as {"nodes": [facet, state], "complete": true}
 	count(valid) == 0
@@ -34,15 +34,15 @@ test_state_types_are_not_coerced if {
 		count(actual) == 1
 		some diagnostic in actual
 		diagnostic.code == "domain.state-content-invalid"
-		diagnostic.subject == "queue-system:domain:lifecycle/work:state"
+		diagnostic.subject == "perspective:domain:lifecycle/work:state"
 	}
 }
 
 test_transition_rejections if {
 	every change in [
-		{"from": {"_type": "reference", "_value": {"$ref": "queue-system:domain:lifecycle/work:done"}}},
-		{"to": {"_type": "reference", "_value": {"$ref": "demo:missing"}}},
-		{"to": {"_type": "reference", "_value": "queue-system:domain:lifecycle/work:done"}},
+		{"from": {"_type": "reference", "_value": {"$ref": "perspective:domain:lifecycle/work:done"}}},
+		{"to": {"_type": "reference", "_value": {"$ref": "perspective:missing"}}},
+		{"to": {"_type": "reference", "_value": "perspective:domain:lifecycle/work:done"}},
 		{"trigger": {"_type": "string", "_text": ""}},
 		{"trigger": {"_type": "string", "_text": " \t "}},
 		{"extra": true},

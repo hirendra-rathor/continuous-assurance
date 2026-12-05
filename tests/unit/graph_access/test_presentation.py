@@ -40,20 +40,20 @@ def test_summary_labels_only_use_string_titles(title, expected):
     assert node_summary(node)["label"] == node["id"]
 
 
-@pytest.mark.parametrize("content", [None, {}, {"system": "system:example"},
+@pytest.mark.parametrize("content", [None, {}, {"system": "model:system"},
                                       {"semantic_area": "area:example"}])
 def test_description_preserves_reasons_when_unavailable_declarations_lack_axes(content):
-    valid = {"system": "system:example", "semantic_area": "area:example"}
-    scopes = [{"perspective": "example:available", "available": True, "dependencies": [],
+    valid = {"system": "model:system", "semantic_area": "area:example"}
+    scopes = [{"perspective": "perspective:available", "available": True, "dependencies": [],
                "blocked_dependencies": [], "diagnostics": []},
-              {"perspective": "example:unavailable", "available": False, "dependencies": [],
+              {"perspective": "perspective:unavailable", "available": False, "dependencies": [],
                "blocked_dependencies": [], "diagnostics": [diagnostic(
                    "corpus.context-invalid", "Perspective declaration is incomplete.")]}]
-    nodes = [{"id": "example:available", "node_kind": "perspective", "content": valid},
-             {"id": "system:example", "node_kind": "modeled-system",
+    nodes = [{"id": "perspective:available", "node_kind": "perspective", "content": valid},
+             {"id": "model:system", "node_kind": "modeled-system",
               "content": {"repositories": ["repo:source"]}}]
     if content is not None:
-        nodes.append({"id": "example:unavailable", "node_kind": "perspective", "content": content})
+        nodes.append({"id": "perspective:unavailable", "node_kind": "perspective", "content": content})
     snapshot = SimpleNamespace(id="11111111-1111-1111-1111-111111111111",
         build_id="22222222-2222-2222-2222-222222222222", availability=scopes,
         inputs={"repositories": [{"id": "repo:corpus", "source": "local-files"}],
@@ -65,6 +65,6 @@ def test_description_preserves_reasons_when_unavailable_declarations_lack_axes(c
     assert validate_payload(REPOSITORY, "snapshot-description", description) == []
     available, unavailable = description["perspectives"]
     assert unavailable == scopes[1]
-    assert available == {**scopes[0], "system": "system:example", "area": "area:example",
+    assert available == {**scopes[0], "system": "model:system", "area": "area:example",
                          "repositories": ["repo:source"]}
-    assert index.require_node("example:available")["content"] == valid
+    assert index.require_node("perspective:available")["content"] == valid

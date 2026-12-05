@@ -39,13 +39,12 @@ def service(config):
         return GraphQueryResult(SNAPSHOT, request["operation"], {}, (), (), (), (), True, False, (), None,
                                 offset=0, total_records=0).to_payload(), {}
     context = {"source_root": "/source", "model_root": "/source/.assurance",
-        "corpus_id": "corpus:example", "system_id": "example:system",
         "modeler": {"id": "compact", "revision": 1}, "repository_ids": ["repo:example"]}
     health = {"attempt": "0" * 32, "status": "complete", "outcome": "pass", "coverage": "complete",
-        "corpus": "corpus:example", "source_revision": {"repository": "repo:example", "commit": "a" * 40},
+        "source_revision": {"repository": "repo:example", "commit": "a" * 40},
         "model_storage": {"kind": "local"}, "software_release": "0.7.0", "scope": [],
         "basis": {"candidate": "b" * 64, "records": {"paths": [], "digest": "c" * 64},
-                  "resources": {"corpus_layout": "0.8.0", "modeler": {"id": "compact", "revision": 1}, "areas": []}},
+                  "resources": {"corpus_layout": "0.9.0", "modeler": {"id": "compact", "revision": 1}, "areas": []}},
         "entry": {"outcome": "pass", "repository": "repo:example", "branch": "main",
                   "expected_commit": "a" * 40, "observed_commit": "a" * 40, "clean": True,
                   "binding_matches": True, "model_storage": {"kind": "local"}}}

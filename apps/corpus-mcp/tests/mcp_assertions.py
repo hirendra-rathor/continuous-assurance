@@ -147,8 +147,8 @@ async def assert_focused_context(client, direct, snapshot, tooling_root):
     The batched route reads all required Facets' Aspects and all Source References;
     it may bring extra knowledge, so it is compared separately from focused lookups.
     """
-    choice = "queue-system:architecture:decision/queue-capacity:choice"
-    allocation = "queue-system:architecture:subsystem/queue:responsibility-allocation"
+    choice = "perspective:architecture:decision/queue-capacity:choice"
+    allocation = "perspective:architecture:subsystem/queue:responsibility-allocation"
 
     async def ask(**options):
         request = {"snapshot_id": snapshot.id, **options}
@@ -717,7 +717,7 @@ async def assert_file_navigation_is_excluded_from_mcp(client, direct, snapshot):
 
 async def assert_empty_path_queries(client, direct, snapshot, tooling_root):
     """Keep a depth cutoff distinct from a complete answer to a narrower question."""
-    perspective = "queue-system:architecture"
+    perspective = "perspective:architecture"
     facet = perspective + ":decision/queue-capacity"
     choice = facet + ":choice"
     base = {"snapshot_id": snapshot.id, "operation": "paths", "identity": perspective,

@@ -9,8 +9,8 @@ An input row is the ordered set of fields the converter obtains from one line of
 
 ### evidence
 
-- [convert](corpus:converter:convert)
-- [check_callback_rows](corpus:converter:check)
+- [convert](corpus:evidence:convert)
+- [check_callback_rows](corpus:evidence:check)
 
 ## relationships
 

@@ -11,12 +11,12 @@ facet(id, kind, owner, title) := object.union(node(id, "facet", {"title": title}
 with_content(node, content) := object.union(object.remove(node, ["content"]), {"content": content})
 claim(id, predicate, source, target) := {"id": id, "predicate": predicate, "source": source, "target": target, "conditions": [], "evidence": [], "location": location}
 
-perspective := node("queue-system:architecture", "perspective", {"title": "Architecture", "system": "demo:system", "semantic_area": "area:architecture", "version": "0.1.0", "depends_on": []})
-decision_facet := facet("queue-system:architecture:decision/queue-capacity", "architecture:decision", perspective.id, "Choice")
-subsystem := facet("queue-system:architecture:subsystem/queue", "architecture:subsystem", perspective.id, "Queue")
-decision := aspect("queue-system:architecture:decision/queue-capacity:choice", decision_facet.id, "architecture:decision:choice", {"choice": {"_type": "string", "_text": "Bound the queue"}, "disposition": {"_type": "string", "_text": "adopted"}, "rationale": {"_type": "object", "_text": "Make overload visible."}})
-boundary := aspect("queue-system:architecture:subsystem/queue:boundary", subsystem.id, "architecture:subsystem:boundary", {"scope": {"_type": "string", "_text": "Queue admission"}, "excludes": {"_type": "strings", "_items": ["Work execution"]}})
-allocation := aspect("queue-system:architecture:subsystem/queue:responsibility-allocation", subsystem.id, "architecture:subsystem:responsibility-allocation", {"responsibilities": {"_type": "records", "_rows": [{"responsibility": "Report overload to callers", "required-outcome": "Reject excess work", "selected-or-required-by": {"$ref": decision.id}, "source-support": {"$ref": "demo:evidence/design"}}]}})
+perspective := node("perspective:architecture", "perspective", {"title": "Architecture", "system": "demo:system", "semantic_area": "area:architecture", "version": "0.1.0", "depends_on": []})
+decision_facet := facet("perspective:architecture:decision/queue-capacity", "architecture:decision", perspective.id, "Choice")
+subsystem := facet("perspective:architecture:subsystem/queue", "architecture:subsystem", perspective.id, "Queue")
+decision := aspect("perspective:architecture:decision/queue-capacity:choice", decision_facet.id, "architecture:decision:choice", {"choice": {"_type": "string", "_text": "Bound the queue"}, "disposition": {"_type": "string", "_text": "adopted"}, "rationale": {"_type": "object", "_text": "Make overload visible."}})
+boundary := aspect("perspective:architecture:subsystem/queue:boundary", subsystem.id, "architecture:subsystem:boundary", {"scope": {"_type": "string", "_text": "Queue admission"}, "excludes": {"_type": "strings", "_items": ["Work execution"]}})
+allocation := aspect("perspective:architecture:subsystem/queue:responsibility-allocation", subsystem.id, "architecture:subsystem:responsibility-allocation", {"responsibilities": {"_type": "records", "_rows": [{"responsibility": "Report overload to callers", "required-outcome": "Reject excess work", "selected-or-required-by": {"$ref": decision.id}, "source-support": {"$ref": "demo:evidence/design"}}]}})
 governs := claim("demo:governs", "architecture:governs", decision.id, allocation.id)
 
 payload := {"nodes": [perspective, decision_facet, subsystem, decision, boundary, allocation], "claims": [governs], "complete": true, "registries": data.corpus_test.registries}

@@ -23,7 +23,7 @@ def test_document_pages_preserve_authored_facts_and_committed_support(validation
         "# Café\n\n## Zebra\n\n[queue](model/architecture/subsystem/queue.md#responsibility-allocation)\n\n"
         "```mermaid\ngraph LR; A --> B\n```\n\n## Alpha\n\nPlain prose.\n"
         "[typed](corpus:/architecture/subsystem/queue.md#responsibility-allocation)\n\n"
-        "[identity](corpus:queue-system:architecture:subsystem/queue)\n\n"
+        "[identity](corpus:perspective:architecture:subsystem/queue)\n\n"
         "[missing](corpus:missing:identity)\n\n[escape](corpus:/../outside.md)\n"
     )
     inputs.commit()
@@ -32,7 +32,7 @@ def test_document_pages_preserve_authored_facts_and_committed_support(validation
     access = GraphAccess(build.snapshot, tooling_root=inputs.tooling)
     source = FileSelection("repo:corpus", "reading.md")
     query = GraphQuery(access.snapshot_id, "document", source=source,
-                       selection=GraphSelection(perspective="queue-system:architecture"), limit=2)
+                       selection=GraphSelection(perspective="perspective:architecture"), limit=2)
     records = []
     while True:
         result = access.query(query)
@@ -49,7 +49,7 @@ def test_document_pages_preserve_authored_facts_and_committed_support(validation
     links = {r["fact"]["label"]: r for r in records if r["fact"]["kind"] == "link"}
     # Supporting files outside the model have no model-relative source address.
     assert "target_identity" not in links["typed"]
-    assert links["identity"]["target_identity"] == "queue-system:architecture:subsystem/queue"
+    assert links["identity"]["target_identity"] == "perspective:architecture:subsystem/queue"
     assert all("target_identity" not in links[key] for key in ("queue", "missing", "escape"))
     original = access.query(query)
     (inputs.corpus / "reading.md").unlink()
@@ -65,12 +65,12 @@ def test_document_identity_scope_and_missing_metadata(validation_inputs):
     build = build_corpus(validation_inputs.selection, tooling_root=validation_inputs.tooling)
     access = GraphAccess(build.snapshot, tooling_root=validation_inputs.tooling)
     result = access.query(GraphQuery(access.snapshot_id, "document",
-        identity="queue-system:architecture:decision/queue-capacity"))
+        identity="perspective:architecture:decision/queue-capacity"))
     assert result.records[0]["fact"]["kind"] == "heading"
     for source in (FileSelection("repo:corpus", "missing.md"), FileSelection("repo:corpus", "corpus-context.yaml")):
         with pytest.raises(GraphAccessError) as error:
             access.query(GraphQuery(access.snapshot_id, "document", source=source,
-                selection=GraphSelection(perspective="queue-system:architecture")))
+                selection=GraphSelection(perspective="perspective:architecture")))
         assert error.value.code in {"content-unavailable", "scope-unavailable"}
     with pytest.raises(GraphAccessError, match="Perspective selection"):
         access.query(GraphQuery(access.snapshot_id, "document", source=FileSelection("repo:corpus", "missing.md")))

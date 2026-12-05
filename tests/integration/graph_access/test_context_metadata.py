@@ -34,12 +34,11 @@ def test_rebuilds_preserve_supplied_members_and_reject_another_commit(capture):
     inputs, context, original = capture
     expected = records(original)
     assert expected == [{"modeler": {"id": "compact", "revision": 1},
-        "corpus": context["corpus"],
         "source": {"repository": "repo:corpus", "path": "corpus-context.yaml"},
         "perspectives": [
-            {"id": "queue-system:architecture", "semantic_area": "area:architecture",
+            {"id": "perspective:architecture", "semantic_area": "area:architecture",
              "version": "0.2.1"},
-            {"id": "queue-system:domain", "semantic_area": "area:domain",
+            {"id": "perspective:domain", "semantic_area": "area:domain",
              "version": "0.2.1"},
         ],
     }]
@@ -77,18 +76,16 @@ def test_partial_build_retains_every_declared_member(capture):
     description = GraphAccess(partial.snapshot, tooling_root=inputs.tooling).describe()
     assert description["provenance"]["contexts"] == records(original)
     assert {p["perspective"]: p["available"] for p in description["perspectives"]} == {
-        "queue-system:architecture": False, "queue-system:domain": True,
+        "perspective:architecture": False, "perspective:domain": True,
     }
 
 
 def test_snapshot_rejects_metadata_that_disagrees_with_captured_context(capture):
     inputs, _, original = capture
-    for hazard in ("corpus", "member", "missing", "source", "node", "invalid-context"):
+    for hazard in ("member", "missing", "source", "node", "invalid-context"):
         payload = original.snapshot.to_payload()
         record = payload["inputs"]["contexts"][0]
-        if hazard == "corpus":
-            record["corpus"] = "corpus:other"
-        elif hazard == "member":
+        if hazard == "member":
             record["perspectives"].pop()
         elif hazard == "missing":
             del payload["inputs"]["contexts"]
@@ -96,7 +93,7 @@ def test_snapshot_rejects_metadata_that_disagrees_with_captured_context(capture)
             record["source"]["path"] = "other/corpus-context.yaml"
         elif hazard == "invalid-context":
             content = next(item for item in payload["content"] if item["source"] == record["source"])
-            text = b64decode(content["bytes"]).decode().replace("corpus: corpus:queue-system", "corpus: invalid")
+            text = b64decode(content["bytes"]).decode().replace("title: Queue system", "title: false")
             content["bytes"] = b64encode(text.encode()).decode()
             payload["inputs"]["contexts"] = []
         else:
@@ -105,11 +102,8 @@ def test_snapshot_rejects_metadata_that_disagrees_with_captured_context(capture)
         assert any(f["code"] == "corpus.snapshot-input-invalid" for f in faults), (hazard, faults)
 
 
-@pytest.mark.parametrize("field,value", [("corpus", None), ("corpus", "unqualified")])
-def test_context_requires_qualified_corpus_identity(repository, field, value):
+@pytest.mark.parametrize("field", ["corpus", "namespace", "system"])
+def test_context_rejects_retired_model_identifiers(repository, field):
     context = yaml.safe_load((repository / "contracts/continuous-assurance/examples/corpus/corpus-context.yaml").read_text())
-    if value == "missing":
-        del context[field]
-    else:
-        context[field] = value
-    assert validate_payload(repository, "corpus-context", context)
+    assert validate_payload(repository, "corpus-context", context) == []
+    assert validate_payload(repository, "corpus-context", {**context, field: "legacy:id"})[0]["code"] == "corpus.schema-invalid"

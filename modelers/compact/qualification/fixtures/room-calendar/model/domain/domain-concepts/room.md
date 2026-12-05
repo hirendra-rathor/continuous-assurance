@@ -8,8 +8,8 @@ A room is a named space that the calendar can reserve.
 
 ### evidence
 
-- [Room](corpus:calendar:room)
-- [Booking a room](corpus:calendar:booking)
+- [Room](corpus:evidence:room)
+- [Booking a room](corpus:evidence:booking)
 
 ## relationships
 

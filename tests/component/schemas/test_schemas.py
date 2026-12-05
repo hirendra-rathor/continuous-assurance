@@ -125,9 +125,9 @@ def test_deep_payload_returns_a_capacity_diagnostic(repository, depth):
 def test_alternative_errors_keep_independent_fields_and_bounded_messages(repository):
     declaration = {
         "form": "aspect",
-        "id": "queue-system:architecture:decision/queue-capacity:choice",
+        "id": "perspective:architecture:decision/queue-capacity:choice",
         "aspect_kind": "architecture:decision:choice",
-        "owner": "queue-system:architecture:decision/queue-capacity",
+        "owner": "perspective:architecture:decision/queue-capacity",
         "content": {},
         "evidence": ["not-an-id" * 1000] * 2,
     }

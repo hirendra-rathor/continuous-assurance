@@ -24,10 +24,10 @@ The row converter consumes the receiving behavior and sends each row. The caller
 
 ### evidence
 
-- [convert](corpus:converter:convert)
+- [convert](corpus:evidence:convert)
 
 ## relationships
 
 | Key | Source | Predicate | Target | Context | Conditions | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| binds-consumer-architectural-participants | [Source](corpus:/subsystem-interfaces/interfaces/example.md#interface-definition) | subsystem-interfaces:binds-consumer | [Target](corpus:/architecture/architectural-participants/example.md#role-and-scope) | The row converter consumes callback work while sending row arguments. The unresolved provider identity is left unbound. | None. | [convert](corpus:converter:convert) |
+| binds-consumer-architectural-participants | [Source](corpus:/subsystem-interfaces/interfaces/example.md#interface-definition) | subsystem-interfaces:binds-consumer | [Target](corpus:/architecture/architectural-participants/example.md#role-and-scope) | The row converter consumes callback work while sending row arguments. The unresolved provider identity is left unbound. | None. | [convert](corpus:evidence:convert) |

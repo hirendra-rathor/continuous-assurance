@@ -37,10 +37,13 @@ encoding conversion, differing committed/worktree line endings, and index flags
 that hide changes are rejected at both boundaries. These checks cover all tracked
 paths in each selected corpus repository, including paths outside a focused probe.
 Changes that are made and undone between checks are outside this guarantee.
-Select `corpus-context.yaml` at each system root to establish its namespace,
-Perspectives, and context nodes. Tooling files are captured from the local
-resource root, with prepared schemas reused across compilations. Keep tooling
-resources unchanged during the process and start a new process after edits.
+Select one `corpus-context.yaml` for the operation. Its Perspectives have local IDs such as
+`perspective:architecture`. To compile another model, start a separate invocation.
+
+The compiler reads schemas from the local tooling root and reuses prepared validators across
+compilations in the same process. Keep tooling resources unchanged while the process is
+running. After an edit, start a new compiler process. If Design Explorer or the MCP server
+hosts the compiler, restart that server.
 
 Inspect the result before handing it to a consumer:
 

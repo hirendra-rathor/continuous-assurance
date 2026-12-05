@@ -42,7 +42,7 @@ def test_version_reports_installed_resources_without_a_workspace(
         "Semantic areas:",
         "  area:architecture: 0.2.1",
         "  area:domain: 0.2.1",
-        "Corpus layout: 0.8.0",
+        "Corpus layout: 0.9.0",
         "Modeler: Compact modeler, revision 37",
     ]
 
@@ -169,7 +169,7 @@ def test_commands_use_the_named_package_from_its_selected_root(validation_inputs
     package = packaged(inputs)
     installed = tmp_path / "installed-compact"
     package.rename(installed)
-    arguments = [command, "--corpus-root", str(inputs.corpus), "--system", "corpus-context.yaml",
+    arguments = [command, "--corpus-root", str(inputs.corpus), "--context", "corpus-context.yaml",
                  "--modeler-root", str(installed), "--format", "json"]
     assert main(arguments, tooling_root=inputs.tooling) == 0
     report = json.loads(capsys.readouterr().out)
@@ -190,7 +190,7 @@ def test_commands_use_the_named_package_from_its_selected_root(validation_inputs
 def test_reports_distinguish_modeler_resources_from_corpus_inputs(validation_inputs, capsys, command):
     inputs = validation_inputs
     packaged(inputs)
-    arguments = [command, "--corpus-root", str(inputs.corpus), "--system", "corpus-context.yaml"]
+    arguments = [command, "--corpus-root", str(inputs.corpus), "--context", "corpus-context.yaml"]
     assert main([*arguments, "--format", "json"], tooling_root=inputs.tooling) == 0
     output = capsys.readouterr()
     assert output.err == ""

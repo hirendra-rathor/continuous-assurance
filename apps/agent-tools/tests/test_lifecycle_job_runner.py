@@ -182,7 +182,7 @@ def finish(tool, attempt, *, expected="complete", **options):
     for key, value in options.items():
         args.extend(["--" + key.replace("_", "-"), value])
     result = lifecycle(tool.workspace.source, "finish", *args)
-    assert result.returncode == (0 if expected == "complete" else 2), result.stderr
+    assert result.returncode == (0 if expected == "complete" else 2), result.stderr or result.stdout
     assert json.loads(result.stdout)["outcome"] == expected, load_yaml(tool.workspace.root / "validation.yaml")
     return Lifecycle(tool.workspace.source, exclusive=True)
 
@@ -192,7 +192,7 @@ def dependencies(root, area, targets):
     value = load_yaml(path)
     for perspective in value["perspective"]:
         if perspective["semantic_area"] == "area:" + area:
-            perspective["depends_on"] = [{"target": "job-runner:" + t} for t in targets]
+            perspective["depends_on"] = [{"target": "perspective:" + t} for t in targets]
     write(path, value)
 
 
@@ -210,15 +210,14 @@ def exercise_job_runner(tmp_path, *, after_reconciliation=None):
     """Run the shared fixture. An installed-wheel caller can inspect the first baseline."""
     started = monotonic()
     source = tmp_path / "source"
-    shutil.copytree(FIXTURE / "job_runner", source / "fixtures/job_runner")
+    shutil.copytree(FIXTURE / "job_runner", source / "fixtures/job_runner", ignore=shutil.ignore_patterns("__pycache__"))
     shutil.copy2(FIXTURE.parent / "test_job_runner.py", source / "test_job_runner.py")
     git(source, "init", "-qb", "main")
     git(source, "config", "core.autocrlf", "false")
     initial = commit(source, ".")
     prepared = subprocess.run([sys.executable, "-I", "-m", "continuous_assurance", "modeler", "workspace", "prepare",
                                "--source-directory", str(source), "--source-scope", ".", "--modeler", "compact",
-                               "--corpus-id", "corpus:job-runner", "--namespace", "job-runner",
-                               "--system-id", "job-runner:system", "--repository-id", "repo:job-runner"],
+                               "--repository-id", "repo:job-runner"],
                               cwd=source, text=True, capture_output=True, timeout=30, check=True)
     root = Path(json.loads(prepared.stdout)["model_root"])
     assert not root.is_relative_to(source)

@@ -51,7 +51,7 @@ def test_layout_validates_its_complete_declared_uri(repository, resource_root):
 def test_selection_preserves_schema_configuration_failures(resource_root, damaged):
     write_schema(resource_root, 'continuous-assurance/' + damaged, type='invented')
     entry = CapturedFile(FileSelection('repo:fixture', 'model/corpus-context.yaml'), yaml.safe_dump({
-        'schema': PREFIX + 'corpus-context', 'layout_version': '0.8.0',
+        'schema': PREFIX + 'corpus-context', 'layout_version': '0.9.0',
         'corpus': 'corpus:fixture',
         'namespace': 'queue', 'system': 'queue:system', 'documents': [],
     }).encode())
@@ -72,11 +72,11 @@ def test_yaml_faults_aggregate_with_pointers_and_bounded_messages(repository, tm
     layout, inventory = members(repository, tmp_path, yaml.safe_dump({
         'schema': PREFIX + 'corpus-context',
         'corpus': 'corpus:fixture',
-        'namespace': 3, 'system': False, 'documents': [], 'extra': 'x' * 10000,
+        'title': 3, 'perspective': False, 'documents': [], 'extra': 'x' * 10000,
     }))
     result = read_members(repository, layout, tmp_path, inventory)
     faults = [d for d in result['diagnostics'] if d['code'] == 'layout.yaml-invalid']
-    assert {d['pointer'] for d in faults} == {'', '/namespace', '/system'}
+    assert {d['pointer'] for d in faults} == {'', '/title', '/perspective'}
     assert all(len(d['detail']) <= 512 for d in faults)
 
 
@@ -130,7 +130,7 @@ def test_valid_member_schema_fragment_remains_supported(repository, resource_roo
 
 @pytest.mark.parametrize('lexical', ['namespace: !!str queue\n', 'namespace: &n queue\nsystem: *n\n'])
 def test_context_aliases_and_tags_are_rejected_by_both_entrypoints(repository, tmp_path, lexical):
-    text = f'schema: {PREFIX}corpus-context\nlayout_version: 0.8.0\n' + lexical
+    text = f'schema: {PREFIX}corpus-context\nlayout_version: 0.9.0\n' + lexical
     source = CapturedFile(FileSelection('repo:fixture', 'model/corpus-context.yaml'), text.encode())
     with pytest.raises(LayoutSelectionError) as failure:
         select_layout(repository, source)

@@ -38,7 +38,7 @@ description: One question at a corpus focus; max_work bounds each constituent gr
 examples:
 - schema: https://hirendra-rathor.github.io/continuous-assurance/schema/lens-query
   snapshot_id: 00000000-0000-4000-8000-000000000000
-  focus: sample:architecture
+  focus: perspective:architecture
   lens_id: what-does-this-depend-on
   aggregate: false
   max_work: 10000

@@ -32,7 +32,7 @@ def associate_model(source_directory, model_directory, *, tooling_root):
 
 def prepare_workspace(
     source_directory: Path, *, source_scope: str | dict, modeler: str,
-    corpus_id: str, namespace: str, system_id: str, repository_id: str,
+    repository_id: str,
     tooling_root: Path, modeler_root: Path | None = None, model_directory: Path | None = None,
     system_title: str | None = None, repository_title: str | None = None,
     repository_url: str | None = None, branch: str | None = None,
@@ -71,8 +71,7 @@ def prepare_workspace(
             reject_nested_models(root)
             if not (root / "model").exists() and any(p.name != ".git" for p in root.iterdir()):
                 raise InputError("corpus.workspace-context-invalid", f"Choose an empty destination or a prepared model: {root}.")
-            return prepare(source, declaration, root, package, tooling=tooling_root, corpus_id=corpus_id, namespace=namespace,
-                           system_id=system_id, repository_id=repository_id, system_title=system_title,
+            return prepare(source, declaration, root, package, tooling=tooling_root, repository_id=repository_id, system_title=system_title,
                            repository_title=repository_title, repository_url=repository_url, branch=branch,
                            accept_dirty=accept_dirty, checkout=checkout, git_clone=selection.clone_id is not None)
         except (OSError, ValueError, RuntimeError):

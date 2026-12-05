@@ -91,8 +91,8 @@ def test_policies_report_independent_content_faults_without_repairing_graph(
         "inputs": graph["inputs"],
         "scope": {
             "perspectives": [
-                "queue-system:architecture",
-                "queue-system:domain",
+                "perspective:architecture",
+                "perspective:domain",
             ],
             "files": [],
         },

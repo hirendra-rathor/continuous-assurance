@@ -14,7 +14,7 @@ import {
   routeForLocation,
   payloadMatchesRoute,
 } from "../src/continuous_assurance_design_explorer/static/continuous-assurance/routing.mjs";
-import { groupPerspectives, singleSystemLabel, modelTitle, overviewHref, hasSystemMap, sourceStatusLabel, updateRecommendation } from "../src/continuous_assurance_design_explorer/static/continuous-assurance/workspace.mjs";
+import { modelTitle, overviewHref, hasSystemMap, sourceStatusLabel, updateRecommendation } from "../src/continuous_assurance_design_explorer/static/continuous-assurance/workspace.mjs";
 import { sourceLabel } from "../src/continuous_assurance_design_explorer/static/continuous-assurance/views/evidence.mjs";
 
 test("evidence filenames distinguish directories and omit repository identifiers", () => {
@@ -49,19 +49,11 @@ const ORIGIN = "http://127.0.0.1:1083";
 
 test("model headings and navigation group by captured system identity", () => {
   const perspectives = [
-    { id: "opaque:one", label: "Architecture", system: { id: "system:a", label: "Queue service" } },
-    { id: "opaque:two", label: "Verification", system: { id: "system:a", label: "Queue service" } },
-    { id: "opaque:three", label: "Architecture", system: { id: "system:b", label: "Queue service" } },
+    { id: "perspective:architecture", system: { id: "model:system", label: "Queue service" } },
+    { id: "perspective:verification", system: { id: "model:system", label: "Queue service" } },
   ];
-  assert.equal(modelTitle(perspectives.slice(0, 2)), "Queue service");
-  assert.equal(singleSystemLabel(perspectives.slice(0, 2)), "Queue service");
-  assert.equal(modelTitle(perspectives), "System overview");
-  assert.equal(singleSystemLabel(perspectives), null, "Equal labels do not merge different systems");
+  assert.equal(modelTitle(perspectives), "Queue service");
   assert.equal(modelTitle([]), "System overview");
-  assert.equal(singleSystemLabel([]), null);
-  assert.deepEqual(groupPerspectives(perspectives).map(group => [group.id, group.perspectives.map(p => p.id)]), [
-    ["system:a", ["opaque:one", "opaque:two"]], ["system:b", ["opaque:three"]],
-  ]);
 });
 
 const titleCases = [

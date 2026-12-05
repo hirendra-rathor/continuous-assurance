@@ -73,9 +73,9 @@ def test_changed_binding_or_identity_requires_restart(workspace_inputs, tmp_path
         import shutil
         shutil.copytree(tmp_path / "replacement", inputs.model_root)
     elif change == "identity":
-        path = inputs.model_root / "model/corpus-context.yaml"
+        path = inputs.model_root / "model/source.yaml"
         context = yaml.safe_load(path.read_text())
-        context["corpus"] = "corpus:other"
+        context["binding"]["repository"] = context["repository"][0]["id"] = "repo:other"
         path.write_text(yaml.safe_dump(context))
     else:
         path = inputs.tooling / "modelers/compact/modeler.yaml"
@@ -105,34 +105,19 @@ def test_no_git_and_no_workspace_creation(workspace_inputs, tmp_path):
 
 @pytest.mark.parametrize("repositories", [[], ["repo:alpha", "repo:beta"]])
 def test_capture_rejects_an_unbound_or_ambiguous_source(workspace_inputs, repositories):
-    path = workspace_inputs.model_root / "model/corpus-context.yaml"
-    context = yaml.safe_load(path.read_text())
-    selected = next(item for item in context["modeled_system"] if item["id"] == context["system"])
-    selected["repositories"] = repositories
-    path.write_text(yaml.safe_dump(context))
-    from continuous_assurance.repository_files import InputError
+    path = workspace_inputs.model_root / "model/source.yaml"
+    source = yaml.safe_load(path.read_text())
+    source["repository"] = [{"id": identity, "title": "Source", "name": "source"} for identity in repositories]
+    path.write_text(yaml.safe_dump(source))
     with pytest.raises(InputError) as refused:
         store_for(workspace_inputs)
     assert refused.value.code == "lifecycle.invalid-metadata"
 
 
-def test_lifecycle_binding_selects_one_of_several_repositories(workspace_inputs):
+def test_workspace_uses_the_single_bound_source(workspace_inputs):
     inputs = workspace_inputs
-    root = inputs.model_root
-    path = root / "model/corpus-context.yaml"
-    context = yaml.safe_load(path.read_text())
-    source_path = root / "model/source.yaml"
-    source = yaml.safe_load(source_path.read_text())
-    source["repository"].append({"id": "repo:external", "name": "external", "title": "External evidence"})
-    context["modeled_system"][0]["repositories"].append("repo:external")
-    source_path.write_text(yaml.safe_dump(source))
-    path.write_text(yaml.safe_dump(context))
-    for name in ("reconciliation.md", "review.md", "maintenance.md"):
-        (root / name).write_text("# Current workflow account\n")
-    selected = WorkspaceSelection.load(inputs.corpus, tooling_root=inputs.tooling)
-    assert selected.repository_ids == ("repo:corpus", "repo:external")
-    assert selected.capture_id == "repo:corpus"
-    assert [item.path for item in selected.capture(()).supporting] == ["diagram.mmd"]
+    selection = WorkspaceSelection.load(inputs.corpus, tooling_root=inputs.tooling, model_directory=inputs.model_root)
+    assert selection.bound_repository == yaml.safe_load((inputs.model_root / "model/source.yaml").read_text())["binding"]["repository"]
 
 
 @pytest.mark.parametrize("name", ["Construction", "Review", "Validation", "Review.md", "Maintenance.md", "Reconciliation.md"])

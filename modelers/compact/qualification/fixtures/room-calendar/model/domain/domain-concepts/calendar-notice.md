@@ -8,7 +8,7 @@ A calendar notice is a message the calendar can display independently of any res
 
 ### evidence
 
-- [CalendarNotice.display](corpus:calendar:notice)
+- [CalendarNotice.display](corpus:evidence:notice)
 
 ## relationships
 

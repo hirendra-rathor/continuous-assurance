@@ -68,10 +68,10 @@ def test_questions_connections_and_provenance(connected_runtime, workspace_input
     support = aggregate.payload["lens_result"]["records"][0]
     assert support["category"] == "derived" and support["supports"][0]["claim"]["target"] == target
     assert get_link(runtime, aggregate.payload["focus"]["href"]).status == 200
-    reference_focus = "example:architecture:system-context/example:system-boundary-and-context"
+    reference_focus = "perspective:architecture:system-context/example:system-boundary-and-context"
     for direction in ("outgoing", "incoming"):
-        reference_focus = ("example:architecture:system-context/example:system-boundary-and-context" if direction == "outgoing"
-                           else "example:domain:domain-participants/example:role-and-contribution")
+        reference_focus = ("perspective:architecture:system-context/example:system-boundary-and-context" if direction == "outgoing"
+                           else "perspective:domain:domain-participants/example:role-and-contribution")
         response = request(runtime, status["snapshot_id"], "facet-connection", focus_id=reference_focus,
                            category="references", direction=direction)
         assert response.status == 200, response.payload
@@ -82,7 +82,7 @@ def test_questions_connections_and_provenance(connected_runtime, workspace_input
         assert records and {r["category"] for r in records} == {"content-reference"}
         side = "source" if direction == "outgoing" else "target"
         assert all(r["reference"][side] == reference_focus for r in records)
-    perspective = next(p for p in status["reading"] if p["id"] == "example:domain")
+    perspective = next(p for p in status["reading"] if p["id"] == "perspective:domain")
     page = get_link(runtime, perspective["href"]).payload
     facet = next(f for g in page["groups"] for f in g["facets"] if f["id"].endswith("required-capabilities/example"))
     page = get_link(runtime, facet["href"]).payload
@@ -95,39 +95,39 @@ def test_pagination_errors_and_corpus_reload(connected_runtime, monkeypatch):
     runtime = connected_runtime
     status = ready(runtime)
     snapshot = status["snapshot_id"]
-    options = dict(focus_id="example:state-management", category="all", limit=1)
+    options = dict(focus_id="perspective:state-management", category="all", limit=1)
     first = request(runtime, snapshot, "facet-connection", **options)
     assert first.status == 200, first.payload
     cursor = first.payload["connection_result"]["next_cursor"]
     assert cursor and not first.payload["complete"]
     second = request(runtime, snapshot, "facet-connection", **options, cursor=cursor)
     assert second.status == 200 and second.payload["connection_result"]["records"] != first.payload["connection_result"]["records"]
-    for changes in ({"focus_id": "example:architecture"}, {"limit": 2}, {"aggregate": "true"}, {"category": "claims"}):
+    for changes in ({"focus_id": "perspective:architecture"}, {"limit": 2}, {"aggregate": "true"}, {"category": "claims"}):
         response = request(runtime, snapshot, "facet-connection", **{**options, **changes}, cursor=cursor)
         assert response.status == 400 and response.payload["error"]["code"] == "invalid-request"
     for changes in ({"aggregate": "yes"}, {"limit": 0}, {"support_limit": 2001}, {"cursor": "broken"},
                     {"unexpected": "value"}, {"direction": "reverse"}, {"category": "links"}):
         assert request(runtime, snapshot, "facet-connection", **{**options, **changes}).status == 400
-    for options, expected in [({"focus_id": "example:system", "lens_id": "how-is-this-realized"}, 400),
-                              ({"focus_id": "example:architecture", "lens_id": "missing"}, 400),
-                              ({"focus_id": "queue-system:missing", "lens_id": "how-is-this-realized"}, 404),
-                              ({"focus_id": "example:architecture"}, 400)]:
+    for options, expected in [({"focus_id": "model:system", "lens_id": "how-is-this-realized"}, 400),
+                              ({"focus_id": "perspective:architecture", "lens_id": "missing"}, 400),
+                              ({"focus_id": "perspective:missing", "lens_id": "how-is-this-realized"}, 404),
+                              ({"focus_id": "perspective:architecture"}, 400)]:
         assert request(runtime, snapshot, **options).status == expected
     reader = runtime.snapshots.reader(snapshot)
     with monkeypatch.context() as patch:
         def broken(*args):
             raise ValueError("private failure detail")
         patch.setattr(reader.connected, "page", broken)
-        failure = request(runtime, snapshot, "facet-connection", focus_id="example:architecture")
+        failure = request(runtime, snapshot, "facet-connection", focus_id="perspective:architecture")
         assert failure.status == 500 and "private" not in str(failure.payload)
-    assert request(runtime, snapshot, focus_id="example:architecture", lens_id="how-is-this-realized").status == 200
+    assert request(runtime, snapshot, focus_id="perspective:architecture", lens_id="how-is-this-realized").status == 200
     runtime.reload_model()
-    assert request(runtime, snapshot, "facet-connection", focus_id="example:architecture", cursor=cursor).status == 503
+    assert request(runtime, snapshot, "facet-connection", focus_id="perspective:architecture", cursor=cursor).status == 503
     new = ready(runtime)
     page = get_link(runtime, new["reading"][0]["href"])
     assert page.status == 200 and page.payload["lens_diagnostics"] == []
     assert get_link(runtime, page.payload["connections_href"]).status == 200
-    assert request(runtime, new["snapshot_id"], focus_id="example:architecture", lens_id="how-is-this-realized").status == 200
+    assert request(runtime, new["snapshot_id"], focus_id="perspective:architecture", lens_id="how-is-this-realized").status == 200
 
 
 def test_unusable_lens_policy_keeps_articles_and_reports_unavailable_questions(
@@ -143,7 +143,7 @@ def test_unusable_lens_policy_keeps_articles_and_reports_unavailable_questions(
     assert {d["code"] for d in page.payload["lens_diagnostics"]} == {"reader.lenses-unavailable"}
     assert get_link(runtime, page.payload["connections_href"]).status == 200
     rejected = request(runtime, status["snapshot_id"],
-                       focus_id="example:architecture", lens_id="how-is-this-realized")
+                       focus_id="perspective:architecture", lens_id="how-is-this-realized")
     assert rejected.status == 503
     assert rejected.payload["error"]["code"] == "view-unavailable"
 
@@ -152,7 +152,7 @@ def test_new_corpus_units_appear_after_reload_without_application_configuration(
     root = inputs.model_root
     path = root / "model/corpus-context.yaml"
     context = yaml.safe_load(path.read_text())
-    verification = next(p for p in context["perspective"] if p["id"] == "example:verification")
+    verification = next(p for p in context["perspective"] if p["id"] == "perspective:verification")
     context["perspective"].remove(verification)
     files = {p.relative_to(root): p.read_bytes() for p in (root / "model/verification").rglob("*.md")}
     shutil.rmtree(root / "model/verification")
@@ -177,13 +177,13 @@ def test_new_corpus_units_appear_after_reload_without_application_configuration(
     runtime.reload_model()
     after = ready(runtime)
     assert verification["id"] in {p["id"] for p in after["reading"]}
-    page = get_link(runtime, next(p["href"] for p in after["reading"] if p["id"] == "example:architecture")).payload
+    page = get_link(runtime, next(p["href"] for p in after["reading"] if p["id"] == "perspective:architecture")).payload
     new_facet = next(f for g in page["groups"] for f in g["facets"] if f["id"].endswith("/additional"))
     assert {a["id"].rsplit(":", 1)[1] for a in new_facet["aspects"]} == {"role-and-scope"}
     page = get_link(runtime, new_facet["href"]).payload
     assert all(a["connections_href"] for a in page["aspects"])
-    domain_page = get_link(runtime, next(p["href"] for p in after["reading"] if p["id"] == "example:domain")).payload
-    state_page = get_link(runtime, next(p["href"] for p in after["reading"] if p["id"] == "example:state-management")).payload
+    domain_page = get_link(runtime, next(p["href"] for p in after["reading"] if p["id"] == "perspective:domain")).payload
+    state_page = get_link(runtime, next(p["href"] for p in after["reading"] if p["id"] == "perspective:state-management")).payload
     assert any(l["id"] == "what-verifies-this" and l.get("href") for l in domain_page["lenses"])
     assert not any(l["id"] == "what-verifies-this" and l.get("href") for l in state_page["lenses"])
     assert policy.read_bytes() == policy_before
@@ -201,7 +201,7 @@ def test_rejected_replacement_keeps_previous_connections(workspace_inputs, tmp_p
         runtime.reload_model()
     status = system(runtime).payload
     assert status["snapshot_id"] == first["snapshot_id"]
-    retained = request(runtime, status["snapshot_id"], focus_id="example:state-management", lens_id="what-verifies-this")
+    retained = request(runtime, status["snapshot_id"], focus_id="perspective:state-management", lens_id="what-verifies-this")
     assert retained.status == 200
-    available = request(runtime, status["snapshot_id"], focus_id="example:architecture", lens_id="what-does-this-depend-on")
+    available = request(runtime, status["snapshot_id"], focus_id="perspective:architecture", lens_id="what-does-this-depend-on")
     assert available.status == 200 and available.payload["lens_result"]["records"]

@@ -25,14 +25,14 @@ CITATION = {"repository": "repo:corpus", "path": "facet.md"}
 def result(records, **options):
     total = None if options.get("truncated") or options.get("unavailable_perspectives") else len(records)
     return {"snapshot_id": "retained", "operation": "select", "selection": {"facet": "model:facet"},
-            "records": records, "nodes": {}, "perspectives": ["model:perspective"], "unavailable_perspectives": [],
+            "records": records, "nodes": {}, "perspectives": ["perspective:example"], "unavailable_perspectives": [],
             "diagnostics": [], "complete": True, "truncated": False, "limit_reasons": [],
             "has_more": False, "next_cursor": None, "internal": {"span": LOCATION["span"]},
             "offset": 0, "returned_count": len(records), "total_records": total, **options}
 
 
 def node(**options):
-    return {"id": "model:facet", "node_kind": "facet", "owner": "model:perspective", "facet_kind": "area:facet",
+    return {"id": "model:facet", "node_kind": "facet", "owner": "perspective:example", "facet_kind": "area:facet",
             "heading": {"text": "Authored heading", "location": LOCATION}, "location": LOCATION,
             "label": "Authored heading", "internal": "omit", **options}
 
@@ -45,7 +45,7 @@ def test_navigation_full_content_and_completion_are_separate_and_detached(config
     projected = project_graph_result(payload, {})
     validate_graph_result(projected, tooling_root=config.tooling_root)
     assert projected["records"] == [{"category": "node", "id": "model:facet", "node_kind": "facet",
-        "owner": "model:perspective", "facet_kind": "area:facet", "label": "Authored heading"}]
+        "owner": "perspective:example", "facet_kind": "area:facet", "label": "Authored heading"}]
     assert projected["diagnostics"] == [{"code": "partial", "message": "Retained diagnostic",
                                         "subject": "model:facet", "citation": CITATION}]
     assert not projected["complete"] and projected["next_cursor"] == "continue"
@@ -83,7 +83,7 @@ def test_nested_graph_records_preserve_direction_qualifications_and_support_boun
         nodes["model:" + suffix] = {"id": "model:" + suffix, "node_kind": "aspect", "label": "Aspect " + suffix,
             "owner": "model:facet-" + suffix, "aspect_kind": "area:facet:aspect"}
         nodes["model:facet-" + suffix] = {"id": "model:facet-" + suffix, "node_kind": "facet", "label": "Facet " + suffix,
-            "owner": "model:perspective", "facet_kind": "area:facet"}
+            "owner": "perspective:example", "facet_kind": "area:facet"}
     payload = result(records, nodes=nodes, operation="connections", complete=False, truncated=True, limit_reasons=["max-work"],
         connection_scope={"focus": "model:a", "source_perspective": None, "target_perspective": None,
                           "direction": "both", "categories": ["relationship-claim", "content-reference", "structural"],

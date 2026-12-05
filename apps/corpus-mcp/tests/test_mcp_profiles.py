@@ -56,7 +56,7 @@ async def _assert_profile_mcp(snapshot, inputs):
         assert fields["check-results"]["collection"]["columns"] == ["label", "enabled", "target"]
         assert fields["check-results"]["collection"]["rows"] == original["_sections"]["check-results"]["_rows"]
         assert fields["check-results"]["collection"]["rows"][0]["enabled"] is False
-        assert fields["check-results"]["collection"]["rows"][0]["target"] == {"$ref": "queue-system:architecture:subsystem/queue:boundary"}
+        assert fields["check-results"]["collection"]["rows"][0]["target"] == {"$ref": "perspective:architecture:subsystem/queue:boundary"}
         retry = fields["failure-and-recovery"]["fields"]["retry-policy"]
         assert retry["fields"]["enabled"]["value"] is False
         assert record["evidence"] == ["demo:evidence/design"]

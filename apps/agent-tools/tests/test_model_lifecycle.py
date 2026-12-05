@@ -39,9 +39,8 @@ def workspace(tmp_path, monkeypatch):
     model = tmp_path / "assurance-model"
     reference = load_yaml(TOOLING / "modelers/compact/modeler.yaml")
     write(model / "model/corpus-context.yaml", {
-        "schema": "https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-context", "layout_version": "0.8.0", "corpus": "corpus:fixture",
-        "namespace": "fixture", "system": "fixture:system", "modeler": {k: reference[k] for k in ("id", "revision")},
-        "modeled_system": [{"id": "fixture:system", "title": "Fixture", "repositories": ["repo:fixture"]}]})
+        "schema": "https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-context", "layout_version": "0.9.0",
+        "title": "Fixture", "modeler": {k: reference[k] for k in ("id", "revision")}})
     write(model / "model/source.yaml", {"schema": "https://hirendra-rathor.github.io/continuous-assurance/schema/model-source",
         "repository": [{"id": "repo:fixture", "name": "fixture", "title": "Fixture"}],
         "binding": {"repository": "repo:fixture", "branch": "main", "scope": ".", "target_commit": commit}})
@@ -124,8 +123,7 @@ def test_initial_construction_keeps_binding_after_partial_setup_write(tmp_path, 
     monkeypatch.setattr(construction, "prepare_workspace", partial_write)
     with pytest.raises(InputError) as failure:
         construction.begin_construction(source, producer="author", exclusive=True, source_scope=".",
-            modeler="compact", corpus_id="corpus:fixture", namespace="fixture", system_id="fixture:system",
-            repository_id="repo:fixture", tooling_root=TOOLING, model_directory=model)
+            modeler="compact", repository_id="repo:fixture", tooling_root=TOOLING, model_directory=model)
     assert failure.value.code == "corpus.workspace-write-failed"
     assert not (source / ".assurance").exists()
     assert (model / "model/source.yaml").read_text() == "retained partial setup\n"
@@ -1246,7 +1244,7 @@ def test_checkpoint_captures_candidate_and_records_before_resume(workspace):
     tool.write_semantic_record(attempt, HANDOFF)
     context_path = workspace.root / "model/corpus-context.yaml"
     context = load_yaml(context_path)
-    context["modeled_system"][0]["title"] = "Checkpointed fixture title"
+    context["title"] = "Checkpointed fixture title"
     write(context_path, context)
     recovery = "Examine cancellation next."
     tool.checkpoint(attempt, action=recovery)
@@ -1658,8 +1656,7 @@ def test_first_construction_accepts_the_selected_directory_spelling_alias(tmp_pa
     if not alias.exists() or not alias.samefile(model):
         pytest.skip("Filesystem does not alias case spellings")
     result = begin_construction(source, producer="author", exclusive=True, source_scope=".",
-        modeler="compact", corpus_id="corpus:fixture", namespace="fixture", system_id="fixture:system",
-        repository_id="repo:fixture", tooling_root=TOOLING, model_directory=alias,
+        modeler="compact", repository_id="repo:fixture", tooling_root=TOOLING, model_directory=alias,
         )
     assert result["started"]["attempt"]
     assert (model / "state.yaml").exists()

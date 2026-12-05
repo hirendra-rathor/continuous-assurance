@@ -16,12 +16,10 @@ from continuous_assurance.repository_files import InputError, ToolingConfigurati
 
 TOOLING = Path(__file__).resolve().parents[3]
 ARGUMENTS = ["modeler", "workspace", "prepare", "--source-directory", "/source", "--source-scope", ".",
-             "--modeler", "compact", "--corpus-id", "corpus:example", "--namespace", "example",
-             "--system-id", "example:system", "--repository-id", "repo:example"]
+             "--modeler", "compact", "--repository-id", "repo:example"]
 
 
-@pytest.mark.parametrize("flag", ["--source-directory", "--source-scope", "--modeler", "--corpus-id",
-                                 "--namespace", "--system-id", "--repository-id"])
+@pytest.mark.parametrize("flag", ["--source-directory", "--source-scope", "--modeler", "--repository-id"])
 def test_selection_arguments_are_explicit(flag, capsys):
     arguments = ARGUMENTS.copy()
     index = arguments.index(flag)
@@ -32,8 +30,8 @@ def test_selection_arguments_are_explicit(flag, capsys):
     assert flag in capsys.readouterr().err
 
 
-@pytest.mark.parametrize("flag", ["--corpus-root", "--model-root", "--source-dir"])
-def test_operator_storage_and_abbreviated_options_are_not_accepted(flag, capsys):
+@pytest.mark.parametrize("flag", ["--corpus-root", "--model-root", "--source-dir", "--corpus-id", "--namespace", "--system-id"])
+def test_unsupported_preparation_options_are_not_accepted(flag, capsys):
     with pytest.raises(SystemExit) as failure:
         main([*ARGUMENTS, flag, "/operator/storage"])
     assert failure.value.code == 2

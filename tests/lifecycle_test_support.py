@@ -93,7 +93,7 @@ def prepare_model(tmp_path):
     shutil.copytree(fixture / "model", root / "model")
     context = load_yaml(root / "model/corpus-context.yaml")
     reference = load_yaml(TOOLING / "modelers/compact/modeler.yaml")
-    context.update(layout_version="0.8.0", modeler={k: reference[k] for k in ("id", "revision")})
+    context.update(layout_version="0.9.0", modeler={k: reference[k] for k in ("id", "revision")})
     repository = load_yaml(root / "model/source.yaml")["repository"][0]
     repository.update(name="source", title="Parcel Desk source")
     anchors = load_yaml(root / "model/source-references.yaml")["source_reference"]

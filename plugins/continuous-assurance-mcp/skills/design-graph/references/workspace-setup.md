@@ -63,12 +63,10 @@ before the worker applies those checks.
    alternatives.
 
    - **Modeler.** Use the runtime's available `compact` package.
-   - **Identity.** Derive a readable slug from the source repository directory
-     name. Use it for the namespace, `corpus:<slug>`, `<slug>:system`, and
-     `repo:<slug>`. Normalize unsupported characters and show the resulting
-     values in the briefing. Ask for a namespace if the name cannot identify the
-     intended system or the user selected an existing shared corpus with its own
-     identity conventions.
+   - **Source repository.** Use the repository ID in the existing source binding. For a new
+     model, derive `repo:<slug>` from the source directory name unless the user supplies an ID.
+     Each model has its own perspective and evidence addresses. Moving or renaming a checkout
+     leaves those addresses unchanged.
    - **Source profile.** Use the Compact method's source eligibility matrix in
      `modelers/compact/methodology/main.md#source-eligibility-and-coverage-evidence`
      under the selected runtime resource root. Delegate explicit file-role
@@ -121,8 +119,7 @@ Git needs access to its explicit model destination without a clone registry.
 
 1. **For a fresh construction,** assign the first worker its
    preparation inputs and executor identity. Have it run the installed
-   `modeler workspace prepare` with the selected root, scope, modeler, corpus
-   and system identities, plus `--begin-construction PRODUCER --exclusive`. This
+   `modeler workspace prepare` with the selected directory, source scope, modeler and source repository ID, plus `--begin-construction PRODUCER --exclusive`. This
    checks admission before preparing and registering the selected model. The
    result contains both the ready paths and `started.attempt`. Use that attempt
    for the first group. Relay any `source_note` so the user knows whether later

@@ -46,10 +46,10 @@ def test_graph_preparation_needs_neither_opa_nor_shared_policy_assets(compilatio
     assert result.prepared.loaded.policy_suite is None
     assert result.compiled.graph_facts["complete"] and not result.compiled.diagnostics
     state = next(n for n in result.compiled.graph_facts["nodes"]
-                 if n["id"] == "queue-system:domain:lifecycle/work-retry:state")
+                 if n["id"] == "perspective:domain:lifecycle/work-retry:state")
     assert state["content"]["terminal"]["_value"] is False
     assert {s.perspective for s in result.compiled.scopes} == {
-        "queue-system:architecture", "queue-system:domain",
+        "perspective:architecture", "perspective:domain",
     }
 
 
@@ -74,7 +74,7 @@ def test_preparation_and_full_build_share_graphs_but_only_build_validates(valida
     if fault == "source":
         assert "corpus.field-value-invalid" in codes
         assert "source-declarations" in report["execution"]["source"]["blocked"]
-        assert any(n["id"] == "queue-system:domain:lifecycle/work-retry:state"
+        assert any(n["id"] == "perspective:domain:lifecycle/work-retry:state"
                    for n in graph.compiled.graph_facts["nodes"])
     elif fault == "graph":
         assert not graph.compiled.diagnostics
@@ -174,7 +174,7 @@ def test_reuse_preserves_build_reports_and_checks_each_successful_shape_once(
     if invalid == "semantic":
         inputs.edit("domain/lifecycle/work-retry.md", "\nfalse\n", "\nmaybe\n")
     elif invalid == "shape":
-        inputs.edit("corpus-context.yaml", "  title: Queue system", "  unexpected: true\n  title: Queue system")
+        inputs.edit("corpus-context.yaml", "title: Queue system", "unexpected: true\ntitle: Queue system")
     elif invalid == "surrogate-path":
         inputs.edit(
             "corpus-context.yaml", "documents: []",

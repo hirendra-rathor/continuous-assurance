@@ -61,7 +61,6 @@ def verify_recorded(workspace, loaded, *, require_local=True):
             or any(item != recorded_basis for item in (validation["basis"], receipt["basis"], attempt.get("checkpoint")))
             or any(basis[key] != recorded_basis[key] for key in ("candidate", "records"))
             or qualification["source_revision"] != revision or attempt.get("target_commit") != target
-            or qualification["corpus"] != workspace.context["corpus"]
             or qualification["scope"] != sorted(p["id"] for p in workspace.context.get("perspective", []))
             or attempt["scope"] != workspace.binding["scope"]
             or validation["software_release"] != qualification["software_release"]):

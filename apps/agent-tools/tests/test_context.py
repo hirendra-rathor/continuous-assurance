@@ -489,7 +489,7 @@ def test_reconciliation_guidance_uses_declared_perspectives_without_construction
     corpus = tmp_path / "corpus"
     (corpus / "model").mkdir(parents=True)
     (corpus / "model/corpus-context.yaml").write_text(yaml.safe_dump({
-        "layout_version": "0.8.0", "modeler": shipped_modeler_reference(modeler),
+        "layout_version": "0.9.0", "modeler": shipped_modeler_reference(modeler),
         "perspective": [{"id": identity, "semantic_area": "area:" + area,
                          "version": versions["area:" + area]}
                         for identity, area in [("system:architecture", "architecture"), ("system:state", "state-management")]],
@@ -522,12 +522,12 @@ def test_reconciliation_guidance_binds_the_declared_area_release(guidance_roots,
     elif case == "release-mismatch":
         entries[0]["version"] = "9.9.9"
     elif case == "conflicting-perspectives":
-        entries.append({**entries[0], "id": "other:architecture", "version": "9.9.9"})
+        entries.append({**entries[0], "id": "perspective:architecture", "version": "9.9.9"})
     corpus = Path(guidance_roots.values["corpus"]["root"])
     context_path = corpus / "model/corpus-context.yaml"
     context_path.parent.mkdir(exist_ok=True)
     context_path.write_text(yaml.safe_dump({
-        "layout_version": "0.8.0", "modeler": guidance_roots.modeler.reference, "perspective": entries,
+        "layout_version": "0.9.0", "modeler": guidance_roots.modeler.reference, "perspective": entries,
     }))
     values = {"corpus": {"root": str(corpus)}, "modeler_root": str(guidance_roots.modeler.root)}
     if code:
@@ -563,7 +563,7 @@ def test_reconciliation_guidance_rejects_missing_or_ambiguous_area_bindings(tmp_
     corpus = tmp_path / "corpus"
     (corpus / "model").mkdir(parents=True)
     (corpus / "model/corpus-context.yaml").write_text(yaml.safe_dump({
-        "layout_version": "0.8.0", "modeler": shipped_modeler_reference(),
+        "layout_version": "0.9.0", "modeler": shipped_modeler_reference(),
         "perspective": perspectives,
     }))
     with pytest.raises(ToolError) as caught:

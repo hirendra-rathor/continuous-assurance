@@ -1,11 +1,11 @@
 schema: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-layout
 id: corpus-layout
-version: 0.8.0
+version: 0.9.0
 status: active
 description: >-
   Repository-bound model with separate captured source declarations and evidence
   catalogue. Current workflow state and compact qualification live outside model/.
-  Contexts record corpus membership without publication counters.
+  One model contains perspectives with local addresses and one source repository.
   Lifecycle receipts retain method identity without a separate method version.
   Lifecycle receipts identify released resources by contract version and bind local overrides to their bytes.
 entities:

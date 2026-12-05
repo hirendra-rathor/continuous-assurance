@@ -15,8 +15,7 @@ from .lifecycle import Lifecycle
 
 def begin_construction(
     source_directory: Path, *, producer: str, exclusive: bool,
-    source_scope: str | dict, modeler: str, corpus_id: str, namespace: str,
-    system_id: str, repository_id: str, tooling_root: Path,
+    source_scope: str | dict, modeler: str, repository_id: str, tooling_root: Path,
     modeler_root: Path | None = None,
     model_directory: Path | None = None,
     system_title: str | None = None, repository_title: str | None = None,
@@ -33,7 +32,7 @@ def begin_construction(
     admit_source(checkout, accept_dirty=accept_dirty)
     result = prepare_workspace(
         source, source_scope=source_scope, modeler=modeler, modeler_root=modeler_root, model_directory=model_directory,
-        corpus_id=corpus_id, namespace=namespace, system_id=system_id, repository_id=repository_id,
+        repository_id=repository_id,
         tooling_root=tooling_root, system_title=system_title, repository_title=repository_title,
         repository_url=repository_url, branch=branch, checkout=checkout, accept_dirty=accept_dirty,
     )

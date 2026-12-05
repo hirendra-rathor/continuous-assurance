@@ -24,7 +24,7 @@ if build.snapshot is not None:
         snapshot_id=graph.snapshot_id,
         operation="select",
         selection=GraphSelection(
-            system="demo:queue-system",
+            system="model:system",
             area="area:architecture",
             node_kind="facet",
         ),
@@ -77,7 +77,7 @@ request = GraphQuery(
     graph.snapshot_id,
     "file-evidence",
     source_files=(EvidenceFileSelection("repo:queue-source", "src/worker.py"),),
-    selection=GraphSelection(perspective="queue-system:architecture"),
+    selection=GraphSelection(perspective="perspective:architecture"),
     limit=50,
 )
 page = graph.query(request)
@@ -196,7 +196,7 @@ from dataclasses import replace
 request = GraphQuery(
     graph.snapshot_id,
     "markdown",
-    identity="queue-system:architecture:decision/queue-capacity:choice",
+    identity="perspective:architecture:decision/queue-capacity:choice",
 )
 chunks = []
 while True:
@@ -262,7 +262,7 @@ Claims, through `identities`:
 request = GraphQuery(
     graph.snapshot_id,
     "context",
-    identities=("queue-system:architecture:decision/queue-capacity:choice",),
+    identities=("perspective:architecture:decision/queue-capacity:choice",),
     include_provenance=True,
     max_response_bytes=65536,
 )
@@ -295,10 +295,10 @@ from dataclasses import replace
 request = GraphQuery(
     graph.snapshot_id,
     "connections",
-    identity="queue-system:architecture:subsystem/queue",
+    identity="perspective:architecture:subsystem/queue",
     direction="incoming",
-    source_perspective="queue-system:architecture",
-    target_perspective="queue-system:architecture",
+    source_perspective="perspective:architecture",
+    target_perspective="perspective:architecture",
     categories=("relationship-claim", "content-reference"),
     limit=20,
 )
@@ -388,9 +388,9 @@ request = GraphQuery(
     graph.snapshot_id,
     "report",
     report_kind="connections",
-    identity="queue-system:architecture",
-    source_perspective="queue-system:architecture",
-    target_perspective="queue-system:architecture",
+    identity="perspective:architecture",
+    source_perspective="perspective:architecture",
+    target_perspective="perspective:architecture",
     direction="outgoing",
     categories=("relationship-claim", "content-reference"),
 )

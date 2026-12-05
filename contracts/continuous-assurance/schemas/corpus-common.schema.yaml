@@ -5,14 +5,13 @@ description: Shared engineering values for corpus declarations and exchange payl
   content is governed by its registered kind.
 $defs:
   capturedCorpusContext:
-    description: Corpus identity, governing releases and every declared member from one captured context, regardless of query availability.
+    description: Governing releases and every declared member of the selected model, regardless of query availability.
     type: object
     additionalProperties: false
-    required: [corpus, source, perspectives]
+    required: [source, perspectives]
     properties:
       modeler:
         $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/modeler#/$defs/packageReference
-      corpus: {$ref: '#/$defs/qualifiedId'}
       source: {$ref: '#/$defs/capture'}
       perspectives:
         type: array
@@ -35,13 +34,13 @@ $defs:
     pattern: ^[a-z][a-z0-9]*(?:-[a-z0-9]+)*:[a-z][a-z0-9]*(?:-[a-z0-9]+)*:[a-z][a-z0-9]*(?:-[a-z0-9]+)*(?![\s\S])
   perspectiveId:
     type: string
-    pattern: ^[a-z][a-z0-9]*(?:-[a-z0-9]+)*:[a-z][a-z0-9]*(?:-[a-z0-9]+)*(?![\s\S])
+    pattern: ^perspective:[a-z][a-z0-9]*(?:-[a-z0-9]+)*(?![\s\S])
   facetId:
     type: string
-    pattern: ^[a-z][a-z0-9]*(?:-[a-z0-9]+)*:[a-z][a-z0-9]*(?:-[a-z0-9]+)*:[a-z][a-z0-9]*(?:-[a-z0-9]+)*/[a-z][a-z0-9]*(?:-[a-z0-9]+)*(?![\s\S])
+    pattern: ^perspective:[a-z][a-z0-9]*(?:-[a-z0-9]+)*:[a-z][a-z0-9]*(?:-[a-z0-9]+)*/[a-z][a-z0-9]*(?:-[a-z0-9]+)*(?![\s\S])
   aspectId:
     type: string
-    pattern: ^[a-z][a-z0-9]*(?:-[a-z0-9]+)*:[a-z][a-z0-9]*(?:-[a-z0-9]+)*:[a-z][a-z0-9]*(?:-[a-z0-9]+)*/[a-z][a-z0-9]*(?:-[a-z0-9]+)*:[a-z][a-z0-9]*(?:-[a-z0-9]+)*(?![\s\S])
+    pattern: ^perspective:[a-z][a-z0-9]*(?:-[a-z0-9]+)*:[a-z][a-z0-9]*(?:-[a-z0-9]+)*/[a-z][a-z0-9]*(?:-[a-z0-9]+)*:[a-z][a-z0-9]*(?:-[a-z0-9]+)*(?![\s\S])
   semanticAreaId:
     type: string
     description: The globally allocated area name also qualifies its kinds, predicates, and diagnostic codes.
@@ -198,6 +197,7 @@ $defs:
           manifest: {$ref: '#/$defs/capture'}
       contexts:
         type: array
+        maxItems: 1
         items: {$ref: '#/$defs/capturedCorpusContext'}
       repositories:
         type: array
@@ -236,6 +236,7 @@ $defs:
           - members
       systems:
         type: array
+        maxItems: 1
         items:
           $ref: '#/$defs/capture'
       registries:
@@ -286,9 +287,9 @@ $defs:
     description: A normalized context node, Facet, Aspect, or Relationship Claim.
     examples:
     - form: aspect
-      id: queue-system:domain:lifecycle/work:state
+      id: perspective:domain:lifecycle/work:state
       aspect_kind: domain:lifecycle:state
-      owner: queue-system:domain:lifecycle/work
+      owner: perspective:domain:lifecycle/work
       content:
         label: Waiting
         terminal: false

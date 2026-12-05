@@ -26,7 +26,7 @@ def evidence(tmp_path):
     (model / "model").mkdir(parents=True)
     value = SimpleNamespace(repository=source, source=source, root=model, corpus=model,
         local_source=True, values={"source": {"repository": "repo:source", "revision": "a" * 40}},
-        context={"source_reference": [], "repository": [], "layout_version": "0.8.0"}, binding={}, tooling=TOOLING,
+        context={"source_reference": [], "repository": [], "layout_version": "0.9.0"}, binding={}, tooling=TOOLING,
         require_source_file=lambda target: None,
         excludes_source=lambda target: ".git" in target.relative_to(source).parts or target.is_relative_to(model))
     reference = {"id": "source:main", "title": "main.py", "source": "local-files", "repository": "repo:source",

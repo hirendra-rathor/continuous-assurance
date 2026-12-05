@@ -96,7 +96,7 @@ def test_invalid_inputs_preserve_existing_guide(version_root, fault, capsys, mon
     elif fault == "dependency":
         replace(area, "target: area:domain", "target: area:missing")
     elif fault == "receipt-layout":
-        replace(root / "contracts/continuous-assurance/schemas/model-lifecycle-common.schema.yaml", "corpus_layout: {const: 0.8.0}", "corpus_layout: {const: 9.0.0}")
+        replace(root / "contracts/continuous-assurance/schemas/model-lifecycle-common.schema.yaml", "corpus_layout: {const: 0.9.0}", "corpus_layout: {const: 9.0.0}")
     elif fault == "constants":
         monkeypatch.setattr("tools.version_inventory.CURRENT_LIFECYCLE_LAYOUT", "9.0.0")
     else:
@@ -131,8 +131,8 @@ def test_missing_package_root_is_fatal(version_root):
 def test_schema_annotations_do_not_change_supported_versions(version_root):
     expected = render(version_root)
     replace(version_root / "contracts/continuous-assurance/schemas/model-lifecycle-common.schema.yaml",
-            "corpus_layout: {const: 0.8.0}",
-            "corpus_layout: {const: 0.8.0, description: Supported Corpus Layout}")
+            "corpus_layout: {const: 0.9.0}",
+            "corpus_layout: {const: 0.9.0, description: Supported Corpus Layout}")
     assert render(version_root) == expected
 
 

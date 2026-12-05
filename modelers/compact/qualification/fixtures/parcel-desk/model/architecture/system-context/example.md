@@ -16,12 +16,12 @@ The inspected launcher embeds the desk in one command-line process that reads on
 
 ### evidence
 
-- [Input accepted by Adapter.post](corpus:parcel-desk:adapter)
-- [make_desk composition](corpus:parcel-desk:construct)
-- [Command-line entry](corpus:parcel-desk:launch)
+- [Input accepted by Adapter.post](corpus:evidence:adapter)
+- [make_desk composition](corpus:evidence:construct)
+- [Command-line entry](corpus:evidence:launch)
 
 ## relationships
 
 | Key | Source | Predicate | Target | Context | Conditions | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| serves-pursuit-purpose-and-scope | [Parcel desk](corpus:/architecture/system-context/example.md#system-boundary-and-context) | architecture:serves-pursuit | [Dispatch request intake](corpus:/domain/purpose-and-scope/example.md#purpose-and-context) | The desk accepts and records parcel dispatch requests. Delivery falls outside its intake responsibility. | None. | [make_desk composition](corpus:parcel-desk:construct) [Command-line entry](corpus:parcel-desk:launch) |
+| serves-pursuit-purpose-and-scope | [Parcel desk](corpus:/architecture/system-context/example.md#system-boundary-and-context) | architecture:serves-pursuit | [Dispatch request intake](corpus:/domain/purpose-and-scope/example.md#purpose-and-context) | The desk accepts and records parcel dispatch requests. Delivery falls outside its intake responsibility. | None. | [make_desk composition](corpus:evidence:construct) [Command-line entry](corpus:evidence:launch) |

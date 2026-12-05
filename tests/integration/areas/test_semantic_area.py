@@ -62,7 +62,7 @@ def test_member_edits_do_not_require_a_manifest_refresh(repository, package):
     [
         {"version": "1.0"},
         {"policies": []},
-        {"dependencies": [{"target": "queue-system:architecture:decision/queue-capacity", "accepts": "0.1.0"}]},
+        {"dependencies": [{"target": "perspective:architecture:decision/queue-capacity", "accepts": "0.1.0"}]},
         {"model": {"path": "../semantic-model.md"}},
         {"profile": {"path": "representation-profile.md"}},
         {

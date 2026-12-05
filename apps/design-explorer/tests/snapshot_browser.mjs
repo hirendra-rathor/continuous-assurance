@@ -322,9 +322,8 @@ try {
   assert.equal(identityRequests.includes(statusUrl), false, "Definitions do not request a model snapshot");
   assert.equal(await identityPage.$eval('html', node => node.dataset.appearance), 'light', 'Reference shares the non-default preference');
 
-  // Two system identities retain checkout context even when their labels match.
-  identityPayload = { ...preserved, reading: preserved.reading.map((entry, index) => index === 0
-    ? { ...entry, system: { ...entry.system, id: "system:another" } } : entry) };
+  // A model without readable Perspectives uses the selected checkout as its label.
+  identityPayload = { ...preserved, reading: [] };
   await identityPage.goto(url);
   await identityPage.waitForSelector(".ca-perspective-card");
   await identityPage.waitForFunction(() => Boolean(document.getElementById("designExplorerWorkspace").textContent));

@@ -24,10 +24,10 @@ This participant is internal to the selected library. The receiving application 
 
 ### evidence
 
-- [convert](corpus:converter:convert)
+- [convert](corpus:evidence:convert)
 
 ## relationships
 
 | Key | Source | Predicate | Target | Context | Conditions | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| allocates-capability-required-capabilities | [Source](corpus:/architecture/architectural-participants/example.md#role-and-scope) | architecture:allocates-capability | [Target](corpus:/domain/required-capabilities/example.md#capability-description) | The row converter performs preparation and callback invocation; it does not own production receiving behavior. | None. | [convert](corpus:converter:convert) |
+| allocates-capability-required-capabilities | [Source](corpus:/architecture/architectural-participants/example.md#role-and-scope) | architecture:allocates-capability | [Target](corpus:/domain/required-capabilities/example.md#capability-description) | The row converter performs preparation and callback invocation; it does not own production receiving behavior. | None. | [convert](corpus:evidence:convert) |

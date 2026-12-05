@@ -42,8 +42,7 @@ def current_workspace(tmp_path):
     shutil.copy2(fixture / "desk.py", source / "desk.py")
     original = yaml.safe_load((fixture / "model/corpus-context.yaml").read_text())
     source_metadata = yaml.safe_load((fixture / "model/source.yaml").read_text())
-    prepare_workspace(source, source_scope=".", modeler="compact", corpus_id=original["corpus"],
-        namespace=original["namespace"], system_id=original["system"], repository_id="repo:fixture",
+    prepare_workspace(source, source_scope=".", modeler="compact", repository_id="repo:fixture",
         tooling_root=tooling, accept_dirty=True, repository_url=source_metadata["repository"][0]["url"])
     model = root / "model"
     shutil.copytree(fixture / "model", model, dirs_exist_ok=True, ignore=shutil.ignore_patterns("corpus-context.yaml"))
@@ -84,16 +83,8 @@ def test_agent_tools_owns_selected_validation_in_both_command_surfaces(current_w
     assert json.loads(capsys.readouterr().err)["error"]["code"] == "corpus.workspace-access-denied"
 
 
-def test_current_model_with_two_repositories_exposes_both_selectors(current_workspace):
+def test_status_exposes_the_bound_source_for_graph_selection(current_workspace):
     workspace = current_workspace
-    path = workspace.model_root / "model/corpus-context.yaml"
-    context = yaml.safe_load(path.read_text())
-    context["modeled_system"][0]["repositories"].append("repo:companion")
-    path.write_text(yaml.safe_dump(context))
-    path = workspace.model_root / "model/source.yaml"
-    source = yaml.safe_load(path.read_text())
-    source["repository"].append({"id": "repo:companion", "name": "companion", "title": "Companion source"})
-    path.write_text(yaml.safe_dump(source))
     service = WorkspaceService.open(workspace.source_root, tooling_root=workspace.tooling_root)
     assert service.config.bound_repository == "repo:fixture"
     server = create_mcp(service)
@@ -103,15 +94,15 @@ def test_current_model_with_two_repositories_exposes_both_selectors(current_work
             result = await server.call_tool(name, {})
             assert not result.is_error, result
             payload = result.structured_content
-            assert payload["selection_context"]["repository_ids"] == ["repo:companion", "repo:fixture"]
+            assert payload["selection_context"]["repository_ids"] == ["repo:fixture"]
             Draft202012Validator(tools[name].output_schema).validate(payload)
-            # These are graph selectors, independent of the locally bound Repository.
+            # The advertised repository can be selected in this snapshot.
             for repository in payload["selection_context"]["repository_ids"]:
                 query = await server.call_tool("graph_query", {"request": {
                     "snapshot_id": payload["snapshot_id"], "operation": "select",
                     "selection": {"repository": repository}, "limit": 1}})
                 assert not query.is_error and query.structured_content["records"], query
-            for invalid in ([], ["repo:fixture", "repo:fixture"]):
+            for invalid in ([], ["repo:fixture", "repo:other"]):
                 payload["selection_context"]["repository_ids"] = invalid
                 assert not Draft202012Validator(tools[name].output_schema).is_valid(payload)
     asyncio.run(exercise())
@@ -193,7 +184,7 @@ def test_workspace_metadata_and_queries_retain_one_read(recorded_workspace, monk
     description = service.describe()
     status = service.status()
     assert reads == [selection]
-    assert description["selection_context"] == {**selection.context, "repository_ids": list(selection.repository_ids)}
+    assert description["selection_context"] == {**selection.context, "repository_ids": [selection.bound_repository]}
     assert description["provenance"]["analyzed_source_revision"] == health["source_revision"]["commit"]
     assert description["qualification"]["validation"] == health
     assert status["qualification"] == description["qualification"]
@@ -321,9 +312,9 @@ def test_unreadable_perspective_preserves_independent_queries(recorded_workspace
     status = service.status()
     assert status["state"] == "ready" and status["model_status"]["qualification"] == "inspection-only", status
     available = {item["perspective"]: item["available"] for item in service.describe()["perspectives"]}
-    assert available["queue-system:domain"] and not available["queue-system:architecture"]
+    assert available["perspective:domain"] and not available["perspective:architecture"]
     answer = service.query({"snapshot_id": status["snapshot_id"], "operation": "select", "limit": 1})
-    assert answer["records"] and "queue-system:architecture" in answer["unavailable_perspectives"]
+    assert answer["records"] and "perspective:architecture" in answer["unavailable_perspectives"]
 
 
 def test_unavailable_recorded_modeler_reports_status_and_preserves_model(recorded_workspace):

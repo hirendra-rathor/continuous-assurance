@@ -5,9 +5,8 @@ its `perspective` collection. Take the area identity and release from the select
 Preserve the prepared modeler, source binding, and other Perspectives.
 
 ```yaml
-id: "{{system_namespace}}:{{area_name}}"
+id: "perspective:{{area_name}}"
 title: "{{perspective_title}}"
-system: "{{system_id}}"
 semantic_area: "area:{{area_name}}"
 version: "{{area_version}}"
 depends_on: []

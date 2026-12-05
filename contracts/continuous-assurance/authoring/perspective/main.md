@@ -16,15 +16,11 @@ reconciliation steps, and review requirements.
 Add the Perspective to the system root's `corpus-context.yaml`, following the
 [YAML template](perspective.template.md) and
 [context metadata rules](../../corpus-markdown-convention.md#context-metadata).
-Set the Perspective `id` to `<system-namespace>:<area-name>`. Copy the
+Set the Perspective `id` to `perspective:<area-name>`. Copy the
 selected area manifest's `id` into `semantic_area` and its `version` into
 `version`. Declare the Perspective's direct dependencies. Reuse the prepared source binding and
 evidence anchors defined in the
 [lifecycle contract](../../model-lifecycle.md#captured-metadata).
-
-When several selected roots supply Facets to one Perspective, follow
-[shared Perspective ownership](../../corpus-markdown-convention.md#shared-perspectives-across-roots)
-to preserve its declared membership and reconciliation scope.
 
 ## Facet Files
 

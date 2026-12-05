@@ -1,15 +1,12 @@
 $schema: https://json-schema.org/draft/2020-12/schema
 $id: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-context
-title: Selected Corpus System Context
-description: Context captured from corpus-context.yaml at the selected system root.
+title: Model context
+description: Modeler, optional display title, and Perspectives for one source repository.
 type: object
 additionalProperties: false
 properties:
   schema:
     const: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-context
-  corpus:
-    description: Stable corpus identity, independent of its repository and source root.
-    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/qualifiedId
   layout_version:
     description: >-
       Corpus Layout Contract version. The layout reader checks support before
@@ -17,15 +14,9 @@ properties:
     $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/version
   modeler:
     $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/modeler#/$defs/packageReference
-  namespace:
-    type: string
-    pattern: ^[a-z][a-z0-9]*(?:-[a-z0-9]+)*(?![\s\S])
-  system:
-    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/qualifiedId
-  modeled_system:
-    type: array
-    items:
-      $ref: '#/$defs/modeled_system'
+  title:
+    description: Display name for the modeled system. The reader uses the source repository title when omitted.
+    $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/text
   perspective:
     type: array
     items:
@@ -52,11 +43,8 @@ properties:
       - role
 required:
 - schema
-- corpus
-- namespace
-- system
+- layout_version
 - modeler
-- modeled_system
 $defs:
   local_source_reference:
     description: >-
@@ -105,24 +93,6 @@ $defs:
     - id
     - title
     - url
-  modeled_system:
-    type: object
-    additionalProperties: false
-    properties:
-      id:
-        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/qualifiedId
-      title:
-        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/text
-      repositories:
-        type: array
-        minItems: 1
-        uniqueItems: true
-        items:
-          $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/qualifiedId
-    required:
-    - id
-    - title
-    - repositories
   source_reference:
     type: object
     additionalProperties: false
@@ -148,8 +118,6 @@ $defs:
         $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/perspectiveId
       title:
         $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/text
-      system:
-        $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/qualifiedId
       semantic_area:
         $ref: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-common#/$defs/semanticAreaId
       version:
@@ -168,7 +136,6 @@ $defs:
     required:
     - id
     - title
-    - system
     - semantic_area
     - version
     - depends_on

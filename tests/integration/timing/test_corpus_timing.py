@@ -44,7 +44,7 @@ def test_stages_reuse_capture_and_qualify_real_evidence(validation_inputs, monke
     graph = session.values["graph"]
     session.policy("data.corpus.integrity.relationships.diagnostics")
     assert session.values["graph"] is graph
-    assert session.policy("data.corpus.integrity.relationships.diagnostics", perspective="queue-system:architecture").complete
+    assert session.policy("data.corpus.integrity.relationships.diagnostics", perspective="perspective:architecture").complete
     replay = tmp_path / "policy-replay"
     entrypoint = "data.corpus.integrity.relationships.diagnostics"
     opa = policy_runtime.opa_executable()
@@ -61,7 +61,7 @@ def test_stages_reuse_capture_and_qualify_real_evidence(validation_inputs, monke
     compiled = session.values["compile"]
     session.values["compile"] = replace(compiled, scopes=())
     with pytest.raises(ValueError, match="dependency scopes completely"):
-        session.policy_input("data.corpus.integrity.relationships.diagnostics", "queue-system:architecture")
+        session.policy_input("data.corpus.integrity.relationships.diagnostics", "perspective:architecture")
     session.values["compile"] = compiled
 
     # Snapshot assembly reuses completed upstream values, including availability.

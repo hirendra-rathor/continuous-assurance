@@ -19,13 +19,11 @@ path and table headings are inputs to the registry reader, not merely navigation
 
 `prepare_corpus(loaded, source_facts, *, tooling_root, diagnostics=())` binds
 those upstream values into one build-local `PreparedCorpus`. It checks capture
-agreement, inventories selected context roots, decodes declarations, and retains
-resolved governing definitions. The context inventory retains each schema-valid
-root, including roots without Perspective declarations and roots whose layout,
-source members, or semantic prerequisites fail. Their namespaces and authored
-declaration spans remain available for scope attribution even when their
-declarations cannot enter the graph; a selected layout supplies path ownership
-when it is usable.
+agreement, reads the selected model context, decodes declarations, and retains
+resolved governing definitions. A schema-valid context identifies the selected
+Perspectives even when its layout, source members, or semantic prerequisites fail.
+The compiler uses their declaration locations to attribute diagnostics, and the
+selected layout identifies their files when available.
 `compile_sources(prepared, *, tooling_root)` and `evaluate_source(prepared, ...)`
 reuse that preparation while preserving independent compiler and policy checks.
 The standalone `compile_sources(loaded, source_facts, ...)` entry point prepares
@@ -67,8 +65,10 @@ code examples and ordinary navigation do not declare entities.
 
 ### Structural Edges And Registries
 
-Build structural edges only from explicit owners, modeled-system repositories,
-Perspective system/area/dependencies, manifest dependencies, and Aspect evidence.
+The compiler derives the modeled system and its source from the repository binding.
+It connects each Perspective to that system and its declared Semantic Area.
+Other structural edges come from explicit owners, Perspective and manifest
+dependencies, and Aspect evidence.
 Preserve Semantic Area dependency `accepts` values and consuming-to-upstream
 direction. Perspective dependencies contain target identities only; their
 versions equal the selected governing area releases.
@@ -105,13 +105,12 @@ another governing title or section.
 
 Node and Claim identities share the authored identity namespace. A collision,
 including identical repeated content, makes compilation incomplete. Inventory
-context declarations across all selected roots before resolving identities;
+the selected model’s declarations before resolving identities;
 diagnose every occurrence and exclude every candidate of a repeated identity.
 Keep independently usable decoded records in the diagnostic projection, but
 never choose a declaration to resolve the ambiguity. References resolve after
-every selected document has been decoded, allowing forward, cross-file, and
-cross-repository targets.
-Moving the selected system root preserves identities when its namespace and
+every selected document has been decoded, allowing forward references and cross-file targets.
+Moving the selected system root preserves identities when its
 relative Facet paths remain the same. Changing a Facet path or normalized
 Aspect-kind heading changes its derived identity.
 
@@ -140,29 +139,10 @@ each diagnostic collection once, then merge selected owners in original diagnost
 declarations remain in the index for attribution without becoming graph nodes.
 The shared builder reuses this index for its requested scope and availability evidence;
 it does not decode the same context into independent scope indexes.
-Each root's layout attributes a path through its deepest recognized prefix.
-A Perspective directory therefore identifies the owner of its malformed
-members and directory findings, whether or not that root declares the
-Perspective itself. Findings without a recognized Perspective prefix affect
-every declared Perspective in the root's namespace. A schema-valid root retains
-this namespace attribution when layout selection fails, so an unsupported
-layout cannot hide missing contributions to a shared Perspective. Roots that
-fail decoding or the context schema supply no trusted namespace or declaration
-inventory. Their selected repository bindings still identify potential
-contributors when a Modeled System in another schema-valid context lists that
-repository. Attribute those root failures to the Perspectives selecting that
-system, using the union of repository membership from repeated declarations;
-never read ownership from the rejected context.
-
-Repository membership does not distinguish roots within one repository. When a
-selected context fails decoding or schema validation, Perspectives of every
-declared system listing that repository remain unavailable, even if their own
-roots are otherwise independent. Separate directories do not establish namespace
-ownership; those scopes cannot be qualified independently until the failed
-context can be decoded and passes its schema. Rejected roots in repositories
-absent from a system's membership remain isolated from its scopes. Shared
-registry and otherwise unattributable resource findings retain their existing
-shared ownership. Colliding Perspective declarations
+The selected layout attributes a malformed member to its enclosing Perspective directory.
+A diagnostic on shared model metadata applies to all declared Perspectives unless its
+source span identifies one declaration. A context that cannot be decoded supplies no
+trusted Perspective inventory. Colliding Perspective declarations
 retain the union of their requested dependencies and governing areas for scope
 diagnostics; absent graph declarations prevent availability.
 An unusable source boundary, mixed input capture, or unusable

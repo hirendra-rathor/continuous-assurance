@@ -52,7 +52,7 @@ test_wrong_node_and_aspect_endpoints if {
 }
 
 test_facet_refinements_reject_an_unrelated_registered_facet_kind if {
-	target := object.union(f.facet, {"id": "queue:domain:other"})
+	target := object.union(f.facet, {"id": "perspective:domain:other"})
 	predicate := object.union(object.remove(f.predicate, ["source_aspect_kinds", "target_aspect_kinds"]), {
 		"source_kinds": ["facet"], "target_kinds": ["facet"],
 		"source_facet_kinds": ["domain:lifecycle"], "target_facet_kinds": ["domain:lifecycle"],
@@ -77,15 +77,15 @@ test_universal_endpoints_are_pairs_not_cartesian_products if {
 		{"source_kind": "perspective", "target_kind": "facet", "location": f.location},
 		{"source_kind": "facet", "target_kind": "aspect", "location": f.location},
 	]})
-	p := object.union(f.payload, {"registries": [r, f.registry("node-kind", "perspective"), f.registry("node-kind", "facet"), f.registry("node-kind", "aspect"), f.registry("facet-kind", "domain:lifecycle"), f.registry("aspect-kind", "domain:lifecycle:state")], "claims": [], "structural_edges": [f.edge("contains", "queue:domain", f.aspect("a").id)]})
+	p := object.union(f.payload, {"registries": [r, f.registry("node-kind", "perspective"), f.registry("node-kind", "facet"), f.registry("node-kind", "aspect"), f.registry("facet-kind", "domain:lifecycle"), f.registry("aspect-kind", "domain:lifecycle:state")], "claims": [], "structural_edges": [f.edge("contains", "perspective:domain", f.aspect("a").id)]})
 	actual := rules.diagnostics with input as p
 	f.codes(actual) == {"corpus.relationship-endpoint-invalid"}
-	allowed := object.union(p, {"structural_edges": [f.edge("contains", "queue:domain", f.facet.id), f.edge("contains", f.facet.id, f.aspect("a").id)]})
+	allowed := object.union(p, {"structural_edges": [f.edge("contains", "perspective:domain", f.facet.id), f.edge("contains", f.facet.id, f.aspect("a").id)]})
 	rules.diagnostics == set() with input as allowed
 }
 
 test_repository_and_perspective_boundaries_are_independent if {
-	foreign_facet := object.union(f.facet, {"id": "queue:architecture:work", "owner": "queue:architecture"})
+	foreign_facet := object.union(f.facet, {"id": "perspective:architecture:work", "owner": "perspective:architecture"})
 	foreign := object.union(f.aspect("b"), {"owner": foreign_facet.id, "location": object.union(f.location, {"repository": "repo:other"})})
 	p := object.union(f.payload, {"nodes": [f.perspective("domain"), f.perspective("architecture"), f.facet, foreign_facet, f.aspect("a"), foreign], "structural_edges": []})
 	actual := rules.diagnostics with input as p

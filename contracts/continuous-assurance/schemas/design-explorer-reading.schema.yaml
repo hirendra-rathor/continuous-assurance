@@ -19,20 +19,12 @@ properties:
     required:
     - source_root
     - model_root
-    - corpus_id
-    - system_id
     - modeler
     properties:
       source_root:
         type: string
         minLength: 1
       model_root:
-        type: string
-        minLength: 1
-      corpus_id:
-        type: string
-        minLength: 1
-      system_id:
         type: string
         minLength: 1
       modeler:

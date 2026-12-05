@@ -188,16 +188,13 @@ def test_absent_catalogue_cannot_satisfy_citations(lifecycle_inputs):
     assert any(d["code"] == "corpus.reference-unresolved" for d in report["diagnostics"]), report["diagnostics"]
 
 
-def test_additional_repository_does_not_change_local_capture_binding(lifecycle_inputs):
+def test_additional_source_repository_fails_validation(lifecycle_inputs):
     inputs, source, _ = lifecycle_inputs
     source["repository"].append({"id": "repo:external", "name": "external", "title": "External evidence"})
     (inputs.corpus / "model/source.yaml").write_text(yaml.safe_dump(source))
-    path = inputs.corpus / "model/corpus-context.yaml"
-    context = yaml.safe_load(path.read_text())
-    context["modeled_system"][0]["repositories"].append("repo:external")
-    path.write_text(yaml.safe_dump(context))
     report = validate_corpus(inputs.selection, tooling_root=inputs.tooling)
-    assert report["outcome"] == "pass", report["diagnostics"]
+    assert report["outcome"] == "fail"
+    assert any(d["code"] == "corpus.schema-invalid" and d.get("pointer") == "/repository" for d in report["diagnostics"])
 
 
 @pytest.mark.parametrize("broken", [None, "markdown", "references", "modeler"])
@@ -231,9 +228,9 @@ def test_validate_model_rejects_a_context_override_for_a_bound_workspace(filesys
     source = tmp_path / "source"
     source.mkdir()
     register_fixture(source, inputs.corpus)
-    assert main(["validate-model", "--source-root", str(source), "--system", "other.yaml"],
+    assert main(["validate-model", "--source-root", str(source), "--context", "other.yaml"],
                 tooling_root=inputs.tooling) == 2
-    assert "explicit --system" in capsys.readouterr().err
+    assert "explicit --context" in capsys.readouterr().err
 
 
 def test_validate_model_diagnoses_missing_repository_binding(lifecycle_inputs, tmp_path, capsys):

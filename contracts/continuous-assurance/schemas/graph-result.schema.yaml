@@ -8,11 +8,11 @@ examples:
   snapshot_id: 00000000-0000-4000-8000-000000000000
   operation: select
   selection:
-    perspective: queue-system:architecture
+    perspective: perspective:architecture
   records: []
   nodes: {}
   perspectives:
-  - queue-system:architecture
+  - perspective:architecture
   unavailable_perspectives: []
   diagnostics: []
   complete: true

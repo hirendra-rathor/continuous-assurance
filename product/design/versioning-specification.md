@@ -184,9 +184,8 @@ requires a directed label for each predicate and permits a Facet kind to declare
 name independently of its defining heading. Registered identifiers distinguish and validate
 claims even when the displayed words are the same.
 
-A combined load MUST use one Corpus Layout version and one Semantic Area Layout version. The two
-versions are independent, and the selected areas can have different releases. The reader checks
-each corpus root separately, including when multiple roots share a repository.
+A model uses one Corpus Layout and one Semantic Area Layout. Their versions are independent,
+and the selected areas can have different releases.
 
 A published layout definition is immutable. Changes to accepted directory
 structure, member metadata, file roles, Markdown grammar, structural rejection
@@ -355,8 +354,7 @@ by a newer method. The most recent run MUST NOT be presented as the producer of
 content it did not revisit. Rebuilding a graph creates a runtime capture identity;
 it does not change the selected model's governing versions.
 
-Captured context metadata MUST retain each corpus identity and its complete
-member set, including member identities and governing area versions. Runtime
+Captured context metadata MUST retain the selected model’s complete member set, including member identities and governing area versions. Runtime
 qualification may expose independently qualified Perspectives while reporting
 unavailable members and their dependency blockers. Availability does not confer
 acceptance on incomplete or invalid content.
@@ -443,9 +441,7 @@ A direct dependency MUST identify the upstream Perspective, whose identity
 resolves to its Modeled System and governing Semantic Area. Dependency metadata
 contains the target identity without a version range or revision selector.
 The selected model context determines its members;
-production records retain the resolutions actually used. An external dependency
-requires an explicitly supplied corpus with the target namespace and a declared
-local-file or committed source basis.
+production records retain the resolutions actually used. Each dependency must resolve to another Perspective in the same model.
 Readers do not search historical revisions for a compatible combination.
 
 Dependency direction and the selected upstream area release MUST satisfy the

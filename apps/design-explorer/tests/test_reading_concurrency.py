@@ -27,7 +27,6 @@ def store(tmp_path, monkeypatch):
         graph=object()))
     owner = SimpleNamespace(source_root=tmp_path, model_root=tmp_path / ".assurance", modeler_root=tmp_path / "modeler",
                             context={"source_root": str(tmp_path), "model_root": str(tmp_path / ".assurance"),
-                                     "corpus_id": "corpus:one", "system_id": "system:one",
                                      "modeler": {"id": "compact", "revision": 1}})
     owner.owner = owner
     value = snapshots.SnapshotStore(workspace=owner, tooling_root=tmp_path)
@@ -244,7 +243,7 @@ def test_overview_failure_remains_retryable(reader, error):
 def test_reader_uses_the_fixed_workspace_context(store, monkeypatch):
     monkeypatch.setattr(snapshots, "CorpusReader", lambda *args, **kwargs: kwargs)
     reader = store.reader("capture")
-    assert reader["workspace"]["system_id"] == "system:one"
+    assert "system_id" not in reader["workspace"]
     assert reader["workspace"]["modeler"] == {"id": "compact", "revision": 1}
     source, model, modeler = reader["content_roots"]
     assert str(source) == reader["workspace"]["source_root"]

@@ -205,7 +205,7 @@ class TimingSession:
     def summary(self, name):
         value = self.values[name]
         if name == "workspace":
-            return dict(selection=value.context, repository_ids=list(value.repository_ids))
+            return dict(selection=value.context, repository_ids=[value.bound_repository])
         if name == "capture":
             return dict(files=len(value.files), documents=len(value.documents), corpus_files=len(value.corpus_files),
                         bytes=sum(len(item.content) for item in value.files),

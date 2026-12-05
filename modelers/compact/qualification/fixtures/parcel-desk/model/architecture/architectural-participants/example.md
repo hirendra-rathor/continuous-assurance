@@ -24,13 +24,13 @@ This internal logical participant includes `SubmissionService` and its `RequestB
 
 ### evidence
 
-- [SubmissionService.submit](corpus:parcel-desk:submit)
-- [RequestBook.put](corpus:parcel-desk:put)
-- [make_desk composition](corpus:parcel-desk:construct)
+- [SubmissionService.submit](corpus:evidence:submit)
+- [RequestBook.put](corpus:evidence:put)
+- [make_desk composition](corpus:evidence:construct)
 
 ## relationships
 
 | Key | Source | Predicate | Target | Context | Conditions | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| allocates-capability-required-capabilities | [Source](corpus:/architecture/architectural-participants/example.md#role-and-scope) | architecture:allocates-capability | [Target](corpus:/domain/required-capabilities/example.md#capability-description) | The request handler performs the retention and rejection portion of submission; the caller supplies data through the adapter. | None. | [SubmissionService.submit](corpus:parcel-desk:submit) [RequestBook.put](corpus:parcel-desk:put) [make_desk composition](corpus:parcel-desk:construct) |
-| desk-setting | [Source](corpus:/architecture/architectural-participants/example.md#role-and-scope) | architecture:participates-in-context | [Target](corpus:/architecture/system-context/example.md#system-boundary-and-context) | This participant operates inside the composed desk boundary in the inspected command-line setting. | None. | [Composition](corpus:parcel-desk:construct) [Launch](corpus:parcel-desk:launch) |
+| allocates-capability-required-capabilities | [Source](corpus:/architecture/architectural-participants/example.md#role-and-scope) | architecture:allocates-capability | [Target](corpus:/domain/required-capabilities/example.md#capability-description) | The request handler performs the retention and rejection portion of submission; the caller supplies data through the adapter. | None. | [SubmissionService.submit](corpus:evidence:submit) [RequestBook.put](corpus:evidence:put) [make_desk composition](corpus:evidence:construct) |
+| desk-setting | [Source](corpus:/architecture/architectural-participants/example.md#role-and-scope) | architecture:participates-in-context | [Target](corpus:/architecture/system-context/example.md#system-boundary-and-context) | This participant operates inside the composed desk boundary in the inspected command-line setting. | None. | [Composition](corpus:evidence:construct) [Launch](corpus:evidence:launch) |

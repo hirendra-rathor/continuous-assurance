@@ -17,10 +17,10 @@ from tests.integration.corpus_cli.validation_support import committed_arguments
 @pytest.mark.parametrize("command", ["check", "validate", "validate-model"])
 def test_unsupported_layout_is_one_located_failure_in_every_cli(validation_inputs, capsys, command):
     inputs = validation_inputs
-    inputs.edit("corpus-context.yaml", "layout_version: 0.8.0", "layout_version: 9.0.0")
+    inputs.edit("corpus-context.yaml", "layout_version: 0.9.0", "layout_version: 9.0.0")
     args = [command, *committed_arguments(inputs, "--format", "json")[1:]]
     if command == "validate-model":
-        args.extend(["--system", "corpus-context.yaml"])
+        args.extend(["--context", "corpus-context.yaml"])
     assert main(args, tooling_root=inputs.tooling) == 1
     output = capsys.readouterr()
     assert output.err == ""
@@ -32,7 +32,7 @@ def test_unsupported_layout_is_one_located_failure_in_every_cli(validation_input
     if command == "check":
         assert report["scope"]["perspectives"] == []
     else:
-        assert report["scope"]["perspectives"] == ["queue-system:architecture", "queue-system:domain"]
+        assert report["scope"]["perspectives"] == ["perspective:architecture", "perspective:domain"]
         for perspective in report["perspectives"]:
             assert not perspective["available"]
             assert report["diagnostics"][0] in perspective["diagnostics"]

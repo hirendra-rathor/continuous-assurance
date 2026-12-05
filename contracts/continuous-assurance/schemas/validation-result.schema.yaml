@@ -14,7 +14,7 @@ examples:
     files: []
     areas: []
     registries: []
-  scope: {perspectives: [queue-system:architecture], files: []}
+  scope: {perspectives: [perspective:architecture], files: []}
   coverage: partial
   phases: []
   outcome: fail

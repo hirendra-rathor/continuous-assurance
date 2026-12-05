@@ -26,9 +26,9 @@ from corpus_mcp.search_presentation import project_search_record
 ])
 def test_projection_preserves_original_text_and_selected_participations(config, field, excerpt, complete):
     record = {
-        "category": "match", "identity": "demo:architecture:component/admission:rules", "label": "Admission",
-        "facet_id": "demo:architecture:component/admission", "excerpt_offset": 0 if complete else 7,
-        "node_kind": "aspect", "perspectives": ["demo:architecture", "demo:domain"],
+        "category": "match", "identity": "perspective:architecture:component/admission:rules", "label": "Admission",
+        "facet_id": "perspective:architecture:component/admission", "excerpt_offset": 0 if complete else 7,
+        "node_kind": "aspect", "perspectives": ["perspective:architecture", "perspective:domain"],
         "location": {"repository": "repo:example", "path": "admission.md", "span": {
             "start": {"line": 5, "column": 1}, "end": {"line": 20, "column": 1}}},
         **({"content_field": "failures"} if field == "content" else {}),
@@ -47,8 +47,8 @@ def test_projection_preserves_original_text_and_selected_participations(config, 
 
 def test_projection_uses_an_explicit_field_set_as_core_records_evolve():
     record = {
-        "category": "match", "identity": "demo:architecture:component/admission", "label": "Admission", "node_kind": "facet",
-        "perspectives": ["demo:architecture"], "facet_id": "demo:architecture:component/admission", "excerpt_offset": 0,
+        "category": "match", "identity": "perspective:architecture:component/admission", "label": "Admission", "node_kind": "facet",
+        "perspectives": ["perspective:architecture"], "facet_id": "perspective:architecture:component/admission", "excerpt_offset": 0,
         "location": {"repository": "repo:example", "path": "admission.md", "span": {}, "future": "internal"},
         "field": "title", "excerpt": "Admission", "excerpt_complete": True,
         "future": {"internal_capture": "not part of a compact match"},
@@ -60,12 +60,12 @@ def test_projection_uses_an_explicit_field_set_as_core_records_evolve():
 
 def test_search_dispatch_preserves_bounds_and_finishes_response_off_the_event_loop(config, monkeypatch):
     excerpt = "queued batch\r\nCafe\u0301 Straße 🐈"
-    record = {"category": "match", "identity": "demo:architecture:component/admission", "label": "Admission", "node_kind": "facet",
-              "perspectives": ["demo:architecture"], "field": "markdown", "excerpt": excerpt,
-              "excerpt_complete": False, "facet_id": "demo:architecture:component/admission", "excerpt_offset": 5, "location": {"repository": "repo:example", "path": "admission.md",
+    record = {"category": "match", "identity": "perspective:architecture:component/admission", "label": "Admission", "node_kind": "facet",
+              "perspectives": ["perspective:architecture"], "field": "markdown", "excerpt": excerpt,
+              "excerpt_complete": False, "facet_id": "perspective:architecture:component/admission", "excerpt_offset": 5, "location": {"repository": "repo:example", "path": "admission.md",
                   "span": {"start": {"line": 1, "column": 1}, "end": {"line": 8, "column": 1}}}}
     core = {"snapshot_id": "retained", "operation": "search", "selection": {"node_kind": "facet"},
-            "records": [record], "nodes": {}, "perspectives": ["demo:architecture"], "unavailable_perspectives": ["demo:domain"],
+            "records": [record], "nodes": {}, "perspectives": ["perspective:architecture"], "unavailable_perspectives": ["perspective:domain"],
             "diagnostics": [], "complete": False, "truncated": True, "limit_reasons": ["max-work"],
             "has_more": True, "next_cursor": "continue"}
     core.update(offset=0, returned_count=1, total_records=None, total_facets=None, search_fields=["title", "heading", "markdown"])

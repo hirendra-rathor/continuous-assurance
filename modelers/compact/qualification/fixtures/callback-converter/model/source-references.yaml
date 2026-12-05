@@ -1,10 +1,10 @@
 schema: https://hirendra-rathor.github.io/continuous-assurance/schema/source-references
 source_reference:
-- id: converter:convert
+- id: evidence:convert
   title: convert
   uri: https://example.invalid/converter/blob/2222222222222222222222222222222222222222/converter.py#L4-L8
   revision: '2222222222222222222222222222222222222222'
-- id: converter:check
+- id: evidence:check
   title: check_callback_rows
   uri: https://example.invalid/converter/blob/2222222222222222222222222222222222222222/converter.py#L11-L15
   revision: '2222222222222222222222222222222222222222'

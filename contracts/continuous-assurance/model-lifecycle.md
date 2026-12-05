@@ -10,19 +10,15 @@ identity and the protocol's exchange identity are separate.
 
 ## Captured metadata
 
-`model/corpus-context.yaml` owns Corpus and Modeled System identities, namespace,
-layout selection, modeler selection, Semantic Area declarations, and Perspective
+`model/corpus-context.yaml` owns the optional system display title, layout, modeler, Semantic Area declarations, and Perspective
 releases and dependencies. Dependencies remain explicit; lower-level relationships
 do not imply them. Tools may derive titles from supplied identifiers or manifests.
 No synopsis is mandatory.
 
-`model/source.yaml` owns Repository declarations and exactly one local source
-binding. Each declaration has a stable ID, name, and title, with a canonical URL
+`model/source.yaml` declares one source Repository and its local binding. The Repository has an ID, name and title, with a canonical URL
 when available. A missing URL prevents verification of immutable evidence that
-requires it. The binding selects one declared Repository of the selected Modeled
-System, repository-relative scope, available construction checkout facts and consent, and a verified target
-commit when available. Other declared Repositories may supply immutable evidence
-without becoming additional local checkouts. These declarations are distinct
+requires it. The binding records that Repository, its modeled scope, available construction checkout facts and consent, and a verified target
+commit when available. These declarations are distinct
 from process-local checkout paths and from a successfully completed model basis.
 A scalar scope selects the whole repository (`.`) or one existing directory. A named scope lists areas, each with a responsibility and one or more literal repository-relative directories or files. Paths may overlap across responsibilities. Inventory selects the union and each named responsibility constrains subject discovery within it. An authorized maintenance addition preserves the old scope in `last_success` and records the proposed union on the attempt. Passing completion qualifies the union. Repeating a qualified addition reuses existing coverage.
 
@@ -276,7 +272,7 @@ Markdown and explicitly requested diagnostic exports are outside this bound.
 
 | Owner | File and retained information |
 | --- | --- |
-| Preparation and selected modeler | `model/corpus-context.yaml`: graph identities, schema/layout, modeler and Perspective releases, explicit dependencies. |
+| Preparation and selected modeler | `model/corpus-context.yaml`: model-local Perspective identities, schema/layout, modeler and Perspective releases, explicit dependencies. |
 | Source binding | `model/source.yaml`: Repository declarations, selected scope, original checkout facts and dirty-source consent, and verified candidate target T when available. |
 | Evidence selection | `model/source-references.yaml`: chosen citation identities and locators. |
 | Common eligibility | `source-inventory.yaml`: selectors, exclusions, qualifications and current enumeration basis. |

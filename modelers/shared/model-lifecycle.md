@@ -24,7 +24,9 @@ the source scope and operation and declares the single-writer assumption.
    identified. It cannot replace the unfinished attempt or baseline.
 
 2. **Perspective declarations.** Group entry initializes the Perspective
-   identities and releases in `model/corpus-context.yaml`. When authoring
+   identities and releases in `model/corpus-context.yaml`. For example, the Architecture
+   Perspective has ID `perspective:architecture` in every model. Use these local IDs for
+   dependencies. The selected workspace supplies the system for every Perspective. When authoring
    fields such as `depends_on`, update the existing Perspective entry by
    identity rather than appending a second declaration.
 

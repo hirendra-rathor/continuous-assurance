@@ -16,8 +16,8 @@ from continuous_assurance.graph_access.registry import RegistryIndex
 
 ROOT = Path(__file__).resolve().parents[3]
 SNAPSHOT = "00000000-0000-4000-8000-000000000001"
-A, B, C, D = (f"model:p:f:{name}" for name in "abcd")
-F, P, E, PRED = "model:p:f", "model:p", "model:evidence", "area:relates"
+A, B, C, D = (f"perspective:p:kind/f:{name}" for name in "abcd")
+F, P, E, PRED = "perspective:p:kind/f", "perspective:p", "model:evidence", "area:relates"
 LOCATION = {"repository": "repo:corpus", "path": "model.md",
             "span": {"start": {"line": 1, "column": 1}, "end": {"line": 2, "column": 1}}}
 
@@ -43,9 +43,9 @@ def access_fixture(*, facet_endpoint=False, unavailable=False, text_size=10):
                     "source_kinds": ["aspect"], "target_kinds": ["aspect"], "location": LOCATION}]
     availability = [{"perspective": P, "available": True, "diagnostics": []}]
     if unavailable:
-        nodes += [node("model:missing", "perspective"), node("model:missing:f", "facet", owner="model:missing", facet_kind="area:kind")]
-        next(value for value in nodes if value["id"] == C)["owner"] = "model:missing:f"
-        availability += [{"perspective": "model:missing", "available": False, "diagnostics": []}]
+        nodes += [node("perspective:missing", "perspective"), node("perspective:missing:kind/f", "facet", owner="perspective:missing", facet_kind="area:kind")]
+        next(value for value in nodes if value["id"] == C)["owner"] = "perspective:missing:kind/f"
+        availability += [{"perspective": "perspective:missing", "available": False, "diagnostics": []}]
     snapshot = SimpleNamespace(id=SNAPSHOT, graph={"nodes": nodes, "claims": claims,
         "structural_edges": [], "content_references": [], "registries": definitions}, inputs={}, availability=availability)
     access = GraphAccess.__new__(GraphAccess)

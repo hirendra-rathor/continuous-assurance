@@ -62,6 +62,18 @@ def test_all_documented_calls_conform_at_their_declared_boundary(repository, exa
     assert not validate_payload(repository, "workspace-service-status", examples["snapshot_context"], definition="workspaceContext")
 
 
+def test_documented_perspectives_use_model_local_ids(repository, examples):
+    for name, case in examples["graph_calls"].items():
+        result = case["result"]
+        ids = {key for key, node in result.get("nodes", {}).items()
+               if node["node_kind"] == "perspective"}
+        ids.update(result.get("perspectives", []))
+        ids.update(result.get("unavailable_perspectives", []))
+        for identity in ids:
+            errors = validate_payload(repository, "corpus-common", identity, definition="perspectiveId")
+            assert not errors, (name, identity, errors)
+
+
 @pytest.mark.parametrize("value,valid", [
     ("text", True), (False, True), (1.5, True), (None, True),
     ({"$ref": "new:identity"}, True), ([], False), ({}, False),
@@ -151,7 +163,7 @@ def test_file_locator_constraints_match_the_shared_authority(repository):
     ({"source_files": [{"repository": "repo:source", "path": "x", "revision": None}]}, False),
     ({"source_files": [{"repository": "repo:source", "path": "x", "revision": "main"}]}, False),
     ({"source_files": [{"repository": "repo:source", "path": "x"}], "direction": "outgoing"}, False),
-    ({"source_files": [{"repository": "repo:source", "path": "x"}], "identity": "model:p"}, False),
+    ({"source_files": [{"repository": "repo:source", "path": "x"}], "identity": "perspective:p"}, False),
 ])
 def test_file_evidence_advertises_only_supported_argument_combinations(repository, options, valid):
     assert (not validate_payload(repository, "mcp-graph-query", request("file-evidence", **options))) is valid
@@ -159,12 +171,12 @@ def test_file_evidence_advertises_only_supported_argument_combinations(repositor
 
 @pytest.mark.parametrize("options,valid", [
     ({"report_kind": "kinds"}, True),
-    ({"report_kind": "connections", "identity": "model:p", "target_perspective": "model:q"}, True),
-    ({"report_kind": "unconnected-facets", "selection": {"perspective": "model:p"}}, True),
+    ({"report_kind": "connections", "identity": "perspective:p", "target_perspective": "perspective:q"}, True),
+    ({"report_kind": "unconnected-facets", "selection": {"perspective": "perspective:p"}}, True),
     ({}, False),
     ({"report_kind": "unknown"}, False),
-    ({"report_kind": "kinds", "identity": "model:p"}, False),
-    ({"report_kind": "kinds", "source_perspective": "model:p"}, False),
+    ({"report_kind": "kinds", "identity": "perspective:p"}, False),
+    ({"report_kind": "kinds", "source_perspective": "perspective:p"}, False),
     ({"report_kind": "kinds", "predicates": ["depends-on"]}, False),
 ])
 def test_report_combinations_agree_between_client_and_core_schemas(repository, options, valid):
@@ -297,7 +309,7 @@ def test_record_families_require_their_material_fields(repository, examples, cas
 
 @pytest.mark.parametrize("path", [
     ("requested_identities",), ("predicates",), ("evidence",),
-    ("nodes", "example:design:component/admission:rules", "content"),
+    ("nodes", "perspective:design:component/admission:rules", "content"),
     ("evidence", "example:evidence/source", "content"),
 ])
 def test_context_example_requires_selection_and_full_support_fields(repository, examples, path):

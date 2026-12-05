@@ -121,11 +121,10 @@ def template_fixture(repository: Path, package: Path) -> dict:
     context_location = {**nodes[0]["location"], "path": "fixture-context.md"}
     nodes.append(
         {
-            "id": f"example:{area}",
+            "id": f"perspective:{area}",
             "node_kind": "perspective",
             "content": {
                 "title": area,
-                "system": "example:system",
                 "semantic_area": manifest["id"],
                 "version": manifest["version"],
                 "depends_on": [],

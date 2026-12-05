@@ -1,65 +1,52 @@
 schema: https://hirendra-rathor.github.io/continuous-assurance/schema/corpus-context
-layout_version: 0.8.0
-corpus: corpus:fictional-callback-converter-compact
+layout_version: 0.9.0
 modeler:
   id: compact
-  revision: 14
-namespace: converter
-system: converter:system
-modeled_system:
-- id: converter:system
-  title: Conversion library
-  repositories:
-  - repo:fixture
+  revision: 15
+title: Conversion library
 perspective:
-- id: converter:domain
+- id: perspective:domain
   title: Domain
-  system: converter:system
   semantic_area: area:domain
   version: 0.9.0
   depends_on: []
-- id: converter:architecture
+- id: perspective:architecture
   title: Architecture
-  system: converter:system
   semantic_area: area:architecture
   version: 0.9.0
   depends_on:
-  - target: converter:domain
-- id: converter:state-management
+  - target: perspective:domain
+- id: perspective:state-management
   title: State Management
-  system: converter:system
   semantic_area: area:state-management
   version: 0.7.0
   depends_on:
-  - target: converter:domain
-  - target: converter:architecture
-- id: converter:subsystem-interfaces
+  - target: perspective:domain
+  - target: perspective:architecture
+- id: perspective:subsystem-interfaces
   title: Subsystem Interfaces
-  system: converter:system
   semantic_area: area:subsystem-interfaces
   version: 0.8.0
   depends_on:
-  - target: converter:domain
-  - target: converter:architecture
-  - target: converter:state-management
-- id: converter:subsystem-design
+  - target: perspective:domain
+  - target: perspective:architecture
+  - target: perspective:state-management
+- id: perspective:subsystem-design
   title: Subsystem Design
-  system: converter:system
   semantic_area: area:subsystem-design
   version: 0.8.0
   depends_on:
-  - target: converter:domain
-  - target: converter:architecture
-  - target: converter:state-management
-  - target: converter:subsystem-interfaces
-- id: converter:verification
+  - target: perspective:domain
+  - target: perspective:architecture
+  - target: perspective:state-management
+  - target: perspective:subsystem-interfaces
+- id: perspective:verification
   title: Verification
-  system: converter:system
   semantic_area: area:verification
   version: 0.8.0
   depends_on:
-  - target: converter:domain
-  - target: converter:architecture
-  - target: converter:subsystem-interfaces
-  - target: converter:subsystem-design
+  - target: perspective:domain
+  - target: perspective:architecture
+  - target: perspective:subsystem-interfaces
+  - target: perspective:subsystem-design
 documents: []

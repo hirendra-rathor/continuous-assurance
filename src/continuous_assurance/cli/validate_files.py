@@ -32,21 +32,21 @@ def add_model_command(commands) -> None:
 
 def run_model(options, *, tooling_root: Path) -> int:
     if options.corpus_root is None:
-        if options.system or options.corpus_id is not None or options.area_root:
-            print("Use --corpus-root with explicit --system, --corpus-id or --area-root selections.", file=sys.stderr)
+        if options.context or options.repository_id is not None or options.area_root:
+            print("Use --corpus-root with explicit --context, --repository-id or --area-root selections.", file=sys.stderr)
             return 2
         try:
-            options.corpus_root, options.corpus_id = validation_binding(options.source_root or Path.cwd(), model_directory=options.model_directory)
+            options.corpus_root, options.repository_id = validation_binding(options.source_root or Path.cwd(), model_directory=options.model_directory)
         except InputError as exc:
             print(terminal_text(f"{exc.code}: {exc}"), file=sys.stderr)
             return 2
         except (ValueError, OSError, YamlLoadError) as exc:
-            print(terminal_text(f"Cannot select model: {exc} For explicit selection use --corpus-root and --corpus-id."), file=sys.stderr)
+            print(terminal_text(f"Cannot select model: {exc} For explicit selection use --corpus-root and --repository-id."), file=sys.stderr)
             return 2
     else:
         if options.model_directory is not None:
             print("Use --model-directory with --source-root, not --corpus-root.", file=sys.stderr)
             return 2
-        if options.corpus_id is None:
-            options.corpus_id = "repo:corpus"
+        if options.repository_id is None:
+            options.repository_id = "repo:corpus"
     return run(options, tooling_root=tooling_root)

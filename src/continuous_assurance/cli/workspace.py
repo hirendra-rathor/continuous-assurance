@@ -62,9 +62,6 @@ def add_command(commands) -> None:
     parser.add_argument("--modeler", choices=("compact", "detailed"), required=True)
     parser.add_argument("--modeler-root", type=Path,
                         help="Explicit installed modeler package; defaults to the selected package beside the tooling.")
-    parser.add_argument("--corpus-id", required=True, help="Intended corpus identity, such as corpus:example.")
-    parser.add_argument("--namespace", required=True, help="Namespace of the selected model.")
-    parser.add_argument("--system-id", required=True, help="Intended Modeled System identity.")
     parser.add_argument("--repository-id", required=True, help="Identity of the bound source Repository.")
     parser.add_argument("--system-title", help="Optional label for initial metadata; existing labels are preserved.")
     parser.add_argument("--repository-title", help="Optional label for initial metadata; existing labels are preserved.")
@@ -86,8 +83,7 @@ def run(options, *, tooling_root: Path) -> int:
     try:
         selection = {
             "source_scope": read_scope_file(options.scope_file, tooling_root) if options.scope_file else options.source_scope, "model_directory": options.model_directory, "modeler": options.modeler, "modeler_root": options.modeler_root,
-            "tooling_root": tooling_root, "corpus_id": options.corpus_id, "namespace": options.namespace,
-            "system_id": options.system_id, "repository_id": options.repository_id,
+            "tooling_root": tooling_root, "repository_id": options.repository_id,
             "system_title": options.system_title, "repository_title": options.repository_title,
             "repository_url": options.repository_url, "branch": options.branch, "accept_dirty": options.accept_dirty,
         }

@@ -22,7 +22,7 @@ def add_command(commands) -> None:
         allow_abbrev=False,
         help="Compile and validate committed corpus Markdown and graph integrity.",
         description=(
-            "Validate all Markdown in the selected system roots at one corpus commit. "
+            "Validate all Markdown in the selected model at one corpus commit. "
             "Tooling, schemas, and Semantic Areas use current local resources. "
             "A pass establishes conformance for this scope, not review acceptance "
             "or immutable production provenance. The command does not change corpus content."

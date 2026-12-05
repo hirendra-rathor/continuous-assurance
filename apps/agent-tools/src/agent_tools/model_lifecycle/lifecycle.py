@@ -9,6 +9,8 @@ from hashlib import sha256
 import json
 from uuid import uuid4
 
+from continuous_assurance.model_ids import perspective_id
+
 import yaml
 
 from continuous_assurance.contract_validation.schemas import validate_payload
@@ -148,7 +150,7 @@ class Lifecycle:
         refreshed = LifecycleWorkspace.load(self.workspace.source, tooling=self.workspace.tooling, modeler_root=self.workspace.modeler.root,
                                             selection=self.workspace.selected)
         if (refreshed.root != self.workspace.root or refreshed.binding["repository"] != self.workspace.binding["repository"]
-                or refreshed.binding["scope"] != self.workspace.binding["scope"] or refreshed.context["corpus"] != self.workspace.context["corpus"]):
+                or refreshed.binding["scope"] != self.workspace.binding["scope"]):
             raise ToolError("lifecycle.binding-drift", "Workspace identity or scope changed; explicitly rebuild before continuing.")
         self.workspace = refreshed
         loaded = load_sources(compilation_selection(integrity_selection(self.workspace.selection)), tooling_root=self.workspace.tooling)
@@ -229,8 +231,8 @@ class Lifecycle:
                 if existing[0]["version"] != manifest["version"]:
                     raise ToolError("lifecycle.update-required", "Selected Perspective release differs from the installed Area; rebuild explicitly.")
                 continue
-            selected.append({"id": value["namespace"] + ":" + manifest["id"].split(":", 1)[1],
-                "title": area.replace("-", " ").title(), "system": value["system"],
+            selected.append({"id": perspective_id(manifest["id"]),
+                "title": area.replace("-", " ").title(),
                 "semantic_area": manifest["id"], "version": manifest["version"], "depends_on": []})
             changed = True
         if changed:
@@ -744,7 +746,7 @@ class Lifecycle:
             raise ToolError("lifecycle.review-not-independent", "Use an independent reviewer; the current identity contributed to construction, reconciliation or maintenance.")
 
     def _qualification(self, current, value, completion):
-        return {"corpus": self.workspace.context["corpus"], "attempt": current["id"],
+        return {"attempt": current["id"],
             "status": "complete", "outcome": "pass", "coverage": "complete",
             "source_revision": {"repository": self.workspace.binding["repository"], "commit": current["target_commit"]},
             "model_storage": completion["model_storage"], "software_release": value["software_release"], "basis": value["basis"],

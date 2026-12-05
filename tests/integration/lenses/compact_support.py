@@ -49,7 +49,7 @@ def subject_path(kind):
 
 def endpoint(kind):
     area, facet, *aspect = kind.split(":")
-    return f"example:{area}:{facet}/example" + (":" + aspect[0] if aspect else "")
+    return f"perspective:{area}:{facet}/example" + (":" + aspect[0] if aspect else "")
 
 
 def link(kind):
@@ -77,11 +77,9 @@ def compact_inputs(compilation_inputs, repository):
                     inputs.tooling / "contracts/continuous-assurance/lenses.yaml")
     for path in inputs.corpus.rglob("*"):
         if path.suffix in {".yaml", ".md"}:
-            path.write_text(path.read_text().replace("parcel-desk:", "example:")
-                            .replace("repo:fixture", "repo:corpus"))
+            path.write_text(path.read_text().replace("repo:fixture", "repo:corpus"))
     context_path = inputs.corpus / "corpus-context.yaml"
     context = yaml.safe_load(context_path.read_text())
-    context.update(namespace="example")
     shutil.copyfile(repository / "modelers/compact/modeler.yaml", inputs.tooling / "modelers/compact/modeler.yaml")
     context_path.write_text(yaml.safe_dump(context, sort_keys=False))
     inputs.commit()
@@ -97,7 +95,7 @@ def navigation_inputs(compact_inputs):
     second = row.replace("| binds-provider-architectural-participants |", "| provider-support |")
     second = second.replace("The request handler provides submission within the inspected desk instance.",
                             "The provider delegates retention to the request book; delivery remains unestablished.")
-    second = second.replace("corpus:example:adapter", "corpus:example:book")
+    second = second.replace("corpus:evidence:adapter", "corpus:evidence:book")
     path.write_text(text + second + "\n")
     inputs.commit()
     return inputs

@@ -404,13 +404,13 @@ def test_collection_keeps_unfinished_consumers_and_removes_only_unused_anchors(r
     result = references.update(tool, attempt, collect=True)
     assert result["removed"] == ["parcel-desk:unused"]
     retained = {r["id"] for r in load_yaml(model.root / "model/source-references.yaml")["source_reference"]}
-    assert "parcel-desk:reserved" in retained and "parcel-desk:book" in retained
+    assert "parcel-desk:reserved" in retained and "evidence:book" in retained
 
 
 @pytest.mark.parametrize(("start", "end", "identity", "expected"), [
-    (None, None, None, "parcel-desk:evidence/ref-3073cd8594456053"),
-    (1, 2, None, "parcel-desk:evidence/ref-8e5017af08f3992e"),
-    (2, 2, None, "parcel-desk:evidence/fa99c940b715115f"),
+    (None, None, None, "evidence:ref-3073cd8594456053"),
+    (1, 2, None, "evidence:ref-8e5017af08f3992e"),
+    (2, 2, None, "evidence:fa99c940b715115f"),
     (1, 2, "parcel-desk:chosen-evidence", "parcel-desk:chosen-evidence"),
 ], ids=["digit-leading-file", "digit-leading-range", "letter-leading-range", "explicit-identity"])
 def test_evidence_ids_accept_whole_files_and_ranges_without_churning_valid_ids(
@@ -488,7 +488,6 @@ def test_lifecycle_metadata_readers_agree_about_symlinks(ready_model, name):
         lambda: WorkspaceSelection.load(model.source, tooling_root=TOOLING),
         lambda: LifecycleWorkspace.load(model.source, tooling=TOOLING),
         lambda: prepare_workspace(model.source, source_scope=".", modeler="compact", tooling_root=TOOLING,
-                                  corpus_id=context["corpus"], namespace=context["namespace"], system_id=context["system"],
                                   repository_id=source["binding"]["repository"]),
         lambda: read_workspace(selected),
     )
@@ -538,9 +537,10 @@ def test_lifecycle_selection_changes_use_admission_diagnostics(ready_model, monk
         finish_group(model, "state-and-subsystem")
     selected = WorkspaceSelection.load(model.source, tooling_root=TOOLING)
     def change():
-        path = model.root / "model/corpus-context.yaml"
-        context = load_yaml(path)
-        write(path, {**context, "corpus": "corpus:changed"})
+        path = model.root / "model/source.yaml"
+        source = load_yaml(path)
+        source["repository"][0]["id"] = source["binding"]["repository"] = "repo:changed"
+        write(path, source)
     if boundary == "entry":
         change()
     else:
@@ -623,8 +623,7 @@ def test_focused_preparation_and_inventory_skip_unselected_siblings(tmp_path, ca
     coverage = {"areas": [{"responsibility": "Start containers", "paths": ["src/runtime", "tests/start_test.py"]}]}
     declaration = tmp_path / "scope.yaml"
     arguments = ["modeler", "workspace", "prepare", "--source-directory", str(source), "--scope-file", str(declaration),
-                 "--modeler", "compact", "--corpus-id", "corpus:example", "--namespace", "example", "--system-id",
-                 "example:system", "--repository-id", "repo:example", "--begin-construction", "author", "--exclusive"]
+                 "--modeler", "compact", "--repository-id", "repo:example", "--begin-construction", "author", "--exclusive"]
     (source / "linked").symlink_to(source / "src/runtime", target_is_directory=True)
     if git_source:
         git(source, "init", "-qb", "main")

@@ -22,7 +22,7 @@ def graph(inputs, location):
         }
 
     perspective = node(
-        "queue-system:architecture",
+        "perspective:architecture",
         "perspective",
         "architecture.md",
         content={"semantic_area": "area:architecture"},
@@ -78,14 +78,14 @@ def test_same_kind_facets_use_distinct_files_and_survive_file_moves(repository, 
         (
             2,
             "owner",
-            "queue-system:architecture:subsystem/missing",
+            "perspective:architecture:subsystem/missing",
             "corpus.facet-owner-invalid",
         ),
-        (1, "owner", "other-system:architecture", "corpus.facet-owner-invalid"),
+        (1, "owner", "perspective:other", "corpus.facet-owner-invalid"),
         (
             2,
             "id",
-            "queue-system:architecture:subsystem/wrong:responsibility-allocation",
+            "perspective:architecture:subsystem/wrong:responsibility-allocation",
             "corpus.identity-scope-invalid",
         ),
         (2, "aspect_kind", "architecture:decision:choice", "corpus.kind-scope-invalid"),
@@ -139,8 +139,8 @@ def test_a_file_cannot_combine_facets(repository, graph):
     errors = validate_facet_files(repository, graph)
     assert {error["code"] for error in errors} == {"corpus.facet-file-invalid"}
     assert {error["subject"] for error in errors} == {
-        "queue-system:architecture:subsystem/queue",
-        "queue-system:architecture:subsystem/worker",
+        "perspective:architecture:subsystem/queue",
+        "perspective:architecture:subsystem/worker",
     }
 
 
@@ -184,8 +184,8 @@ def test_duplicate_declarations_do_not_hide_distinct_facets_in_one_file(
         for item in errors
         if item["code"] == "corpus.facet-file-invalid"
     } == {
-        "queue-system:architecture:subsystem/queue",
-        "queue-system:architecture:subsystem/worker",
+        "perspective:architecture:subsystem/queue",
+        "perspective:architecture:subsystem/worker",
     }
     assert {
         item["pointer"]

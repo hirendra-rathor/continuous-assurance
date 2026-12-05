@@ -33,19 +33,15 @@ outcome. Associated validation and review records retain production and
 acceptance evidence under
 [Context Metadata And Execution Records](#context-metadata-and-execution-records).
 
-### Context Ownership Across Selected Roots
+### Selected model membership
 
-Apply [shared Perspective ownership](corpus-markdown-convention.md#shared-perspectives-across-roots)
-when selected roots contribute to one Perspective. `inputs.contexts`
-records each context's declared members, not every Facet stored beneath its
-root. A context without Perspective declarations contributes an empty
-`perspectives` list. Capturing a combined selection supports assembly and
-validation; it does not establish an atomic publication across repositories.
+`inputs.contexts` records the selected context file and its declared Perspectives. A newly
+prepared model can have an empty member list. A compilation or validation operation selects
+one model root and one source repository. To inspect another model, open it separately.
 
 ## Context Metadata And Execution Records
 
-Within a selected model, `model/corpus-context.yaml` holds the corpus identity,
-modeler reference, and member Perspective identities and governing versions.
+Within a selected model, `model/corpus-context.yaml` records the modeler and its member Perspectives with their governing versions.
 Validation and review records remain outside `model/` in the locations owned by
 the lifecycle contract. Capturing these records does not establish acceptance.
 
@@ -74,7 +70,7 @@ selection may set `require_modeler_revision=False` under the
 [versioning rule](../../product/design/versioning-specification.md#modeler-reference-in-corpus-context).
 That selection still requires matching area releases and supported layouts.
 `inputs.modeler` records the resolved reference and captured manifest binding.
-`inputs.contexts[].modeler` preserves each context's reference. Package
+`inputs.contexts[].modeler` preserves the authored reference. Package
 manifests use the local origin `repo:modeler`; their paths are relative to the
 selected package. Absolute installation paths remain caller configuration.
 
@@ -189,8 +185,7 @@ immutable revision identity.
 
 ### Captured Context And Reading
 
-`inputs.contexts` projects each schema-valid captured context's corpus
-identity, source binding, and complete declared Perspective member set. It retains
+`inputs.contexts` records the schema-valid context's source binding and declared Perspectives. It retains
 unavailable members and their governing area releases.
 Compilation, validation, rebuilding, and snapshot qualification preserve these
 values. Snapshot qualification compares them with the retained context bytes
@@ -1012,9 +1007,9 @@ entrypoint checks for that phase. An unavailable OPA executable raises
 `PolicyEvaluatorError`. Policy tests separately check the diagnostic values
 returned for source and graph inputs, including an empty diagnostic set.
 
-Area identities use `area:<area-name>`. The globally assigned area name qualifies
-its kinds, predicates, and diagnostic codes, so an area release and its semantic
-namespace cannot be confused with a system-specific Perspective identity.
+Area identities use `area:<area-name>`. The assigned area name qualifies its kinds,
+predicates, and diagnostic codes. Within a selected model, `perspective:<area-name>`
+identifies the Perspective that uses that area release.
 
 `dependencies` records consuming-area-to-upstream-area direction and accepted
 semantic versions. A range is either an exact `major.minor.patch` version
@@ -1087,8 +1082,8 @@ jointly released internal producers and consumers change together. The
 independent area-policy boundary is specified under
 [Policy Inputs And Validation Results](#policy-inputs-and-validation-results).
 
-The input record contains corpus identities and their committed or local-file
-origins, file paths, selected area releases and layouts, manifest paths, and
+The input record contains the selected model context and its committed or local-file
+origin, file paths, selected area releases and layouts, manifest paths, and
 registry source bindings. A committed repository's `revision` is its full Git
 commit object ID: 40 lowercase hexadecimal characters for SHA-1 repositories
 or 64 for SHA-256 repositories. This existing snapshot digest avoids an
@@ -1097,7 +1092,7 @@ commit IDs resolve before entering this record.
 
 Filesystem corpus selections record `{id: repo:corpus, source: local-files}`,
 using the selected source repository identity in place of `repo:corpus`.
-This is not the stable corpus publication identity. This variant has no
+This variant has no
 `revision` and requires no Git metadata. The caller keeps selected files
 unchanged during capture; downstream stages use that captured set. The loader
 does not recheck concurrent edits or promise an atomic filesystem snapshot.
@@ -1137,7 +1132,7 @@ An invalid package does not erase independent captures. Missing dependencies
 and Perspective conformance are diagnosed by the engine. Area paths are
 relative to `area_root` and never inherit the tooling checkout's Git identity.
 
-Filesystem discovery includes Markdown under selected system roots,
+Filesystem discovery includes Markdown under the selected model root,
 including staged, unstaged, untracked, and ignored files. It excludes `.git`
 and does not traverse directory symlinks. File symlinks follow the existing
 containment checks. Missing or unreadable inputs produce diagnostics without
@@ -1243,13 +1238,11 @@ internal node kind from its typed collection name, and places the other fields
 in normalized `content`. Additional context types require a schema and decoder
 definition before they can be authored.
 
-`SourceSelection.systems` identifies these metadata files by repository and
-path. The loader captures them through the same source selection as the Markdown
-and records their bindings in `inputs.systems` and `inputs.files`. Source facts carry
-their original UTF-8 text in `metadata`, separately from Markdown `documents`.
-Selected system roots cannot overlap within a repository. Several roots may
-share a namespace and Modeled System across repositories under
-[context ownership across selected roots](#context-ownership-across-selected-roots). Metadata input order does
+`SourceSelection.systems` selects at most one model context by repository and path.
+The loader captures that context alongside the Markdown and records its binding in
+`inputs.systems` and `inputs.files`. Source facts carry the original UTF-8 context
+text in `metadata`, separately from Markdown `documents`.
+Metadata input order does
 not determine reference availability. An explicit supporting or navigation role
 excludes that document from Facet decoding; unassigned files within a selected
 system must satisfy the Facet grammar.
@@ -1259,8 +1252,7 @@ and context, inventories Facet and Aspect addresses, and invokes the structural
 decoder. References can precede their target declarations. A target whose
 content fails decoding still produces an unresolved-reference diagnostic.
 `corpus:/` paths resolve only within the source repository and system root;
-qualified identities can reach other selected systems through declared
-Perspective dependencies.
+qualified identities resolve within this model, subject to declared Perspective dependencies.
 
 The normalized declaration schema contains context nodes, Facets, Aspects, and
 Relationship Claims. Claim declarations retain the same optional interpretive
@@ -1552,8 +1544,7 @@ with projection completeness; `projection: null` means no usable graph envelope
 was produced. The report contains no serialized graph. Completed checks may
 report errors or unavailable prerequisites, so consumers use `coverage` and
 `outcome` to judge conformance. Integrated validation derives the requested
-`scope.perspectives` from captured system contexts that satisfy the context
-schema, then passes that scope to both evaluation phases. Compilation failure
+`scope.perspectives` from the captured context when it satisfies the schema, then passes that scope to both evaluation phases. Compilation failure
 does not erase those identities. An uncapturable or malformed context cannot
 supply its Perspective inventory; consumers also inspect context diagnostics,
 `inputs.systems`, and the captured file scope. Policy records sort by phase,
@@ -1647,13 +1638,13 @@ Integrated API and CLI qualification MUST cover these boundaries:
 - Filesystem candidates: directories without Git, current additions, edits and
   deletions, captured metadata, and later edits exercise the same real pipeline.
   Matching bytes yield equivalent conformance findings through both input paths.
-  Directory failures and invalid system roots cannot silently reduce the scope.
+  Directory failures and an invalid model root cannot silently reduce the scope.
 - Integrity and prerequisites: cross-Perspective direction, version, and endpoint
   failures retain source locations. Independent failures aggregate; mixed capture
   metadata, unusable inputs, and failed policy execution prevent a complete pass.
 - Maintenance: a bounded edit keeps its area release and validates retained
-  consumers. Patch and minor area upgrades exercise two systems, reject mixed
-  governing releases, and apply changed policies to every selected Perspective.
+  consumers. Patch and minor area upgrades reject mismatched governing releases and apply
+  changed policies to each applicable Perspective in the selected model.
 - Operator results: canonical JSON, text diagnostics, coverage, policy bindings,
   projection counts, and success, candidate-failure, and setup-failure exit statuses
   remain distinct. Validation never implies review acceptance.
