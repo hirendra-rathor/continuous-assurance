@@ -2,8 +2,9 @@
 
 The builder runs in a disposable Git checkout to verify the packaged files and reject
 invalid listing fields, misplaced icons, invalid diagram assets, or divergent skill
-guides. The tests resolve bundled Markdown references inside each skill and use local
-substitutes for GitHub Actions artifact downloads and GitHub Releases calls.
+guides. The tests resolve bundled Markdown references inside each skill and verify
+that publication preserves the reviewed attempt's ZIP using local substitutes for
+GitHub Actions job history, artifact downloads and GitHub Releases calls.
 """
 
 import hashlib
@@ -302,8 +303,14 @@ def publication(checkout, monkeypatch):
            "display_title": "Skills-only plugin build", "event": "workflow_dispatch", "head_branch": "main",
            "status": "completed", "conclusion": "success", "head_sha": revision,
            "repository": {"full_name": repository}}
-    trial = SimpleNamespace(archive=archive, digest=digest, tag=tag, run=run, releases=[], writes=[],
-                            interrupt_after=None)
+    job = {"name": "build", "run_attempt": 2, "conclusion": "success", "steps": [
+        {"name": "Set up job", "conclusion": "success"},
+        {"name": "Verify plugin artifact 456", "conclusion": "success"},
+    ]}
+    artifact = {"id": 456, "name": archive.name, "digest": f"sha256:{digest}", "expired": False,
+                "workflow_run": {"id": run["id"], "head_sha": revision}}
+    trial = SimpleNamespace(archive=archive, digest=digest, tag=tag, run=run, job=job, artifact=artifact,
+                            releases=[], writes=[], interrupt_after=None)
 
     for path in (checkout / PACKAGE / "plugin.json", checkout / PACKAGE / ".claude-plugin/plugin.json"):
         manifest = json.loads(path.read_bytes())
@@ -328,6 +335,13 @@ def publication(checkout, monkeypatch):
         fields = dict(option.split("=", 1) for option in options if "=" in option)
         if endpoint == "actions/runs/123/attempts/2":
             return run
+        if endpoint == "actions/runs/123/attempts/2/jobs":
+            return {"jobs": [job, {"name": "publish", "conclusion": "skipped"}]}
+        if endpoint == "actions/artifacts/456":
+            return artifact
+        if endpoint == "actions/artifacts/456/zip":
+            assert not options
+            return archive.read_bytes()
         if endpoint == "releases?per_page=100":
             assert options == ("--paginate", "--slurp")
             return [[], trial.releases]
@@ -364,24 +378,23 @@ def publication(checkout, monkeypatch):
             prefix = "repos/{owner}/{repo}/"
             assert command[2].startswith(prefix)
             response = api(command[2].removeprefix(prefix), *command[3:])
+            if isinstance(response, bytes):
+                return subprocess.CompletedProcess(command, 0, stdout=response)
             body = b"" if response is None else json.dumps(response).encode()
             return subprocess.CompletedProcess(command, 0, stdout=body)
-        if command[:3] == ["gh", "run", "download"]:
-            assert command[3:-1] == ["123", "--name", "skills-plugin-123-2", "--dir"]
-            shutil.copyfile(archive, Path(command[-1]) / archive.name)
+        assert command[:-1] == ["gh", "release", "upload", tag]
+        uploaded = Path(command[-1])
+        data = uploaded.read_bytes()
+        assert uploaded.name == archive.name and data == archive.read_bytes()
+        assets = trial.releases[0]["assets"]
+        assert not assets
+        if trial.interrupt_after == "starter":
+            assets.append({"id": 73, "name": uploaded.name, "state": "starter", "size": 0})
+            record("starter")
         else:
-            assert command[:-1] == ["gh", "release", "upload", tag]
-            uploaded = Path(command[-1])
-            assets = trial.releases[0]["assets"]
-            assert not assets
-            if trial.interrupt_after == "starter":
-                assets.append({"id": 73, "name": uploaded.name, "state": "starter", "size": 0})
-                record("starter")
-            else:
-                data = uploaded.read_bytes()
-                assets.append({"id": 74, "name": uploaded.name, "state": "uploaded", "size": len(data),
-                               "digest": "sha256:" + hashlib.sha256(data).hexdigest()})
-                record("upload")
+            assets.append({"id": 74, "name": uploaded.name, "state": "uploaded", "size": len(data),
+                           "digest": "sha256:" + hashlib.sha256(data).hexdigest()})
+            record("upload")
         return subprocess.CompletedProcess(command, 0)
 
     monkeypatch.setattr(subprocess, "run", run_command)
@@ -564,8 +577,55 @@ def test_publish_rejects_other_builds_before_release_writes(publication, field, 
     assert publication.writes == []
 
 
+def test_rerun_keeps_the_original_attempts_artifact_id(monkeypatch):
+    def jobs(endpoint):
+        attempt = {"actions/runs/123/attempts/1/jobs": 1, "actions/runs/123/attempts/2/jobs": 2}[endpoint]
+        artifact_id = {1: 456, 2: 789}[attempt]
+        return {"jobs": [{"name": "build", "run_attempt": attempt, "conclusion": "success", "steps": [
+            {"name": f"Verify plugin artifact {artifact_id}", "conclusion": "success"},
+        ]}]}
+
+    monkeypatch.setattr(publish_plugin, "github_api", jobs)
+    assert publish_plugin.verified_artifact_id("123", "2") == 789
+    assert publish_plugin.verified_artifact_id("123", "1") == 456
+
+
+@pytest.mark.parametrize("fault", ["other-attempt", "failed-build", "failed-check", "missing", "invalid", "ambiguous"])
+def test_publish_requires_one_verified_upload_from_the_reviewed_attempt(publication, fault):
+    job = publication.job
+    if fault == "other-attempt":
+        job["run_attempt"] = 3
+    elif fault == "failed-build":
+        job["conclusion"] = "failure"
+    elif fault == "failed-check":
+        job["steps"][-1]["conclusion"] = "failure"
+    elif fault == "missing":
+        job["steps"].pop()
+    elif fault == "invalid":
+        job["steps"][-1]["name"] = "Verify plugin artifact 0"
+    else:
+        job["steps"].append({"name": "Verify plugin artifact 789", "conclusion": "success"})
+    with pytest.raises(ValueError, match="one verified plugin artifact for this build attempt"):
+        publish_plugin.main()
+    assert publication.writes == []
+
+
+@pytest.mark.parametrize("change", [
+    {"id": 789}, {"expired": True}, {"name": "another.zip"}, {"digest": "sha256:" + "0" * 64},
+    {"workflow_run": None}, {"workflow_run": {"id": 124}}, {"workflow_run": {"head_sha": "b" * 40}},
+])
+def test_publish_rejects_mismatched_artifact_metadata(publication, change):
+    if change.get("workflow_run"):
+        publication.artifact["workflow_run"].update(change["workflow_run"])
+    else:
+        publication.artifact.update(change)
+    with pytest.raises(ValueError, match="unexpired artifact matching the reviewed build, filename and SHA-256"):
+        publish_plugin.main()
+    assert publication.writes == []
+
+
 @pytest.mark.parametrize("fault,diagnostic", [
-    ("bad-id", "run ID and attempt"), ("bad-checksum", "64-digit"), ("changed-zip", "filename and SHA-256"),
+    ("bad-id", "run ID and attempt"), ("bad-checksum", "64-digit"), ("changed-zip", "does not match the reviewed SHA-256"),
     ("outside-main", "main branch's history"), ("different-tag", "points to"),
 ])
 def test_publish_checks_the_review_selection_and_tag(checkout, publication, monkeypatch, fault, diagnostic):

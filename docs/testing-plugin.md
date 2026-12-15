@@ -23,16 +23,19 @@ Edit the OpenAI listing in `plugin.json` under `extensions["com.openai"].interfa
 
 After merging the intended plugin version, open **Actions → Release skills-only plugin → Run workflow**. Both runs use `main` in `hirendra-rathor/continuous-assurance`. [Release workflow](../.github/workflows/release-plugin.yml)
 
-1. **Build and review.** Choose `build`. The run calls `make plugin` and retains the versioned ZIP as an Actions artifact for 30 days. The build summary links to the download and lists the source commit, run ID, attempt, and SHA-256. Open the artifact and check the files inside its ZIP against the [package contents](#build-from-a-worktree).
-2. **Publish the reviewed ZIP.** Run the workflow again and choose `publish`. Enter the build summary's `candidate_run_id`, `candidate_attempt`, and the `zip_sha256` you verified. The workflow retrieves that attempt's ZIP, checks its SHA-256, and attaches it to a GitHub Release. The tag `skills-plugin-v<version>` points to the reviewed build commit. Users can [install the marketplace at that tag](../README.md#install-from-a-git-tag). Directory submission remains a separate maintainer operation.
+1. **Build.** Choose `build`. The workflow runs `make plugin`, retains the ZIP for 30 days and downloads it again to verify the filename and bytes. Use the summary of a successful build attempt.
+2. **Review.** Click **Download** in the summary. The link, the Actions artifact and the downloaded file should all have the same name, `continuous-assurance-plugin-<version>.zip`. Check the SHA-256 and [package contents](#build-from-a-worktree) as shown below. You can upload this ZIP directly to the OpenAI plugin directory without extracting or repackaging it. Directory submission is a separate maintainer operation.
+3. **Publish the reviewed ZIP.** Choose **Run workflow → publish**. Enter `candidate_run_id`, `candidate_attempt` and the verified `zip_sha256` from the same build summary. The publisher uses the artifact ID recorded by that attempt to retrieve the original ZIP, verifies its name and SHA-256, and attaches it unchanged to a GitHub Release. The tag `skills-plugin-v<version>` points to the reviewed build commit. Users can [install the marketplace at that tag](../README.md#install-from-a-git-tag).
 
-To inspect the artifact from a terminal, set `build_run_id` and `build_attempt` to the reviewed values. Download into a fresh directory and compare the printed SHA-256 with the build summary.
+In the download directory, replace `<version>` with the version in the link. Compare the printed SHA-256 with both the summary and the artifact digest on the run page.
 
 ```sh
-gh run download "$build_run_id" --name "skills-plugin-$build_run_id-$build_attempt" --dir reviewed
-shasum -a 256 reviewed/*.zip
-unzip -l reviewed/*.zip
+archive='continuous-assurance-plugin-<version>.zip'
+shasum -a 256 "$archive"
+unzip -l "$archive"
 ```
+
+The listing should include `plugin.json`, `.claude-plugin/plugin.json`, `skills/design-proposal/SKILL.md` and `skills/explore-design/SKILL.md` at those paths. If you see only another ZIP, the digest differs, or the publisher cannot identify the verified artifact, start a fresh **Run workflow → build** and review its download before proceeding.
 
 If `main` advances, the reviewed commit can still be released. Before writing, the workflow checks whether that commit would add or modify any file under `.github/workflows/` compared with current `main`. GitHub requires a permission the Actions token cannot receive for those changes. If the check fails, build from current `main`, review its ZIP, and use the new build's run ID, attempt, and checksum. If the version already has a draft or tag for the earlier commit, inspect it before publishing the new candidate. [GitHub release permissions](https://docs.github.com/en/rest/releases/releases#create-a-release)
 

@@ -12,8 +12,12 @@ from tempfile import TemporaryDirectory
 from scripts.build_plugin import MANIFEST, NAME, PLUGIN
 
 
+def github_bytes(endpoint, *options):
+    return subprocess.check_output(["gh", "api", f"repos/{{owner}}/{{repo}}/{endpoint}", *options])
+
+
 def github_api(endpoint, *options):
-    response = subprocess.check_output(["gh", "api", f"repos/{{owner}}/{{repo}}/{endpoint}", *options])
+    response = github_bytes(endpoint, *options)
     return json.loads(response) if response.strip() else None  # Asset deletion returns HTTP 204.
 
 
@@ -36,6 +40,40 @@ def reviewed_revision(repository, run_id, attempt, main_revision):
     if subprocess.run(["git", "merge-base", "--is-ancestor", revision, main_revision]).returncode:
         raise ValueError("The reviewed build commit must belong to the publishing main branch's history.")
     return revision
+
+
+def verified_artifact_id(run_id, attempt):
+    """Resolve the upload from the attempt's job history because GitHub lists artifacts by run."""
+    jobs = github_api(f"actions/runs/{run_id}/attempts/{attempt}/jobs")["jobs"]
+    artifact_ids = []
+    for job in jobs:
+        if job["name"] != "build" or job["run_attempt"] != int(attempt) or job["conclusion"] != "success":
+            continue
+        for step in job["steps"]:
+            match = re.fullmatch(r"Verify plugin artifact ([1-9][0-9]*)", step["name"])
+            if match and step["conclusion"] == "success":
+                artifact_ids.append(int(match[1]))
+    if len(artifact_ids) != 1:
+        raise ValueError("Expected one verified plugin artifact for this build attempt. Build and review a new ZIP.")
+    return artifact_ids[0]
+
+
+def download_reviewed_zip(run_id, attempt, revision, archive, digest):
+    """Stop at the first mismatch before making any changes to a release."""
+    artifact_id = verified_artifact_id(run_id, attempt)
+    endpoint = f"actions/artifacts/{artifact_id}"
+    artifact = github_api(endpoint)
+    run = artifact.get("workflow_run") or {}
+    expected = {"id": artifact_id, "name": archive.name, "digest": f"sha256:{digest}", "expired": False}
+    if (run.get("id") != int(run_id) or run.get("head_sha") != revision
+            or any(artifact.get(key) != value for key, value in expected.items())):
+        raise ValueError("Expected an unexpired artifact matching the reviewed build, filename and SHA-256.")
+
+    # gh run download extracts ZIPs. Keep the original bytes for the release asset.
+    data = github_bytes(f"{endpoint}/zip")
+    if hashlib.sha256(data).hexdigest() != digest:
+        raise ValueError("The downloaded plugin ZIP does not match the reviewed SHA-256.")
+    archive.write_bytes(data)
 
 
 def check_tag(tag, revision):
@@ -150,11 +188,8 @@ def main():
     version = json.loads(manifest)["version"]
     build_url = f"https://github.com/{repository}/actions/runs/{run_id}/attempts/{attempt}"
     with TemporaryDirectory() as directory:
-        subprocess.run(["gh", "run", "download", run_id, "--name", f"skills-plugin-{run_id}-{attempt}",
-                        "--dir", directory], check=True)
         archive = Path(directory) / f"{NAME}-plugin-{version}.zip"
-        if not archive.is_file() or hashlib.sha256(archive.read_bytes()).hexdigest() != digest:
-            raise ValueError("The retained plugin ZIP does not match the reviewed filename and SHA-256.")
+        download_reviewed_zip(run_id, attempt, revision, archive, digest)
         url = publish(archive, version, revision, digest, build_url, repository)
     with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a") as summary:
         print(f"[Continuous Assurance skills {version}]({url}) · [Reviewed build]({build_url})\n\n"

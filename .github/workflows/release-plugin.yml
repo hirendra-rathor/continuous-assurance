@@ -44,18 +44,34 @@ jobs:
         id: upload
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: skills-plugin-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ steps.build.outputs.archive }}
+          archive: false
           if-no-files-found: error
           retention-days: 30
-      - name: Show the values needed to publish this ZIP
+      - name: Download the retained ZIP without extracting it
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ steps.upload.outputs.artifact-id }}
+          path: ${{ runner.temp }}/review
+          merge-multiple: true
+          skip-decompress: true
+      # The publisher reads this step name from the selected attempt's jobs.
+      - name: Verify plugin artifact ${{ steps.upload.outputs.artifact-id }}
         env:
           ARTIFACT_URL: ${{ steps.upload.outputs.artifact-url }}
+          ARTIFACT_DIGEST: ${{ steps.upload.outputs.artifact-digest }}
         run: |
           read -r digest archive < "$RUNNER_TEMP/plugin.sha256"
+          filename=${archive##*/}
+          if [[ "$ARTIFACT_DIGEST" != "$digest" ]] || ! cmp "$archive" "$RUNNER_TEMP/review/$filename"; then
+            echo "::error::The downloaded plugin must match the built ZIP's filename and SHA-256."
+            exit 1
+          fi
           {
-            printf '## Review the skills-only plugin\n\n'
-            printf '[Download `%s`](%s) to inspect Design Proposal and Explore Design.\n\n' "${archive##*/}" "$ARTIFACT_URL"
+            printf '## Continuous Assurance plugin\n\n'
+            printf '[Download `%s`](%s)\n\n' "$filename" "$ARTIFACT_URL"
+            printf 'This ZIP contains Design Proposal and Explore Design. You can upload it directly to the OpenAI plugin directory.\n\n'
+            printf 'After review, choose **Run workflow → publish** with these values.\n\n'
             printf '| Publish input | Value |\n| --- | --- |\n'
             printf '| `candidate_run_id` | `%s` |\n' "$GITHUB_RUN_ID"
             printf '| `candidate_attempt` | `%s` |\n' "$GITHUB_RUN_ATTEMPT"

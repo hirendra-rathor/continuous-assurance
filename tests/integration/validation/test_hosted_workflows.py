@@ -1,9 +1,10 @@
 """Verify GitHub Actions triggers, test lanes, native wheels, release dispatches, and job results.
 
-These integration tests inspect the checked-in workflows and execute their Bash routing
-and result checks with stand-in Make and job outcomes. GitHub runs the native jobs.
+These integration tests inspect the checked-in workflows and execute their Bash routing,
+plugin download checks and result checks with local substitutes for hosted services.
 """
 
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -52,8 +53,6 @@ def test_plugin_publication_requires_a_separate_manual_run():
     build = release["jobs"]["build"]
     assert "permissions" not in build
     assert any("make plugin" in step.get("run", "") for step in build["steps"])
-    artifact = next(step["with"] for step in build["steps"] if "upload-artifact@" in step.get("uses", ""))
-    assert artifact["name"] == "skills-plugin-${{ github.run_id }}-${{ github.run_attempt }}"
     publish = release["jobs"]["publish"]
     assert publish["permissions"] == {"actions": "read", "contents": "write"}
     assert publish["concurrency"]["cancel-in-progress"] is False
@@ -61,6 +60,60 @@ def test_plugin_publication_requires_a_separate_manual_run():
     assert checkout["uses"].startswith("actions/checkout@")
     assert checkout["with"]["fetch-depth"] == 0 and checkout["with"]["persist-credentials"] is False
     assert publish["steps"][-1]["run"] == "python3 -m scripts.publish_plugin"
+
+
+def test_plugin_build_retains_and_downloads_the_original_file():
+    steps = workflow("release-plugin.yml")["jobs"]["build"]["steps"]
+    build = next(step for step in steps if step.get("id") == "build")
+    assert 'archive="dist/continuous-assurance-plugin-$version.zip"' in build["run"]
+    upload = next(step for step in steps if "actions/upload-artifact@" in step.get("uses", ""))
+    assert upload["id"] == "upload"
+    assert upload["with"] == {
+        "path": "${{ steps.build.outputs.archive }}", "archive": False,
+        "if-no-files-found": "error", "retention-days": 30,
+    }
+    download = next(step for step in steps if "actions/download-artifact@" in step.get("uses", ""))
+    assert download["with"] == {
+        "artifact-ids": "${{ steps.upload.outputs.artifact-id }}", "path": "${{ runner.temp }}/review",
+        "merge-multiple": True, "skip-decompress": True,
+    }
+    verify = next(step for step in steps if step.get("name") == "Verify plugin artifact ${{ steps.upload.outputs.artifact-id }}")
+    assert steps.index(build) < steps.index(upload) < steps.index(download) < steps.index(verify)
+    assert verify["env"]["ARTIFACT_URL"] == "${{ steps.upload.outputs.artifact-url }}"
+    assert verify["env"]["ARTIFACT_DIGEST"] == "${{ steps.upload.outputs.artifact-digest }}"
+
+
+@pytest.mark.parametrize("fault", [None, "filename", "bytes", "digest"])
+def test_plugin_summary_links_only_the_verified_download(tmp_path, fault):
+    steps = workflow("release-plugin.yml")["jobs"]["build"]["steps"]
+    verify = next(step for step in steps if "ARTIFACT_URL" in step.get("env", {}))
+    filename = "continuous-assurance-plugin-1.2.3.zip"
+    archive = tmp_path / "dist" / filename
+    archive.parent.mkdir()
+    archive.write_bytes(b"original plugin bytes")
+    digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+    (tmp_path / "plugin.sha256").write_text(f"{digest}  dist/{filename}\n")
+    review = tmp_path / "review"
+    review.mkdir()
+    download = review / (filename + ".zip" if fault == "filename" else filename)
+    download.write_bytes(b"wrapped" if fault == "bytes" else archive.read_bytes())
+    url = "https://github.com/owner/repo/actions/runs/123/artifacts/456"
+    summary = tmp_path / "summary.md"
+    env = {**os.environ, "RUNNER_TEMP": str(tmp_path), "GITHUB_STEP_SUMMARY": str(summary),
+           "GITHUB_RUN_ID": "123", "GITHUB_RUN_ATTEMPT": "2", "GITHUB_SHA": "a" * 40,
+           "ARTIFACT_URL": url, "ARTIFACT_DIGEST": "0" * 64 if fault == "digest" else digest}
+    result = subprocess.run(["bash", "-eu", "-c", verify["run"]], cwd=tmp_path, env=env,
+                            capture_output=True, text=True)
+    if fault:
+        assert result.returncode == 1 and "must match the built ZIP's filename and SHA-256" in result.stdout
+        assert not summary.exists()
+    else:
+        assert result.returncode == 0, result.stderr
+        text = summary.read_text()
+        assert f"[Download `{filename}`]({url})" in text
+        assert "upload it directly to the OpenAI plugin directory" in text
+        for key, value in (("candidate_run_id", "123"), ("candidate_attempt", "2"), ("zip_sha256", digest)):
+            assert f"| `{key}` | `{value}` |" in text
 
 
 def test_linux_ci_events_and_pr_selection():
