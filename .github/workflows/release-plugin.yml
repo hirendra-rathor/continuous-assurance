@@ -28,6 +28,9 @@ jobs:
     if: github.repository == 'hirendra-rathor/continuous-assurance' && github.ref == 'refs/heads/main' && inputs.mode == 'build'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -44,18 +47,48 @@ jobs:
         id: upload
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: skills-plugin-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ steps.build.outputs.archive }}
+          archive: false
           if-no-files-found: error
           retention-days: 30
-      - name: Show the values needed to publish this ZIP
+      # The publisher reads this step name from the selected attempt's jobs.
+      - name: Verify plugin artifact ${{ steps.upload.outputs.artifact-id }}
+        id: verify
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_ID: ${{ steps.upload.outputs.artifact-id }}
+          ARTIFACT_DIGEST: ${{ steps.upload.outputs.artifact-digest }}
+        run: |
+          read -r digest archive < "$RUNNER_TEMP/plugin.sha256"
+          endpoint="repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID"
+          download="$RUNNER_TEMP/retained.zip"
+          # Same-name uploads can span attempts. Retry only failed reads of this upload.
+          for delay in 0 5 10 20 40; do
+            sleep "$delay"
+            name=$(gh api "$endpoint" --jq .name) || continue
+            if [[ "$name" != "${archive##*/}" || "$ARTIFACT_DIGEST" != "$digest" ]]; then
+              echo "::error::The artifact name or SHA-256 differs from the built ZIP."
+              exit 1
+            fi
+            gh api "$endpoint/zip" > "$download" || continue
+            if ! cmp -s "$archive" "$download"; then
+              echo "::error::The downloaded plugin differs from the built ZIP."
+              exit 1
+            fi
+            exit 0
+          done
+          echo "::error::Artifact $ARTIFACT_ID is still unavailable for download."
+          exit 1
+      - name: Show the verified ZIP and publication inputs
         env:
           ARTIFACT_URL: ${{ steps.upload.outputs.artifact-url }}
         run: |
           read -r digest archive < "$RUNNER_TEMP/plugin.sha256"
           {
-            printf '## Review the skills-only plugin\n\n'
-            printf '[Download `%s`](%s) to inspect Design Proposal and Explore Design.\n\n' "${archive##*/}" "$ARTIFACT_URL"
+            printf '## Continuous Assurance plugin\n\n'
+            printf '[Download `%s`](%s)\n\n' "${archive##*/}" "$ARTIFACT_URL"
+            printf 'This ZIP contains Design Proposal and Explore Design. You can upload it directly to the OpenAI plugin directory.\n\n'
+            printf 'After review, choose **Run workflow → publish** with these values.\n\n'
             printf '| Publish input | Value |\n| --- | --- |\n'
             printf '| `candidate_run_id` | `%s` |\n' "$GITHUB_RUN_ID"
             printf '| `candidate_attempt` | `%s` |\n' "$GITHUB_RUN_ATTEMPT"
