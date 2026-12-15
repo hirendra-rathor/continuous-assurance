@@ -63,6 +63,7 @@ components:
     - plugins/continuous-assurance/**
     - scripts/build_plugin.py
     - scripts/publish_plugin.py
+    - docs/install-skills-plugin-release.md
     - docs/testing-plugin.md
     - plugins/continuous-assurance-mcp/skills/design-proposal/**
     - plugins/continuous-assurance-mcp/skills/trace-modeling/**

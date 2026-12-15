@@ -18,6 +18,7 @@ or export the four skills as the **Continuous Assurance MCP** plugin.
 
 ## Direct operations
 
+- [Install a specific release of the skills-only plugin](install-skills-plugin-release.md) for Claude Code or Codex.
 - [Prepare a workspace](model-workspace.md) for a direct modeling operation or external model storage.
 - [Check individual committed Markdown files](authoring-checks.md) or [validate a committed corpus in CI](corpus-integrity.md#validate-a-committed-corpus).
 - [Use Agent Tools](../apps/agent-tools/operations.md) to read source files, inspect committed changes, and work with modeling records.
