@@ -27,7 +27,16 @@ After merging the intended plugin version, open **Actions → Release skills-onl
 2. **Review.** Click **Download** in the summary. The link, the Actions artifact and the downloaded file should all have the same name, `continuous-assurance-plugin-<version>.zip`. Check the SHA-256 and [package contents](#build-from-a-worktree) as shown below. You can upload this ZIP directly to the OpenAI plugin directory without extracting or repackaging it. Directory submission is a separate maintainer operation.
 3. **Publish the reviewed ZIP.** Choose **Run workflow → publish**. Enter `candidate_run_id`, `candidate_attempt` and the verified `zip_sha256` from the same build summary. The publisher uses the artifact ID recorded by that attempt to retrieve the original ZIP, verifies its name and SHA-256, and attaches it unchanged to a GitHub Release. The tag `skills-plugin-v<version>` points to the reviewed build commit. Users can [install the marketplace at that tag](../README.md#install-from-a-git-tag).
 
-In the download directory, replace `<version>` with the version in the link. Compare the printed SHA-256 with both the summary and the artifact digest on the run page.
+If Safari expands the ZIP automatically, compressing the folder again can change the checksum. To retrieve the original bytes, sign in with the GitHub CLI and run the following in an empty directory. Replace `<version>` with the version in the summary and `<artifact-id>` with the final number in the **Download** link.
+
+```sh
+archive='continuous-assurance-plugin-<version>.zip'
+artifact_id='<artifact-id>'
+gh api "repos/hirendra-rathor/continuous-assurance/actions/artifacts/$artifact_id/zip" > "$archive.part" &&
+  mv "$archive.part" "$archive"
+```
+
+For either download method, run these checks in the directory containing the ZIP. Replace `<version>` with the version in the link. Compare the printed SHA-256 with both the summary and the artifact digest on the run page.
 
 ```sh
 archive='continuous-assurance-plugin-<version>.zip'

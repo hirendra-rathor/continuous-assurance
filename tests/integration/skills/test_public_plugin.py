@@ -17,6 +17,7 @@ from types import SimpleNamespace
 from zipfile import ZipFile
 
 import pytest
+import yaml
 
 from continuous_assurance._tools.skill_packages import validate_markdown_references
 from scripts import publish_plugin
@@ -289,6 +290,12 @@ def test_shared_png_outside_claude_icon_guidance_stops_the_build(checkout, fault
     assert_build_rejected(checkout, "Claude's icon guidance (square, 512 to 2048 pixels, under 2 MB)")
 
 
+def verification_step_name(artifact_id):
+    workflow = yaml.safe_load((ROOT / ".github/workflows/release-plugin.yml").read_text())
+    verify = next(step for step in workflow["jobs"]["build"]["steps"] if step.get("id") == "verify")
+    return verify["name"].replace("${{ steps.upload.outputs.artifact-id }}", str(artifact_id))
+
+
 @pytest.fixture
 def publication(checkout, monkeypatch):
     revision = run_git(checkout, "rev-parse", "HEAD")
@@ -305,7 +312,7 @@ def publication(checkout, monkeypatch):
            "repository": {"full_name": repository}}
     job = {"name": "build", "run_attempt": 2, "conclusion": "success", "steps": [
         {"name": "Set up job", "conclusion": "success"},
-        {"name": "Verify plugin artifact 456", "conclusion": "success"},
+        {"name": verification_step_name(456), "conclusion": "success"},
     ]}
     artifact = {"id": 456, "name": archive.name, "digest": f"sha256:{digest}", "expired": False,
                 "workflow_run": {"id": run["id"], "head_sha": revision}}
@@ -580,14 +587,15 @@ def test_publish_rejects_other_builds_before_release_writes(publication, field, 
 def test_rerun_keeps_the_original_attempts_artifact_id(monkeypatch):
     def jobs(endpoint):
         attempt = {"actions/runs/123/attempts/1/jobs": 1, "actions/runs/123/attempts/2/jobs": 2}[endpoint]
-        artifact_id = {1: 456, 2: 789}[attempt]
+        # A later upload of the same filename can have a lower ID.
+        artifact_id = {1: 789, 2: 456}[attempt]
         return {"jobs": [{"name": "build", "run_attempt": attempt, "conclusion": "success", "steps": [
-            {"name": f"Verify plugin artifact {artifact_id}", "conclusion": "success"},
+            {"name": verification_step_name(artifact_id), "conclusion": "success"},
         ]}]}
 
     monkeypatch.setattr(publish_plugin, "github_api", jobs)
-    assert publish_plugin.verified_artifact_id("123", "2") == 789
-    assert publish_plugin.verified_artifact_id("123", "1") == 456
+    assert publish_plugin.verified_artifact_id("123", "2") == 456
+    assert publish_plugin.verified_artifact_id("123", "1") == 789
 
 
 @pytest.mark.parametrize("fault", ["other-attempt", "failed-build", "failed-check", "missing", "invalid", "ambiguous"])
@@ -602,9 +610,9 @@ def test_publish_requires_one_verified_upload_from_the_reviewed_attempt(publicat
     elif fault == "missing":
         job["steps"].pop()
     elif fault == "invalid":
-        job["steps"][-1]["name"] = "Verify plugin artifact 0"
+        job["steps"][-1]["name"] = verification_step_name(0)
     else:
-        job["steps"].append({"name": "Verify plugin artifact 789", "conclusion": "success"})
+        job["steps"].append({"name": verification_step_name(789), "conclusion": "success"})
     with pytest.raises(ValueError, match="one verified plugin artifact for this build attempt"):
         publish_plugin.main()
     assert publication.writes == []
