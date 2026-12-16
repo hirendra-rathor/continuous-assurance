@@ -11,9 +11,9 @@ Continuous Assurance is a toolkit for teams that design, build, and deploy softw
 3. **[Install and update the skills](#3-install-and-update-the-skills)**
    - [3.1. Using your coding assistant](#31-using-your-coding-assistant)
    - [3.2. Using the command line](#32-using-the-command-line)
-   - [3.3. Using the skills](#33-using-the-skills)
-4. **[Try the skills on different codebases](#4-try-the-skills-on-different-codebases)**
-5. **[Understand the design method](#5-understand-the-design-method)**
+4. **[Using the skills](#4-using-the-skills)**
+5. **[Try the skills on different codebases](#5-try-the-skills-on-different-codebases)**
+6. **[Understand the design method](#6-understand-the-design-method)**
 
 [Privacy and support](#privacy-and-support) · [License](#license)
 
@@ -124,8 +124,9 @@ codex plugin marketplace add hirendra-rathor/continuous-assurance && codex plugi
 ```
 
 <a name="using-the-skills"></a>
+<a name="33-using-the-skills"></a>
 
-### 3.3. Using the skills
+## 4. Using the skills
 
 Start a new session in your project. If you installed or updated the plugin in Claude Code, you can also run `/reload-plugins` in your current session.
 
@@ -140,8 +141,9 @@ Type `/` in Claude Code or `$` in Codex to search for a skill.
 | Explore Design | `/explore-design` | `$explore-design` | What happens when I save the same link twice? |
 
 <a name="try-the-skills-on-different-codebases"></a>
+<a name="4-try-the-skills-on-different-codebases"></a>
 
-## 4. Try the skills on different codebases
+## 5. Try the skills on different codebases
 
 Once you’ve [installed the skills](#3-install-and-update-the-skills), you can try them on any of these projects.
 
@@ -152,8 +154,9 @@ Once you’ve [installed the skills](#3-install-and-update-the-skills), you can 
 | [Retry Kit](https://github.com/hirendra-rathor/example-retry-kit) | A **Python library** that lets callers choose which exceptions trigger a retry, how many attempts to allow, and how long to wait between attempts. | [Walkthrough](https://hirendra-rathor.github.io/examples/retry-kit/) |
 
 <a name="understand-the-design-method"></a>
+<a name="5-understand-the-design-method"></a>
 
-## 5. Understand the design method
+## 6. Understand the design method
 
 Both skills use the six perspectives shown below. They give developers, architects, and reviewers a shared vocabulary for following a user’s requirement through the system to a test that checks it. To better understand the design methodology, read [Enforcing Design Methodology with Coding Assistants](https://hirendra-rathor.github.io/articles/enforcing-design-methodology-with-coding-assistants/).
 
