@@ -18,7 +18,6 @@ or export the four skills as the **Continuous Assurance MCP** plugin.
 
 ## Direct operations
 
-- [Install a specific release of the skills-only plugin](install-skills-plugin-release.md) for Claude Code or Codex.
 - [Prepare a workspace](model-workspace.md) for a direct modeling operation or external model storage.
 - [Check individual committed Markdown files](authoring-checks.md) or [validate a committed corpus in CI](corpus-integrity.md#validate-a-committed-corpus).
 - [Use Agent Tools](../apps/agent-tools/operations.md) to read source files, inspect committed changes, and work with modeling records.
@@ -29,5 +28,6 @@ or export the four skills as the **Continuous Assurance MCP** plugin.
 - [Query a captured graph](graph-access.md), follow [corpus lenses](corpus-lenses.md), or run a [stdio investigation example](../apps/corpus-mcp/operations.md#runnable-investigation-example).
 - [Measure preparation stages](corpus-timing.md) or [evaluate modeling runs](../evaluations/README.md).
 - For checkout setup, package development, and host qualification, use the [development guide](../DEVELOPMENT.md).
+- [Test a specific release of the skills-only plugin](install-skills-plugin-release.md) in Claude Code or Codex.
 - [Review and publish the skills-only plugin](testing-plugin.md#review-and-publish-a-github-release) from GitHub Actions.
 - [Qualify a published distribution and archive its evidence](../tools/release_qualification/operations.md) with an explicitly invoked release check.

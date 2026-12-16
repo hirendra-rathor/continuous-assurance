@@ -2,7 +2,8 @@
 
 The builder runs in a disposable Git checkout to verify the packaged files and reject
 invalid listing fields, misplaced icons, invalid diagram assets, or divergent skill
-guides. The tests resolve bundled Markdown references inside each skill and verify
+guides. The tests check that the ZIP includes installation instructions, resolve
+bundled Markdown references inside the plugin and each individual skill, and verify
 that publication preserves the reviewed attempt's ZIP and links to the installation
 guide in the tagged commit. They use local substitutes for GitHub Actions job
 history, artifact downloads and GitHub Releases calls.
@@ -15,8 +16,10 @@ import shutil
 import subprocess
 import sys
 from types import SimpleNamespace
+from urllib.parse import urlsplit
 from zipfile import ZipFile
 
+from markdown_it import MarkdownIt
 import pytest
 import yaml
 
@@ -101,9 +104,28 @@ def test_zip_and_local_trial_match_the_git_marketplace(checkout):
             assert f"## {heading}" in readme.splitlines()
         assert "[MIT License](LICENSE)" in readme.split("## Terms of use\n", 1)[1]
 
-    for skill in (trial / entry["source"] / "skills").iterdir():
+    package = trial / entry["source"]
+    validate_markdown_references(package / "PRIVACY.md", package)
+    assert_bundled_instructions(package / "README.md", package, listing["supportURL"])
+    for skill in (package / "skills").iterdir():
         for document in skill.rglob("*.md"):
-            validate_markdown_references(document, skill)
+            assert_bundled_instructions(document, skill)
+
+    getting_started = readme.split("## Get started\n", 1)[1].split("\n## ", 1)[0]
+    assert "claude plugin install continuous-assurance " in getting_started
+    assert "claude plugin update continuous-assurance@" in getting_started
+    assert "codex plugin marketplace upgrade continuous-assurance-plugins" in getting_started
+    assert "codex plugin add continuous-assurance@" in getting_started
+
+
+def assert_bundled_instructions(document, root, support_url=None):
+    validate_markdown_references(document, root)
+    for token in MarkdownIt("commonmark").parse(document.read_text(encoding="utf-8")):
+        for child in token.children or ():
+            target = child.attrGet("href") or child.attrGet("src")
+            if target and target != support_url:
+                url = urlsplit(target)
+                assert not url.scheme and not url.netloc, f"{document} depends on {target}"
 
 
 @pytest.mark.parametrize(("path", "content", "diagnostic"), [

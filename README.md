@@ -11,6 +11,7 @@ Continuous Assurance is a toolkit for teams that design, build, and deploy softw
 - [Install and update the skills](#install-and-update-the-skills)
   - [Using your coding assistant](#using-your-coding-assistant)
   - [Using the command line](#using-the-command-line)
+  - [Using the skills](#using-the-skills)
 - [Try the skills on different codebases](#try-the-skills-on-different-codebases)
 - [Understand the design method](#understand-the-design-method)
 - [Privacy and support](#privacy-and-support)
@@ -63,7 +64,7 @@ For the detailed design, Claude Code showed how the library page calls the Flask
 
 ## Install and update the skills
 
-Both methods install **Design Proposal** and **Explore Design** from this repository’s `main` branch. Choose one method per assistant to avoid duplicate entries.
+There are two ways to install the skills. You can paste a prompt into your coding assistant or run a command in a terminal. Use only one method for each assistant so you don’t install the skills twice.
 
 ### Using your coding assistant
 
@@ -86,19 +87,21 @@ copies, and tell me how to update the plugin.
 Otherwise, install both as personal skills so I can use them across my projects.
 Include all files and subdirectories belonging to each skill.
 
-If either skill is already installed, update it. Ask me before
-overwriting any local customizations.
+If either personal skill is already installed, check for local
+customizations before updating it. If you find any or cannot tell
+whether a change is mine, leave that skill untouched and ask me how
+to proceed. Wait for my answer before changing it.
 
 Verify the installation and tell me how to use the skills.
 ```
 
 ### Using the command line
 
-To manage both skills as the **Continuous Assurance** plugin, run the command for your assistant in a terminal. Run the same command again to update the plugin.
+The **Continuous Assurance** plugin includes both skills. Run the command for your assistant in a terminal to install the plugin from this repository’s `main` branch. Run it again to update the plugin.
 
 #### Claude Code
 
-The [`--marketplace` option](https://code.claude.com/docs/en/plugins/install#add-and-install-from-your-shell) requires Claude Code 2.1.292 or later.
+This command requires [Claude Code 2.1.292 or later](https://code.claude.com/docs/en/plugins/install#add-and-install-from-your-shell).
 
 ```sh
 claude plugin install continuous-assurance --marketplace hirendra-rathor/continuous-assurance && claude plugin marketplace update continuous-assurance-plugins && claude plugin update continuous-assurance@continuous-assurance-plugins --scope user
@@ -114,7 +117,10 @@ codex plugin marketplace add hirendra-rathor/continuous-assurance && codex plugi
 
 Start a new session in your project. If you installed or updated the plugin in Claude Code, you can also run `/reload-plugins` in your current session.
 
-Type `/` in Claude Code or `$` in Codex and search for the skill by name. If you installed the plugin and see more than one match, choose the entry with the `continuous-assurance:` prefix.
+Type `/` in Claude Code or `$` in Codex to search for a skill.
+
+- If your assistant installed the skills for you, choose the short name shown in the table.
+- If you used the command line or your assistant found an existing plugin installation, choose the name with the `continuous-assurance:` prefix, such as `continuous-assurance:design-proposal`.
 
 | Skill | Claude Code | Codex | Example request for Reading Shelf |
 | --- | --- | --- | --- |
@@ -137,7 +143,7 @@ Both skills use the six perspectives shown below. They give developers, architec
 
 ## Privacy and support
 
-For help with the skills or the plugin, use [GitHub Issues](https://github.com/hirendra-rathor/continuous-assurance/issues). The [plugin privacy policy](plugins/continuous-assurance/PRIVACY.md) explains how your project files and support requests are handled.
+For help, [open a GitHub issue](https://github.com/hirendra-rathor/continuous-assurance/issues). The [privacy policy](plugins/continuous-assurance/PRIVACY.md) explains how your project files and support requests are handled.
 
 ## License
 
