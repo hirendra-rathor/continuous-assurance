@@ -6,24 +6,28 @@ Continuous Assurance is a toolkit for teams that design, build, and deploy softw
 
 ## Contents
 
-- [Design Proposal and Explore Design skills](#design-proposal-and-explore-design-skills)
-- [See the skills in action](#see-the-skills-in-action)
-- [Install and update the skills](#install-and-update-the-skills)
-  - [Using your coding assistant](#using-your-coding-assistant)
-  - [Using the command line](#using-the-command-line)
-  - [Using the skills](#using-the-skills)
-- [Try the skills on different codebases](#try-the-skills-on-different-codebases)
-- [Understand the design method](#understand-the-design-method)
-- [Privacy and support](#privacy-and-support)
-- [License](#license)
+1. **[Design Proposal and Explore Design skills](#1-design-proposal-and-explore-design-skills)**
+2. **[See the skills in action](#2-see-the-skills-in-action)**
+3. **[Install and update the skills](#3-install-and-update-the-skills)**
+   - [3.1. Using your coding assistant](#31-using-your-coding-assistant)
+   - [3.2. Using the command line](#32-using-the-command-line)
+   - [3.3. Using the skills](#33-using-the-skills)
+4. **[Try the skills on different codebases](#4-try-the-skills-on-different-codebases)**
+5. **[Understand the design method](#5-understand-the-design-method)**
 
-## Design Proposal and Explore Design skills
+[Privacy and support](#privacy-and-support) · [License](#license)
+
+<a name="design-proposal-and-explore-design-skills"></a>
+
+## 1. Design Proposal and Explore Design skills
 
 **Design Proposal** helps you decide how a system should change before implementation. Its overview diagram starts with the outcome a user needs and shows which domain rules and capabilities the change affects. It connects those capabilities to the parts of the architecture responsible for them, shows how those responsibilities would change, and identifies a check that would distinguish the proposed behavior from what happens today. One or more collaboration diagrams follow a scenario through the components, showing what they exchange and which component makes each decision. You can question a tradeoff or revise the design before asking the assistant to implement it.
 
 **Explore Design** helps you understand how a system works today. Ask what a caller sees when an operation fails or who depends on a particular rule. The assistant traces the behavior through the code, tests, and documentation. It cites the evidence for its answer and points out which questions remain open. By default, its answer includes a six-perspective overview followed by one or more diagrams showing how the parts collaborate.
 
-## See the skills in action
+<a name="see-the-skills-in-action"></a>
+
+## 2. See the skills in action
 
 See how **Explore Design** explains [why a line counter ignores piped input](plugins/continuous-assurance/skills/explore-design/references/diagram-examples.md), or follow the **Design Proposal** example below.
 
@@ -62,11 +66,15 @@ For the detailed design, Claude Code showed how the library page calls the Flask
 
 ![Reading Shelf collaboration diagram showing how the browser, Flask API, and SQLite store save and retrieve the Focaccia note and reading status across a restart.](assets/reading-shelf/milestone-1/collaboration.svg)
 
-## Install and update the skills
+<a name="install-and-update-the-skills"></a>
+
+## 3. Install and update the skills
 
 There are two ways to install the skills. You can paste a prompt into your coding assistant or run a command in a terminal. Use only one method for each assistant so you don’t install the skills twice.
 
-### Using your coding assistant
+<a name="using-your-coding-assistant"></a>
+
+### 3.1. Using your coding assistant
 
 Paste this prompt into a local Codex or Claude Code session to install both skills for all your projects. You can paste it again to update them.
 
@@ -95,7 +103,9 @@ to proceed. Wait for my answer before changing it.
 Verify the installation and tell me how to use the skills.
 ```
 
-### Using the command line
+<a name="using-the-command-line"></a>
+
+### 3.2. Using the command line
 
 The **Continuous Assurance** plugin includes both skills. Run the command for your assistant in a terminal to install the plugin from this repository’s `main` branch. Run it again to update the plugin.
 
@@ -113,7 +123,9 @@ claude plugin install continuous-assurance --marketplace hirendra-rathor/continu
 codex plugin marketplace add hirendra-rathor/continuous-assurance && codex plugin marketplace upgrade continuous-assurance-plugins && codex plugin add continuous-assurance@continuous-assurance-plugins
 ```
 
-### Using the skills
+<a name="using-the-skills"></a>
+
+### 3.3. Using the skills
 
 Start a new session in your project. If you installed or updated the plugin in Claude Code, you can also run `/reload-plugins` in your current session.
 
@@ -127,7 +139,11 @@ Type `/` in Claude Code or `$` in Codex to search for a skill.
 | Design Proposal | `/design-proposal` | `$design-proposal` | Let readers tag articles and filter their library by tag. |
 | Explore Design | `/explore-design` | `$explore-design` | What happens when I save the same link twice? |
 
-## Try the skills on different codebases
+<a name="try-the-skills-on-different-codebases"></a>
+
+## 4. Try the skills on different codebases
+
+Once you’ve [installed the skills](#3-install-and-update-the-skills), you can try them on any of these projects.
 
 | Repository | Description | Walkthrough |
 | --- | --- | --- |
@@ -135,7 +151,9 @@ Type `/` in Claude Code or `$` in Codex to search for a skill.
 | [Movie Seats](https://github.com/hirendra-rathor/example-movie-seats) | A **booking service** whose JSON API lets clients hold a group of seats for a screening, then confirm or cancel the reservation. | [Walkthrough](https://hirendra-rathor.github.io/examples/movie-seats/) |
 | [Retry Kit](https://github.com/hirendra-rathor/example-retry-kit) | A **Python library** that lets callers choose which exceptions trigger a retry, how many attempts to allow, and how long to wait between attempts. | [Walkthrough](https://hirendra-rathor.github.io/examples/retry-kit/) |
 
-## Understand the design method
+<a name="understand-the-design-method"></a>
+
+## 5. Understand the design method
 
 Both skills use the six perspectives shown below. They give developers, architects, and reviewers a shared vocabulary for following a user’s requirement through the system to a test that checks it. To better understand the design methodology, read [Enforcing Design Methodology with Coding Assistants](https://hirendra-rathor.github.io/articles/enforcing-design-methodology-with-coding-assistants/).
 
