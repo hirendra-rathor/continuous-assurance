@@ -19,37 +19,35 @@ Each perspective looks at the same behavior from a different angle. Together, th
 | **State Management** | What information the system keeps, how that information changes, and what needs to survive between operations or after a restart. |
 | **Verification** | Which tests exercise a behavior, what result each test checks, and what that result tells you about the original requirement. |
 
-For more about the method, read [Enforcing Design Methodology with Coding Assistants](https://hirendra-rathor.github.io/articles/enforcing-design-methodology-with-coding-assistants/).
-
 ## Worked examples
 
 Both skills follow the same input through a command-line tool that counts lines. [Explore why the line counter fails on piped text](skills/explore-design/references/diagram-examples.md), then [read the design proposal to support that input](skills/design-proposal/references/diagram-examples.md).
 
 ## Get started
 
-Run the command for your assistant in a terminal to install the plugin from this repository’s default branch. To update the plugin later, run the same command again. Both skills work with the project files you make available.
-
-### Codex CLI
-
-```sh
-codex plugin marketplace add hirendra-rathor/continuous-assurance && codex plugin marketplace upgrade continuous-assurance-plugins && codex plugin add continuous-assurance@continuous-assurance-plugins
-```
-
-Open a new Codex session in your project. Type `$` and search for `design-proposal` or `explore-design` in the skill picker. If a name appears more than once, choose the entry with the `continuous-assurance:` prefix.
+Run the command for your assistant in a terminal to install the plugin from the `main` branch on GitHub. Run the same command again to update it. Both skills work with the project files you make available.
 
 ### Claude Code
 
-The [`--marketplace` option](https://code.claude.com/docs/en/plugins/install#add-and-install-from-your-shell) requires Claude Code 2.1.292 or later.
+This command requires Claude Code 2.1.292 or later.
 
 ```sh
 claude plugin install continuous-assurance --marketplace hirendra-rathor/continuous-assurance && claude plugin marketplace update continuous-assurance-plugins && claude plugin update continuous-assurance@continuous-assurance-plugins --scope user
 ```
 
-Open a new Claude Code session in your project or run `/reload-plugins` in your current session. Type `/design-proposal` or `/explore-design` and select the matching skill from the command menu. If the name appears more than once, choose the entry with the `continuous-assurance:` prefix.
+Start a new Claude Code session in your project or run `/reload-plugins` in your current session. Type `/continuous-assurance:` and select `design-proposal` or `explore-design`.
+
+### Codex
+
+```sh
+codex plugin marketplace add hirendra-rathor/continuous-assurance && codex plugin marketplace upgrade continuous-assurance-plugins && codex plugin add continuous-assurance@continuous-assurance-plugins
+```
+
+Start a new Codex session in your project. Type `$` and look for `continuous-assurance:design-proposal` or `continuous-assurance:explore-design` in the skill picker.
 
 ## Privacy and support
 
-The [plugin privacy policy](PRIVACY.md) explains how the skills use your project files. For help, [open a GitHub issue](https://github.com/hirendra-rathor/continuous-assurance/issues).
+The [privacy policy](PRIVACY.md) explains how the skills use your project files. For help, [open a GitHub issue](https://github.com/hirendra-rathor/continuous-assurance/issues).
 
 ## Terms of use
 

@@ -2,9 +2,11 @@
 
 The builder runs in a disposable Git checkout to verify the packaged files and reject
 invalid listing fields, misplaced icons, invalid diagram assets, or divergent skill
-guides. The tests resolve bundled Markdown references inside each skill and verify
-that publication preserves the reviewed attempt's ZIP using local substitutes for
-GitHub Actions job history, artifact downloads and GitHub Releases calls.
+guides. The tests check that the ZIP includes installation instructions, resolve
+bundled Markdown references inside the plugin and each individual skill, and verify
+that publication preserves the reviewed attempt's ZIP and links to the installation
+guide in the tagged commit. They use local substitutes for GitHub Actions job
+history, artifact downloads and GitHub Releases calls.
 """
 
 import hashlib
@@ -14,8 +16,10 @@ import shutil
 import subprocess
 import sys
 from types import SimpleNamespace
+from urllib.parse import urlsplit
 from zipfile import ZipFile
 
+from markdown_it import MarkdownIt
 import pytest
 import yaml
 
@@ -33,7 +37,8 @@ ICON = ".claude-plugin/icon.png"
 @pytest.fixture
 def checkout(tmp_path):
     inputs = run_git(ROOT, "ls-files", "-z", "--", ".gitattributes", ".github/workflows/release-plugin.yml",
-                     "LICENSE", "Makefile", "scripts/build_plugin.py", str(CATALOG), str(PACKAGE))
+                     "LICENSE", "Makefile", "docs/install-skills-plugin-release.md",
+                     "scripts/build_plugin.py", str(CATALOG), str(PACKAGE))
     for name in filter(None, inputs.split("\0")):
         destination = tmp_path / name
         destination.parent.mkdir(parents=True, exist_ok=True)
@@ -99,9 +104,28 @@ def test_zip_and_local_trial_match_the_git_marketplace(checkout):
             assert f"## {heading}" in readme.splitlines()
         assert "[MIT License](LICENSE)" in readme.split("## Terms of use\n", 1)[1]
 
-    for skill in (trial / entry["source"] / "skills").iterdir():
+    package = trial / entry["source"]
+    validate_markdown_references(package / "PRIVACY.md", package)
+    assert_bundled_instructions(package / "README.md", package, listing["supportURL"])
+    for skill in (package / "skills").iterdir():
         for document in skill.rglob("*.md"):
-            validate_markdown_references(document, skill)
+            assert_bundled_instructions(document, skill)
+
+    getting_started = readme.split("## Get started\n", 1)[1].split("\n## ", 1)[0]
+    assert "claude plugin install continuous-assurance " in getting_started
+    assert "claude plugin update continuous-assurance@" in getting_started
+    assert "codex plugin marketplace upgrade continuous-assurance-plugins" in getting_started
+    assert "codex plugin add continuous-assurance@" in getting_started
+
+
+def assert_bundled_instructions(document, root, support_url=None):
+    validate_markdown_references(document, root)
+    for token in MarkdownIt("commonmark").parse(document.read_text(encoding="utf-8")):
+        for child in token.children or ():
+            target = child.attrGet("href") or child.attrGet("src")
+            if target and target != support_url:
+                url = urlsplit(target)
+                assert not url.scheme and not url.netloc, f"{document} depends on {target}"
 
 
 @pytest.mark.parametrize(("path", "content", "diagnostic"), [
@@ -568,7 +592,25 @@ def test_publish_reuses_an_annotated_tag_at_the_build_commit(checkout, publicati
     publish_plugin.main()
     assert publication.writes == ["draft", "upload", "publish"]
     assert run_git(checkout, "rev-parse", publication.tag) == tag_object
-    assert f"/blob/{publication.tag}/README.md#install-from-a-git-tag" in publication.releases[0]["body"]
+    guide = "docs/install-skills-plugin-release.md"
+    repository = publication.run["repository"]["full_name"]
+    link = f"https://github.com/{repository}/blob/{publication.tag}/{guide}"
+    assert f"[Install from this tag]({link})" in publication.releases[0]["body"]
+    assert run_git(checkout, "show", f"{publication.tag}:{guide}") == (ROOT / guide).read_text().strip()
+
+
+def test_installation_guide_for_builds_reviewed_before_the_move(tmp_path, monkeypatch):
+    readme = tmp_path / "README.md"
+    readme.write_text("# Continuous Assurance\n\n### Install from a Git tag\n")
+    initialize_git_repository(tmp_path)
+    reviewed = run_git(tmp_path, "rev-parse", "HEAD")
+    readme.write_text("# Continuous Assurance\n")
+    run_git(tmp_path, "commit", "-am", "Remove the tagged instructions")
+    monkeypatch.chdir(tmp_path)
+
+    assert publish_plugin.installation_guide(reviewed) == "README.md#install-from-a-git-tag"
+    with pytest.raises(ValueError, match="no instructions for installing from a Git tag"):
+        publish_plugin.installation_guide("HEAD")
 
 
 @pytest.mark.parametrize("field,value", [

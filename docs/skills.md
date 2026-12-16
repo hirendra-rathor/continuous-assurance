@@ -19,8 +19,8 @@ wheel builds and the separate portable export.
 ## Public skills-only plugin
 
 The skills-only **Continuous Assurance** plugin packages Design Proposal and Explore Design
-from `plugins/continuous-assurance/skills/`. The [public marketplace](../.claude-plugin/marketplace.json)
-lets users [install both skills](../README.md#install-the-continuous-assurance-plugin) directly from GitHub.
+from `plugins/continuous-assurance/skills/`. Users can [install both skills](../README.md#install-and-update-the-skills)
+through their coding assistant or install the plugin from the [public marketplace](../.claude-plugin/marketplace.json).
 They work without the Python toolkit. Keep the diagram and language guides and each
 skill’s line-counter example in sync across both plugins. The example in
 `references/diagram-examples.md` embeds the two SVGs in that skill’s `assets/`

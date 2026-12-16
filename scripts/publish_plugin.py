@@ -120,12 +120,19 @@ def check_workflow_files(revision):
                          "Build from current main and review the new run, attempt, and ZIP checksum before publishing.")
 
 
+def installation_guide(revision):
+    # The reviewed build can predate the move out of the README, even when main has advanced.
+    guide = "docs/install-skills-plugin-release.md"
+    if subprocess.check_output(["git", "ls-tree", "--name-only", revision, "--", guide]):
+        return guide
+    readme = subprocess.check_output(["git", "show", f"{revision}:README.md"])
+    if b"### Install from a Git tag" in readme.splitlines():
+        return "README.md#install-from-a-git-tag"
+    raise ValueError("The reviewed commit has no instructions for installing from a Git tag.")
+
+
 def publish(archive, version, revision, digest, build_url, repository):
     tag = f"skills-plugin-v{version}"
-    notes = ("Design Proposal and Explore Design for Codex and Claude Code.\n\n"
-             f"[Install from this tag](https://github.com/{repository}/blob/{tag}/README.md#install-from-a-git-tag).\n\n"
-             f"[Reviewed build]({build_url}) at commit `{revision}`.\n\n"
-             f"SHA-256 of `{archive.name}` is `{digest}`.")
     tagged = check_tag(tag, revision)
     # Listing releases includes drafts and distinguishes a missing release from a failed lookup.
     pages = github_api("releases?per_page=100", "--paginate", "--slurp")
@@ -142,6 +149,11 @@ def publish(archive, version, revision, digest, build_url, repository):
         raise ValueError(f"Release {tag} is absent and may have been withdrawn. "
                          "Start a fresh publish dispatch to authorize creating it.")
 
+    guide = installation_guide(revision)
+    notes = ("Design Proposal and Explore Design for Codex and Claude Code.\n\n"
+             f"[Install from this tag](https://github.com/{repository}/blob/{tag}/{guide}).\n\n"
+             f"[Reviewed build]({build_url}) at commit `{revision}`.\n\n"
+             f"SHA-256 of `{archive.name}` is `{digest}`.")
     check_workflow_files(revision)
     if release is None:
         prerelease = "-" in version.partition("+")[0]

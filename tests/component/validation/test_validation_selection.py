@@ -158,6 +158,7 @@ def test_test_module_imports_are_reachable_through_declared_consumers():
     'plugins/continuous-assurance-mcp/skills/explore-design/SKILL.md',
     'guidance/software-system-language.md',
     'guidance/using-system-models.md',
+    'docs/install-skills-plugin-release.md',
     'docs/skills.md',
     'tests/integration/skills/test_skill_installation.py',
 ])

@@ -4,13 +4,32 @@
 
 Continuous Assurance is a toolkit for teams that design, build, and deploy software with coding assistants. With every change, your team decides what people should be able to rely on and what evidence would give you confidence that the software behaves as intended. The two skills in this repository help you work through those questions with a coding assistant.
 
-## Propose a change or explore a system
+## Contents
+
+1. **[Design Proposal and Explore Design skills](#1-design-proposal-and-explore-design-skills)**
+2. **[See the skills in action](#2-see-the-skills-in-action)**
+3. **[Install and update the skills](#3-install-and-update-the-skills)**
+   - [3.1. Using your coding assistant](#31-using-your-coding-assistant)
+   - [3.2. Using the command line](#32-using-the-command-line)
+4. **[Using the skills](#4-using-the-skills)**
+5. **[Try the skills on different codebases](#5-try-the-skills-on-different-codebases)**
+6. **[Understand the design method](#6-understand-the-design-method)**
+
+[Privacy and support](#privacy-and-support) · [License](#license)
+
+<a name="design-proposal-and-explore-design-skills"></a>
+
+## 1. Design Proposal and Explore Design skills
 
 **Design Proposal** helps you decide how a system should change before implementation. Its overview diagram starts with the outcome a user needs and shows which domain rules and capabilities the change affects. It connects those capabilities to the parts of the architecture responsible for them, shows how those responsibilities would change, and identifies a check that would distinguish the proposed behavior from what happens today. One or more collaboration diagrams follow a scenario through the components, showing what they exchange and which component makes each decision. You can question a tradeoff or revise the design before asking the assistant to implement it.
 
 **Explore Design** helps you understand how a system works today. Ask what a caller sees when an operation fails or who depends on a particular rule. The assistant traces the behavior through the code, tests, and documentation. It cites the evidence for its answer and points out which questions remain open. By default, its answer includes a six-perspective overview followed by one or more diagrams showing how the parts collaborate.
 
-## Examples
+<a name="see-the-skills-in-action"></a>
+
+## 2. See the skills in action
+
+See how **Explore Design** explains [why a line counter ignores piped input](plugins/continuous-assurance/skills/explore-design/references/diagram-examples.md), or follow the **Design Proposal** example below.
 
 ### Reading Shelf
 
@@ -47,51 +66,86 @@ For the detailed design, Claude Code showed how the library page calls the Flask
 
 ![Reading Shelf collaboration diagram showing how the browser, Flask API, and SQLite store save and retrieve the Focaccia note and reading status across a restart.](assets/reading-shelf/milestone-1/collaboration.svg)
 
-## The design method
+<a name="install-and-update-the-skills"></a>
 
-Both skills use the six perspectives shown below. They give developers, architects, and reviewers a shared vocabulary for following a user’s requirement through the system to a test that checks it. To better understand the design methodology, read [Enforcing Design Methodology with Coding Assistants](https://hirendra-rathor.github.io/articles/enforcing-design-methodology-with-coding-assistants/).
+## 3. Install and update the skills
 
-![Six perspectives for planning and review, from the intentions and rules behind a capability to the components, interfaces, and state that support it and the tests that verify it.](assets/design-methodology.svg)
+There are two ways to install the skills. You can paste a prompt into your coding assistant or run a command in a terminal. Use only one method for each assistant so you don’t install the skills twice.
 
-## Install the Continuous Assurance plugin
+<a name="using-your-coding-assistant"></a>
 
-The **Continuous Assurance** plugin includes **Design Proposal** and **Explore Design**. Run the command for your assistant in a terminal to install both skills from this repository’s default branch. To update them later, run the same command again.
+### 3.1. Using your coding assistant
 
-### Claude Code
+Paste this prompt into a local Codex or Claude Code session to install both skills for all your projects. You can paste it again to update them.
 
-The [`--marketplace` option](https://code.claude.com/docs/en/plugins/install#add-and-install-from-your-shell) requires Claude Code 2.1.292 or later.
+Your assistant needs access to GitHub and permission to write to your personal skills directory. You don’t need a separate command-line client.
+
+```text
+Install or update the Design Proposal and Explore Design skills from
+https://github.com/hirendra-rathor/continuous-assurance
+
+Use the latest version from the main branch. The skills are in
+plugins/continuous-assurance/skills/design-proposal and
+plugins/continuous-assurance/skills/explore-design.
+
+First check whether the Continuous Assurance plugin already provides
+these skills. If it does, leave it in place, do not install duplicate
+copies, and tell me how to update the plugin.
+
+Otherwise, install both as personal skills so I can use them across my projects.
+Include all files and subdirectories belonging to each skill.
+
+If either personal skill is already installed, check for local
+customizations before updating it. If you find any or cannot tell
+whether a change is mine, leave that skill untouched and ask me how
+to proceed. Wait for my answer before changing it.
+
+Verify the installation and tell me how to use the skills.
+```
+
+<a name="using-the-command-line"></a>
+
+### 3.2. Using the command line
+
+The **Continuous Assurance** plugin includes both skills. Run the command for your assistant in a terminal to install the plugin from this repository’s `main` branch. Run it again to update the plugin.
+
+#### Claude Code
+
+This command requires [Claude Code 2.1.292 or later](https://code.claude.com/docs/en/plugins/install#add-and-install-from-your-shell).
 
 ```sh
 claude plugin install continuous-assurance --marketplace hirendra-rathor/continuous-assurance && claude plugin marketplace update continuous-assurance-plugins && claude plugin update continuous-assurance@continuous-assurance-plugins --scope user
 ```
 
-Start a new session or run `/reload-plugins` in your current session. Type `/design-proposal` or `/explore-design` and select the matching skill from the command menu. If the name appears more than once, choose the entry with the `continuous-assurance:` prefix.
-
-### Codex CLI
+#### Codex
 
 ```sh
 codex plugin marketplace add hirendra-rathor/continuous-assurance && codex plugin marketplace upgrade continuous-assurance-plugins && codex plugin add continuous-assurance@continuous-assurance-plugins
 ```
 
-In a new session, type `$` and search for `design-proposal` or `explore-design` in the skill picker. If a name appears more than once, choose the entry with the `continuous-assurance:` prefix.
+<a name="using-the-skills"></a>
+<a name="33-using-the-skills"></a>
 
-### Install from a Git tag
+## 4. Using the skills
 
-To pin the plugin to a release when you first add the marketplace, replace `TAG_NAME` in the command for your assistant. Skills-only plugin releases use tags of the form `skills-plugin-v<version>`. You can also use any tag that contains the [marketplace catalog](.claude-plugin/marketplace.json).
+Start a new session in your project. If you installed or updated the plugin in Claude Code, you can also run `/reload-plugins` in your current session.
 
-**Claude Code**
+Type `/` in Claude Code or `$` in Codex to search for a skill.
 
-```sh
-claude plugin install continuous-assurance --marketplace "hirendra-rathor/continuous-assurance#TAG_NAME"
-```
+- If your assistant installed the skills for you, choose the short name shown in the table.
+- If you used the command line or your assistant found an existing plugin installation, choose the name with the `continuous-assurance:` prefix, such as `continuous-assurance:design-proposal`.
 
-**Codex CLI**
+| Skill | Claude Code | Codex | Example request for Reading Shelf |
+| --- | --- | --- | --- |
+| Design Proposal | `/design-proposal` | `$design-proposal` | Let readers tag articles and filter their library by tag. |
+| Explore Design | `/explore-design` | `$explore-design` | What happens when I save the same link twice? |
 
-```sh
-codex plugin marketplace add hirendra-rathor/continuous-assurance --ref TAG_NAME && codex plugin add continuous-assurance@continuous-assurance-plugins
-```
+<a name="try-the-skills-on-different-codebases"></a>
+<a name="4-try-the-skills-on-different-codebases"></a>
 
-## Try the skills on different codebases
+## 5. Try the skills on different codebases
+
+Once you’ve [installed the skills](#3-install-and-update-the-skills), you can try them on any of these projects.
 
 | Repository | Description | Walkthrough |
 | --- | --- | --- |
@@ -99,10 +153,19 @@ codex plugin marketplace add hirendra-rathor/continuous-assurance --ref TAG_NAME
 | [Movie Seats](https://github.com/hirendra-rathor/example-movie-seats) | A **booking service** whose JSON API lets clients hold a group of seats for a screening, then confirm or cancel the reservation. | [Walkthrough](https://hirendra-rathor.github.io/examples/movie-seats/) |
 | [Retry Kit](https://github.com/hirendra-rathor/example-retry-kit) | A **Python library** that lets callers choose which exceptions trigger a retry, how many attempts to allow, and how long to wait between attempts. | [Walkthrough](https://hirendra-rathor.github.io/examples/retry-kit/) |
 
+<a name="understand-the-design-method"></a>
+<a name="5-understand-the-design-method"></a>
+
+## 6. Understand the design method
+
+Both skills use the six perspectives shown below. They give developers, architects, and reviewers a shared vocabulary for following a user’s requirement through the system to a test that checks it. To better understand the design methodology, read [Enforcing Design Methodology with Coding Assistants](https://hirendra-rathor.github.io/articles/enforcing-design-methodology-with-coding-assistants/).
+
+![Six perspectives for planning and review, from the intentions and rules behind a capability to the components, interfaces, and state that support it and the tests that verify it.](assets/design-methodology.svg)
+
 ## Privacy and support
 
-For help with the plugin, use [GitHub Issues](https://github.com/hirendra-rathor/continuous-assurance/issues). The [plugin privacy policy](plugins/continuous-assurance/PRIVACY.md) explains how your project files and support requests are handled.
+For help, [open a GitHub issue](https://github.com/hirendra-rathor/continuous-assurance/issues). The [privacy policy](plugins/continuous-assurance/PRIVACY.md) explains how your project files and support requests are handled.
 
 ## License
 
-The skills are distributed under the MIT License. See `LICENSE`.
+The skills are distributed under the [MIT License](LICENSE).
