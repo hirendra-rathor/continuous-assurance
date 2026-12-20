@@ -4,16 +4,18 @@ flowchart LR
     cli -->|version| versions["Installed package and recorded source,<br/>Semantic Areas, Corpus Layout, and modeler revision"]
     cli -->|--version| package["Package release only"]
     cli -->|upgrade| origin["Check environment and installed origin"]
-    origin -->|recognized Git repository| advertised["Verify the advertised main branch commit<br/>before running pip"]
-    advertised -->|verified commit| replacement["Replace project from the verified commit<br/>without reinstalling dependencies"]
+    origin -->|Git or --dev| advertised["Verify the advertised main branch commit<br/>before running pip"]
+    advertised -->|apply| replacement["Replace project from the verified commit<br/>without reinstalling dependencies"]
     advertised -->|unavailable| unavailable
     replacement --> upgrade["Verify the installed Git commit matches selection<br/>Reconcile dependencies from that same commit"]
-    origin -->|package-index installation| discovery["Read approved release manifest<br/>Stage and verify compatible PyPI wheels"]
-    discovery -->|complete dependency set| release["Install offline from the verified wheels<br/>Reconcile the release pins"]
+    origin -->|package or --version| discovery["Ask this environment's pip to find a wheel<br/>using its configured sources"]
+    discovery -->|apply| release["Upgrade the package and dependencies<br/>eagerly from compatible wheels"]
     discovery -->|unavailable| unavailable["Report failure before changing the installation"]
+    advertised -->|--check| preview["Show pip's dry run<br/>Skip installation and assistant refresh"]
+    discovery -->|--check| preview
     origin -->|unknown origin or unsuitable environment| rejected["Stop before installation"]
     upgrade --> verified["Verify installed version, origin<br/>and CLI startup in fresh processes"]
-    release --> verified
+    release -->|package, dependencies or no changes| verified
     verified --> refresh["New runtime updates configured assistants<br/>Report each result and retry command"]
     cli -->|associate-model| registry["Validate model and register its directory for the clone"]
     cli -->|browse| explorer["Design Explorer loopback server"]

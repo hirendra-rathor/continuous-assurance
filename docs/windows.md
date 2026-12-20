@@ -189,13 +189,14 @@ set "PIP_CONFIG_FILE=NUL"
 "%VIRTUAL_ENV%\Scripts\python.exe" -I -m continuous_assurance setup --refresh
 ```
 
-For an installation from the package index, run `ca upgrade` from the project
-you are modeling. Use `ca upgrade --version VERSION` to select an approved
-release. The CLI verifies the release's pinned wheels before replacement, then
-refreshes the remembered profiles. If a file is in use, close the file holder
-and run the printed command in PowerShell. It uses the target environment's
-absolute interpreter and a private recovery directory containing the checked
-wheels and their hash pins. Development repair repeats the selected Git commit.
-Remove the displayed recovery directory after the command succeeds. If only a profile
-refresh failed, correct the reported settings and run `ca setup --refresh`.
+For a package installed by name, use `ca upgrade --check` to preview changes
+and `ca upgrade` to apply them. Use `--version VERSION` to select a release.
+Both commands use [pip’s configured package sources](install-skills.md#update-an-installation).
+If you set `PIP_CONFIG_FILE=NUL` for a manual installation, open a new Command
+Prompt and reactivate the environment so pip can read its `pip.ini` again.
+
+If a file is in use, close the process holding it. Run the printed repair
+commands in PowerShell with the same pip settings, continuing only after
+each succeeds. They use the environment’s absolute interpreter. If only a
+profile refresh failed, correct the reported settings and run `ca setup --refresh`.
 Run Doctor for the host you use and start a fresh assistant session.

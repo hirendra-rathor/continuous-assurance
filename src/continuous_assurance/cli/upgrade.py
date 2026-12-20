@@ -1,21 +1,18 @@
-"""Upgrade the running distribution from its index or recognized Git origin."""
+"""Preview or apply upgrades with this interpreter’s pip and configured package sources."""
 
 from __future__ import annotations
 
 import argparse
 from functools import partial
-from importlib import metadata
+from importlib import metadata, util
 import json
 import os
 from pathlib import Path
 import re
-import shlex
-import shutil
 import subprocess
 import sys
 import tempfile
 
-from continuous_assurance import managed_release
 from continuous_assurance.private_workspace import create_private_directory, private_directory
 from continuous_assurance.process_execution import OutputLimitError, run_bounded
 from continuous_assurance.process_executable import git_executable, windows_git_environment
@@ -23,12 +20,10 @@ from continuous_assurance.shell_commands import shell_command
 from .presentation import ArgumentParser, failure, render_refresh
 
 
-PYPI_INDEX = "https://pypi.org/simple/"
-VERSION_PATTERN = managed_release.VERSION_PATTERN
-
-
-class UnmanagedInstallation(ValueError):
-    """An origin that requires an explicitly selected replacement environment."""
+VERSION_PATTERN = (r"v?(?:[0-9]+!)?[0-9]+(?:\.[0-9]+)*"
+                   r"(?:[-_.]?(?:alpha|beta|preview|pre|rc|a|b|c)[-_.]?[0-9]*)?"
+                   r"(?:(?:-[0-9]+)|(?:[-_.]?(?:post|rev|r)[-_.]?[0-9]*))?"
+                   r"(?:[-_.]?dev[-_.]?[0-9]*)?(?:\+[a-z0-9]+(?:[-_.][a-z0-9]+)*)?")
 
 
 def release_version(value):
@@ -49,7 +44,7 @@ def installed_distribution():
     raise metadata.PackageNotFoundError(name)
 
 
-def release_urls():
+def git_source():
     """Use the source published in this installation's package metadata."""
     entries = installed_distribution().metadata.get_all("Project-URL", [])
     source = next((url.strip() for entry in entries
@@ -57,8 +52,7 @@ def release_urls():
                    if separator and label.strip() == "Source"), None)
     if source is None or not re.fullmatch(r"https://github.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", source):
         raise ValueError("Installed package metadata must name a GitHub Source URL. Reinstall the package.")
-    installer = source.replace("https://github.com/", "https://raw.githubusercontent.com/", 1) + "/main/install.sh"
-    return source, installer
+    return source
 
 
 def read_origin(recorded):
@@ -70,7 +64,7 @@ def read_origin(recorded):
             raise ValueError("Expected an origin object")
         return origin
     except ValueError as exc:
-        raise UnmanagedInstallation("Cannot read installation metadata.") from exc
+        raise ValueError("Cannot read installation metadata.") from exc
 
 
 def powershell_command(arguments):
@@ -79,37 +73,17 @@ def powershell_command(arguments):
     return "& " + " ".join("'" + str(arg).translate(quotes) + "'" for arg in arguments)
 
 
-def replacement_environment(installer_url, version=None):
-    """Offer a concrete unused sibling directory without changing the old runtime."""
-    current = Path(sys.prefix)
-    destination = current.with_name(current.name + "-release")
-    number = 2
-    while destination.exists() or destination.is_symlink():
-        destination = current.with_name(f"{current.name}-release-{number}")
-        number += 1
-    if os.name == "nt":
-        directory = create_private_directory(prefix="ca-replacement-")
-        helper = directory / "managed_release.py"
-        shutil.copyfile(managed_release.__file__, helper)
-        target = destination / "Scripts/python.exe"
-        command = [sys.executable, "-I", str(helper), str(target), "--new"]
-        if version:
-            command += ["--version", version]
-        return ("Install a verified release in a separate virtual environment. Run in PowerShell:\n  "
-                + powershell_command(command) + "\nThen run the new environment's ca setup for your assistant."
-                + f" After success, remove the temporary folder {directory}.")
-    selection = f" --version {shlex.quote(version)}" if version else ""
-    command = f"curl -fsSL {installer_url} | CA_RUNTIME={shlex.quote(str(destination))} sh -s --{selection}"
-    return ("Install a release from PyPI into a separate virtual environment:\n  " + command
-            + "\n\nThen follow the installer's activation and assistant setup instructions.")
-
-
 def check_installation():
     """Fail before mutation when this command cannot own the installation."""
     if sys.prefix == sys.base_prefix:
         raise ValueError("Run ca upgrade from a virtual environment; system Python cannot be upgraded this way.")
     installed = installed_distribution()
-    origin = read_origin(installed.read_text("direct_url.json"))
+    recorded = installed.read_text("direct_url.json")
+    # Distribution.read_text also returns None for some unreadable files.
+    if recorded is None and any(path.name == "direct_url.json" and path.parent.name.endswith(".dist-info")
+                                for path in installed.files or ()):
+        raise ValueError("Cannot read installation metadata.")
+    origin = read_origin(recorded)
     if origin is not None and isinstance(origin.get("dir_info"), dict) and origin["dir_info"].get("editable"):
         raise ValueError("This is an editable development installation. Update its source checkout instead.")
     if not Path(installed.locate_file("")).resolve().is_relative_to(Path(sys.prefix).resolve()):
@@ -122,7 +96,7 @@ def source_commit(origin, source):
     if not isinstance(origin, dict) or origin.get("url") not in (source, source + ".git"):
         return None
     vcs = origin.get("vcs_info")
-    if not isinstance(vcs, dict) or vcs.get("vcs") != "git":
+    if "archive_info" in origin or "dir_info" in origin or not isinstance(vcs, dict) or vcs.get("vcs") != "git":
         return None
     commit = vcs.get("commit_id")
     if isinstance(commit, str) and re.fullmatch(r"[0-9a-fA-F]{40}|[0-9a-fA-F]{64}", commit):
@@ -170,10 +144,11 @@ def installed_state(cwd):
 
 
 def run_package_command(command, *, env=None, cwd=None, verbose=False):
-    """Keep routine pip output quiet and retain full failure details for repair."""
+    """Keep private index URLs out of verbose output, diagnostics and retained logs."""
     result = subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True,
                             text=True, errors="replace", env=env, cwd=cwd)
     output = (result.stdout or "") + (result.stderr or "")
+    output = re.sub(r"(?i)\b[\w+.-]+://\S+", "[URL omitted]", output)
     if verbose and output:
         print(output, end="" if output.endswith("\n") else "\n", file=sys.stderr)
     if result.returncode:
@@ -217,33 +192,71 @@ def windows_pip_temp(prefix):
     return str(directory)
 
 
-def windows_repair(staging, env, git_requirement):
-    # A failed pip replacement can remove the running package. The stdlib-only
-    # repair program and the verified wheel set survive independently of it.
-    directory = create_private_directory(prefix="ca-repair-")
-    members = ["managed_release.py"]
-    if not git_requirement:
-        members += ["wheels", "requirements.txt", "project.txt"]
-    for member in members:
-        shutil.move(str(staging / member), directory / member)
-    plan = {"python": sys.executable, "git_requirement": git_requirement,
-            "git_path": env.get("PATH") if git_requirement else None, "index": PYPI_INDEX}
-    (directory / "repair.json").write_text(json.dumps(plan), encoding="utf-8")
-    command = [sys.executable, "-I", str(directory / "managed_release.py"), sys.executable, "--repair"]
-    return ("\n\nClose assistant sessions, Browse and other processes using this environment. "
-            "Run the repair in PowerShell:\n  " + powershell_command(command)
-            + f"\nAfter repair and profile refresh succeed, remove the temporary folder {directory}.")
+def check_pip_settings(pip, directory, env):
+    """Reject pip settings that redirect the installation or simulate success."""
+    # Keep this inspection on the running interpreter even if pip selects another
+    # Python. Never echo or log the configuration, which can contain credentials.
+    result = subprocess.run([*pip, "--python=", "config", "list", "--log", os.devnull],
+                            env=dict(env, PIP_QUIET="0"), cwd=directory,
+                            stdin=subprocess.DEVNULL, capture_output=True, text=True, errors="replace")
+    if result.returncode:
+        raise ValueError("Cannot read pip configuration. Check this environment's pip settings.")
+    for line in result.stdout.splitlines():
+        name, _, value = line.partition("=")
+        section, _, option = name.partition(".")
+        if section not in (":env:", "global", "install") or value == "''":
+            continue
+        if option in ("user", "dry-run", "no-deps") and value.strip("'").lower() in ("0", "false", "no", "off"):
+            continue
+        if option in ("target", "prefix", "root", "python", "user", "dry-run", "no-deps", "requirement", "editable"):
+            raise ValueError(f"Disable pip's --{option} setting to upgrade this virtual environment.")
+
+
+def install_report(path):
+    """Read only distribution names and versions from pip's private installation report."""
+    try:
+        report = json.loads(path.read_bytes())
+        if report["version"] != "1" or not isinstance(report["install"], list):
+            raise ValueError
+        changes = {}
+        for item in report["install"]:
+            name = item["metadata"]["name"]
+            version = item["metadata"]["version"]
+            if not re.fullmatch(r"[A-Za-z0-9._-]+", name) or not re.fullmatch(VERSION_PATTERN, version, re.I):
+                raise ValueError
+            changes[re.sub(r"[-_.]+", "-", name).lower()] = version
+        return changes
+    except (OSError, KeyError, TypeError, ValueError) as exc:
+        raise ValueError("Cannot read the installation report. Use pip 23 or later.") from exc
+
+
+def recovery_commands(install, requirement, refresh):
+    """Use the same interpreter and pip settings even if ca can no longer start."""
+    commands = [
+        [*install, "--force-reinstall", "--no-deps", requirement],
+        [*install, requirement],
+        refresh,
+    ]
+    render = powershell_command if os.name == "nt" else shell_command
+    shell = " in PowerShell" if os.name == "nt" else ""
+    return ("\n\nClose assistant sessions and other processes using this environment. "
+            f"Run these commands{shell}, continuing only after each succeeds:\n  "
+            + "\n  ".join(render(command) for command in commands))
 
 
 def main(argv=None):
     parser = ArgumentParser(
         prog="ca upgrade",
-        description="Update the package and your configured coding assistants.",
-        epilog="Release installations use PyPI. Development installations use the main branch of the GitHub repository.\n\n"
+        description="Preview or apply updates to this virtual environment.",
+        epilog="Package upgrades use this environment's pip configuration. Git installations follow "
+               "the main branch of the GitHub repository.\n\n"
                "Before upgrading, finish Design Graph tasks and close assistant sessions and other ca commands using this installation.",
     )
-    parser.add_argument("--version", type=release_version, metavar="VERSION",
-                        help="Install a specific published release (PyPI installations only).")
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument("--version", type=release_version, metavar="VERSION",
+                           help="Select a release from the configured package sources.")
+    selection.add_argument("--dev", action="store_true", help="Install the development revision from GitHub main.")
+    parser.add_argument("--check", action="store_true", help="Preview changes without installing or refreshing assistants.")
     parser.add_argument("--verbose", action="store_true", help="Show package installer output and technical details.")
     options = parser.parse_args(argv)
     try:
@@ -257,120 +270,153 @@ def main(argv=None):
 def upgrade_environment(options, directory):
     try:
         previous_version, origin = check_installation()
-        source, installer_url = release_urls()
-        development = origin is not None
+        development = options.dev or (origin is not None and not options.version)
+        if development or origin is not None:
+            source = git_source()
+            if origin is not None and source_commit(origin, source) is None:
+                raise ValueError("Cannot upgrade this installation automatically. Use pip to update the original "
+                                 "local or unrecognized source, then run ca setup --refresh.")
         if development:
-            if source_commit(origin, source) is None:
-                raise UnmanagedInstallation("Cannot upgrade this installation automatically: its origin is a local file, "
-                                            "an unrecognized repository, or incomplete Git metadata.")
-            if options.version:
-                raise ValueError("--version applies to PyPI installations.\n\nTo update from the main branch of the GitHub repository:\n  ca upgrade")
             executable = git_executable(excluded_roots=(Path.cwd(),))
     except (OSError, ValueError, metadata.PackageNotFoundError) as exc:
-        detail = str(exc)
-        if isinstance(exc, UnmanagedInstallation):
-            try:
-                _, installer_url = release_urls()
-            except (OSError, ValueError, metadata.PackageNotFoundError):
-                pass  # Do not invent an installer URL when package metadata cannot supply it.
-            else:
-                detail += "\n\n" + replacement_environment(installer_url, options.version)
-        failure("Cannot start the upgrade.", detail)
+        failure("Cannot start the upgrade.", str(exc))
         return 2
 
     python = [sys.executable, "-I", "-m"]
-    # Remove pip options for build-dependency subprocesses too. --isolated
-    # alone only controls the outer pip invocation; /dev/null disables config.
-    pip = [*python, "pip", "--isolated", "--disable-pip-version-check"]
-    pip_env = managed_release.pip_environment()
-    run = partial(run_package_command, cwd=directory)
-    if development and os.name == "nt":
-        pip_env = windows_git_environment(pip_env, executable, (Path.cwd(),))
-        for key in ("GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_CONFIG"):
-            pip_env.pop(key, None)
-    install = [*pip, "install", "--require-virtualenv", "--index-url", PYPI_INDEX]
+    refresh = [*python, "continuous_assurance", "setup", "--refresh"]
+    pip = [*python, "pip", "--disable-pip-version-check"]
+    install = [*pip, "install", "--require-virtualenv"]
+    env = os.environ.copy()
+    if env.get("PIP_CONFIG_FILE") and env["PIP_CONFIG_FILE"] != os.devnull:
+        # pip runs outside the caller's project, including for a relative config path.
+        env["PIP_CONFIG_FILE"] = os.path.abspath(env["PIP_CONFIG_FILE"])
+    run = partial(run_package_command, cwd=directory, env=env, verbose=options.verbose)
     print(f"Package version: {previous_version}", flush=True)
     print(f"Checking the main branch of the GitHub repository:\n  {source}" if development else
-          f"Checking for updates: {PYPI_INDEX}", flush=True)
+          "Checking the package sources configured for pip.", flush=True)
     if options.version:
         print(f"Requested version: {options.version}", flush=True)
-    commit = None
     package_started = False
+    changes = {}
     try:
-        if not development:
-            selected = managed_release.prepare(sys.executable, directory, options.version, index=PYPI_INDEX,
-                                               env=pip_env, run=run_package_command, verbose=options.verbose,
-                                               current_version=previous_version)
-        if os.name == "nt":
-            # A cross-volume pip stash would copy then unlink the active ca.exe.
-            # Pass these only to pip, including any build subprocesses it starts.
-            temp = windows_pip_temp(sys.prefix)
-            pip_env.update(TMPDIR=temp, TEMP=temp, TMP=temp)
-            shutil.copyfile(managed_release.__file__, directory / "managed_release.py")
         if development:
             commit = verified_main_commit(source, executable)
-        available = subprocess.run([*pip, "--version"], capture_output=True, stdin=subprocess.DEVNULL,
-                                   env=pip_env, cwd=directory)
-        if available.returncode:
-            run([*python, "ensurepip", "--default-pip"], env=pip_env, verbose=options.verbose)
-        if development:
             requirement = f"continuous-assurance @ git+{source}.git@{commit}"
-            package_started = True
-            print("Installing the latest development revision...", flush=True)
-            run([*install, "--force-reinstall", "--no-deps", requirement], env=pip_env, verbose=options.verbose)
+            if os.name == "nt":
+                env.update(windows_git_environment(env, executable, (Path.cwd(),)))
+            for key in ("GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_CONFIG"):
+                env.pop(key, None)
+        else:
+            requirement = "continuous-assurance" + (f"=={options.version}" if options.version else "")
+            install += ["--upgrade", "--upgrade-strategy", "eager", "--only-binary=:all:"]
+
+        if util.find_spec("pip") is None:
+            if options.check:
+                raise ValueError("Preview requires pip. Run python -m ensurepip --default-pip first.")
+            run([*python, "ensurepip", "--default-pip"])
+        check_pip_settings(pip, directory, env)
+        report = directory / "install.json"
+        if not development:
+            # pip can accept the installed copy even if every index is offline.
+            # Check availability separately so the actual plan sees installed packages.
+            probe = directory / "wheel.json"
+            run([*install, "--dry-run", "--ignore-installed", "--no-deps", "--report", str(probe), requirement])
+            selected = install_report(probe).get("continuous-assurance")
+            if not selected:
+                raise ValueError("Pip could not find a compatible Continuous Assurance wheel.")
+        if options.check:
+            run([*install, "--dry-run", "--report", str(report), requirement])
+            changes = install_report(report)
+            if development:
+                print(f"Would replace Continuous Assurance from Git commit {commit}.")
+            elif origin is not None:
+                changes["continuous-assurance"] = selected
+            if changes:
+                print("Would install " + ", ".join(f"{name} {version}" for name, version in changes.items()))
+            elif not development:
+                print("Package and dependencies are already up to date.")
+            return 0
+
+        if os.name == "nt":
+            temp = windows_pip_temp(sys.prefix)
+            env.update(TMPDIR=temp, TEMP=temp, TMP=temp)
+        package_started = True
+        # A Git build and a release can have the same version. Replace only the
+        # project when changing source or revision, then let pip handle dependencies.
+        if development or origin is not None:
+            run([*install, "--force-reinstall", "--no-deps", requirement])
+        if development:
             _, replaced_origin = installed_state(directory)
             if source_commit(replaced_origin, source) != commit:
                 raise ValueError("The installed package does not match the verified main commit.")
-            run([*install, requirement], env=pip_env, verbose=options.verbose)
+            run([*install, requirement])
         else:
-            package_started = True
-            print(f"Installing verified release {selected}...", flush=True)
-            run([*pip, "install", "--require-virtualenv", *managed_release.offline_args(directory)],
-                env=pip_env, verbose=options.verbose)
+            run([*install, "--report", str(report), requirement])
+            changes = install_report(report)
+            if origin is not None:
+                changes["continuous-assurance"] = selected
         version, current_origin = installed_state(directory)
-        if not development and version != selected:
-            raise ValueError(f"Expected release {selected}, found {version}.")
         if development and source_commit(current_origin, source) != commit:
             raise ValueError("The installed Git commit changed during dependency reconciliation.")
-        if not development and current_origin is not None:
-            raise ValueError("The installed package does not have package-index installation metadata.")
+        if not development:
+            if options.version and version != selected:
+                raise ValueError("Installed version does not match the selected wheel.")
+            if version != changes.get("continuous-assurance", previous_version):
+                raise ValueError("Installed version does not match pip's installation report.")
+            if current_origin is not None:
+                raise ValueError("The installed package does not have package-index installation metadata.")
         reported = subprocess.run([*python, "continuous_assurance", "--version"], check=True,
                                   stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, text=True, cwd=directory).stdout.strip()
         if reported != version:
             raise ValueError("The installed command and package metadata report different versions.")
     except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError, KeyboardInterrupt) as exc:
-        cancelled = isinstance(exc, KeyboardInterrupt)
-        title = "Upgrade cancelled." if cancelled else "Upgrade did not complete."
-        detail = ("Package installation may be incomplete." if package_started else
-                  "The package was not changed.")
-        if not cancelled:
-            detail += "\n" + str(exc)
-        if package_started and os.name == "nt":
-            detail += windows_repair(directory, pip_env, requirement if development else None)
-        elif package_started:
-            selection = " --dev" if development else (f" --version {shlex.quote(options.version)}" if options.version else "")
-            recovery = (f"curl -fsSL {installer_url} | CA_RUNTIME={shlex.quote(sys.prefix)} "
-                        f"sh -s --{selection}")
-            recovery += " && " + shlex.join([*python, "continuous_assurance", "setup", "--refresh"])
-            detail += "\n\nRerun the installer, then refresh this installation's assistant setup:\n  " + recovery
-        else:
-            retry = ["ca", "upgrade"]
-            if options.version:
-                retry += ["--version", options.version]
-            heading = "To try again, run in PowerShell" if os.name == "nt" else "To try again"
-            detail += "\n\n" + heading + ":\n  " + (powershell_command([*python, "continuous_assurance", *retry[1:]])
-                                                   if os.name == "nt" else shell_command(retry))
-        failure(title, detail)
-        return 130 if cancelled else 2
-    if not development and version == previous_version:
-        status = "already installed" if options.version else "already up to date"
-        print(f"\nPackage version {version} is {status}.", flush=True)
+        repair = recovery_commands(install, requirement, refresh) if package_started else None
+        return report_failure(exc, options, python, repair)
+
+    if version != previous_version:
+        print(f"\nUpdated package: {previous_version} to {version}.")
+    elif development or "continuous-assurance" in changes:
+        print(f"\nReinstalled package version {version}.")
+    elif changes:
+        print(f"\nPackage version {version} is unchanged.")
     else:
-        print(f"\nUpdated package: {previous_version} to {version}.", flush=True)
+        print(f"\nPackage version {version} and dependencies are already up to date.")
     if development:
-        print(f"Git commit: {commit}", flush=True)
+        print(f"Git commit: {commit}")
+    else:
+        for name, number in changes.items():
+            if name != "continuous-assurance":
+                print(f"Installed dependency: {name} {number}")
     print(flush=True)
-    retry = [*python, "continuous_assurance", "setup", "--refresh"]
+    return refresh_assistants(refresh, directory, options.verbose, development or bool(changes))
+
+
+def report_failure(exc, options, python, repair):
+    cancelled = isinstance(exc, KeyboardInterrupt)
+    title = "Upgrade cancelled." if cancelled else "Upgrade did not complete."
+    detail = ("Package installation may be incomplete." if repair else
+              "The package was not changed.")
+    if not cancelled:
+        detail += "\n" + str(exc)
+    if repair:
+        detail += repair
+    else:
+        retry = ["upgrade"]
+        if options.check:
+            retry.append("--check")
+        if options.dev:
+            retry.append("--dev")
+        if options.version:
+            retry += ["--version", options.version]
+        if os.name == "nt":
+            detail += "\n\nTo try again, run in PowerShell:\n  " + powershell_command([*python, "continuous_assurance", *retry])
+        else:
+            detail += "\n\nTo try again:\n  " + shell_command(["ca", *retry])
+    failure(title, detail)
+    return 130 if cancelled else 2
+
+
+def refresh_assistants(retry, directory, verbose, changed):
     retry_command = powershell_command(retry) if os.name == "nt" else shell_command(retry)
     try:
         result = subprocess.run([*retry, "--format", "json"],
@@ -379,8 +425,7 @@ def upgrade_environment(options, directory):
             raise ValueError("Assistant setup returned no result.")
         if result.stdout and result.returncode in (0, 2):
             report = json.loads(result.stdout)
-            render_refresh(report, verbose=options.verbose,
-                           package_changed=development or version != previous_version)
+            render_refresh(report, verbose=verbose, package_changed=changed)
         if result.returncode:
             if result.returncode == 2:
                 print("\nThe package update is complete. Assistant setup needs attention; "

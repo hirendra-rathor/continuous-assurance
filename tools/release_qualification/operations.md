@@ -172,8 +172,9 @@ the new release separately. No assistant application or model construction runs.
 
 Both candidate and predecessor wheels are downloaded and recorded. Manual routes
 install those files and resolve dependencies from PyPI. The public shell installer
-and `ca upgrade` use production PyPI; their routes remain pending when either
-required release is selected from TestPyPI. A complete manual route does not
+uses production PyPI. The qualification sandbox uses pip’s default index for
+`ca upgrade`, so both routes require production PyPI. They remain pending
+when either required release is selected from TestPyPI. A complete manual route does not
 satisfy a pending public route. The downloaded installer script and its hash are
 retained because the documented URL follows the repository's main branch.
 
