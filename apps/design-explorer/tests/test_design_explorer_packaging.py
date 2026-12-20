@@ -180,10 +180,8 @@ sys.path.insert(0, installed)
 import tools
 assert tools.EXTERNAL_PACKAGE == "unrelated-distribution"
 from continuous_assurance._tools import runtime_checks, skill_packages
-from continuous_assurance.cli.upgrade import release_urls
-repository_url, installer_url = release_urls()
-assert repository_url == "https://github.com/hirendra-rathor/continuous-assurance"
-assert installer_url == "https://raw.githubusercontent.com/hirendra-rathor/continuous-assurance/main/install.sh"
+from continuous_assurance.cli.upgrade import git_source
+assert git_source() == "https://github.com/hirendra-rathor/continuous-assurance"
 from continuous_assurance_design_explorer.config import DesignExplorerConfig
 from continuous_assurance_design_explorer.resources import RESOURCE_ROOT
 from continuous_assurance_design_explorer.runtime import DesignExplorerRuntime
