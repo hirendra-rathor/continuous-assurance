@@ -52,14 +52,13 @@ SDK update. Its JWT and OpenTelemetry dependencies ship with the SDK, although
 the stdio transport does not accept HTTP authorization or trace headers.
 [Markdown adapter requirements](src/continuous_assurance/source_markdown/design.md)
 
-The development renderer uses Mermaid 11 and Puppeteer 25. Mermaid 11 requires
-KaTeX 0.16, which is affected when another component has already polluted the
-JavaScript prototype. The upstream fix first shipped in KaTeX 0.18.2. The
-renderer uses strict Mermaid configuration and sanitizes the resulting SVG.
-Qualify interactive state nodes and transitions before switching to Mermaid 12,
-whose state SVG did not pass the browser adapter check. Run
-`make validate-mermaid-render` with the candidate lock.
-[KaTeX maintainer advisory](https://github.com/KaTeX/KaTeX/security/advisories/GHSA-238p-pmpm-9mq7)
+When updating the [renderer dependencies](package.json), check that the
+[lockfile](package-lock.json) retains the
+[KaTeX security fix](https://github.com/KaTeX/KaTeX/security/advisories/GHSA-238p-pmpm-9mq7).
+Install the candidate lockfile with `npm ci` and run `make validate-mermaid-render`.
+The browser check covers state diagrams with both labeled and unlabeled
+transitions. A change in how Mermaid represents empty labels can leave the
+diagram visible while disabling node and transition selection.
 
 ## Validation Checkpoints
 

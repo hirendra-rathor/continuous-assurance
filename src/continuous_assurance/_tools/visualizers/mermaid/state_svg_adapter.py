@@ -325,16 +325,22 @@ def _state_edges(
             )
 
         paths: list[ET.Element] = []
-        wrappers: list[ET.Element] = []
-        texts: list[str] = []
+        label_ids: list[str] = []
+        label_dom_id = ""
+        rendered_label = ""
         for segment, render_id in enumerate(render_ids):
             path = transition_paths.get(render_id)
             if path is None:
                 raise MermaidRenderError(
                     f"Mermaid state transition {ordinal} is missing rendered segment {render_id!r}"
                 )
+            paths.append(path)
+            mapped_render_ids.add(render_id)
             label_element = label_elements.get(render_id)
             if label_element is None:
+                # Mermaid 12 omits the label group for an unlabeled transition.
+                if not transition.label:
+                    continue
                 raise MermaidRenderError(
                     f"Mermaid state transition {ordinal} has no rendered label handle"
                 )
@@ -351,31 +357,21 @@ def _state_edges(
                     )
                 wrapper.set("id", candidate)
                 existing_ids.add(candidate)
-            paths.append(path)
-            wrappers.append(wrapper)
+            wrapper_id = wrapper.get("id", "")
+            label_ids.append(wrapper_id)
             text = _element_text(label_element)
-            if text:
-                texts.append(text)
-            mapped_render_ids.add(render_id)
+            if text and rendered_label and text != rendered_label:
+                raise MermaidRenderError(
+                    f"Mermaid state transition {ordinal} has inconsistent rendered labels"
+                )
+            if not label_dom_id or (text and not rendered_label):
+                label_dom_id = wrapper_id
+                rendered_label = text
 
-        distinct_texts = set(texts)
-        if len(distinct_texts) > 1:
-            raise MermaidRenderError(
-                f"Mermaid state transition {ordinal} has inconsistent rendered labels"
-            )
-        rendered_label = texts[0] if texts else ""
         if _normalized_text(transition.label) != _normalized_text(rendered_label):
             raise MermaidRenderError(
                 f"Mermaid state transition {ordinal} label does not match its source"
             )
-        label_wrapper = next(
-            (
-                wrapper
-                for wrapper, render_id in zip(wrappers, render_ids, strict=True)
-                if _element_text(label_elements[render_id])
-            ),
-            wrappers[0],
-        )
         edges.append(
             {
                 "id": f"state-edge-{ordinal}",
@@ -383,8 +379,8 @@ def _state_edges(
                 "dom_ids": [path.get("id", "") for path in paths],
                 "render_id": render_ids[0],
                 "render_ids": render_ids,
-                "label_dom_id": label_wrapper.get("id", ""),
-                "label_dom_ids": [wrapper.get("id", "") for wrapper in wrappers],
+                "label_dom_id": label_dom_id,
+                "label_dom_ids": label_ids,
                 "source": transition.source,
                 "target": transition.target,
                 "label": rendered_label,
