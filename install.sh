@@ -78,12 +78,15 @@ def install(*args):
     if result.returncode:
         with tempfile.NamedTemporaryFile(mode="w", prefix="ca-install-", suffix=".log", delete=False) as log:
             log.write(shlex.join(command) + "\n" + output)
-        errors = [line.strip() for line in output.splitlines() if line.lstrip().startswith("ERROR:")]
-        print("\n".join(errors[-3:]) or "Package installation failed.", file=sys.stderr)
+        if verbose != "true":
+            # pip can report a connection error as a warning before "no matching distribution".
+            diagnostics = [line.strip() for line in output.splitlines()
+                           if line.lstrip().startswith(("WARNING:", "ERROR:"))]
+            print("\n".join(diagnostics[-4:]) or "Package installation failed.", file=sys.stderr)
         print("Details: " + log.name, file=sys.stderr)
         if "--dry-run" in args:
-            sys.exit("pip could not select a compatible stable release from PyPI. Check the error above. "
-                     "Use --version to select a published prerelease or --dev for GitHub main.")
+            sys.exit("pip could not select a compatible stable release from PyPI. "
+                     "Check index access and wheel compatibility before retrying.")
         sys.exit("The environment may have changed. Correct the reported error and rerun the installer.")
     return result.stdout
 
@@ -96,11 +99,17 @@ def verify_commit():
         sys.exit("The installed package does not match the verified main commit.")
 
 
-def starts(version):
+def startup_error(version):
     try:
-        return subprocess.check_output([cli, "--version"], text=True, stderr=subprocess.DEVNULL).strip() == version
-    except (OSError, subprocess.CalledProcessError):
-        return False
+        result = subprocess.run([cli, "--version"], capture_output=True, text=True, errors="replace")
+    except OSError as exc:
+        return f"Cannot start ca --version. {exc}"
+    if result.returncode:
+        detail = result.stderr.strip() or result.stdout.strip()
+        return f"ca --version exited with status {result.returncode}.\n{detail}".rstrip()
+    if result.stdout.strip() != version:
+        return f"ca --version reported {result.stdout.strip()!r}. Expected {version}."
+    return None
 
 
 def install_release(current, direct):
@@ -126,7 +135,7 @@ def install_release(current, direct):
                      f"Use --version {selected} to install it explicitly.")
 
     requirement = f"{project}=={selected}"
-    if current and Version(current) == selected and (direct or not starts(current)):
+    if current and Version(current) == selected and (direct or startup_error(current)):
         # pip otherwise keeps same-version Git builds and broken launchers.
         print(f"Reinstalling Continuous Assurance {selected}.", flush=True)
         install(wheels, "--force-reinstall", "--no-deps", requirement)
@@ -140,7 +149,8 @@ current, direct = existing_installation()
 if subprocess.call([sys.executable, "-I", "-m", "pip", "--version"], env=env,
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL):
     if subprocess.call([sys.executable, "-I", "-m", "ensurepip", "--default-pip"], env=env):
-        sys.exit("Could not prepare pip in the selected environment.")
+        sys.exit("Could not prepare pip. Check ensurepip support (python3-venv on Debian/Ubuntu) "
+                 "and rerun the installer with the same CA_RUNTIME.")
 if commit:
     print(f"GitHub repository: {repository.removesuffix('.git')}\nBranch: main\nGit commit: {commit}", flush=True)
     requirement = f"{project} @ git+{repository}@{commit}"
@@ -152,8 +162,8 @@ else:
     print(f"Package index: {index}", flush=True)
     install_release(current, direct)
 version = distribution(project).version
-if not starts(version):
-    sys.exit(f"The installed ca command could not report version {version}.")
+if error := startup_error(version):
+    sys.exit(error)
 print(f"Installed Continuous Assurance {version}.")
 print("\nInstallation complete. To use ca in this terminal, run:")
 print(". " + shlex.quote(str(cli.with_name("activate"))))
@@ -258,8 +268,9 @@ print(search)
             fail "The environment's Python is missing or not executable: $ca_runtime/bin/python. Its base Python may have been removed. Restore the base interpreter, or move this environment aside and rerun the installer with the same CA_RUNTIME to recreate it."
     else
         printf 'Creating virtual environment: %s\n' "$ca_runtime"
-        "$ca_python" -I -m venv "$ca_runtime" ||
-            fail "Could not create $ca_runtime. Check venv and ensurepip support (python3-venv on Debian/Ubuntu) and retry with an unused CA_RUNTIME."
+        # Finish creating the activation scripts before the retryable ensurepip step.
+        "$ca_python" -I -m venv --without-pip "$ca_runtime" ||
+            fail "Could not create $ca_runtime. Check venv support and retry with an unused CA_RUNTIME."
     fi
     ca_python=$ca_runtime/bin/python
     "$ca_python" -I -c '

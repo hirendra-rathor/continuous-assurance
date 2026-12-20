@@ -61,12 +61,15 @@ certificate settings. For a private index or custom network settings, use
 [manual installation](#manual-installation).
 
 If installation fails, check the reported error or use `--verbose` for pip
-output. A failed attempt can leave a new environment or a partial installation.
-Correct the problem and rerun the installer in the same environment. If the
-selected package is already installed but `ca` cannot start, the installer
-reinstalls that package. Choose another destination if the directory is
-occupied by something other than a virtual environment or contains an
-editable Continuous Assurance installation.
+output. The installer creates the activation scripts before preparing pip.
+If `ensurepip` or a package download fails, correct the problem and rerun the
+installer with the same destination. If the selected package is already
+installed but `ca` cannot start, the installer reinstalls that package.
+
+The installer preserves an existing environment that lacks `bin/activate`.
+Restore the activation script or select another `CA_RUNTIME`. Also choose
+another destination if the directory is occupied by something other than a
+virtual environment or contains an editable Continuous Assurance installation.
 
 Development installation and upgrade exclude Git under the current directory.
 Doctor applies the same rule when it needs an installed `uv` to check an

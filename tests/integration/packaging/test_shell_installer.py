@@ -239,8 +239,8 @@ def installation(tmp_path):
 
     publish()
 
-    def install(*args, cwd=tmp_path):
-        script = (REPOSITORY / "install.sh").read_text().replace(
+    def install(*args, cwd=tmp_path, installer=REPOSITORY / "install.sh"):
+        script = installer.read_text().replace(
             "ca_index=https://pypi.org/simple/", "ca_index=" + index_url)
         return subprocess.run(["/bin/sh", "-s", "--", *args], input=script,
                               cwd=cwd, env=env, capture_output=True, text=True, timeout=120)
@@ -525,8 +525,32 @@ def test_rejects_unsuitable_destinations_without_replacing_them(installation, ki
         assert "move this environment aside" in result.stderr
         assert "same CA_RUNTIME" in result.stderr
         assert (runtime / "bin/python").is_symlink()
+    if kind == "missing-activation":
+        assert not (runtime / "bin/activate").exists()
+        assert not (runtime / "bin/pip").exists()
     assert sentinel.read_text() == "existing content"
     assert "Installation complete" not in result.stdout
+
+
+def test_failed_ensurepip_allows_retry_in_the_new_environment(installation, tmp_path):
+    _, env, _, install, _ = installation
+    runtime = Path(env["CA_RUNTIME"])
+    # Keep real venv creation and simulate an interpreter missing ensurepip on the first attempt.
+    unavailable = tmp_path / "missing-ensurepip.sh"
+    unavailable.write_text((REPOSITORY / "install.sh").read_text().replace(
+        '"ensurepip", "--default-pip"', '"missing_ensurepip", "--default-pip"'))
+    failed = install(installer=unavailable)
+    assert failed.returncode != 0
+    assert "Could not prepare pip" in failed.stderr and "same CA_RUNTIME" in failed.stderr
+    assert (runtime / "bin/activate").is_file()
+    assert not (runtime / "bin/ca").exists()
+    sentinel = runtime / "preserve-me"
+    sentinel.touch()
+    retry = install()
+    assert retry.returncode == 0, retry.stderr
+    assert "Creating virtual environment" not in retry.stdout
+    assert sentinel.is_file()
+    assert installed_state(runtime, env)["version"] == "0.9.0"
 
 
 def test_failed_download_reports_recovery_without_success(installation):
@@ -662,14 +686,27 @@ def test_release_requires_wheels_for_project_and_transitive_dependencies(install
     assert not (Path(env["CA_RUNTIME"]) / "bin/ca").exists()
 
 
-def test_installer_rejects_a_launcher_that_reports_another_version(installation):
+@pytest.mark.parametrize("fault,diagnostic", [
+    ("version", "ca --version reported '0.1'. Expected 0.9.0."),
+    ("import", "ImportError: missing CLI dependency"),
+    ("missing", "Cannot start ca --version"),
+])
+def test_installer_explains_final_startup_failure(installation, fault, diagnostic):
     source, _, _, install, publish = installation
     main = source / "main_template.py"
-    main.write_text(main.read_text().replace('print(version("continuous-assurance"))', 'print("0.1")'))
+    if fault == "version":
+        main.write_text(main.read_text().replace('print(version("continuous-assurance"))', 'print("0.1")'))
+    elif fault == "import":
+        main.write_text('raise ImportError("missing CLI dependency")\n' + main.read_text())
+    else:
+        backend = source / "backend.py"
+        backend.write_text(backend.read_text().replace("ca = continuous_assurance.main:run", ""))
     publish()
     result = install()
     assert result.returncode != 0
-    assert "could not report version 0.9.0" in result.stderr
+    assert diagnostic in result.stderr
+    if fault == "import":
+        assert "ca --version exited with status 1" in result.stderr
     assert "Installation complete" not in result.stdout
 
 
@@ -895,6 +932,7 @@ def test_release_installer_repairs_missing_files_without_replacing_dependencies(
     result = install(*options)
     assert result.returncode == 0, result.stdout + result.stderr
     assert "Reinstalling Continuous Assurance 0.9.0." in result.stdout
+    assert "Traceback" not in result.stderr and "Cannot start ca" not in result.stderr
     assert damaged.is_file()
     assert installed_state(runtime, env)["version"] == "0.9.0"
     assert kept.read_text() == "VERSION = '1.0'\nPRESERVED = True\n"
@@ -958,6 +996,8 @@ def test_unavailable_index_cannot_report_success_for_installed_release(installat
         assert "verified wheel" in result.stderr
     else:
         assert "could not select a compatible stable release" in result.stderr
+        assert "WARNING: Location" in result.stderr and "continuous-assurance/" in result.stderr
+        assert "--version" not in result.stderr and "--dev" not in result.stderr
     assert installed_state(runtime, env) == before
     assert not (runtime / "refreshed-by-release").exists()
 
