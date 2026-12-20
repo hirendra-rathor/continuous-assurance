@@ -8,65 +8,65 @@ the modeling process. Set up the four skills and their MCP server together for C
 On Windows 11 x64, use the [Command Prompt walkthrough](windows.md) to install a
 wheel with pip, set up either assistant, and build and maintain a model on NTFS.
 
-The shell installer is served from `hirendra-rathor/continuous-assurance`, configured
-in `project.urls.Source` in the [package metadata](../pyproject.toml). It installs
-published wheels from PyPI. Public installation requires the installer, approved
-release metadata and compatible project and dependency wheels. Until publication, use `--dev` or the
-[checkout development and local wheel procedures](modeling-development.md).
+## Install on macOS or Linux
 
-Use a Python interpreter supported by the [package metadata](../pyproject.toml).
-On macOS or Linux, run:
+Use a [supported Python](../pyproject.toml) with `venv` and `ensurepip`. On
+Debian or Ubuntu you may need to install `python3-venv`. To install the latest
+compatible stable release from production PyPI, run the following command.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/hirendra-rathor/continuous-assurance/main/install.sh | sh
 ```
 
-The installer creates or reuses `~/.virtualenvs/continuous-assurance` and installs
-the approved stable release from `https://pypi.org/simple/`, including the
-Corpus MCP Server and its dependencies. It reports the installed version, package
-index, and activation command. Run that activation command in your terminal to
-use `ca`; a piped script cannot activate its parent shell. Activate the same
-environment in each new shell and reuse it across modeled repositories.
+The installer creates or reuses `~/.virtualenvs/continuous-assurance`. It runs
+that environment’s pip against `https://pypi.org/simple/` and requires wheels
+for the package and all its dependencies. It checks that `ca --version`
+reports the installed version.
+Run the printed activation command in each terminal where you want to use
+`ca`. You can reuse the environment across repositories.
 
-The installer reads the stable selection and its versioned manifest over HTTPS
-from the project's protected GitHub `main` branch. It downloads the pinned
-project and transitive dependency wheels into a private directory, checks their
-filenames and SHA-256 values, and resolves the complete set offline for your
-interpreter. This preflight runs before the installer creates or changes the
-destination. If a manifest, hash or compatible wheel is unavailable, retry
-after the maintainer supplies it, or use a separately verified local wheel as
-described below.
+If no compatible stable release is available, the installer stops. You can
+select a published version with `--version`, including a prerelease such as
+`0.3.0rc1`. To build from GitHub `main` instead, use `--dev` with Git installed
+and read access to the repository. Choose one of these options.
 
-If the interpreter cannot verify the release channel's TLS certificate, install
-its CA certificates or set `SSL_CERT_FILE` to an approved CA bundle. For
-python.org Python on macOS, run its `Install Certificates.command`. If Python
-cannot create a virtual environment, install its venv/ensurepip support
-(`python3-venv` on Debian/Ubuntu). Follow the reported path to remove a failed new
-environment, or choose an unused `CA_RUNTIME`, before retrying.
+```sh
+# Install a specific version from PyPI.
+curl -fsSL https://raw.githubusercontent.com/hirendra-rathor/continuous-assurance/main/install.sh | sh -s -- --version 0.3.0rc1
 
-Set `CA_RUNTIME` to choose another environment or `CA_PYTHON` to select another
-Python executable. With a pipeline, set these variables on the `sh` command:
+# Install the current development revision.
+curl -fsSL https://raw.githubusercontent.com/hirendra-rathor/continuous-assurance/main/install.sh | sh -s -- --dev
+```
+
+To inspect the script first, replace `| sh` in the first command with
+`-o install.sh`. Read the file, then run `sh install.sh` with your chosen options.
+To select a different destination or Python executable, set `CA_RUNTIME` or
+`CA_PYTHON` on the `sh` command.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/hirendra-rathor/continuous-assurance/main/install.sh | CA_RUNTIME="$HOME/envs/ca" sh
 ```
 
-Select a published version with `--version`, or install the current development
-revision with `--dev`:
+Finish Design Graph tasks and close assistant sessions and other `ca` commands
+before reinstalling. Each invocation selects the source for that environment.
+Use `--dev` to switch to GitHub and rerun without `--dev` to return to PyPI.
+A development install reports the repository and commit and replaces the code
+even if the package version is unchanged. If an installed PyPI release is newer
+than the latest stable release, use `--version` to request a downgrade.
+Pip keeps dependencies that still meet the selected package’s requirements.
 
-```sh
-# Select a published version (replace VERSION with the required release).
-curl -fsSL https://raw.githubusercontent.com/hirendra-rathor/continuous-assurance/main/install.sh | sh -s -- --version VERSION
+The installer ignores pip configuration files and `PIP_*` variables, including
+additional indexes, local wheel directories, and pip-specific proxy and
+certificate settings. For a private index or custom network settings, use
+[manual installation](#manual-installation).
 
-# Install from the main branch of the GitHub repository. Requires Git and read access.
-curl -fsSL https://raw.githubusercontent.com/hirendra-rathor/continuous-assurance/main/install.sh | sh -s -- --dev
-```
-
-`--dev` reports the repository URL and resolved commit as well as the package
-version. `--version` and `--dev` cannot be combined. Arbitrary Git revision
-selection is not supported by the installer. Use separate runtime environments
-for release and development installations; repeating an installation must use
-the same source. `ca upgrade` detects that source automatically.
+If installation fails, check the reported error or use `--verbose` for pip
+output. A failed attempt can leave a new environment or a partial installation.
+Correct the problem and rerun the installer in the same environment. If the
+selected package is already installed but `ca` cannot start, the installer
+reinstalls that package. Choose another destination if the directory is
+occupied by something other than a virtual environment or contains an
+editable Continuous Assurance installation.
 
 Development installation and upgrade exclude Git under the current directory.
 Doctor applies the same rule when it needs an installed `uv` to check an
@@ -75,48 +75,17 @@ directory, this can exclude installed tools. Retry from an empty directory that
 does not contain those tools. This keeps files in the modeled project out of
 executable discovery, including when the project occupies your home directory.
 
-To inspect the script first, add `-o install.sh` to the curl command and omit
-`| sh`. Read the downloaded file, then run `sh install.sh` with your chosen options.
-Repeating a release installation checks for updates, or selects the requested
-version. A default installation or `ca upgrade` stops if the installed version
-is newer than the approved stable release. Use `--version` to select an older
-approved release explicitly. Version aliases such as `v0.11.0` and
-`0.11.0_RC1` are normalized before looking up the release record.
-If `ca` cannot start afterward, the installer reinstalls that version
-from the verified downloads. Dependencies already at their release pins stay installed.
-Repeating a development installation replaces the code even when its
-package version is unchanged. Development installation retains dependencies
-that still satisfy the selected source and runs its build code. The commands isolate
-pip from its option environment variables and configuration files and explicitly
-select production PyPI; additional indexes, local wheel directories, and an eager
-dependency-upgrade setting cannot silently change that policy, including when
-pip installs build dependencies in a subprocess.
-
-This isolation also ignores pip-specific proxy, certificate, trusted-host,
-timeout, and retry settings. If reaching PyPI requires those settings, use the
-manual installation procedure and manage subsequent package updates with pip
-directly. `ca upgrade` does not apply your pip network configuration. After a
-manual update, activate that runtime and run `ca setup --refresh` to update its
-assistant configuration. Use pip directly for a different package source too.
-
-Finish Design Graph tasks and close assistant sessions and other `ca` commands
-using the environment before reinstalling. If installation fails,
-correct the reported error and rerun with the same options. The installer
-preserves the environment but does not roll back a partial package installation.
-An editable development install requires a separate destination.
-
 ## Manual installation
 
-To manage a local wheel yourself, obtain its filename and SHA-256 from an
-independent maintainer-approved record. Set `CA_WHEEL` to the absolute path
-and compare the printed hash with that record before installing.
+To use your pip configuration, create and activate a virtual environment and
+install a published version by name. Replace `0.3.0rc1` with the version you
+want. For a local wheel, replace the package requirement with the wheel’s path.
 
 ```sh
 export CA_RUNTIME="${CA_RUNTIME:-$HOME/.virtualenvs/continuous-assurance}"
 python3 -m venv "$CA_RUNTIME"
 . "$CA_RUNTIME/bin/activate"
-python -I -c 'import hashlib,sys; print(hashlib.file_digest(open(sys.argv[1],"rb"),"sha256").hexdigest())' "$CA_WHEEL"
-python -I -m pip install --only-binary=:all: "$CA_WHEEL"
+python -I -m pip install --only-binary=:all: "continuous-assurance==0.3.0rc1"
 ca version
 ```
 
@@ -140,12 +109,9 @@ available. Source URLs omit credentials, query parameters, and fragments.
 The command works outside a model workspace. Use `ca --version` when a script
 or startup check needs only the package release number.
 
-Direct pip users choose the source, dependency constraints and integrity checks.
-Installing a wheel by path or a package by name does not read the project's
-release manifest. To reproduce the managed guarantees with pip, obtain the
-verified wheelhouse and complete hash-pinned requirements from the maintainer
-and install with `--no-index --find-links WHEELHOUSE --only-binary=:all: --require-hashes -r REQUIREMENTS`.
-Continue managing a local-file installation with pip. The package includes OPA for validation. The
+Continue managing a local wheel installation with pip. After a manual update,
+run `ca setup --refresh` in the activated environment to refresh assistant
+configuration. The package includes OPA for validation. The
 [wheel build guide](../distribution/opa/README.md) lists supported platforms and
 explains how to build from a checkout.
 
@@ -229,14 +195,14 @@ ca upgrade
 `ca upgrade` updates its own virtual environment and selects the source from
 installation metadata. A recognized Git installation uses the repository declared
 in the package's Source URL and updates `main`. A package-index installation uses
-the same protected release manifest, binary-only preflight and offline installation
-as the shell installer. You do not need
-`--dev` when upgrading. The command prints the upgrade source before installing.
+the protected release manifest, binary-only preflight and offline installation.
+You do not need `--dev` when upgrading. The command prints the upgrade source
+before installing.
 
 Routine package-manager output is hidden. Use `ca upgrade --verbose` or pass
 `--verbose` to the shell installer for those details. A failed package command
 prints its main errors and the path to a complete diagnostic log. Release
-installation and upgrade first require a successful package-index check, even
+upgrades first require a successful package-index check, even
 when a matching version is already installed. An unavailable index therefore
 reports failure instead of claiming that the package is up to date.
 

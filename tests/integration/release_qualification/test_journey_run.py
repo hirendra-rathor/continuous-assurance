@@ -45,13 +45,11 @@ def journey(tmp_path, monkeypatch, request):
     with index(root) as url:
         monkeypatch.setitem(acquisition.INDEX_URLS, "pypi", url)
         monkeypatch.setitem(acquisition.INDEX_URLS, "testpypi", url)
+        automatic_upgrade = "route_id" in request.fixturenames and request.getfixturevalue("route_id") == "automatic-upgrade"
         channel = root / "releases"
-        channel.mkdir()
-        helper = root / "managed_release.py"
-        original = ROOT / "src/continuous_assurance/managed_release.py"
-        helper.write_text(original.read_text().replace(
+        helper = (ROOT / "src/continuous_assurance/managed_release.py").read_text().replace(
             'CHANNEL = f"https://raw.githubusercontent.com/{REPOSITORY}/refs/heads/main/distribution/releases"',
-            f"CHANNEL = {channel.as_uri()!r}").replace('PYPI_INDEX = "https://pypi.org/simple/"', f"PYPI_INDEX = {url!r}"))
+            f"CHANNEL = {channel.as_uri()!r}").replace('PYPI_INDEX = "https://pypi.org/simple/"', f"PYPI_INDEX = {url!r}")
         for version in getattr(request, "param", ("0.9.0", "0.10.0")):
             path = wheel(root, version=version, platform=".".join(case["wheel_platforms"]))
             with ZipFile(path) as archive:
@@ -61,7 +59,7 @@ def journey(tmp_path, monkeypatch, request):
             files["continuous_assurance/upgrade.py"] = (ROOT / "src/continuous_assurance/cli/upgrade.py").read_text().replace(
                 'PYPI_INDEX = "https://pypi.org/simple/"', 'PYPI_INDEX = ' + repr(url)).encode()
             files["continuous_assurance/presentation.py"] = (ROOT / "src/continuous_assurance/cli/presentation.py").read_bytes()
-            files["continuous_assurance/managed_release.py"] = helper.read_bytes()
+            files["continuous_assurance/managed_release.py"] = helper.encode()
             for module in ("process_executable.py", "private_workspace.py", "protected_state.py", "process_execution.py", "shell_commands.py"):
                 files["continuous_assurance/" + module] = (ROOT / "src/continuous_assurance" / module).read_bytes()
             files["continuous_assurance/__main__.py"] = b'''import json
@@ -88,6 +86,9 @@ if __name__ == "__main__":
             with ZipFile(path, "w") as archive:
                 for name, content in files.items():
                     archive.writestr(name, content)
+            if not automatic_upgrade:
+                continue
+            channel.mkdir(exist_ok=True)
             record = {"package": "continuous-assurance", "version": version, "dependencies": [],
                       "source": {"repository": "hirendra-rathor/continuous-assurance", "ref": "refs/heads/main",
                                  "workflow": ".github/workflows/publish-testpypi.yml", "revision": "a" * 40,
@@ -104,10 +105,8 @@ if __name__ == "__main__":
             f'<a href="/{p.name}#sha256={hashlib.sha256(p.read_bytes()).hexdigest()}">{p.name}</a>'
             for p in root.glob("*.whl")))
         installer = root / "installer.sh"
-        installer.write_text((ROOT / "install.sh").read_text().replace("ca_index=https://pypi.org/simple/", "ca_index=" + url)
-                             .replace("https://raw.githubusercontent.com/hirendra-rathor/continuous-assurance/refs/heads/main/src/continuous_assurance/managed_release.py",
-                                      helper.as_uri()).replace(hashlib.sha256(original.read_bytes()).hexdigest(),
-                                                               hashlib.sha256(helper.read_bytes()).hexdigest()))
+        installer.write_text((ROOT / "install.sh").read_text().replace(
+            "ca_index=https://pypi.org/simple/", "ca_index=" + url))
         monkeypatch.setattr(journey_steps, "INSTALLER_URL", url.removesuffix("simple/") + "installer.sh")
         # These replacements are limited to assistant interactions, not install,
         # upgrade, activation, identity, preservation, process or evidence code.
