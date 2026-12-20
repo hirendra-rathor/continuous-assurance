@@ -16,6 +16,78 @@ jobs:
     with:
       linux_only: false
 
+  dependencies:
+    name: Fresh runtime dependencies on ${{ matrix.target }} / Python ${{ matrix.python }}
+    needs: wheels
+    # A native verifier can fail after the builders have supplied usable wheels.
+    if: ${{ !cancelled() && (needs.wheels.result == 'success' || needs.wheels.outputs.originals != '') }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {target: Linux-x86_64, runner: ubuntu-24.04, python: '3.11', scripts: bin}
+          - {target: Windows-x86_64, runner: windows-2025, python: '3.15', scripts: Scripts}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          version: '0.11.16'
+          enable-cache: false
+          python-version: '3.11'
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          artifact-ids: ${{ fromJSON(needs.wheels.outputs.originals).wheels[matrix.target].artifact_id }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/dist
+      - name: Verify the builder digest and resolve the wheel's dependencies with pip
+        id: install
+        working-directory: ${{ runner.temp }}
+        env:
+          BUILDER_ORIGINALS: ${{ needs.wheels.outputs.originals }}
+        run: |
+          # A seedless environment keeps pip and the auditor out of the runtime inventory.
+          uv venv --python "${{ matrix.python }}" runtime
+          runtime/${{ matrix.scripts }}/python "$GITHUB_WORKSPACE/tools/wheel_artifacts.py" \
+            verify --target "${{ matrix.target }}" "$GITHUB_RUN_ATTEMPT" dist
+          uvx pip --python runtime install --report install.json dist/*.whl
+          uvx pip --python runtime freeze --all --exclude continuous-assurance | tee runtime.txt
+          test -s runtime.txt
+      - name: Check installed requirements and start the installed CLI
+        id: smoke
+        working-directory: ${{ runner.temp }}
+        run: |
+          uvx pip --python runtime check
+          runtime/${{ matrix.scripts }}/ca --version
+          runtime/${{ matrix.scripts }}/ca --help
+      - name: Audit the installed runtime dependencies for known vulnerabilities
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        working-directory: ${{ runner.temp }}
+        run: uvx pip-audit==2.10.1 --strict --aliases --disable-pip --no-deps -r runtime.txt
+      - name: Exercise Markdown, layouts and stdio MCP with the same dependency versions
+        if: ${{ !cancelled() && runner.os == 'Linux' && steps.smoke.outcome == 'success' }}
+        working-directory: ${{ runner.temp }}
+        run: |
+          uvx pip --python runtime install --constraint runtime.txt pytest
+          runtime/bin/python -I -m pytest "$GITHUB_WORKSPACE/tests/component/markdown" \
+            "$GITHUB_WORKSPACE/tests/component/layouts" "$GITHUB_WORKSPACE/apps/corpus-mcp/tests/stdio_process_smoke.py"
+      - name: Preserve pip's installation report and runtime versions
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: dependencies-${{ matrix.target }}-${{ matrix.python }}-attempt-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/install.json
+            ${{ runner.temp }}/runtime.txt
+          if-no-files-found: error
+          retention-days: 7
+
   windows-source:
     name: Windows source validation
     runs-on: windows-2025

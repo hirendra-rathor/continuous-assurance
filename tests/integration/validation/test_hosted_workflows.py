@@ -1,7 +1,7 @@
-"""Verify GitHub Actions triggers, test lanes, native wheels, release dispatches, and job results.
+"""Verify GitHub Actions triggers, test lanes, wheel and dependency checks, releases, and job results.
 
 These integration tests inspect the checked-in workflows and execute their Bash routing,
-plugin download checks and result checks with local substitutes for hosted services.
+plugin downloads, dependency audits and result checks with local substitutes for hosted services.
 """
 
 import hashlib
@@ -258,6 +258,49 @@ def test_nightly_schedule_and_manual_dispatch_run_native_wheels_and_windows_sour
     assert workdirs == {"${{ steps.fixtures.outputs.path }}"}
     install = next(step["run"] for step in steps if "verify_windows_wheel.py" in step.get("run", ""))
     assert all(f"echo {key}=%CD%" in install for key in ("CODEX_HOME", "CLAUDE_CONFIG_DIR", "LOCALAPPDATA"))
+
+
+def test_nightly_uses_verified_wheels_and_freezes_runtime_before_installing_test_tools():
+    job = workflow("nightly.yml")["jobs"]["dependencies"]
+    assert job["needs"] == "wheels" and job["strategy"]["fail-fast"] is False
+    assert "environment" not in job and "permissions" not in job
+    assert {row["target"] for row in job["strategy"]["matrix"]["include"]} == {"Linux-x86_64", "Windows-x86_64"}
+    steps = job["steps"]
+    assert steps[0]["with"]["persist-credentials"] is False
+    download = next(step for step in steps if "actions/download-artifact@" in step.get("uses", ""))
+    assert "fromJSON(needs.wheels.outputs.originals).wheels[matrix.target].artifact_id" in download["with"]["artifact-ids"]
+    install, smoke, audit, compatibility = [step for step in steps if "run" in step]
+    assert all(step["working-directory"] == "${{ runner.temp }}" for step in (install, smoke, audit, compatibility))
+    assert install["env"]["BUILDER_ORIGINALS"] == "${{ needs.wheels.outputs.originals }}"
+    script = install["run"]
+    assert script.index("wheel_artifacts.py") < script.index("verify --target") < script.index("pip --python runtime install")
+    assert "uv venv" in script and "install --report install.json dist/*.whl" in script
+    assert all(flag not in script for flag in ("--no-deps", "--constraint", "--locked"))
+    assert "pip --python runtime freeze --all --exclude continuous-assurance | tee runtime.txt" in script
+    assert "pip --python runtime check" in smoke["run"] and "/ca --version" in smoke["run"]
+    assert audit["if"] == "${{ !cancelled() && steps.install.outcome == 'success' }}"
+    assert compatibility["if"] == "${{ !cancelled() && runner.os == 'Linux' && steps.smoke.outcome == 'success' }}"
+    assert "install --constraint runtime.txt pytest" in compatibility["run"]
+    assert "runtime/bin/python -I -m pytest" in compatibility["run"]
+    for path in ("tests/component/markdown", "tests/component/layouts", "apps/corpus-mcp/tests/stdio_process_smoke.py"):
+        assert path in compatibility["run"] and (ROOT / path).exists()
+    upload = steps[-1]
+    assert upload["if"] == audit["if"]
+    assert all(name in upload["with"]["path"] for name in ("runtime.txt", "install.json"))
+
+
+@pytest.mark.parametrize("status", [0, 1, 2])
+def test_nightly_audit_checks_only_resolved_versions_and_propagates_failures(tmp_path, status):
+    job = workflow("nightly.yml")["jobs"]["dependencies"]
+    audit = next(step for step in job["steps"] if "pip-audit" in step.get("run", ""))
+    assert not job.get("continue-on-error") and not audit.get("continue-on-error")
+    stand_in = 'uvx() { printf "%s\\n" "$@"; return "$STATUS"; }\n'
+    result = subprocess.run(["bash", "-eo", "pipefail", "-c", stand_in + audit["run"]], cwd=tmp_path,
+                            env={**os.environ, "STATUS": str(status)}, capture_output=True, text=True)
+    tool, *options = result.stdout.splitlines()
+    assert tool.startswith("pip-audit==")
+    assert options == ["--strict", "--aliases", "--disable-pip", "--no-deps", "-r", "runtime.txt"]
+    assert result.returncode == status
 
 
 @pytest.mark.parametrize("event,checkpoint,expected", [

@@ -205,6 +205,17 @@ matrix alongside the [Windows source tests](windows-source.yaml) on Server
 The job retains these results independently of installed-wheel smoke and Linux
 coverage.
 
+Nightly dependency checks use the verified Linux and Windows x64 wheels to
+exercise a fresh pip resolution alongside the locked platform checks. Windows
+includes platform-specific requirements. Each installation starts outside the
+checkout in an empty environment. The job checks dependency consistency and CLI
+startup and audits the installed third-party versions, including transitive
+dependencies. A failed startup must still allow the audit to run. On Linux,
+the Markdown, layout and stdio MCP suites exercise the same versions even if
+the audit reports an advisory. Adding test tools must preserve the resolution
+and keep those tools out of the audit. The job retains the versions and pip
+report for [failure investigation](../../DEVELOPMENT.md#investigating-fresh-python-dependencies).
+
 Software PR checks collect the selected pytest IDs, including their parameter
 names, so a renamed or removed case is reported before merge.
 Every selected ID needs a pytest result. A spelling test may be inapplicable
