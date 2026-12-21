@@ -72,9 +72,6 @@ jobs:
           uv run --locked --only-group release python -m tools.testpypi inventory \
             --candidate candidate --originals "$RUNNER_TEMP/originals.json" --revision "$GITHUB_SHA" \
             --run-id "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT"
-          uv export --locked --no-dev --no-emit-project --format pylock.toml --output-file "$RUNNER_TEMP/pylock.toml" --quiet
-          uv run --locked --only-group release python -m tools.install_manifest \
-            candidate/candidate.json "$RUNNER_TEMP/pylock.toml" candidate/install-manifest.json
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: testpypi-candidate-${{ github.run_id }}-${{ github.run_attempt }}

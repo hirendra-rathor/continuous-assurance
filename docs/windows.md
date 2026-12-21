@@ -22,8 +22,8 @@ call "%USERPROFILE%\venvs\continuous-assurance\Scripts\activate.bat"
 
 Set `CA_WHEEL` to the full path of your downloaded wheel, replacing the example
 filename with yours. It must end in `-py3-none-win_amd64.whl`. Run the first
-two commands below and compare the printed SHA-256 with the maintainer's
-approved release record before running pip. The wheel includes the OPA
+two commands below and compare the printed SHA-256 with the hash the maintainer
+approved for that filename before running pip. The wheel includes the OPA
 executable used for model validation.
 
 ```bat

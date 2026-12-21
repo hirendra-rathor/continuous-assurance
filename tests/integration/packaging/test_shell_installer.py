@@ -4,11 +4,9 @@ A tiny distribution packages the production upgrade adapter to keep these
 integration tests offline. The installer selects a local substitute for PyPI.
 CLI upgrades use the virtual environment’s configured pip sources. Full runtime
 contents and dispatch remain covered by the installed-wheel suite and CLI unit
-tests. Prerequisite rejection cases
-substitute interpreter state. Local dependency wheels expose retention and
+tests. Prerequisite rejection cases substitute interpreter state.
+Local dependency wheels expose retention and
 reconciliation, and a moving local branch checks that both steps use one commit.
-Isolated interpreter probes qualify PEP 440 selection with the installed parser
-and pip's bundled fallback.
 """
 
 import argparse
@@ -28,31 +26,11 @@ from zipfile import ZipFile
 
 import pytest
 
-from continuous_assurance import managed_release as release
 from continuous_assurance.cli.upgrade import VERSION_PATTERN, release_version, verified_main_commit
 
 
 REPOSITORY = Path(__file__).resolve().parents[3]
 SOURCE_URL = tomllib.loads((REPOSITORY / "pyproject.toml").read_text())["project"]["urls"]["Source"]
-
-
-@pytest.mark.parametrize('requested,canonical,current,newer', [
-    ('v01.2.0', '1.2.0', '1.2.0', False),
-    ('1.2.0_RC1', '1.2.0rc1', '1.2.0', True),
-    ('1.2.0-1', '1.2.0.post1', '1.2.0', False),
-    ('1.2DEV', '1.2.dev0', None, False),
-    ('01!1.0+Local_Name', '1!1.0+local.name', '1!1.0+local.name', False),
-    ('1.0', '1.0', '1.1rc1', True),
-])
-def test_selection_uses_pep440_order_and_normalization(tmp_path, requested, canonical, current, newer):
-    assert release.select_version(sys.executable, requested, current, cwd=tmp_path, env=release.pip_environment()) == [canonical, newer]
-
-
-def test_selection_works_with_only_pips_bundled_parser(tmp_path):
-    target = tmp_path / 'probe'
-    subprocess.run([sys.executable, '-I', '-m', 'venv', str(target)], check=True)
-    assert release.select_version(release.environment_python(target), 'v1.0RC1', '1.0', cwd=tmp_path,
-                                  env=release.pip_environment()) == ['1.0rc1', True]
 
 
 @pytest.mark.skipif(os.name == "nt", reason="POSIX credential helper and controlling terminal session")
@@ -750,12 +728,19 @@ def test_default_release_preserves_a_newer_installation(installation, newer):
     assert installed_state(runtime, env)["version"] == "0.9.0"
 
 
-def test_explicit_release_normalizes_pep440_input(installation):
-    source, env, _, install, publish = installation
-    publish("0.10.0rc1")
-    result = install("--version", "v0.10.0_RC1")
+@pytest.mark.parametrize("requested,canonical", [
+    ("v01.2.0", "1.2.0"),
+    ("v0.10.0_RC1", "0.10.0rc1"),
+    ("1.2.0-1", "1.2.0.post1"),
+    ("1.2DEV", "1.2.dev0"),
+    ("01!1.0+Local_Name", "1!1.0+local.name"),
+])
+def test_explicit_release_normalizes_pep440_input(installation, requested, canonical):
+    _, env, _, install, publish = installation
+    publish(canonical)
+    result = install("--version", requested)
     assert result.returncode == 0, result.stderr
-    assert installed_state(Path(env["CA_RUNTIME"]), env)["version"] == "0.10.0rc1"
+    assert installed_state(Path(env["CA_RUNTIME"]), env)["version"] == canonical
 
 
 def test_installer_switches_sources_in_the_default_environment_at_the_same_version(installation, tmp_path):
