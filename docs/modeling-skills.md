@@ -1,9 +1,13 @@
 # Build and maintain a system model
 
-[Install the public skills and check their runtime](install-skills.md#public-skills), then start
-a fresh Codex or Claude Code session in the source directory. Choose a host that supports native
-delegation. Ask `design-graph` to build the model. The coordinator explains the scope and
-storage selection, prepares the workspace, and delegates construction and reconciliation.
+This procedure uses the **Continuous Assurance MCP** plugin.
+
+1. **Prepare the assistant.** [Install the MCP skills and check their runtime](install-skills.md#continuous-assurance-mcp-skills).
+   Start a fresh Codex or Claude Code session in the source directory with native
+   delegation enabled.
+2. **Request a model.** Ask `design-graph` to build the model. The coordinator
+   explains the scope and storage selection, prepares the workspace, and
+   delegates construction and reconciliation.
 
 Use `explore-design` to explain the design and `design-proposal` to plan a change.
 Both consult the Design Graph when available and check the relevant code,

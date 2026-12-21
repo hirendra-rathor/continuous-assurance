@@ -19,51 +19,36 @@ infers missing Claims, dependencies, or values.
 
 ### Capture And Policy Preparation
 
-`corpus_sources` captures the optional shared suite and its explicit module
-inventory before parsing fixes the input record. `ResolvedArea.members` and
-`ResolvedPolicySuite.members` preserve requested member names and resolved file
-bindings, including symlink resolution. The loader rejects paths outside their
-owning package or tooling root.
-
-`policies.prepare_policies` checks the decoded manifests against captured bytes
-and builds `PolicyBundle` values. Each universal check gets its defining module
-and declared dependency closure. Each area phase gets its bound modules and the
-shared libraries. Missing modules block their consumers while usable bundles
-remain available. The suite ships with the software; area bundles share their
-Semantic Area release.
-
-`policy_contract.qualify_bindings` supplies the same metadata checks used by
-package validation and direct policy evaluation. Preparation retains usable
-decisions after reporting an invalid entry at its manifest pointer. Bindings that
-name the same entrypoint share one OPA decision, so invalid metadata on any of
-them blocks that decision. The phase's
-modules remain one compilation closure, so an unusable shared module still
-blocks the entries that require that closure.
-
-Each bundle records its owning manifest as the origin for execution failures.
-Preparation diagnostics keep their original location in both evaluation phases;
-the engine adds candidate source locations only to findings produced by that
-phase. Combining results therefore retains one copy of a shared preparation
-finding, even when its subject has different source and graph locations.
+1. **Policy inputs.** The loader MUST capture the optional shared suite and its
+   explicit inventory before parsing. It MUST retain requested names and
+   resolved bindings, including links, within the package or tooling root.
+   Policy preparation checks manifests against those bytes. The software
+   supplies the shared suite. Area policies follow their area release.
+2. **Policy closure.** Each universal check is limited to its module and
+   declared dependencies. Each area phase uses bound modules and shared
+   libraries. The engine MUST apply [binding qualification](../../contract_validation/design.md#definition-and-policy-boundaries)
+   at each manifest pointer. An unusable module blocks every decision that needs
+   its closure. Independent bundles MUST continue.
+3. **Diagnostic origins.** Each execution failure MUST identify the owning
+   manifest. Preparation diagnostics keep their locations across phases so
+   shared findings appear once. Each phase adds candidate source locations only
+   to its own findings.
 
 ### Input Agreement And Check Prerequisites
 
-`engine.evaluate_source` checks captured Markdown and system metadata bytes, then
-passes the plan's resolved model bindings to the structural source decoder. It
-consumes the decoder's located declarations and evaluates area source policies.
-`engine.evaluate_graph` composes the existing Facet ownership
-validator, captured-input checks, and universal and area graph policies.
-`bindings` verifies input agreement, source bytes, graph source coordinates,
-and area dependency records against captured declarations. The engine validates exchanges against its shipped schemas and records the
-installed software release as the shared policy suite's execution provenance.
-The native `content-references` check uses the shared contract validator to
-compare projected references with typed node fields and their source bindings.
-Snapshot validation reuses that check and checks reference coordinates before
-a consumer can request their captured context. This consistency check does not
-recompile Markdown or rerun the selected semantic policies.
+1. **Source.** The engine MUST check captured Markdown and system metadata bytes
+   and evaluate source policies on located declarations decoded under the
+   resolved models.
+2. **Graph.** The engine MUST validate Facet ownership, input agreement, source
+   coordinates and dependency records against the capture and apply universal
+   and area graph policies. Snapshot validation MUST reuse the shared
+   `content-references` check for typed fields and source bindings. Coordinate
+   checks precede context reads without reparsing or rerunning policies.
+3. **Both phases.** The engine MUST validate exchanges against shipped schemas
+   and record the installed software release for shared policies. It accounts
+   for native and Rego findings together, retaining each check's name and
+   prerequisite codes.
 
-`checks.GRAPH_CHECKS` binds each native operation to its name and prerequisite
-codes. Both native and Rego findings contribute to the same phase accounting.
 The dependency policy requires the `area-dependencies` check, so a graph that
 disagrees with captured manifest declarations cannot supply dependency judgments.
 Other universal checks continue. An unavailable Perspective version produces a
@@ -77,27 +62,23 @@ ordinary finding with the same code does not acquire that prerequisite meaning.
 
 ### Isolated Policy Execution
 
-`contract_validation.policy_runtime` supplies only the captured modules and the
-phase's fact envelope to OPA. Restricted capabilities exclude ambient state,
-network access, randomness, and wall-clock time. A timeout or malformed response
-blocks that entrypoint; independent entrypoints continue while the shared
-[policy execution budget](../../contract_validation/design.md#policy-execution-limits)
-permits them. That contract also records the unresolved macOS memory boundary.
-Unusable OPA or schema
-configuration raises its existing tooling exception.
+OPA MUST receive only captured modules and phase facts. Execution MUST exclude
+ambient state, network access, randomness and wall-clock time and respect the
+[policy execution limits](../../contract_validation/design.md#policy-execution-limits),
+including the macOS memory limitation. The engine MUST propagate tooling
+exceptions for unusable OPA or schema configuration.
 
 ### Result Aggregation And Isolation
 
-`PhaseResult` carries execution and prerequisite status separately from semantic
-findings. `results.validation_result` combines the two phases with the caller's
-compiler status and diagnostics using the existing result schema. It rejects
-results covering different inputs or scopes. This boundary does not import
-compiler classes or authorize publication.
-
-Caller-supplied scopes identify a set of files and Perspectives. The engine
-validates membership and uniqueness, then orders them consistently without
-modifying the supplied scope. Each constructed report owns its nested payloads,
-so caller edits cannot change a phase result or a later report.
+1. **Scope agreement.** The engine MUST check file and Perspective membership
+   and uniqueness, sort without modifying inputs and reject results from
+   different captures or scopes.
+2. **Combined evidence.** The engine MUST combine both phases with compiler
+   status and diagnostics under the [coverage rules](../../../../contracts/continuous-assurance/corpus-interfaces.md#coverage-and-outcome).
+   Execution, prerequisites and semantic findings remain distinct. The engine
+   MUST NOT depend on compiler classes or infer permission to publish.
+3. **Report isolation.** Reports MUST contain detached nested values so edits
+   cannot affect a phase result or another report.
 
 ## Rule Ownership And Granularity
 

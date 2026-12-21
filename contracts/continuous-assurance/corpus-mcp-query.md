@@ -2,22 +2,10 @@
 
 ## Purpose And Applicability
 
-This contract defines retained selection context and compact query presentation
-for assistants discovering and explaining captured knowledge. The
-[current exchange](corpus-mcp.md) implements selection context, the common
-response envelope, coordinate removal, navigation, typed node knowledge,
-enriched definition discovery and retrieval, bounded lexical discovery, and
-labeled graph results.
-`tools/list` advertises the client query and compact result schemas.
-
-Registry records use the `registry` definition, which requires their authored
-meaning and preserves optional constraints and captured context. Connection,
-path, and summary records preserve their original semantic fields and support
-pages in a flat form. Their `nodes` dictionary supplies endpoint labels,
-classification, and owning Facets from the bounded shared result. The
-error recovery fields are implemented. Client arguments are validated before
-defaults and SDK conversion; projected success and error payloads are validated
-before returning them.
+The [stdio exchange](corpus-mcp.md) governs workspace selection and captured
+reading. This contract governs compact presentation and recovery for assistants
+querying retained knowledge. The server MUST advertise the client query and
+result schemas through `tools/list`.
 
 The contract specializes the product's
 [Graph Access responsibilities](../../product/design/architecture-specification.md#graph-access)
@@ -146,9 +134,11 @@ cannot transfer handles or cursors between connections.
 
 ## Client Requests
 
-Call `open_workspace(source_root)` first and retain the returned workspace and
-snapshot handles. Use `corpus_snapshot(snapshot_id)` to inspect identity, scope,
-and limitations before model-based claims. `graph_query` takes one argument:
+On stdio, call `open_workspace(source_root)` first. Retain `workspace_id` and
+check `status.snapshot_id`. If it is absent, use `corpus_status(workspace_id)`
+to inspect the diagnostics. Otherwise call `corpus_snapshot(snapshot_id)`
+to inspect identity, scope and limitations before making model-based claims.
+Supply a single `request` argument to `graph_query`.
 
 
 ```json
@@ -580,7 +570,9 @@ Do not expose raw schema predicates, expanded default requests, or private
 exception details. Preserve detailed internal diagnostics for their existing
 consumers; compact diagnostic locations retain citations without spans.
 
-The MCP adapter uses the error classification and recovery guidance below.
+Use the recovery procedure supported by the client's adapter. The
+[`stale-snapshot` example](examples/mcp-exchanges.yaml) illustrates stdio.
+
 | Code | Interpretation and supported recovery |
 | --- | --- |
 | `invalid-query` | Fix the named shape, bound, or unsupported combination. |
@@ -589,39 +581,31 @@ The MCP adapter uses the error classification and recovery guidance below.
 | `scope-unavailable` | Inspect snapshot availability/status; choose an available scope or ask the operator to resolve preparation. |
 | `content-unavailable` | Choose a supported captured reading operation or focused definition context; arbitrary file reads are not a recovery path. |
 | `response-too-large` | Narrow the context identities or raise `max_response_bytes`, then restart without the old cursor. |
-| `snapshot-mismatch` | Call `corpus_snapshot` and restart the investigation; do not combine old and new answers. |
+| `snapshot-mismatch` | On stdio, call `open_workspace` for the intended worktree and [check its status](#client-requests). With a preselected workspace, call `corpus_snapshot()` without the stale ID to describe the active capture. Restart with the returned snapshot ID and keep earlier answers separate. |
 | `invalid-cursor` | Restore the original request and returned cursor, or restart without a cursor. |
 | `invalid-snapshot`, `query-failed` | Contact the operator with the concise diagnostic; preserve the server log detail separately. |
 
 ## Adoption And Qualification
 
-The current exchange governs running clients. The MCP adapter constructs fresh
-responses from explicit structural field lists and validates their shape before
-returning them. It validates the common envelope and adopted records against the
-compact result schema, registry records against its strict `registry` definition,
-and full content against `mcp-knowledge`. It also checks dictionary coverage,
-owning Facets and their labels, path adjacency and direction, and support groups,
-counts, and offsets. It enforces table row/column agreement during conversion.
-Missing required metadata or an unsupported record rejects the whole query page.
-The adapter returns a controlled error with no partial records and no core
-response as a fallback. Optional navigation content does not
-permit silently omitting requested full content. Ordinary authored content keys
-remain open, including names such as `span` that have meaning outside a source
-location.
-
-The Corpus MCP Server supplies the core result and bounded interpretation metadata
-through one retained access handle. It owns no MCP field list. Definitions
-preserve empty collection types, while captured table facts preserve actual
-column order. Direct Graph Access and Design Explorer keep their shared records
-and coordinates.
-
-Changes to compact MCP results affect that consumer representation. Deliver
-them through the repository-wide software release, updating
-producers, clients, tests, and guidance together. Do not add independent MCP
-payload versions or increment Corpus Layout or Semantic Area versions for
-presentation alone. Preserve existing full-record callers on their declared
-core interfaces. Changes to shared registry/query behavior require their own
-consumer checks; the MCP boundary does not make those changes private.
+1. **Explicit projection.** The adapter MUST build fresh responses from
+   structural field lists under the [validation boundaries](#contract-and-validation-boundaries)
+   and strict `registry` definition. Validation covers dictionary completeness,
+   Facet ownership and labels, path adjacency and direction, support groups,
+   counts and offsets, and table row/column agreement.
+2. **Incomplete conversions.** Missing metadata or unsupported records require a
+   controlled error for the entire page. The adapter MUST NOT substitute a core
+   result, return partial records or omit requested full content. Authored keys
+   such as `span` MUST survive outside source locations.
+3. **Presentation boundary.** The adapter MUST use
+   [one retained capture](../../apps/corpus-mcp/design/main.md#retained-queries).
+   Definitions supply empty collection types and captured tables supply actual
+   column order. MCP field selection belongs to the adapter. Graph Access MUST
+   preserve shared coordinates and full records for direct callers
+   and Design Explorer.
+4. **Coordinated release.** Producer, client, test and guidance changes MUST
+   ship in one software release. Presentation changes alone introduce no
+   independent payload version or layout or area increment. Changes to shared
+   registry or query behavior require checks of every affected consumer.
 
 The [synthetic exchanges](examples/mcp-exchanges.yaml) cover definition discovery
 and reading, node knowledge, complete focused context, a reverse-traversed labeled path, rollups, lexical
@@ -685,20 +669,16 @@ support integrity, search normalization and chunk boundaries, continuation,
 source authorization, generation consistency, and actual `tools/list` behavior.
 Those runtime claims are not established by synthetic schema examples.
 
-The stdio integration runs the executable investigation against a disposable
-queue-admission model with prior real policy validation. Each process prepares
-once through the recorded lifecycle reader. It checks actual Python MCP client
-`tools/list` responses, validates example calls and answers against the advertised schemas, verifies discovered-ID
-reuse and unchanged continuation arguments, and compares readings with the retained
-capture. Representative rejected requests exercise the same transport. Separate
-processes retain independent snapshots; queries neither rebuild nor reparse.
-The same stdio capture qualifies all three report modes against complete node and
-connection inventories, including eligible endpoint populations, incoming
-Perspective filters, pagination, and incomplete measurements. Absence results
-lead to unchanged authored Facet reads. Serialized response comparisons count
-each MCP text block once as UTF-8 bytes using the default JSON serialization;
-they compare the compact report with its supporting inventory, not equivalent
-levels of detail or measured model-token use.
+The [stdio verification requirements](../../apps/corpus-mcp/design/main.md#verification-without-repeated-compilation)
+apply to the disposable queue-admission model. Tests MUST include rejected
+requests over the same transport and compare authored reads with the retained
+capture. Tests MUST reconcile all three report modes against complete node and
+connection inventories from that capture, covering eligible endpoints, incoming
+Perspective filters and pagination. Incomplete counts are lower bounds. For
+incomplete measurements, tests MUST verify that denominators and record totals
+are null and absence rows are withheld. Absence results MUST lead back to
+unchanged Facet text. Tests MUST compare report and inventory sizes at their
+respective levels of detail using the UTF-8 method above.
 
 Size measurements must identify the serialization and counting method. Measuring a serialized
 response establishes its size in the stated units. Token counts require a tokenizer for the

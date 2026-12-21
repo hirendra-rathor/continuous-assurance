@@ -1,62 +1,42 @@
 # Corpus Source Capture Requirements
 
-These detailed-design requirements specialize the
-[Corpus Source Loader architecture](../../../product/design/architecture-specification.md#corpus-source-loader).
-They govern capture of committed corpus inputs, current corpus files, and reusable
-Semantic Area resources for compilation, validation, and snapshot construction.
-
 ## Direct Model Selection
 
-The [selected model workspace contract](../../../contracts/continuous-assurance/model-workspace.md)
-requires direct loading from the prepared model root for personal and shared
-models. Filesystem selection uses current files, requires no catalog or
-Git state, and preserves local-file provenance. A Git checkout beneath the model
-root does not implicitly select committed capture. The reader preserves the local evidence
-locators declared by the selected layout. Capture of
-model files does not acquire the source files cited by those locators.
-
-The selected root and its context identify one modeler. The loader preserves the containment
-of all captured members. Direct selection neither searches sibling modelers nor
-infers enterprise catalog paths.
+1. **Selected root.** The [workspace contract](../../../contracts/continuous-assurance/model-workspace.md)
+   governs personal and shared models. The loader MUST use the selected context
+   without searching siblings or catalogs. Filesystem selection captures current
+   files with local provenance even in a Git worktree.
+2. **Evidence locators.** The loader MUST preserve local evidence locators
+   without acquiring the cited source files.
 
 ## Capture Ownership
 
-For a context that selects a modeler, `repository_sources.modelers` checks the
-package manifest before area or corpus member capture. The resolved package
-supplies the complete area set; the loader must not consult a separately supplied area directory
-as a replacement. A combined load rejects differing package references, contexts with different
-area-supply methods, and additional area registries outside that set.
-The package manifest joins the captured inputs, and its identity and revision
-identify the supplied resources through snapshot qualification. Each captured context
-retains its recorded package reference and complete declared member set, including
-unavailable members and their governing area releases. By default these references agree;
-Explorer can relax revision equality under the
-[release supply contract](../../../contracts/continuous-assurance/corpus-interfaces.md#semantic-area-release-supply).
-Modeler identity, area releases, and layout checks still govern interpretation.
+The [loader requirements](../../../product/design/architecture-specification.md#corpus-source-loader)
+and [release supply contract](../../../contracts/continuous-assurance/corpus-interfaces.md#semantic-area-release-supply)
+govern capture.
 
-The source loaders own acquisition and capture of the corpus and area members,
-including model, profile, templates, and policies. `source_layouts` interprets
-structure from the captured metadata and normalized Markdown; Semantic Area
-interpretation and Corpus Markdown decoding retain their meaning and identity
-responsibilities. Compilation and validation consume those captured inputs,
-without rereading live files through the layout reader. Member paths must remain
-inside their declared source boundaries after symlink resolution. Ordinary and
-bounded readers share descriptor-relative acquisition: every opened component
-refuses symlink traversal, and file reads and directory scans use the acquired
-descriptor. Ancestors need traversal permission, while the captured directory
-must be readable. On macOS builds without a search-only descriptor flag, one
-descriptor-relative lookup uses `O_NOFOLLOW_ANY` to refuse links in every
-component without requiring readable ancestors. Relative links may resolve
-within the root and retain their bindings as captured evidence. On local NTFS,
-the reader opens one name relative to its parent handle and inspects reparse
-data on the opened entry. It follows only relative symbolic links within the
-selection. Junctions can identify an explicitly selected model root, but
-junctions and other unrecognized reparse points within a capture are rejected. Replacing a checked member with a link cannot redirect the
-read outside that root. Filesystem captures require directory-entry spelling;
-Git captures use tracked names, including their recorded Unicode spelling.
-Metadata inspection uses the fixed Git tree and committed symlink targets, so
-an absent working file does not erase its committed layout entry. Reading bytes
-still uses safe working-tree descriptors and the checkout guards below.
+1. **Package identity.** The loader MUST validate and capture the package
+   manifest before member capture. It MUST reject mixed references, mixed supply
+   methods and substitute or additional registries. Supplied and recorded
+   references remain distinct through qualification. Unavailable members and
+   their governing releases remain in the declared set. Downstream stages
+   consume only captured inputs.
+2. **Read boundaries.** The loader MUST open each component relative to its
+   parent descriptor without following links and use acquired descriptors for
+   reads and scans. Relative links may resolve only within the root. The loader
+   retains bindings so a replacement link cannot redirect a checked read.
+   Capture requires searchable ancestors and a readable directory. On macOS
+   without a search-only flag, the loader MUST use `O_NOFOLLOW_ANY` to protect
+   every component in one lookup.
+3. **NTFS entries.** The loader MUST open each name relative to its parent
+   handle and inspect reparse data on that entry. Only an explicitly selected
+   model root can be a junction. The loader MUST reject internal junctions and
+   unknown reparse points and follow only in-root relative symbolic links.
+4. **Recorded spelling.** Filesystem capture uses directory entries. Git capture
+   uses tracked names, including Unicode spelling. The loader MUST inspect
+   metadata and committed link targets in the fixed Git tree so missing working
+   files cannot erase layout entries. Byte reads MUST use guarded
+   working-tree descriptors.
 
 All local readers enforce an 8 MiB file limit before allocating file content,
 using the opened descriptor's size and a bounded read that also detects growth.
@@ -133,25 +113,14 @@ do not provide an atomic filesystem snapshot. The operating assumption permits
 that limitation. Immutable corpus publication capture requires committed inputs.
 Local modeling, validation, review, and inspection may instead capture current
 corpus files without Git metadata.
-Semantic Area inputs always record local-file origins and relative paths,
-including when the files are distributed with the engine. They do not record
-the surrounding checkout's commit or deployment details. The caller MUST keep
-local files unchanged during capture. Every downstream stage uses the captured
-set; a later edit requires another invocation. This interface neither rechecks
-concurrent edits nor promises an atomic filesystem snapshot. Local corpus
-results cannot establish immutable corpus publication provenance. Independent
-semantic review can accept a stable local candidate without publishing it.
-
-Software-owned schemas and shared policy libraries remain resources of the
-running software release. Development resources are local files; the process
-assumes they remain unchanged, and prepared schema validators may be cached.
-Restart Design Explorer or invoke a new command after changing those resources.
-Recording the tooling checkout's `HEAD` does not make uncommitted resource bytes
-reproducible.
-Area bindings retain their own source identities instead of being recorded as
-software resources merely because their files are colocated with the code.
-The [exchange contract](../../../contracts/continuous-assurance/corpus-interfaces.md)
-owns the serialized bindings and input records.
+For [area and tooling provenance](../../../contracts/continuous-assurance/corpus-interfaces.md#semantic-area-release-supply),
+area bindings MUST remain independent of software resources even when colocated.
+Callers MUST keep local inputs stable during capture. Edits require a new capture.
+Local candidates can undergo semantic review without establishing immutable
+publication provenance. Development schemas and shared libraries must remain
+fixed throughout the process because validators may be cached. Edits require a
+Design Explorer restart or a new command. Tooling HEAD cannot identify
+uncommitted bytes.
 
 The model lifecycle layout captures `source.yaml` and optional `source-references.yaml` beside
 the selected context as metadata, regardless of explicit Markdown file selection.

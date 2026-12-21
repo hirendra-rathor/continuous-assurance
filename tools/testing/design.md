@@ -64,67 +64,47 @@ the complete suite.
 
 ## Mechanical Selection
 
-The optional pre-commit selection compares the current working tree with `HEAD`, including
-staged, unstaged, and non-ignored untracked files. Pre-PR and PR selection compare
-with the merge base of `HEAD` and `origin/main`; `--base REF` supplies another
-base. Renames contribute both paths, and deleted paths remain inputs. The runner
-neither fetches nor stages files. Missing comparison history MUST widen selection
-to every component within the stage's test layers and explain the fallback.
-
-The inventory's consumer graph MUST drive expansion. A source path may reach more
-than one component. Some core groups consume shared types and validators from
-one another; the selector expands these mutually dependent groups together until
-the affected set stops growing. Unknown component references fail validation.
-Changes to shared setup, dependencies, selection machinery,
-and shared fixtures select every component. Unmapped paths also select every component
-and explain the fallback. The PR exceptions below cover documentation and an
-isolated Ruff release update. Source ownership takes precedence over documentation
-patterns, including the architecture Markdown that supplies the universal compiler registry.
-
-Test ownership includes the components exercised by a suite, even when its file
-is located elsewhere. Packaging checks have a shared `packaging` owner that
-consumes the installed applications. The `diagnostics` owner covers the catalog
-checks across core code and policies. A regression audit checks explicit Python
-imports against the declared consumer graph; subprocess and runtime-file seams
-have focused selection regressions. These checks do not infer selection at runtime.
-The inventory lists documentation trees and adjacent design documents that can
-take the documentation path. Scope implementation directories to the code and
-resources a component uses and declare its explanatory documents explicitly.
-Unmapped Markdown and Mermaid files select every component. Register
-Markdown that supplies runtime definitions, agent instructions, fixtures, or
-packaged resources with its consumers. Those owners and shared-input rules
-take precedence over documentation patterns. The same precedence applies to
-PNG, JPEG, GIF, SVG, WebP, AVIF, BMP, ICO, and TIFF images in any directory.
-Image suffixes match regardless of case. Other structured and executable
-inputs require ownership or select every component.
-
-The `skills` component owns Design Proposal, Explore Design, Trace Modeling,
-the shared consumer guidance, and the installer. The `modeling-skills` component
-consumes these packages to qualify the complete four-skill release bundle.
-Standalone package checks validate the instructions and resources; integration
-checks exercise installation and replacement in temporary user directories. Those
-instruction and resource paths select the component even when their suffix is
-Markdown or YAML. The installer tests use temporary skill directories.
-
-Semantic Area impact comes from the existing manifests, including transitive
-consumers. A missing manifest, missing dependency, or cycle widens selection.
-Current area tests share fixtures across area releases, so any area change runs
-the shared area suites and their component consumers. There is no second authored
-area dependency graph or attempt to infer dependencies from Python imports.
-
-Hosted software checkpoints validate the [supported-version guide](../../VERSIONS.md).
-Its component owns the generator, template, and generated Markdown,
-so a guide-only change still selects validation. The check validates release
-declarations and compares the rendered guide without rewriting it.
-
-The local pre-PR checkpoint includes the JavaScript unit check when its
-component is affected. Every hosted software matrix runs the schema,
-supported-version, and JavaScript checks.
-Ruff and mypy run in each software matrix and local software checkpoint regardless of the
-affected component. The inventory marks these checks with
-`layer: static` and `checkpoints: true`; static analysis is separate from pytest's
-test layers. Component investigations retain their selected runtime checks,
-while an explicit full selection also includes static analysis.
+1. **Path comparison.** The selector MUST include staged, unstaged and
+   non-ignored untracked files, deletions and both sides of renames. It compares
+   against `HEAD` for pre-commit and the merge base of `HEAD` and `origin/main`
+   (or `--base REF`) for pre-PR and PR. It MUST NOT fetch or stage. If history
+   is missing, it MUST select every component within the checkpoint
+   layers and explain why.
+2. **Consumer coverage.** The inventory's consumer graph MUST drive expansion
+   from every matching owner until no consumers remain to add, including mutual
+   dependencies. The selector MUST reject unknown component references.
+   Shared setup, dependencies, selection machinery, shared fixtures and unmapped
+   paths select all components, subject to the documentation and isolated Ruff
+   exceptions below. The selector MUST explain fallback decisions.
+3. **Component ownership.** The inventory MUST include components exercised
+   outside their directories, packaging consumers of installed applications and
+   diagnostic catalogs spanning Python and policies. Tests MUST compare explicit
+   imports with declared dependencies and check subprocess and runtime-file
+   selection separately. Selection remains independent of
+   runtime import discovery.
+4. **Documentation and software inputs.** Implementation paths MUST cover only
+   used code and resources. The inventory MUST declare explanatory trees and
+   adjacent documents explicitly. Unmapped Markdown, Mermaid, structured and
+   executable inputs select all components. Software and shared owners take
+   precedence, including for images anywhere with PNG, JPEG, GIF, SVG, WebP,
+   AVIF, BMP, ICO or TIFF suffixes in any case. Maintainers MUST register
+   Markdown that supplies runtime definitions, agent instructions, fixtures or
+   packaged resources with each consuming component. This includes the compiler
+   registry. Tests MUST qualify both standalone skills and the four-skill
+   bundle, including installation and replacement in temporary directories.
+5. **Area manifests.** The selector MUST include transitive consumers and widen
+   selection for missing manifests, missing dependencies or cycles. Shared
+   fixtures require the shared area suites and consumers for every area change.
+6. **Additional checks.** Local pre-PR checks MUST include affected JavaScript
+   unit tests. Every hosted software matrix checks JavaScript, schemas and the
+   [supported-version guide](../../VERSIONS.md), including its generator,
+   template and rendered output. Validation MUST check declarations and compare
+   the rendered guide without rewriting it. Guide-only changes still
+   select validation.
+7. **Independent static checks.** Every local software checkpoint and hosted
+   software matrix MUST run Ruff and mypy. The inventory classifies both with
+   `layer: static` and `checkpoints: true`. Component investigations retain
+   their runtime selection. Explicit full selection includes static checks.
 
 ### Documentation Changes
 

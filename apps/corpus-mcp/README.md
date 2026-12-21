@@ -1,7 +1,7 @@
 # Corpus MCP Server
 
-The Corpus MCP Server exposes one source directory’s assurance model through an
-assistant-owned stdio process. The `corpus_mcp` package uses the shared workspace
+The Corpus MCP Server lets an assistant open registered models over one
+stdio connection. The `corpus_mcp` package uses the shared workspace
 reader and Graph Access to serve readable content and report source and coverage
 limits, including for an incomplete or stale model.
 
@@ -16,7 +16,8 @@ apps/corpus-mcp/
 ├── AGENTS.md, stdio-operations.md, operations.md
 ├── design/{main.md,packages.mmd,stdio-lifecycle.mmd,mcp-projection.mmd}
 ├── src/corpus_mcp/
-│   ├── stdio.py, workspace.py, queries.py     # process and retained queries
+│   ├── stdio.py, session_mcp.py, sessions.py # connection and workspace selection
+│   ├── workspace.py, queries.py              # retained capture and queries
 │   ├── mcp.py, mcp_contracts.py               # MCP dispatch and schemas
 │   ├── mcp_guidance.py                       # live graph tool description
 │   ├── mcp_projection.py, mcp_knowledge.py

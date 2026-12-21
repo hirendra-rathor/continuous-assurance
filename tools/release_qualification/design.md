@@ -81,47 +81,40 @@ Schemas define exchange shape; focused tests cover semantic and failure rules.
 
 ## Qualification reports
 
-`reporting.py` derives one report from a plan, its execution manifest, and retained
-job artifacts. The existing completion evaluator remains the owner of case and
-journey acceptance. GitHub manifests require the actual planning and qualification
-job conclusions; local manifests use a fresh `local-` UUID and attempt 1 without
-fabricating Actions conclusions. Both origins bind receipts to the selected driver
-revision, plan and execution identity.
+Local runs and GitHub Actions MUST follow the [reporting flow](reporting.mmd).
 
-The report rejects an invalid manifest or mismatched plan before reading evidence.
-After those prerequisites pass, it accumulates independent evidence diagnostics.
-The completion module validates receipt meaning separately from Actions
-conclusions, so invalid conclusions cannot suppress retained-file checks. Rejected
-receipts remain linked to identifiable jobs as invalid evidence; receipts that
-cannot be assigned to a job receive separate links without guessing their identity.
-`report_evidence.py` captures regular files outside disposable `workspace`
-directories, checks receipt/result/plan agreement, validates command references and
-retained logs, and compares wheel and installer bytes with their observed hashes.
-Commands cited by passed checks must succeed without timeout or forced termination.
-Passed journeys must locate their retained evidence. Conflicting observed hashes for the
-same index and filename invalidate the report. The installed interpreter resolves
-package and search paths while its symlinks exist. The reporter checks those
-recorded locations against the recorded environment and base interpreter paths
-without consulting its own filesystem. Symlinks and unsafe relative
-references invalidate evidence rather than escaping the artifact tree.
-Acquired-artifact observations must satisfy the existing artifact schema before
-entering the report's inventory. Malformed observations remain in the raw evidence
-and contribute diagnostics to an invalid bundle instead of preventing publication.
-
-`report_rendering.py` writes JSON and Markdown from that same captured result, with
-relative evidence links and a SHA-256 inventory of every bundled file except the
-inventory itself. It publishes the fresh output directory only after every file
-and checksum is written; a failed write cannot expose a partial success report.
-The bundle includes the plan, manifest, raw
-retained records, wheels, logs, available dependency observations and the operator
-procedure. These hashes detect later corruption and disagreement; they do not
-authenticate forged records. Inputs must remain fixed during capture.
-
-The Markdown report summarizes observations and links to their complete retained
-records. It abbreviates long process argument arrays while preserving full argv
-in `commands.json`. A separate concise `summary.md` serves the Actions overview
-without copying probe scripts into that surface. The [reporting flow](reporting.mmd)
-shows prerequisite rejection, independent evidence diagnostics and publication.
+1. **Execution identity.** Before reading evidence, the reporter MUST validate
+   the execution manifest, including its plan, and reject any supplied plan
+   that differs from the validated plan. Receipts must identify the driver
+   revision, plan and execution. GitHub runs require actual planning and
+   qualification conclusions. Local runs require a fresh `local-` UUID and
+   attempt 1 without Actions conclusions.
+2. **Independent faults.** The same case and journey acceptance rules apply to
+   both origins. The reporter MUST check receipts and retained files even after
+   invalid job conclusions, link rejected evidence to identifiable jobs and list
+   unassigned receipts separately.
+3. **Evidence boundaries.** Inputs must stay fixed. The reporter MUST capture
+   only regular files outside disposable `workspace` directories and reject
+   symlinks and unsafe references. Before cleanup, the driver MUST record the
+   package and search paths resolved by the installed interpreter. The reporter
+   MUST check those paths against the recorded environment and base interpreter
+   independently of the reporting host.
+4. **Observation checks.** The reporter MUST check agreement among receipts,
+   results and plans, as well as logs, command references, journey evidence and
+   wheel and installer hashes. Commands cited as passing must succeed without
+   timeout or forced termination. Conflicting hashes for one index and filename
+   invalidate the report. The inventory MUST include only schema-valid artifact
+   observations. An invalid bundle retains malformed observations as raw
+   evidence with diagnostics.
+5. **Bundle publication.** JSON and Markdown MUST derive from one capture. The
+   bundle includes the plan, manifest, raw records, wheels, logs, available
+   dependency observations and operator procedure. Before publishing a fresh
+   directory, the reporter MUST write a SHA-256 inventory covering every other
+   file. Hashes detect corruption and disagreement without
+   authenticating evidence.
+6. **Readable summaries.** Summaries MUST link to complete records by relative
+   path. `commands.json` retains full arguments. Markdown abbreviates long
+   arrays, and the Actions overview in `summary.md` omits probe scripts.
 
 A report is `complete` only when every selected case and required journey is
 complete, no placement is blocked, Actions conclusions succeed where applicable,
@@ -136,15 +129,13 @@ environments.
 
 ## Isolated installation and evidence
 
-`install.py` coordinates one case; `sandbox.py` owns disposable paths, child
-processes, and their deadlines; `acquisition.py` owns index selection and wheel
-identity. The [installation flow](installation.mmd) shows their boundaries.
-The driver runs in the development environment, but each candidate MUST install
-in a fresh virtual environment with its working directory outside the checkout.
-Child processes receive isolated home, cache, temporary, and assistant profile
-paths. Ambient pip/Python configuration and user packages MUST NOT influence the
-candidate environment. OS launch settings and network proxy/TLS trust settings
-remain available because they describe the host's execution facilities.
+The driver MUST follow the [installation flow](installation.mmd) from its
+development environment. It MUST install each candidate in a fresh virtual
+environment with a working directory outside the checkout. The driver MUST
+isolate the candidate's home, cache, temporary files and assistant profiles
+while preserving host launch settings, network proxies and TLS trust settings
+in the candidate environment. Ambient pip and Python configuration and user
+packages MUST NOT influence installation.
 
 Acquisition MUST download exactly one wheel from the selected index with
 `--no-deps` and no source fallback. Filename, metadata, Python compatibility,
@@ -166,12 +157,10 @@ as the plan and artifact fields, and carries the plan's exclusions into its resu
 
 ## Package and bundled OPA checks
 
-The `smoke` operation uses the same acquisition and installation path as `install`.
-After installation identity succeeds and before cleanup, `package_smoke.py`
-coordinates independent checks. `installed_probe.py` observes the candidate through
-its isolated interpreter, importing no driver modules. `binary_smoke.py` evaluates
-the selected native OPA through the sandbox's existing bounded command runner.
-This keeps acquisition, process lifetime and evidence ownership in the shared harness.
+The driver MUST reuse the `install` acquisition and installation procedure for
+`smoke`. After identity verification and before cleanup, smoke probes MUST run
+through the isolated candidate interpreter without importing driver modules.
+The same command limits apply to native OPA.
 
 The package checks MUST establish agreement among distribution metadata, the
 runtime release, `ca --version`, and the selected candidate. The five shipped
@@ -218,32 +207,36 @@ installation operation and coverage meaning remain unchanged.
 
 ## Assistant setup and MCP lifecycle
 
-`skills_smoke.py` and the journey driver run installed `ca setup --format json`
-in fresh explicit profiles so their observations use the structured result
-without depending on the default human-facing messages. Codex is
-required for every planned case. To establish Claude-format readiness, a plan
-must include a native Linux x64 or Windows x64 case that passes Claude's checks
-in a second disposable profile.
+1. **Setup isolation.** Smoke checks and journeys MUST run the installed
+   `ca setup --format json` in fresh, explicit profiles and evaluate structured
+   results independently of human-facing messages.
+2. **Host coverage.** Every case requires Codex. Claude-format readiness
+   requires passing checks in a second disposable profile on native Linux
+   x64 or Windows x64.
 
-The driver compares every installed skill file with a candidate-owned inventory
-from `installed_probe.py`. All four public skills MUST carry the candidate release
-and an interpreter in the same environment. When the candidate uses unprefixed
-names, the driver also checks that the four former `ca-` paths are absent from
-the active plugin. The driver independently reads its `.mcp.json` and requires the
-selected interpreter, isolated module invocation and candidate release.
-`ca modeler doctor --assistant HOST --format json` MUST pass every readiness check required by the selected release in the
-same temporary profile. A doctor failure does not suppress a usable registration's
-MCP check. Failed setup blocks content and registration checks; invalid registration
-blocks launching that server. Independent host and package checks still run.
+The driver MUST compare every installed skill file with the candidate-owned
+inventory. All four skills MUST carry the candidate release and an interpreter
+in that environment. With unprefixed names, the active plugin MUST contain none
+of the four former `ca-` paths. The driver independently verifies the
+interpreter, isolated invocation and release in `.mcp.json`. In that profile,
+`ca modeler doctor --assistant HOST --format json` MUST pass the selected
+release's readiness checks. Failed setup blocks content and registration checks.
+Invalid registration blocks launch. Independent checks MUST continue, including
+MCP for a usable registration even after doctor failure.
 
-`mcp_smoke.py` supplies the driver's SDK client while the saved registration starts
-the candidate interpreter. The shared sandbox owns the process, environment,
-stdout/stderr logs, deadline and emergency cleanup. Initialization MUST identify
-`corpus-mcp` at the candidate version. Tool listing MUST expose the seven supported
-tools with valid input/output schemas. The fixture supplies an unborn Git worktree and its model registration in a private disposable home. Assistant and exported-plugin checks add the installed Git directory to the candidate's `PATH`. Doctor must pass its Git check for the public runtime. The driver also accepts retained reports from earlier wheels that predate that check.
-The registered workspace must open without a roots or elicitation request. For
-0.10.0rc1 and 0.10.0rc2 the driver places the model in the source's `.assurance/model`
-directory and requires the server to request the one advertised client root.
+The driver MUST launch the saved registration under sandbox limits, log both
+streams and retain emergency cleanup. Through the SDK, initialization MUST
+identify `corpus-mcp` at the candidate version. Tool listing MUST expose all
+seven tools with valid input and output schemas.
+
+1. **Current registration.** The check requires an unborn Git worktree and a
+   registered model in a private disposable home. Opening MUST work without
+   roots or elicitation. Installed Git must be on `PATH` for assistant and
+   export checks. The public runtime's doctor Git check is required except for
+   retained reports from before its introduction.
+2. **Historical registration.** For 0.10.0rc1 and 0.10.0rc2, the check MUST use
+   the source's `.assurance/model` directory and require a request for the one
+   advertised client root.
 
 The fixture has static, valid selection metadata but deliberately omits perspective
 content. Its modeler revision and domain version come from the candidate's recorded
@@ -283,12 +276,11 @@ shell must select that runtime's Python, `ca`, and candidate version. The activa
 check starts without that runtime on `PATH` or in `VIRTUAL_ENV`, so inherited
 configuration cannot conceal an ineffective activation script.
 
-`journey_observations.py` supplies report predicates shared by execution and retained
-evidence validation. Coverage MUST recheck setup and activation reports, bind saved
-registrations and Doctor reports to the verified runtime and profile, and compare
-preservation results with the seeded profiles and earlier export inventories.
-These comparisons remain usable after successful workspace cleanup; they detect
-missing or contradictory evidence without authenticating deliberately forged records.
+The coverage evaluator MUST recheck setup and activation, bind registrations and
+doctor reports to the verified runtime and profile, and compare preservation
+with seeded profiles and earlier export inventories. The same checks apply
+during execution and after cleanup. They detect missing or contradictory
+evidence without authenticating records.
 
 The installer routes use the public shell installer to install wheels from
 production PyPI. The automatic-upgrade route uses the same installer for the
@@ -314,19 +306,16 @@ each later export in a new directory, as required by the export command. Doctor
 must accept the new export against the selected runtime. The complete inventory
 of every export remains in evidence for preservation comparisons.
 
-`journeys.py` owns ordered execution and evidence publication; `journey_steps.py`
-owns documented commands and their observations, and `preservation.py` owns profile
-snapshots. Existing package, OPA, assistant and MCP checks remain shared. Within a
-route, a failed stage blocks dependent stages; independent routes continue.
-Interruption stops the attempt and records failure. The driver writes observations
-before rejecting them where available, retains command logs, and removes only
-successful workspaces unless retention is requested. Fresh retries have distinct
-identities. The coverage evaluator fails fast on invalid evidence, requires every
-declared route and stage exactly once, and never converts pending requirements
-into success. Its scope remains journeys with `release_qualified: false`.
-
-The [journey collaboration diagram](journeys.mmd) shows these responsibilities
-and the state retained across an upgrade.
+1. **Failure isolation.** The driver MUST reuse package, OPA, assistant and MCP
+   checks across [journeys](journeys.mmd). Failures block only dependent stages.
+   Independent routes MUST continue unless interrupted. An interruption ends the
+   attempt and requires a recorded failure.
+2. **Evidence retention.** The driver MUST save available observations before
+   rejection and retain logs. Only successful workspaces are removed, and only
+   when retention was not requested. Retries require distinct identities.
+3. **Coverage.** The evaluator MUST reject invalid evidence immediately and
+   require each declared route and stage exactly once. Pending requirements
+   remain open. Journey results retain `release_qualified: false`.
 
 ## Hosted execution adapter
 
@@ -379,21 +368,17 @@ conclusions with an explicit failure summary.
 
 ## Verification boundaries
 
-Component tests use real schemas and platform declarations to check planning,
-evidence consistency, and wheel identity. Integration tests use real virtual
-environments, pip, and local HTTP indexes with tiny substitute wheels. Their
-negative cases cover unavailable artifacts and dependencies, conflicting ambient
-configuration, incorrect identity, unsupported hosts, command failure, timeout,
-interruption, and cleanup failure. Smoke fixtures exercise real scripts, resource
-lookup and the production OPA selector, using small application substitutes and
-explicitly identified evaluator substitutes for fault cases. One test copies and
-executes the prepared, checksum-pinned native OPA inside the fixture wheel. These
-fixtures establish checker behavior, not readiness of an unpublished candidate.
-Component cases cover skill-content differences, runtime bindings, saved host
-registrations and schema completeness. Controlled stdio servers inject handshake,
-tool, timeout, crash, stdout and EOF faults across real pipes. The existing shared
-packaging journey reuses its wheel build, installs it and cached dependencies in a
-fresh virtual environment offline, and exercises both host formats with the real
-setup, doctor and MCP server. Ordinary CI runs these offline tests.
-Qualification of actual published artifacts requires executing the planned cases
-on matching hosts after a candidate becomes available.
+1. **Offline checks.** Tests MUST use real schemas and platform declarations for
+   planning, evidence, identity, skill files, bindings and registrations.
+   Failure and cleanup tests require real environments, pip, local HTTP indexes
+   and substitute wheels. Coverage includes conflicting ambient configuration,
+   unavailable packages, unsupported hosts, timeout and interruption.
+2. **Runtime checks.** Tests MUST use real scripts, resources and the production
+   OPA selector, identify substitutes used for faults and exercise the
+   checksum-pinned native OPA in a fixture wheel. Fault injection through real
+   stdio pipes MUST cover handshake, tool, timeout, crash,
+   stdout and EOF failures.
+3. **Installed behavior.** Ordinary CI MUST reuse the shared wheel build with
+   cached dependencies offline and run real setup, doctor and MCP for both host
+   formats in a fresh environment. Only planned runs against published
+   candidates on matching hosts establish readiness.

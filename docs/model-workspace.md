@@ -103,6 +103,11 @@ ca associate-model /path/to/assurance-models/models/example
 ```
 
 CA checks the model and its declared Repository before updating your private selection.
+If the model came from another installation or directory, browsing can show the
+author's recorded result. To establish local evidence, follow
+[Verify an imported model locally](../apps/agent-tools/model-lifecycle-operations.md#verify-an-imported-model-locally).
+Neither association nor `ca validate-model` creates the private verification receipts.
+
 Your team manages the shared checkout and publishes edits. To create a model there, supply
 `--model-directory /path/to/assurance-models/models/example` during preparation. The parent
 directory must already exist. A different active selection requires explicit reassociation.

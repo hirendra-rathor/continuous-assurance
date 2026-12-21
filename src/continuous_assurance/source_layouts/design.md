@@ -1,34 +1,25 @@
 # Source Layout Reader Requirements
 
-These detailed-design requirements govern declarative directory inspection and
-Markdown structural reading. They specialize the
-[Markdown Front End architecture](../../../product/design/architecture-specification.md#markdown-front-end)
-and the [layout selection rules](../../../product/design/versioning-specification.md#source-layout-contract-versions).
+The [Markdown front end requirements](../../../product/design/architecture-specification.md#markdown-front-end)
+apply to directory inspection and structural reading.
 
 ## Source Layout Contracts
 
-The [workspace layout](../../../contracts/continuous-assurance/corpus-layout-release-resources.yaml)
-defines membership for a prepared model. The [layout selector](selection.py) associates each
-supported declaration with its definition.
-The [Semantic Area Layout](../../../contracts/continuous-assurance/semantic-area-layout-labels.yaml)
-defines area membership and the grammar for model, profile, template, and instance
-Markdown, including shared field declarations, directed predicate labels, and
-optional Facet-kind display names. The unreleased product supports only the
-current distributed definition of each family.
-Each layout MUST validate against its declared schema and
-the closed operations in the
-[layout definition language](../../../contracts/continuous-assurance/schemas/layout-definition.schema.yaml).
-Descriptions explain operations; readers MUST NOT interpret prose as an operation.
-Selection from captured entrypoint metadata MUST follow the
-[Source Layout Contract Versions](../../../product/design/versioning-specification.md#source-layout-contract-versions).
-The workspace layout reads source declarations and an optional evidence catalogue under the
-[lifecycle contract](../../../contracts/continuous-assurance/model-lifecycle.md). Authoring can
-inspect members without a recorded pass. Selection rejects unsupported
-versions with
-`layout.version-unsupported` before member inspection. The diagnostic names
-the supported versions without prescribing a migration target. Conformance
-to another layout requires its source representation, not merely a changed
-version field.
+1. **Layout selection.** The [workspace layout](../../../contracts/continuous-assurance/corpus-layout-release-resources.yaml)
+   governs model membership and [lifecycle metadata](../../../contracts/continuous-assurance/model-lifecycle.md).
+   Authoring inspection needs no recorded pass. The
+   [Semantic Area Layout](../../../contracts/continuous-assurance/semantic-area-layout-labels.yaml)
+   governs area membership and model, profile, template and instance grammar.
+2. **Validation before inspection.** Each layout MUST conform to its schema and
+   the closed [definition language](../../../contracts/continuous-assurance/schemas/layout-definition.schema.yaml).
+   Readers MUST NOT interpret prose as operations.
+3. **Declared version.** Selection MUST follow the
+   [versioning rules](../../../product/design/versioning-specification.md#source-layout-contract-versions).
+   During initial development only the distributed definition of each family is
+   supported. Before member inspection, the reader MUST report
+   `layout.version-unsupported` and the supported versions for an unsupported
+   selection without prescribing a migration target. Changing a version field
+   alone cannot migrate a representation.
 
 Capture capacity failures retain `layout.input-limit-exceeded` in structural
 results. The located-diagnostic adapter restores `corpus.input-limit-exceeded`
@@ -114,13 +105,10 @@ Source heading levels, labels, and attribute names remain configurable when
 they preserve those outputs. Generic layout inspection remains independent of
 these semantic consumer requirements.
 
-`continuous_assurance.source_layouts` owns this reusable structural reader.
-It MUST consume the shared Markdown syntax and support already-normalized
-documents without acquiring source files again. Semantic interpretation,
-reference integrity, graph compilation, policy evaluation, and publication
-remain with their existing consumers. The standalone filesystem convenience
-reader requires inputs to remain unchanged during inspection and reading;
-production capture ownership remains with the source loaders.
+The reader MUST accept shared normalized Markdown without reacquiring files.
+Loaders own acquisition. Downstream consumers own semantic interpretation,
+integrity, compilation, policy and publication. Standalone filesystem callers
+must hold inputs stable throughout inspection and reading.
 
 Qualification MUST exercise layout changes with unchanged reader code:
 directory depth, names and extensions, counts, heading levels, table labels,

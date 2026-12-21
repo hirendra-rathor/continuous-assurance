@@ -330,6 +330,31 @@ def test_every_tool_controls_invalid_output_and_unexpected_failure(config, name,
     assert "private" not in result.content[0].text
 
 
+def test_graph_guidance_matches_snapshot_selection_on_both_servers(config):
+    session = create_session_mcp(WorkspaceSessions(config.tooling_root))
+    selected = create_mcp(service(config))
+    tools = {tool.name: tool for tool in asyncio.run(session.list_tools())}
+    bound = {tool.name: tool for tool in asyncio.run(selected.list_tools())}
+
+    # A stdio client must acquire a readable capture before it can describe one.
+    startup, reference = tools["graph_query"].description.split("Corpus glossary", 1)
+    assert "source_root" in tools["open_workspace"].input_schema["required"]
+    snapshot = Draft202012Validator(tools["corpus_snapshot"].input_schema)
+    assert not snapshot.is_valid({}) and snapshot.is_valid({"snapshot_id": SNAPSHOT})
+    assert startup.index("open_workspace(source_root)") < startup.index("corpus_snapshot(snapshot_id)")
+    assert "status.snapshot_id" in startup and "corpus_status(workspace_id)" in startup
+    assert "skip graph_query for this workspace" in startup
+    assert "Call corpus_snapshot first" not in startup
+
+    # The already selected service can describe its capture with no argument.
+    start, bound_reference = bound["graph_query"].description.split("Corpus glossary", 1)
+    assert "open_workspace" not in bound and "open_workspace" not in start
+    assert "corpus_snapshot()" in start
+    result = asyncio.run(selected.call_tool("corpus_snapshot", {}))
+    assert not result.is_error and result.structured_content["snapshot_id"] == SNAPSHOT
+    assert reference == bound_reference
+
+
 def test_live_guidance_covers_published_operations_bounds_and_result_limitations(config):
     server = create_mcp(service(config))
     tools = {tool.name: tool for tool in asyncio.run(server.list_tools())}

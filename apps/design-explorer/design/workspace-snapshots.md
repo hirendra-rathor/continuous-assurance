@@ -55,64 +55,44 @@ until restart. Workspace metadata preserves the recorded modeler revision;
 snapshot inputs identify the supplied revision. Startup, capture, and snapshot
 qualification must permit this difference without weakening area or layout checks.
 
-Design Explorer calls the shared [`read_workspace` reader](../../../src/continuous_assurance/corpus_runtime/design/recorded-reader.md)
-with its `WorkspaceSelection` and author-reported inspection enabled. A model
-without independent local provenance can expose readable scopes and its author's
-claim, but has no qualification and an incomplete inspection report. The overview recommends updating the graph when its checks are incomplete. Its
-Diagnostics disclosure explains when a recorded pass could not be verified.
-A reload cannot replace locally qualified evidence with an unverified capture.
-That reader owns recorded lifecycle admission,
-source revision and cleanliness checks, external storage checks, and graph
-preparation. Design Explorer does not run authoring validation or invoke OPA during
-Open or Reload. A committed model storage claim requires its own Git evidence.
-
-With lifecycle receipts, Design Explorer also permits browsing a preserved model when current
-source, resources, or storage no longer satisfy that admission. The historical
-attempt, passing checks, candidate receipt, semantic-record receipt, identities,
-and scope must still agree. Missing, malformed, nonpassing, or inconsistent
-records and changed model bytes remain failures. Design Explorer selects the warning. The shared reader uses the graph it already
-prepared and verifies that the captured inputs stayed stable.
-The shared reader defaults to current-qualification admission. The MCP server requests inspection of readable scopes and reports source currency separately.
-
-This fallback records `design-explorer.qualification-stale` as a warning in preparation
-diagnostics and identifies storage as a local-file capture without a verified
-storage commit. Readers can inspect the reason for stale qualification in the
-system overview’s **Diagnostics** disclosure. The recorded pass describes the
-model at the time of validation. Before displaying a reader or the System Map,
-the browser checks the active snapshot ID and returns to the overview if Reload
-has replaced the requested snapshot.
-
-The shared filesystem adapter captures current model and supporting files and
-keeps construction, review, and validation records outside reading content.
-Inputs and bindings remain stable during acquisition. Captured content retains
-`source: local-files`; the selected source checkout's commit and any external
-model storage commit remain separate metadata. Direct local model edits retain
-the user's model review obligation; reads add no fingerprints or fresh full
-validation to establish trust.
+1. **Author-reported models.** Open and Reload MUST support
+   [inspection](../../../src/continuous_assurance/corpus_runtime/design/recorded-reader.md#imported-claims-and-local-provenance)
+   without invoking OPA or running authoring validation. Design Explorer MUST
+   recommend an update for incomplete checks and explain unverified passes in
+   **Diagnostics**. A committed storage claim needs its own Git evidence.
+2. **Stale evidence.** Browsing after source, resource or storage drift requires
+   agreement among the historical attempt, pass, candidate and semantic-record
+   receipts, identities, scope and model bytes. Design Explorer MUST reject
+   missing, malformed, nonpassing or inconsistent records. For permitted stale
+   access, preparation diagnostics MUST show
+   `design-explorer.qualification-stale` and its reason. Storage counts as local
+   files with no verified storage commit.
+3. **Source identity.** Design Explorer MUST capture current model and
+   supporting files under `source: local-files` and exclude construction, review
+   and validation records from reading content. Callers MUST keep inputs and
+   bindings stable during capture. The source checkout commit is distinct from
+   any external model storage commit. Local edits still require user review.
+   Reading adds no fingerprints or validation to establish trust.
 
 ## Retain And Replace
 
-The shared `SnapshotStore` owns pending builds, qualification, retained results,
-Graph Access instances, and atomic replacement. The Design Explorer specialization
-adds page readers and a source-status observation retained with each build. The snapshot and all dependent reader, diagram, lens,
-and System Map resources belong to one generation. Requests cannot mix a new
-snapshot with a retired reader.
-The overview acquires its build, navigation, source observation, and reload
-status through one capture operation. If replacement interrupts acquisition,
-the request reports `snapshot-unavailable`; an acquired response may finish
-with its complete retained context after replacement.
-
-Reload refreshes the same binding and identities, then uses the shared lifecycle
-to retain available Perspectives or reject the replacement. The latest rejected
-build remains separate from the active build’s evidence. Admission failures
-report the shared reader's diagnostic without inventing a build. A binding or identity
-change reports `corpus.input-selection-invalid` with instructions to reopen the workspace.
-Other expected replacement rejections retain their explanation under
-`design-explorer.reload-rejected`. A stale detail request reports `snapshot-unavailable`;
-the browser opens the active overview and explains why it moved.
-Unexpected load failures retain a `design-explorer.load-failed` diagnostic and log
-their cause on the server. A valid Reload that cannot replace the capture returns
-503 `reload-failed`, preserving the active snapshot and any rejected build evidence.
+1. **Consistent acquisition.** Readers, diagrams, lenses, System Map and source
+   observation MUST belong to the [same generation](../../../src/continuous_assurance/corpus_runtime/design/snapshot-replacement.md#accept-or-reject-the-replacement).
+   Design Explorer MUST acquire overview navigation, build, observation and
+   reload status together. A request with a complete acquisition may finish
+   after replacement. Interrupted acquisition MUST return
+   `snapshot-unavailable`.
+2. **Stale links.** The client MUST check the snapshot ID before showing a
+   reader or map. On `snapshot-unavailable` for a stale request, it MUST open
+   the active overview and explain the change.
+3. **Rejected reloads.** For a valid request that cannot replace the snapshot,
+   Design Explorer MUST return 503 `reload-failed`, retain the active result and
+   keep rejected build evidence separate. It MUST preserve admission diagnostics
+   and report a changed identity or binding as `corpus.input-selection-invalid`
+   with instructions to reopen. Other expected rejections carry
+   `design-explorer.reload-rejected` and the reason. Unexpected load failures
+   require a log of the cause and a retained
+   `design-explorer.load-failed` diagnostic.
 
 Nonpassing recorded lifecycle qualification is an admission failure, so Design Explorer exposes the
 shared diagnostic rather than presenting that authoring run as a new capture.
@@ -169,13 +149,11 @@ combinations such as System Map options and definition versions.
 
 ## Verification
 
-Shared runtime tests qualify recorded admission, catalog preservation, direct-file
-capture, registered personal and shared directories, explicit non-Git source/model
-pairs, reload failure, identity changes, and read-only operation.
-Design Explorer tests qualify the fixed overview, matching resource supply, unavailable
-models, retired routes/options, reader recovery, isolation, and HTTP protection.
-They prohibit policy execution on reads and reloads, preserve active metadata on
-rejected admission, and distinguish a recorded pass from failed preparation.
-Browser scenarios cover navigation, definitions, connections, maps, and Reload.
-Installed-wheel qualification checks packaged definitions and startup outside the
-tooling checkout. See the [capture diagram](workspace-snapshots.mmd).
+Tests MUST follow the [application verification instructions](../AGENTS.md#verification).
+The [capture diagram](workspace-snapshots.mmd) illustrates the capture and
+admission steps covered by runtime tests. Design Explorer tests MUST cover
+the fixed overview, matching resources, unavailable models, retired routes and
+options, HTTP protection and reader recovery. Tests MUST prohibit policy
+execution on reads and reloads and verify that rejection preserves active
+metadata and that a recorded pass remains distinguishable from
+failed preparation.

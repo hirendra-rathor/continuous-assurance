@@ -6,21 +6,31 @@ Use another process for another source checkout.
 
 ## Run And Configure
 
-[Install Continuous Assurance](../../docs/install-skills.md), activate its environment, then run
-Design Explorer from any worktree of a source clone with a registered model.
+1. **Select the model.** [Install the toolkit](../../docs/install-skills.md)
+   and activate its environment. To select a shared model, run
+   `ca associate-model MODEL` from a worktree of the source clone.
+2. **Open the browser.** Run `ca browse` from any worktree of that clone.
+   From another directory, use `ca browse --source-root /path/to/source`.
+   For an explicit source outside Git, also supply `--model-directory /absolute/model`.
+   Keep the terminal open while reading in your default browser.
+3. **Check the overview.** Confirm the selected model and its Perspectives.
+   Review graph preparation and [recorded validation](#check-model-qualification)
+   before relying on the results. The [reading guide](../../modelers/compact/reading-a-model.md)
+   explains what each Perspective can tell you.
 
-```sh
-ca browse
-```
+## Inspect a connection
 
-The command opens the selected model in your default browser. Keep the terminal
-open while reading. From another directory use `ca browse --source-root /path/to/source`.
-To select a shared model, use `ca associate-model MODEL` from the clone. For an explicitly
-selected source outside Git, supply `--model-directory /absolute/model` as well.
-The overview identifies the model, its Perspectives, graph preparation, and recorded
-validation. Choose **Open design graph**, select a subject, then follow its article or a named
-connection. The [guide to reading the model](../../modelers/compact/reading-a-model.md) explains
-what each Perspective can tell you.
+1. **Choose a topic.** Select **Open design graph**, then **Topic Connections**.
+   This view also works when a guided view is disabled. Select a topic in
+   the overview to read its article and see its direct connections.
+2. **Inspect an arrow.** In **Selected connections**, select the arrow to read
+   the original claims, their direction, endpoints and conditions. A dashed
+   arrow summarizes relationships between the underlying subjects. Check the
+   individual claims before attributing a relationship to the whole topic.
+3. **Follow the evidence.** Open a claim's evidence to find the cited link or
+   repository path and line range. An unresolved reference shows its ID and
+   a diagnostic. For a relationship within one topic, look under
+   **Relationships within this topic** in the inspector.
 
 ## Render diagrams
 

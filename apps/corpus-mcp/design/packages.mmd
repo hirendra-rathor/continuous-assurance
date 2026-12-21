@@ -4,6 +4,8 @@ flowchart LR
     Assistant[Assistant MCP client]
     subgraph S[corpus_mcp]
         Stdio[stdio.py / process entry]
+        Adapter[session_mcp.py / stdio tools]
+        Sessions[sessions.py / connection handles]
         Workspace[workspace.py / retained workspace]
         MCP[mcp.py / shared MCP adapter]
         Contracts[mcp_contracts.py / tool schemas]
@@ -13,9 +15,11 @@ flowchart LR
         Knowledge[mcp_knowledge.py]
         Registry[registry_presentation.py]
         Search[search_presentation.py]
-        Stdio --> Workspace
-        Stdio --> MCP
-        MCP --> Workspace
+        Stdio --> Adapter
+        Stdio --> Sessions
+        Sessions --> Workspace
+        Adapter --> MCP
+        Adapter --> Guidance
         MCP --> Contracts
         MCP --> Guidance
         Workspace --> Queries
@@ -27,6 +31,7 @@ flowchart LR
     Runtime[Shared Corpus Runtime]
     Graph[Graph Access]
     Assistant -.->|starts process and exchanges MCP| Stdio
+    Sessions --> Runtime
     Workspace --> Runtime
     Workspace --> Graph
     Queries --> Graph

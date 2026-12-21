@@ -50,8 +50,10 @@ scope and limits; they do not carry the snapshot's captured file inventory.
 Build and validation reports retain the complete input bindings and execution
 evidence. A captured corpus commit is distinct from a Source Reference's declared
 evidence revision, which remains available through lookup. Snapshot IDs identify runtime captures; they do not replace source commit provenance.
-The Corpus MCP Server exposes the description through MCP `corpus_snapshot`, with an
-optional retained snapshot ID and workspace qualification. MCP projects query
+For stdio MCP, [open the workspace](../apps/corpus-mcp/stdio-operations.md#select-and-inspect-a-model)
+and pass the returned `status.snapshot_id` to `corpus_snapshot` to retrieve the
+description and workspace qualification. Only the adapter with a preselected
+workspace accepts `corpus_snapshot()` without an ID. MCP projects query
 results into compact records under the
 [server exchange](../contracts/continuous-assurance/corpus-mcp.md), without
 adding a captured file inventory.

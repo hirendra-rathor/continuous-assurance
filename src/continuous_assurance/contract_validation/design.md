@@ -13,42 +13,28 @@ Aspects use its values correctly. Complete evaluation follows the
 
 ## Definition And Policy Boundaries
 
-`validate_area_documents(repository, package)` checks a reusable area package.
-The package may reside outside the tooling checkout. Its captured members use
-the area-set root and `repo:semantic-areas` identity, including the declared
-sibling shared profile; tooling-contained packages keep their tooling identity.
-All members retain the common filesystem spelling and containment checks.
-The repository argument supplies schemas, layouts, and shared policy assets.
-For shared-field packages, the validator and the definition reader use one
-inspection of the shared profile. The runtime model retains field constraints
-and their declaration locations. The repository validator uses the selected
-sample headings and bodies to populate each local template, then reports faults
-at the authored file and line. To resolve references between sample Facets,
-it indexes the captured companion templates once at representative Facet paths.
-Their authored Facets and Aspects supply the available targets.
-`project_model_definitions(repository, source_facts, area_id)` projects its
-Facet, Aspect, predicate, and value definitions; an unusable model returns no
-partial registry. `evaluate_policies(repository, package, phase, facts)` captures
-the phase's bound policies and shared helpers, then evaluates their entrypoints.
-An undefined, malformed, or failed policy result is an error diagnostic.
-Malformed input stops evaluation; independent usable checks aggregate faults.
-Each module is captured once even when several entrypoints bind it. A timeout
-or malformed response from one entrypoint does not suppress later checks while
-the operation has execution budget remaining.
-Package checks, captured preparation, and evaluation share binding qualification
-for owned prerequisite literals and phase-valid native requirements. Package
-validation checks each syntactically valid decision's existence even when its
-metadata is invalid; a shared compilation failure stops those dependent checks.
-Execution blocks every binding naming a decision with invalid metadata, because
-OPA combines that decision across the module closure. Distinct decisions remain
-independent. Package compilation and policy tests use the runtime's deterministic
-capabilities and the shared suite's declared libraries; directory contents do not
-add libraries.
-Installed wheels invoke their bundled OPA by absolute path. Editable checkouts
-use the development evaluator selected by `OPA` or `PATH`. Missing or unusable
-capabilities and execution-environment
-failures raise `PolicyEvaluatorError` instead of blaming an authored policy.
-These APIs do not construct a complete graph or establish publication readiness.
+1. **Package and tooling inputs.** The validator MUST read schemas, layouts and
+   shared policies from the tooling repository. External area members, including
+   a declared sibling profile, bind to the area-set root and
+   `repo:semantic-areas`. Internal packages retain tooling identity. Both
+   require filesystem spelling and containment checks.
+2. **Template validation.** Validation and reading MUST share one inspection of
+   the profile, preserving field constraints and locations. Local templates use
+   the selected sample headings and bodies. The validator MUST index companion
+   Facets and Aspects once at representative paths for sample references and
+   locate failures at the authored file and line.
+3. **Binding qualification.** Package validation, preparation and execution MUST
+   apply the same prerequisite literal and native phase checks. Unless shared
+   compilation fails, the validator MUST check that every syntactically valid
+   decision exists even with faulty metadata. Invalid metadata blocks all
+   bindings for that decision because OPA combines them. Independent
+   decisions MUST continue.
+4. **Policy isolation.** The evaluator MUST reject malformed input before
+   evaluation and capture each bound module once. Compilation and testing allow
+   only runtime capabilities and declared shared libraries. Wheels MUST use
+   bundled OPA by absolute path. Development uses `OPA` or `PATH`. Capability or
+   environment failures MUST raise `PolicyEvaluatorError`. No individual check
+   establishes graph completeness or publication readiness.
 
 Package validation, the definition catalog, and compiler preparation use the same
 model qualification. It checks the title, populated Purpose and Scope and
@@ -78,20 +64,22 @@ manifest or unusable layout stops its dependent checks.
 Only usable profile mappings assign the Facet template role; supporting documents
 do not acquire that grammar merely by appearing in the manifest's template list.
 
-`evaluate_bundle(repository, bundle, facts)` accepts a `PolicyBundle` with its
-owner, release, phase, captured modules, and `PolicyBinding` entrypoints. Its
-`PolicyEvaluation` contains ordered diagnostics and the entrypoints that
-completed or were blocked, plus prerequisite codes emitted by their declaring
-bindings. Each binding retains its own prerequisites, native requirements, and
-manifest pointer. An invalid binding leaves distinct usable decisions in the same
-module closure available. A completed policy may report invalid content. A
-timeout, undefined result, or malformed result blocks that entrypoint. This API never rereads policy
-files; callers establish that the bundle and facts belong to the same selected
-inputs. The repository argument supplies the governing exchange schemas.
-OPA output is decoded as UTF-8. Execution diagnostics replace filesystem paths
-with captured module identities before bounding the message; timeout and malformed
-JSON failures use fixed descriptions so temporary files and commands do not enter
-the report. Package binding checks apply the same formatting rule.
+The [phase binding contract](../../../contracts/continuous-assurance/corpus-interfaces.md#phase-bindings-and-shared-libraries)
+governs evaluation of captured policies.
+
+1. **Input consistency.** Callers must supply a bundle and facts from the same
+   selection. Evaluation MUST use the repository's exchange schemas without
+   rereading policies and retain each binding's prerequisites, native
+   requirements and manifest pointer.
+2. **Execution and findings.** The evaluator MUST retain ordered diagnostics,
+   completed and blocked entrypoints and emitted prerequisite codes. A completed
+   check can report invalid content. A timeout, undefined result or malformed
+   response blocks that entrypoint with an error. Independent checks MUST
+   continue while budget remains.
+3. **Bounded diagnostics.** The evaluator MUST decode OPA output as UTF-8 and
+   replace filesystem paths with captured module identities before truncation.
+   Timeouts and malformed JSON require fixed descriptions to exclude commands
+   and temporary paths. The same rules apply to package binding checks.
 
 ### Policy Execution Limits
 

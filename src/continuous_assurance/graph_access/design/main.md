@@ -6,30 +6,20 @@ and the [query exchange](../../../../contracts/continuous-assurance/corpus-inter
 
 ## Responsibilities And Interfaces
 
-Construct Graph Access only from a qualified immutable `CorpusSnapshot` under
-the [snapshot exchange](../../../../contracts/continuous-assurance/corpus-interfaces.md#captured-snapshot-exchange).
-The query exchange governs request fields, record families, selection,
-availability, bounds, errors, and continuation. The requirements below constrain
-how this component prepares and serves those results.
-
-`knowledge_context(GraphQueryResult)` supplies detached interpretation metadata
-for the full Aspects returned in records or a context page's node dictionary. It rejects a result from another
-snapshot. Consumers decide how to present that knowledge; this operation contains
-no transport-specific field lists.
-
-The source compiler supplies located `content_references` so this package never
-needs to infer a reference from display text. The snapshot builder supplies
-Perspective availability. A shared node is visible through an available
-Perspective; conjunctive axis filters must match one of that node's Perspective
-participations. This prevents a shared repository from joining one system to
-another system's area accidentally.
-Context-declared Source References participate in the Perspectives of that
-captured context, regardless of citation. Propagation follows declared endpoint
-kinds; an arbitrary reference chain cannot confer availability. Unclassifiable
-identities carry diagnostics through broad selection and traversal instead of
-disappearing from a result labelled complete. Selection diagnostics follow the
-requested kinds and scope: unrelated unowned nodes cannot make a known
-Perspective's inventory incomplete.
+1. **Snapshot binding.** Graph Access requires a [qualified immutable snapshot](../../../../contracts/continuous-assurance/corpus-interfaces.md#captured-snapshot-exchange).
+   It MUST reject foreign results and return detached interpretation metadata
+   for full Aspects in records and context dictionaries.
+   Consumers own presentation.
+2. **Participation.** All axes MUST match one available Perspective
+   participation so a shared repository cannot join unrelated systems and areas.
+   Context-declared Source References participate in all Perspectives of that
+   context even without citations. Graph Access uses declared endpoint kinds and
+   compiled `content_references`. It MUST NOT infer references from display text
+   or propagate availability through arbitrary chains.
+3. **Selection diagnostics.** Graph Access MUST report unclassifiable identities
+   during broad selection and traversal. Diagnostics MUST stay within the
+   requested kinds and scope so unrelated unowned nodes cannot invalidate a
+   Perspective's inventory.
 
 ## State And Work Bounds
 
@@ -213,24 +203,23 @@ and both the computation cache and continuation bind the selectors.
 
 ### Bounded Reports
 
-`reporting` reuses `selected_nodes`, `traversal.connections`, and indexed
-ownership to compute the three report modes defined by the query exchange.
-One `QueryWork` instance covers each computation. The absence mode first
-enumerates Facets beneath the focus, then inspects connections with the remaining
-budget. It maps the endpoint selected by traversal direction to its owning
-Facet and withholds all absence rows if either stage leaves scope or work
-incomplete. This prevents an uninspected connection from becoming evidence of
-absence.
+Graph Access MUST follow the [report exchange](../../../../contracts/continuous-assurance/corpus-interfaces.md#inventory-and-connection-reports)
+for evidence of absence, aggregation and report limits.
 
-Connection aggregation groups retained records by category and predicate, with
-temporary sets for directed Aspect and Facet pairs. The sets and source records
-are bounded by charged connection inspection and discarded after aggregation.
-`QueryEvaluation` retains only scalar rows and denominators, which contribute
-to cache weight. It replaces denominators with null when the computation is
-incomplete. The public result distinguishes measurement completion from page
-completion, copies the report metadata, and carries the same availability
-evidence as ordinary traversal. MCP only projects these results; it cannot
-rescan records or decide whether a measured absence is an authored disposition.
+1. **Evidence of absence.** Graph Access MUST enumerate Facets before inspecting
+   connections, sharing one work budget across both stages. The endpoint
+   selected by direction resolves to its owning Facet. The report MUST omit
+   absence rows if either stage runs out of work or lacks complete scope.
+2. **Aggregation limits.** Graph Access groups by category and predicate. It
+   MUST charge connection inspection against the work budget to bound temporary
+   directed Aspect and Facet pairs. Graph Access MUST release temporary pairs
+   and source records when aggregation ends, even if the work limit interrupts
+   it. Cached scalar rows and denominators count toward cache weight.
+3. **Report limits.** Graph Access MUST return detached metadata with traversal
+   availability evidence. Measurement completeness is independent of page
+   completion. Incomplete measurements require null denominators. MCP must
+   neither rescan records nor interpret measured absence as an
+   authored disposition.
 
 ### Lexical Matching
 
@@ -267,48 +256,37 @@ shared tooling contract; they are installation faults rather than user queries.
 
 ### Required Verification
 
-The algorithm units qualify cyclic and diamond topologies, work/depth bounds,
-shared-node selection, source coordinates, and cursor rejection. Contract tests
-qualify operation vocabulary, result categories, and completeness flags. Real
-compiler and policy integration qualifies capture fidelity, whole-Facet claims,
-reference explanations, independent availability, reverse impact, deterministic
-pages, and isolation from later file or caller mutations. Tests use disposable
-repositories. Changes to the shared query exchange MUST also qualify the
-snapshot query suites and Design Explorer consumers that rely on it.
-Connection scope component tests compare paginated results with an independently filtered
-complete inventory and exercise unavailable and unresolved endpoints. The real
-compiler fixtures qualify same- and cross-Perspective claims, all Facet/Aspect
-endpoint combinations, structural edges, and captured reference context.
-Serialized-size comparisons preserve the original selected knowledge while
-showing that unrelated captured files cannot inflate small query responses.
-Detail continuations, descriptions, and full node results retain mutation and
-snapshot isolation at this boundary.
+Verification of a shared query exchange change MUST also cover snapshot queries
+and Design Explorer consumers. Integration tests MUST use disposable
+repositories with the real compiler and policies.
 
-Registry units cover category collisions, declared ownership, rejected candidate
-costs, and structural section selection. Real snapshot integration covers all
-definition categories, focused errors, deterministic discovery, text continuation,
-and isolation from later source edits. Qualification tests reject altered extents,
-unregistered context sources, and inconsistent ownership without reparsing.
-
-Lexical units compare normalization with the standard Unicode implementation
-and exercise composition, reordering, case-fold expansion, whitespace, chunk
-boundaries, original offsets, and cutoff before a sequence becomes stable.
-Search component tests cover selected participations, field precedence, empty results,
-excerpt bounds, unavailable scopes, and prepared-range reuse. Integration checks
-real captured matches, source fidelity, detached results, and continuation after
-cache eviction without another source load or Markdown parse.
-
-Structural decoder component tests check first, adjacent, and final Aspect extents, nested
-content, literal code headings, and a following Relationships section across LF,
-CRLF, and CR. Content units check Unicode and line-ending boundaries, oversized
-reads, and missing captures. Integration reuses a real snapshot across reads,
-continuations, and rejection cases while prohibiting further preparation. The
-Corpus MCP Server stdio suite exercises retained queries with real SDK clients and
-checks that cursors belong to the process that issued them.
-
-Reconciled-navigation integration uses all six maintained Semantic Area releases
-to qualify Aspect-to-Aspect, Aspect-to-Facet, Facet-to-Aspect, and whole-Facet
-claims. Incoming paths retain the original records, while summaries lift only
-Aspect endpoints. Distinct claims sharing endpoints retain their individual
-context and evidence across support pages. Missing typed support stays distinct
-from ordinary references and unavailable Perspectives.
+1. **Traversal and scope.** Tests MUST cover cyclic and diamond paths, depth and
+   work cutoffs, reverse impact, shared nodes and unavailable or unresolved
+   endpoints. They compare paged results with an independently filtered
+   inventory and check vocabulary, record families and completeness
+   against the contract.
+2. **Support.** Tests MUST cover all six maintained areas, local and
+   cross-Perspective claims and every Facet/Aspect pairing. They MUST verify
+   that incoming records remain intact, only Aspect endpoints move to their
+   owning Facets in summaries and parallel claims remain distinct across pages.
+   Checks also cover structural edges and reference context. Cases must
+   distinguish missing typed support from ordinary references and
+   unavailable Perspectives.
+3. **Isolation.** Tests MUST reuse one real snapshot across reads, deterministic
+   pages and failures without reloading or reparsing, including after changes to
+   files and returned values. Cursor rejection cases MUST span details,
+   snapshots and real SDK processes. Tests MUST compare serialized response
+   sizes before and after adding unrelated files while preserving the selected
+   knowledge.
+4. **Definitions.** Tests MUST cover every category, collisions, ownership,
+   rejected candidate cost, structural selection, focus errors and text
+   continuation. Altered extents, unregistered sources and inconsistent owners
+   MUST be rejected.
+5. **Search.** Tests MUST compare normalization with standard Unicode behavior
+   across composition, reordering, case folding, whitespace, chunk boundaries
+   and early cutoff. Coverage includes original offsets, participation, field
+   precedence, empty results, excerpt bounds, unavailable scopes, range reuse
+   and continuation after eviction.
+6. **Captured text.** Tests MUST cover first, adjacent and final Aspects, nested
+   content, code headings and trailing Relationships under LF, CRLF and CR. They
+   verify coordinates, Unicode boundaries, oversized reads and missing captures.

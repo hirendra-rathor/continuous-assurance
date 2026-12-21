@@ -14,6 +14,6 @@ inventory, and fixed lifecycle records. The application is under
 | [Validation diagnostics](design.md#validation-diagnostics) | Bounded reading of retained diagnostic evidence. |
 
 The [lifecycle contract](../continuous-assurance/model-lifecycle.md) owns
-the meaning of the shared records and the checks their readers perform. The
-[historical source verifier](design.md#historical-source-evidence) checks those
-source reports without live Git access or model mutation.
+the meaning of the shared records and the checks their readers perform.
+Use [validation diagnostics](design.md#validation-diagnostics) to read a
+historical report without rerunning checks or changing the saved evidence.

@@ -1,44 +1,28 @@
 # Lifecycle receipt and admission boundary
 
-This component implements the captured binding and receipt requirements in the
-[lifecycle contract](../../../contracts/continuous-assurance/model-lifecycle.md).
-Agent Tools owns lifecycle mutations; runtime readers consume the same metadata
-and receipt checks without authoring, repairing, or running policies.
+Agent Tools owns [lifecycle mutations](../../../contracts/continuous-assurance/model-lifecycle.md).
+Runtime readers share receipt checks without writing, repairing or running policies.
 
-`LifecycleWorkspace` uses the source and model paths from the shared resolver
-and composes the metadata required by the lifecycle layout. Committed-source
-observation checks the selected commit, available canonical remote identity, and
-the existing source revision/storage guard with checkout-fidelity checks enabled.
-The guard fails at the first unusable prerequisite: hidden index flags, converted
-line endings, or configured content transformations cannot qualify committed
-filesystem reads. Status and index reads disable filesystem-monitor hooks and
-untracked-cache shortcuts. A selected source scope does not relax these
-whole-repository checks.
-
-Receipts reuse SourceCapture and its readers to bind bytes and symlink evidence.
-Candidate capture includes the whole model subtree, apart from names ignored by
-the selected Corpus Layout, so a partial checkpoint cannot hide an unmodeled file.
-Record checks and reference collection apply the same exclusions before inspecting
-files or descending into directories; editor and system metadata cannot alter
-qualification or reserve source anchors.
-
-A release-based receipt records the Corpus Layout, modeler revision, and area
-releases. A wheel identifies the bundled resources. An external modeler, external tooling
-root or editable runtime also supplies content evidence for mutable inputs, including the
-selected layout and universal registry. The candidate and semantic records retain independent
-digests. When the declared layout uses an aggregate resource digest, the reader checks it
-against its governed resources and validator source. Capture identities are portable across
-installation paths.
-Unusable capture fails before a receipt can establish reuse.
-
-Qualification first checks schemas and record association, recomputes current
-receipts, and requires matching independent local provenance before checking
-live source/storage admission. This order prevents malformed records from
-authorizing work. Applicability checks observe source identity and storage before
-comparing resources, so a resource-staleness warning cannot hide an unverifiable
-source or a mismatched repository. Compilation remains necessary to prepare
-reading views. A failed replacement leaves the existing runtime snapshot and
-its retained evidence intact through the snapshot store.
+1. **Source verification.** The lifecycle verifier MUST check the selected
+   commit, available canonical remote and storage. It MUST fail fast on
+   [checkout fidelity](../source_boundaries/design.md#shared-git-checks-and-current-consumers)
+   across the whole repository, even for a selected source scope.
+2. **Model coverage.** Receipts MUST bind bytes and symlink evidence for the
+   entire model subtree, even at partial checkpoints. Layout exclusions apply
+   before descent, record checks and reference collection so editor or system
+   metadata cannot affect qualification or reserve anchors.
+3. **Resource identity.** Receipts MUST identify the layout, modeler revision
+   and area releases. The wheel identifies bundled resources. External modelers,
+   external tooling and editable runtimes require content evidence for mutable
+   inputs, including the selected layout and universal registry. The reader MUST
+   verify aggregate digests against governed resources and validator source when
+   required by layout. Candidate and semantic-record digests remain independent
+   and portable across installations. Unusable captures preclude reuse.
+4. **Admission order.** The verifier MUST check schemas and record association,
+   recompute receipts and require matching independent local provenance. It MUST
+   check live source identity and storage before comparing resources so
+   staleness cannot mask a source mismatch. Readers still require compilation.
+   Rejected replacements are subject to [snapshot preservation](../corpus_runtime/design/snapshot-replacement.md#retain-failure-evidence-without-replacing-active-evidence).
 
 The local validator writes private receipts under the CA home. For Git
 worktrees it groups them by clone as specified in the [workspace contract](../../../contracts/continuous-assurance/model-workspace.md#clone-registry-and-private-state).

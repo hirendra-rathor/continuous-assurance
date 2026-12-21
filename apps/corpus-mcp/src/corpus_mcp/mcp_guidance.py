@@ -1,13 +1,15 @@
 """Assistant-facing graph guidance published as the live tool description."""
 
 
-GRAPH_QUERY_DESCRIPTION = """Query knowledge, relationships, and captured source in an Assurance Corpus snapshot.
+_PURPOSE = """Query knowledge, relationships, and captured source in an Assurance Corpus snapshot.
 
 Use this read-only tool to discover what was modeled, retrieve structured knowledge,
 navigate ownership and dependencies, investigate connections, and locate supporting
 text and evidence. Every answer uses one retained capture; later file edits do not
-change it. Call corpus_snapshot first, retain snapshot_id, selection_context and
-provenance, and reuse that snapshot throughout the investigation.
+change it."""
+
+_QUERY_GUIDE = """Retain snapshot_id, selection_context and provenance, and reuse
+that snapshot throughout the investigation.
 
 Corpus glossary
 ---------------
@@ -268,3 +270,16 @@ the supplied tool arguments. recovery supplies an action and repair explanation.
 
 Use the captured claims and their evidence to explain behavior. Check their conditions, direction, and missing support before drawing conclusions about execution order.
 """
+
+GRAPH_QUERY_DESCRIPTION = f"""{_PURPOSE}
+
+The workspace is already selected. Call corpus_snapshot() first.
+{_QUERY_GUIDE}"""
+
+SESSION_GRAPH_QUERY_DESCRIPTION = f"""{_PURPOSE}
+
+First call open_workspace(source_root) with the absolute Git worktree root.
+If status.snapshot_id is missing, inspect corpus_status(workspace_id) for the
+reason and skip graph_query for this workspace. Otherwise pass that ID to
+corpus_snapshot(snapshot_id).
+{_QUERY_GUIDE}"""

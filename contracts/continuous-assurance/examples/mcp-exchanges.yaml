@@ -1066,6 +1066,7 @@ graph_calls:
         recovery: {action: discover-identity, message: Query registry with registry_category predicate and reuse
             a returned ID.}
         diagnostics: []
+  # Only the stdio adapter exposes open_workspace for this recovery.
   stale-snapshot:
     arguments:
       request: {snapshot_id: retired-snapshot, operation: select}
@@ -1074,8 +1075,8 @@ graph_calls:
         code: snapshot-mismatch
         argument: /request/snapshot_id
         message: The requested capture is no longer retained.
-        recovery: {action: restart-investigation, message: Call corpus_snapshot and restart all related queries
-            with its snapshot_id.}
+        recovery: {action: restart-investigation, message: Open the intended project with open_workspace and restart
+            with its returned snapshot_id. Keep results from different snapshots separate.}
         diagnostics: []
   populated-kinds-report:
     arguments:

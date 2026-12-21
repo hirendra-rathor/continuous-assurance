@@ -1,5 +1,7 @@
 # Use Design Graph on Windows 11 x64
 
+Use a dedicated environment and assistant profile to test a supplied wheel.
+
 You need x64 CPython 3.11 or later, Git for Windows, a local NTFS directory, and
 a Windows x64 Continuous Assurance wheel. To create a model, you also need a
 working Codex or Claude Code installation with model access and sub-agents
@@ -16,8 +18,8 @@ Windows version.
 cd /d "%USERPROFILE%"
 python -c "import sys, sysconfig; print(sys.version, sysconfig.get_platform())"
 git --version
-python -m venv "%USERPROFILE%\venvs\continuous-assurance"
-call "%USERPROFILE%\venvs\continuous-assurance\Scripts\activate.bat"
+python -m venv "%USERPROFILE%\venvs\ca-dev"
+call "%USERPROFILE%\venvs\ca-dev\Scripts\activate.bat"
 ```
 
 Set `CA_WHEEL` to the full path of your downloaded wheel, replacing the example
@@ -31,11 +33,11 @@ set "CA_WHEEL=%USERPROFILE%\Downloads\continuous_assurance-0.3.0rc1-py3-none-win
 
 Compare the SHA-256 printed by `certutil` with the expected checksum for that file.
 
-- **Published wheel.** Select the matching version on
-  [PyPI](https://pypi.org/project/continuous-assurance/). Under **Release files**,
-  open **Details** for the exact wheel filename and use its **SHA-256 checksum**.
-- **Wheel supplied before publication.** Obtain the expected SHA-256 for that
-  filename from the maintainer independently of the wheel download.
+1. **Wheel supplied before publication.** Obtain the expected SHA-256 for that
+   filename from the maintainer independently of the wheel download.
+2. **Published wheel.** Select the matching version on
+   [PyPI](https://pypi.org/project/continuous-assurance/). Under **Release files**,
+   open **Details** for the exact wheel filename and use its **SHA-256 checksum**.
 
 Run the installation commands only if the checksums match.
 
@@ -55,17 +57,34 @@ use `ca`, repeat the activation command.
 
 ## Connect your assistant
 
-Put the chosen assistant CLI on `PATH`, then run its setup and Doctor commands. You can configure both from the same environment.
+Put your assistant CLI on `PATH`. In the activated Command Prompt, run
+the block for your host to select a test profile, install the plugin and
+run Doctor. Both hosts can share a Python environment. Use a dedicated
+profile because even a disabled public plugin conflicts with Continuous
+Assurance MCP in the same profile.
 
-| Host | Install Continuous Assurance MCP | Check the installation |
-| --- | --- | --- |
-| Codex | `ca setup --assistant codex` | `ca modeler doctor --assistant codex` |
-| Claude Code | `ca setup --assistant claude` | `ca modeler doctor --assistant claude` |
+1. **Codex**
+
+   ```bat
+   set "CODEX_HOME=%USERPROFILE%\ca-test\codex"
+   ca setup --assistant codex
+   ca modeler doctor --assistant codex
+   ```
+
+2. **Claude Code**
+
+   ```bat
+   set "CLAUDE_CONFIG_DIR=%USERPROFILE%\ca-test\claude"
+   ca setup --assistant claude
+   ca modeler doctor --assistant claude
+   ```
+
+`set` applies to this Command Prompt and programs started from it. In a new
+window, repeat the matching `set` command before running Doctor or starting
+the assistant. Changing windows does not require another setup.
 
 Doctor checks the installed wheel, bundled OPA, native plugin, four skills and MCP launcher.
-For a separate Codex profile, set `CODEX_HOME` to an absolute directory before
-setup. For Claude Code, use `CLAUDE_CONFIG_DIR`. Use the same profile when
-running Doctor and starting the host. The registration stores the environment's
+The registration stores the environment's
 full Python path, so the assistant can start MCP from an ordinary shell without
 activating the environment.
 
@@ -105,7 +124,8 @@ git add -- hello.py
 git commit -m "Greet the user"
 ```
 
-Start a fresh `codex` or `claude` session in this directory. Select
+In the Command Prompt with your test profile selected, start a fresh
+`codex` or `claude` session in this directory. Select
 `$design-graph` in Codex or `/design-graph` in Claude Code and ask it to
 build the model.
 

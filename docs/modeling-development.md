@@ -24,39 +24,53 @@ Python modules or the host's skill catalog need reloading.
 
 ## Test A Build From This Worktree
 
-`make runtime-install-local` builds the checkout. With the default settings,
-both Make installation targets replace the package in your personal runtime
-at `~/.virtualenvs/continuous-assurance` and install the four-skill Continuous Assurance MCP plugin through Codex.
-Once the [public source has been published](install-skills.md), the Git update
-procedure restores its build, including at the same package version, and refreshes remembered assistant integrations. Before publication, restore a retained wheel with
-`make runtime-install WHEEL=/absolute/package.whl` or rebuild the intended local
-checkout with `make runtime-install-local`. These local paths do not require the
-public Git or installer URLs to exist. The bootstrap rejects wheels with an
-unsupported runtime-helper layout before changing the environment or skills;
-restore such an artifact using its matching checkout.
-To test an unpublished skill independently, select both a dedicated runtime
-and a host profile.
+Both Make installation targets default to replacing the package in
+`~/.virtualenvs/continuous-assurance` and installing Continuous Assurance MCP
+through Codex. Use a dedicated runtime and profile to test an unreleased build
+without disturbing your usual installation.
 
-```sh
-export CA_RUNTIME=/absolute/test-profile/runtime
-export CODEX_HOME=/absolute/test-profile/codex
-make runtime-install-local
-```
+1. **Choose the test environment.** In a separate shell, substitute absolute
+   paths reserved for this test. Keep the runtime separate from the worktree's
+   editable environment. For Codex, set the following variables.
 
-For Claude Code, set `CLAUDE_CONFIG_DIR=/absolute/test-profile/claude`, export it,
-and set `CA_ASSISTANT=claude` for the same Make target. `CA_PROFILE_ROOT` can select
-a complete alternate profile explicitly. Launch the chosen host from the modeled repository with that profile
-variable set. Use Doctor to find the active plugin directory and verify that its
-`skills/design-graph/runtime.json` names the test interpreter. After editing a skill or
-its runtime resources, reinstall and start a fresh session.
+   ```sh
+   export CA_RUNTIME=/absolute/test-profile/runtime
+   export CODEX_HOME=/absolute/test-profile/codex
+   export CA_ASSISTANT=codex
+   export CA_PROFILE_ROOT="$CODEX_HOME"
+   ```
 
-Use `CA_PYTHON_VERSION` to select Python for a new runtime
-and `WHEEL_DIR` to select the build output (default `dist/`). To test a specific
-build, use `make build-wheel` and `make runtime-install WHEEL=/absolute/package.whl`.
-The latter reinstalls the supplied build even when its version matches the
-installed release. Keep the selected runtime and skills idle during replacement.
-The helper checks wheel compatibility and requires a runtime separate from the
-worktree's editable installation.
+   For Claude Code, keep `CA_RUNTIME` and use these profile settings instead.
+
+   ```sh
+   export CLAUDE_CONFIG_DIR=/absolute/test-profile/claude
+   export CA_ASSISTANT=claude
+   export CA_PROFILE_ROOT="$CLAUDE_CONFIG_DIR"
+   ```
+
+2. **Install the candidate.** Keep that runtime and its skills idle during
+   replacement. Run `make runtime-install-local` to build and install this
+   checkout. To install a specific wheel, use `make build-wheel` if needed
+   and `make runtime-install WHEEL=/absolute/package.whl`. This reinstalls the
+   supplied build even at the same version. Use `CA_PYTHON_VERSION` to choose
+   Python for a new runtime and `WHEEL_DIR` for build output (default `dist/`).
+3. **Verify the binding.** Run
+   `"$CA_RUNTIME/bin/ca" modeler doctor --assistant "$CA_ASSISTANT" --verbose`.
+   In the reported plugin directory, check that `skills/design-graph/runtime.json`
+   names the test interpreter. Launch the assistant from the modeled repository
+   with the same profile variables. After changing a skill or its runtime
+   resources, reinstall and start a fresh session.
+
+Both Make targets install a local wheel. `ca upgrade` refuses that installation
+even with `--dev`. Keep the runtime idle and choose the build to restore.
+
+1. **Local build.** Reinstall the wheel or rebuild the intended checkout.
+   The bootstrap checks compatibility before changing the runtime or skills.
+   Use the matching checkout for an unsupported runtime-helper layout.
+2. **GitHub main.** Keep the same `CA_RUNTIME` and profile variables.
+   Run the [installer with `--dev`](install-skills.md#install-from-github)
+   without copying the example runtime path. After it succeeds, run
+   `"$CA_RUNTIME/bin/ca" setup --refresh` and repeat the binding check.
 
 If an update fails after installation starts, the runtime may already contain
 the new build. Correct the reported cause and rerun the target with the same

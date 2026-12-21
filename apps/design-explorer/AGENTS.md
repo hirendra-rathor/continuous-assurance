@@ -26,21 +26,24 @@ the Semantic Area explorer, browser assets, and Reload interactions. Set
 `DESIGN_EXPLORER_CHROME` to the Chrome or Chromium executable if automatic discovery
 cannot find it.
 
-The packaging regression builds a wheel with the cached build dependencies and
-loads its application and resources from an isolated directory. It exercises
-HTTP assets and shared snapshot construction without reading application files
-from the tooling checkout.
+Use disposable source directories and model fixtures. Tests supply replacement
+content explicitly. Check that the application leaves files and Git state
+unchanged. No personal model is needed. When changing coverage, keep these
+checks with the layer that exercises the affected behavior.
 
-Qualification uses disposable source directories and model payloads. The
-application never changes their files or Git state; tests author replacement
-content explicitly. These checks qualify the application boundaries:
-
-| Boundary | Evidence |
-| --- | --- |
-| Captured inputs | Shared runtime workspace tests cover current modified and untracked files, normal and linked payloads, failed replacement preservation, fixed identities, and operation without Git. Design Explorer tests qualify captured Markdown, supporting bytes, and relationships through HTTP. |
-| Representative modeled knowledge | Reader and connected-view tests use example and maintained Semantic Area profiles with the real compiler and Rego policies. They check Facet multiplicity, H6 content, typed references, all six questions, authored direction, qualifications, evidence, and derived support. |
-| Integrated browser behavior | Browser tests explore maintained definitions, switch to corpus reading, follow supporting documents and diagrams, inspect connections and evidence, and reload. An invalid context fails Reload while the prior diagram and reusable definitions remain accessible. Transport failures preserve loaded connection pages for retry. |
-| Supported application surface | HTTP and packaging tests constrain exposed routes, assets, installed modules, and accepted command options to the supported application. |
-
-The checked-in test corpus consists of fixtures; qualification does not require
-a personal corpus or modify one.
+1. **Captured inputs.** Keep checks for modified and untracked files, normal
+   and linked payloads, rejected replacements, fixed identities and operation
+   without Git in the shared runtime suite. Verify captured Markdown,
+   supporting bytes and relationships through Design Explorer's HTTP API.
+2. **Modeled knowledge.** Exercise example and maintained Semantic Area profiles
+   with the real compiler and Rego policies. Cover every question in the
+   [lens policy](../../contracts/continuous-assurance/lenses.yaml) and the
+   [reader requirements](design/corpus-reading.md#snapshot-lifecycle-and-verification).
+3. **Browser behavior.** Follow the path from maintained definitions to
+   articles, diagrams, connections and evidence. Check that a rejected Reload
+   preserves the previous diagram and definitions, and that a transport
+   failure leaves loaded connection pages available for retry.
+4. **Distribution.** Check the supported routes, assets, installed modules
+   and command options. Build the wheel with cached dependencies and exercise
+   HTTP assets and snapshot construction in isolation so files in the tooling
+   checkout cannot conceal missing package contents.

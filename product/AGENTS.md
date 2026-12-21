@@ -24,15 +24,26 @@ contexts, workflow needs, metrics, and open questions.
 
 ## Required Context By Task
 
-For execution of an established modeling workflow or review of its results,
-start at the selected modeler workflow. This includes construction,
-reconciliation, maintenance, and independent review. Follow its required runtime references;
-that work does not require the product-development reading sets below. A
-decision to change product behavior, reusable contracts, or modeling methods does.
+For construction, reconciliation, maintenance, or independent review of a
+model, follow the selected modeler workflow and its required runtime references.
+The development reading below applies only when making or reviewing a change
+to the product, its contracts, implementation, tests, or modeling methods,
+wherever that work occurs in the repository.
 
-Before making or reviewing such a development decision, read the following
-documents in full. Select the reading set by the work being done, including
-work outside this product-definition directory.
+1. **Select every applicable row.** Read the listed documents in full before
+   making or reviewing a decision, with the bounded exception below. Reuse
+   [context already read](../guidance/foundations/core/repository-invariants.md#instruction-context)
+   while it remains available.
+2. **Bounded implementation and tests.** For work that implements or verifies
+   an existing decision, identify the affected behavior, its owner and its
+   [consumers](../guidance/context-and-impact.md). If the impact stays within
+   one component, you may read just the relevant sections of the domain,
+   architecture and versioning specifications. Include definitions, exceptions
+   and referenced constraints. All other required reading still applies.
+3. **When to read the full sets.** Read every applicable document in full if
+   scope, impact or governing rules are uncertain, if another component is
+   affected, or before changing product behavior, responsibility, authority,
+   a shared contract, compatibility or a modeling method. Reassess as scope changes.
 
 | Work being defined or reviewed | Required documents |
 | --- | --- |
@@ -40,8 +51,14 @@ work outside this product-definition directory.
 | Architecture, subsystem design, engineering contracts, code, tests, or development of Corpus modeling and maintenance capabilities. This includes compiler, validation, graph-access, and Design Explorer implementation. | [Corpus Domain Specification](design/domain-specification.md), [Corpus Architecture Specification](design/architecture-specification.md), and [Versioning Specification](design/versioning-specification.md). |
 | Development of modeling methods, exploratory modeling capabilities, source-based reconstruction, or Corpus maintenance capabilities. | [Modeling Approach Specification](design/modeling-approach-specification.md). |
 
-Read every applicable set. Do not use an issue, conversation, generated graph,
-or observed implementation as a substitute for the governing specifications.
+For a display fix after a rejected Design Explorer reload, start with
+[snapshot replacement](design/domain-specification.md#snapshot-replacement),
+[runtime and application responsibilities](design/architecture-specification.md#preparation-and-consumption)
+and [production provenance](design/versioning-specification.md#production-provenance).
+Changing which snapshots the shared runtime accepts requires full reading.
+
+Do not substitute an issue, conversation, generated graph or observed
+implementation for the governing specifications.
 
 ## Keeping Design And Implementation Aligned
 

@@ -1,58 +1,41 @@
 # Design Graph
 
-The Design graph lets a reader discover the captured system's Perspectives,
-Facet kinds, Facets, and Aspects and follow Relationship Claims across
-Perspective boundaries. It uses the Semantic Area Explorer's frame controls,
-palette, and graph viewport controls. Selecting a card opens its inspector.
-The overview also has disclosure controls for Perspectives and Facet kinds.
+The System Map MUST use the Semantic Area Explorer's frame, palette and viewport
+controls. Selecting a card opens its inspector. Readers MUST be able to expand
+or collapse each Perspective and Facet kind independently.
 
 ## Discovery And Counts
 
-Opening the map discovers all available Facets, Aspects, and incident
-Relationship Claims through Graph Access. The adapter follows every query
-continuation before returning the inventory. It reads Facet-kind and Aspect-kind
-definitions retained in the qualified snapshot, using the same prepared
-area releases as compilation and source validation. Each Perspective selects its governing
-area version, with area-specific diagnostics when that release is unavailable.
-Standalone definitions do not supply the denominator for a captured corpus.
-Facet files follow captured path order and Aspects follow authored position,
-even when relationships discover their endpoints before the inventory does.
-The adapter retains the resulting overview for the immutable snapshot's lifetime
-and returns isolated copies. Failed builds remain retryable.
-Discovery uses compact node records. Map envelopes retain compact capture
-provenance from the snapshot description and omit file inventories, including
-the per-scope file lists used internally for content eligibility. Bounded child
-pages reuse returned node records when composing map nodes.
-
-Topic Connections opens Perspective frames and their Facet-kind groups, showing
-every discovered Facet. Each Perspective includes a box for every defined Facet
-kind, including kinds with zero discovered Facets. A reader can collapse each
-kind independently to focus on other kinds. Readers inspect a Facet’s Aspects in its article. Returning to the overview restores the open groups. Kind boxes are presentation groups; corpus
-ownership remains Perspective → Facet → Aspect. A discovered Facet remains
-navigable when its definition is unavailable, with an unknown possible-aspect
-count rather than a fabricated denominator.
-
-Perspective and kind counts include their collapsed Facets. When all defined Aspects are loaded, a topic reports **Details loaded**. Otherwise
-it reports the discovered and possible counts as details. Inspection retains
-undiscovered kinds and their required or optional status. Successful discovery
-metadata appears in **Loaded graph details**; incomplete discovery, unavailable
-definitions, limits, and diagnostics remain visible without opening it.
-Discovery establishes what the captured corpus contains, not whether its
-specification is complete or whether every claim is true.
-
-There is no initial Facet sample, canvas subject budget, or child-list window.
-Relationship discovery follows every query continuation automatically.
-Search filters the full discovered Facet-kind and Facet lists.
-Graph Access still owns query safety and Perspective availability. Per-Perspective
-qualifications distinguish incomplete inventory, unavailable definitions, and
-incomplete relationship discovery. Incomplete inventory counts say “At least”;
-unknown definitions display “?” as the denominator. Failed requests use the
-existing error and Retry controls. Deterministic snapshot qualifications have
-no Retry action because repeating discovery cannot change captured definitions
-or query limits.
-Unavailable Perspectives remain visible in the rail with their diagnostics and
-any blocked dependency identities. Query availability does not supply separate
-compilation or validation states; those remain in the snapshot's build report.
+1. **Inventory coverage.** The map MUST follow every Graph Access continuation
+   for available Facets, Aspects and incident Relationship Claims. It MUST NOT
+   sample the inventory or restrict it to a window of results. Search MUST
+   cover all discovered kinds and Facets. Discovery MUST respect Graph Access
+   limits and Perspective availability and preserve captured file order and
+   authored Aspect order even for endpoints discovered early.
+2. **Governing release.** The map MUST use the definitions captured for each
+   Perspective during compilation and validation. It MUST NOT substitute
+   standalone definitions. Missing definitions require a visible area diagnostic
+   and “?” for unknown denominators. Facets MUST remain navigable.
+3. **Visible ownership.** Topic Connections MUST open with every Perspective and
+   kind expanded, including empty defined kinds. Grouping preserves the
+   Perspective → Facet → Aspect hierarchy. Open groups MUST survive a return
+   from an article. Perspective and kind counts include collapsed Facets.
+4. **Qualified counts.** Incomplete inventories MUST show “At least”. When all
+   defined Aspects are present, the map MUST show **Details loaded**. Otherwise
+   it shows discovered and possible counts. The inspector lists missing kinds as
+   required or optional. Discovery alone establishes neither completeness of the
+   specification nor truth of the claims.
+5. **Discovery gaps.** Successful discovery metadata belongs under
+   **Loaded graph details**. Limits, diagnostics and incomplete discovery of
+   inventory, definitions or relationships MUST remain visible per Perspective.
+   Unavailable Perspectives stay in the rail with blocked dependencies.
+   Compilation and validation states belong in the build report. Retry MUST be
+   available only for failed requests because repeated discovery cannot change
+   captured definitions or query limits.
+6. **Snapshot reuse.** The map MUST reuse compact nodes, returned child records
+   and snapshot provenance without file inventories, including per-scope files.
+   It MUST cache the overview for the snapshot lifetime, return isolated copies
+   and allow retries after failure.
 
 ## Reading And Exploration
 
@@ -94,15 +77,12 @@ Readers inspect a connection's original claims by selecting its arrow in Selecte
 Selecting a claim’s endpoint reveals and centers its subject while preserving the connection root. Inspector owner breadcrumbs inspect the owner without changing the
 connected context.
 
-The canvas places Perspectives in one horizontal row, ordered Domain
-Specification, Architecture, Subsystem Design, Subsystem Interfaces, State
-Management, and Verification. The map response carries this configured sequence
-from Design Explorer's packaged `semantic-sources.yaml`, which also orders area
-browsing. The canvas and Perspectives panel use the same ordering, placing
-additional areas afterward even when definition navigation is unavailable.
-Additional areas sort alphabetically by Semantic Area identifier; Perspectives
-within the same area sort by Perspective identifier. Facet navigation follows
-this Perspective order, including those fallback comparisons.
+Perspectives MUST occupy one horizontal row. The map response, canvas,
+Perspectives panel and Facet navigation MUST follow the
+[shared navigation order](corpus-reading.md#model-and-perspective-navigation)
+even when definition navigation fails. Additional areas sort by Semantic Area ID
+and Perspectives within an area by Perspective ID.
+
 Each Perspective retains its enclosing rectangle and intact Facet-kind groups.
 Perspectives with up to eight discovered Facets use one column of groups. From
 nine Facets onward, Perspectives with multiple populated groups use two columns,
@@ -497,60 +477,48 @@ predicate filters, pins, and exploration trails.
 
 ## Implementation And Qualification
 
-The [navigation sequence](system-map-navigation.mmd) shows discovery, local
-expansion, claim inspection, and recovery across the browser and query boundary.
-`SystemMap` composes Graph Access and captured reusable definitions within the
-reader's snapshot lifetime. The `design-explorer-map` schema validates the complete
-inventory, definition groups, original claims, navigation order, and
-per-Perspective qualifications.
-The existing focus, children, and neighbors API operations remain available as
-bounded Graph Access pages. Ordinary expansion uses the discovered inventory;
-only an explicit focus absent from discovery requires a fallback lookup.
+The map MUST follow the [navigation sequence](system-map-navigation.mmd)
+within one reader snapshot. The API MUST validate map responses against
+`design-explorer-map`, including the inventory, definition groups, original
+claims, navigation order and Perspective qualifications. Bounded focus,
+children and neighbors pages remain available. Expansion uses the local
+inventory. Fallback lookups are limited to explicit focus missing from discovery.
 
-The view controller calculates Facet reachability for Selected connections.
-Selected connections reuses one projected edge set for layout, routing, drawing,
-and inspection. A fully collapsed overview defers its layout until the divider or subject navigation reveals it.
-Panel visibility changes and centering an already revealed subject preserve
-the rendered graphs and update only presentation state and viewport geometry.
-Changing the root redraws Selected connections. Toggling a path updates its arrows in place. Inspection updates the outlines and opacity of
-existing boxes and arrows along with the inspector. Full rendering and
-selection updates share one set of selection rules, including the predicate labels on highlighted guided paths.
+1. **Inventory indexes.** Ingestion MUST build complete child and Facet indexes
+   once per inventory so disclosure, counts and inspector lists avoid repeated
+   scans of unrelated nodes. Guided view availability depends on the captured
+   modeler and Perspective releases. Controls and selection MUST share that
+   decision until the inventory changes.
+2. **Display consistency.** The view controller determines which Facets are
+   reachable. Layout, routing, drawing and inspection MUST share one edge set in
+   Selected connections. Full rendering and incremental updates MUST apply the
+   same selection rules, including predicate labels on highlighted guided paths.
+3. **Redraw limits.** Layout of a collapsed overview MUST wait until the divider
+   or subject navigation reveals it. Panel visibility changes and centering a
+   visible subject affect only presentation and viewport geometry. Both graphs
+   MUST survive these changes. A root change requires redrawing Selected
+   connections. Path and inspection changes MUST update arrows, selection
+   outlines, opacity and the inspector in place.
 
-Ingestion MUST build complete child and Facet indexes once, so disclosure,
-counts, and inspector lists do not repeatedly scan unrelated nodes. The browser
-uses the captured modeler and Perspective releases to check which guided views
-are available during ingestion. Controls and selection reuse that result until
-the next inventory update. Qualification
-covers repeated kinds beyond the former display limits, empty kinds, complete
-and partial discovery, required and optional Aspect kinds, direct and derived
-relationships, canonical ownership, article return, keyboard focus, and narrow
-layouts. Browser tests exercise inline Facet reading across the map views,
-including omission of the Relationships section and redundant Aspect-name list
-while retaining Aspect content and ordinary tables.
-Selecting a relationship arrow exposes its supporting claims.
-Domain checks also cover the reading sequence, primary-kind markers and guidance
-independent of inspection and custom filters, customization and reset of one
-step without changing another, saved-step restoration, keyboard navigation,
-empty kinds, partial discovery, and narrow layouts.
-HTTP and browser tests use real compiler and policy fixtures; scene
-tests isolate presentation behavior. The application
-[verification instructions](../AGENTS.md#verification) select the required checks.
+System Map tests MUST follow the [verification instructions](../AGENTS.md#verification).
+HTTP and browser checks MUST use real compiler and policy fixtures. Scene
+tests MUST isolate presentation. Coverage MUST include keyboard focus and
+narrow layouts across views.
 
-Facet-focus qualification covers selections at both ends and in intermediate
-Perspectives, independent upstream and downstream paths, excluded reversals,
-direct local neighbors, excluded later local steps, alternate paths, cycles,
-unrelated siblings in collapsed groups, all discovered predicates, and selection
-retention during disclosure. Browser checks also verify replacement of the
-connected set when choosing overview Facets with shared connections, fully visible
-unrelated subjects, mouse and keyboard inspection without changing the connection
-root, original Aspect inspection, and clearing selection without losing
-the current view. Split-view checks compare reached Facets and qualifying claims
-across layouts, exercise independent mouse and keyboard navigation, and verify
-mode resizing, originating-view inspection, explicit subject navigation,
-saved state, and narrow layouts.
-
-Split-view qualification verifies matching Facet paths, exclusion of nonqualifying
-claims, retained arrow meaning and supporting claims, independent viewport and
-disclosure changes, selection from either pane, mode changes, narrow layouts,
-and return-state restoration. Geometry checks include local connections,
-parallel claims, empty bands, and arrows that skip intervening Perspectives.
+1. **Discovery and reading.** Tests MUST cover partial results, empty and
+   repeated kinds beyond former limits, missing required and optional Aspects,
+   and article return. Checks for tables, ownership and original claim endpoints
+   MUST cover both direct and derived arrows.
+2. **Domain steps.** Tests MUST check guidance and primary-kind markers
+   independently of inspection and filters. After restoring saved steps, tests
+   MUST verify that customizing or resetting one step leaves the others intact
+   even with incomplete discovery.
+3. **Reachability.** Tests MUST exercise the [Facet focus rules](#facet-focus)
+   from both ends and intermediate Perspectives, including alternate paths,
+   cycles, local neighbors and collapsed siblings. Tests MUST change roots with
+   overlapping connections to detect retained paths.
+4. **Split view.** Tests MUST compare reached Facets and qualifying claims
+   across layouts with parallel and local connections, empty bands and skipped
+   Perspectives. Checks of [synchronized views](#synchronized-views) MUST cover
+   both panes by mouse and keyboard, including disclosure, resizing, mode
+   changes, clearing inspection and return-state restoration.
