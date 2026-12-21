@@ -7,6 +7,7 @@ qualify real pip replacement and dependency resolution in disposable runtimes.
 import json
 import os
 from pathlib import Path
+import runpy
 import shlex
 import subprocess
 import sys
@@ -51,7 +52,11 @@ def runtime(tmp_path, monkeypatch):
 
     def run(command, **kwargs):
         state["commands"].append(command)
-        assert Path(kwargs["cwd"]).is_absolute() and Path(kwargs["cwd"]) != Path.cwd()
+        assert Path(kwargs["cwd"]).is_absolute()
+        if "pip" in command and not any("ls-remote" in c for c in state["commands"]):
+            assert kwargs["cwd"] == Path.cwd()
+        else:
+            assert kwargs["cwd"] != Path.cwd()
         if "ls-remote" in command:
             assert command[-2:] == [SOURCE_URL + ".git", "refs/heads/main"]
             assert kwargs["cwd"] != os.getcwd()
@@ -224,6 +229,11 @@ def test_failures_report_partial_update_and_development_recovery(runtime, capsys
     replace, reconcile, refresh = [shlex.split(line) for line in output.err.splitlines() if line.startswith("  ")]
     assert replace[-1] == reconcile[-1] == f"continuous-assurance @ git+{SOURCE_URL}.git@{'b' * 40}"
     assert "--force-reinstall" in replace and "--no-deps" in replace
+    assert replace[:3] == reconcile[:3]
+    script = Path(replace[2])
+    assert script.name == "pip_repair.py" and "private.invalid" not in script.read_text()
+    script.unlink()
+    script.parent.rmdir()
     assert refresh == [upgrade.sys.executable, "-I", "-m", "continuous_assurance", "setup", "--refresh"]
 
 
@@ -232,6 +242,62 @@ def test_release_recovery_retains_version_selection(runtime, capsys):
     runtime["failure"] = "dependencies"
     assert main(["upgrade", "--version", "0.9.0"]) == 2
     assert "continuous-assurance==0.9.0" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("replace", [True, False])
+def test_unpinned_repair_never_forces_the_rejected_newest_wheel(runtime, capsys, replace):
+    use_release(runtime, "0.11.0" if replace else "0.10.0")
+    runtime.update(wheel="2.0", failure="dependencies")
+    runtime["changes"]["ca-leaf"] = "1.0"
+    assert main(["upgrade"]) == 2
+    error = capsys.readouterr().err
+    assert ("--force-reinstall" in error) == replace
+    if replace:
+        assert "continuous-assurance==0.11.0" in error
+    assert "continuous-assurance==2.0" not in error
+
+
+def test_git_repair_preserves_failure_when_private_storage_is_unavailable(runtime, monkeypatch, capsys):
+    def unavailable(**kwargs):
+        raise OSError("No space left")
+    monkeypatch.setattr(upgrade, "create_private_directory", unavailable)
+    runtime["failure"] = "replace"
+    assert main(["upgrade"]) == 2
+    error = capsys.readouterr().err
+    assert "Package installation may be incomplete" in error
+    assert "No space left" in error and "retry ca upgrade --dev" in error
+    assert "b" * 40 in error
+
+
+def test_windows_git_repair_restores_filtered_path_and_ignores_checkout(tmp_path, monkeypatch):
+    monkeypatch.setattr(upgrade, "create_private_directory", lambda **kwargs: tmp_path)
+    monkeypatch.setattr(upgrade, "os", SimpleNamespace(name="nt"))
+    selected = r"C:\Git Tools\cmd;C:\Windows\System32"
+    launcher = upgrade.git_repair_launcher({"PATH": selected, "PIP_INDEX_URL": "https://secret.invalid"})
+    script = Path(launcher[-1])
+    assert "secret.invalid" not in script.read_text()
+    monkeypatch.setenv("PATH", "another-git")
+    monkeypatch.setenv("PIP_CONFIG_FILE", "relative.ini")
+    monkeypatch.setenv("PIP_INDEX_URL", "https://configured.invalid")
+    for key in (*upgrade.GIT_CONTEXT, "GIT_EXEC_PATH"):
+        monkeypatch.setenv(key, "unrelated")
+    monkeypatch.setattr(sys, "argv", [str(script), "install", "project"])
+    # The launcher changes only its own process environment in production.
+    monkeypatch.setattr(os, "environ", os.environ.copy())
+
+    def call(command, *, cwd):
+        assert command == [sys.executable, "-I", "-m", "pip", "install", "project"]
+        assert Path(cwd) == tmp_path and os.environ["PATH"] == selected
+        assert os.environ["NoDefaultCurrentDirectoryInExePath"] == "1"
+        assert not any(key in os.environ for key in (*upgrade.GIT_CONTEXT, "GIT_EXEC_PATH"))
+        assert os.environ["PIP_CONFIG_FILE"] == str(Path.cwd() / "relative.ini")
+        assert os.environ["PIP_INDEX_URL"] == "https://configured.invalid"
+        return 7
+
+    monkeypatch.setattr(subprocess, "call", call)
+    with pytest.raises(SystemExit) as result:
+        runpy.run_path(str(script))
+    assert result.value.code == 7
 
 
 @pytest.mark.parametrize("origin", [None, json.dumps(git_origin("main")), json.dumps(git_origin(url="https://github.com/other/fork"))])
@@ -589,10 +655,13 @@ def test_dependency_only_change_is_visible_without_claiming_a_package_update(run
     assert main(["upgrade", *(["--check"] if check else [])]) == 0
     output = capsys.readouterr().out
     assert "example-dependency 3.0" in output and "up to date" not in output and "Updated package" not in output
+    if check:
+        assert "Package version 0.10.0 would stay the same." in output
+        assert "Would install dependency: example-dependency 3.0" in output
     assert ("Start a new session" in output) == (not check)
     assert any("--refresh" in command for command in runtime["commands"]) == (not check)
-    plan, = (c for c in runtime["commands"] if "--report" in c and "--ignore-installed" not in c)
-    assert ("--dry-run" in plan) == check
+    plans = [c for c in runtime["commands"] if "--report" in c and "--ignore-installed" not in c]
+    assert ["--dry-run" in c for c in plans] == ([True] if check else [True, False])
 
 
 def test_preview_without_pip_leaves_environment_untouched(runtime, capsys):
@@ -631,6 +700,17 @@ def test_bad_report_cannot_look_like_a_noop(tmp_path, report):
     path.write_text(report)
     with pytest.raises(ValueError, match="Cannot read the installation report"):
         upgrade.install_report(path)
+
+
+@pytest.mark.parametrize("url", [None, "relative.whl", "https://index.invalid/file.whl\n--extra-index-url other"])
+def test_unusable_wheel_reference_cannot_change_pip_settings(tmp_path, url):
+    probe = tmp_path / "probe.json"
+    wheel = tmp_path / "wheel.txt"
+    probe.write_text(json.dumps({"version": "1", "install": [
+        {"metadata": {"name": "continuous-assurance", "version": "1"}, "download_info": {"url": url}}]}))
+    with pytest.raises(ValueError, match="Cannot read the installation report"):
+        upgrade.install_report(probe, wheel_requirement=wheel)
+    assert not wheel.exists()
 
 
 def test_pip_urls_are_omitted_from_verbose_errors_and_retained_logs(monkeypatch, capsys):

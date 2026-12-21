@@ -433,13 +433,16 @@ def test_missing_dependency_reports_partial_update_without_success(installation,
     assert "Installed Continuous Assurance" not in result.stdout
     assert installed_state(runtime, env)["origin"]["vcs_info"]["commit_id"] == selected
     if entrypoint == "upgrade":
-        # Restore the dependency and execute the printed repair with this pip configuration.
+        # Keep pip's sources but remove Git from the repair shell and point Git
+        # at a different checkout. The printed commands must preserve selection.
         dependency_wheel(Path(env["PIP_FIND_LINKS"]), "ca-test-unavailable", "1.0")
+        repair_env = dict(env, PATH=str(runtime / "bin"), GIT_DIR=str(tmp_path / "unrelated"),
+                          GIT_WORK_TREE=str(tmp_path), GIT_COMMON_DIR=str(tmp_path / "unrelated"))
         commands = [shlex.split(line) for line in result.stderr.splitlines() if line.startswith("  ")]
         assert len(commands) == 3
         for command in commands:
             assert command[0] == str(runtime / "bin/python")
-            repaired = subprocess.run(command, cwd=tmp_path, env=env, capture_output=True, text=True, timeout=120)
+            repaired = subprocess.run(command, cwd=source, env=repair_env, capture_output=True, text=True, timeout=120)
             assert repaired.returncode == 0, repaired.stdout + repaired.stderr
         assert installed_state(runtime, env)["origin"]["vcs_info"]["commit_id"] == selected
         assert (runtime / "refreshed-by-release").read_text() == "replacement before dependency failure"

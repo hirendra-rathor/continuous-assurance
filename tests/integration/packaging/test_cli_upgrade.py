@@ -50,7 +50,8 @@ def test_configured_sources_preview_apply_and_fail_closed(installation, tmp_path
     assert "Disable pip's --target" in output and not redirected.exists()
     dependency_wheel(wheels, "ca-leaf", "2.0")
     preview = upgrade(runtime, env, "--check")
-    assert "Would install ca-leaf 2.0" in preview and "up to date" not in preview
+    assert "Package version 0.9.0 would stay the same." in preview
+    assert "Would install dependency: ca-leaf 2.0" in preview and "up to date" not in preview
     assert leaf_version() == "1.0" and not marker.exists()
     updated = upgrade(runtime, env)
     assert "Installed dependency: ca-leaf 2.0" in updated and "up to date" not in updated
@@ -68,8 +69,7 @@ def test_configured_sources_preview_apply_and_fail_closed(installation, tmp_path
     (source / "message").write_text("new release")
     publish("0.10.0")
     publish("0.11.0rc1")
-    # pip runs in a private directory. An explicit relative configuration file
-    # must still resolve from the directory where the caller launched ca.
+    # Both the configuration file and the paths it contains are caller-relative.
     config = tmp_path / "private.conf"
     config.write_text(f"[global]\nindex-url = {index}\n")
     assert "Would install continuous-assurance 0.10.0" in upgrade(
@@ -87,16 +87,71 @@ def test_configured_sources_preview_apply_and_fail_closed(installation, tmp_path
     assert "Updated package: 0.11.0rc1 to 0.9.0" in upgrade(runtime, env, "--version", "0.9.0")
 
 
-def test_explicit_source_switches_in_one_environment(installation):
-    source, env, commit, install, _ = installation
+def test_unresolvable_release_leaves_a_working_installation_and_offers_only_retry(installation):
+    source, env, _, install, publish = installation
     assert install().returncode == 0
     runtime = Path(env["CA_RUNTIME"])
+    before = installed_state(runtime, env)
+    (source / "requirements").write_text("ca-missing>=1")
+    publish("2.0")
+    for flags in (["--check"], []):
+        output = upgrade(runtime, env, *flags, "--version", "2.0", code=2)
+        assert "ca-missing" in output and "The package was not changed" in output
+        assert "--force-reinstall" not in output and "--no-deps" not in output
+        assert output.rstrip().endswith(" ".join(["ca", "upgrade", *flags, "--version", "2.0"]))
+        assert installed_state(runtime, env) == before and not (runtime / "refreshed-by-release").exists()
+    subprocess.run([runtime / "bin/python", "-I", "-m", "pip", "check"], env=env, check=True)
+    # Without a pin, pip can backtrack to the working release.
+    assert "already up to date" in upgrade(runtime, env)
+    assert installed_state(runtime, env) == before
+
+
+def test_relative_wheelhouse_and_constraints_follow_the_callers_directory(installation, tmp_path):
+    _, env, _, install, publish = installation
+    assert install().returncode == 0
+    runtime = Path(env["CA_RUNTIME"])
+    publish("0.10.0")
+    publish("0.11.0")
+    (tmp_path / "versions.txt").write_text("continuous-assurance<0.11\n")
+    relative = str(Path(env["PIP_FIND_LINKS"]).relative_to(tmp_path))
+    env.update(PIP_FIND_LINKS=relative, PIP_CONSTRAINT="versions.txt")
+    assert "Would install continuous-assurance 0.10.0" in upgrade(runtime, env, "--check")
+    assert installed_state(runtime, env)["version"] == "0.9.0"
+    del env["PIP_FIND_LINKS"], env["PIP_CONSTRAINT"], env["PIP_CONFIG_FILE"]
+    (runtime / "pip.conf").write_text(f"[install]\nfind-links = {relative}\nconstraint = versions.txt\n")
+    assert "Updated package: 0.9.0 to 0.10.0" in upgrade(runtime, env)
+
+
+def test_explicit_source_switches_in_one_environment(installation):
+    source, env, commit, install, publish = installation
+    assert install().returncode == 0
+    runtime = Path(env["CA_RUNTIME"])
+    wheels = Path(env["PIP_FIND_LINKS"])
+    dependency_wheel(wheels, "ca-kept", "1.0")
     (source / "message").write_text("same version from Git")
+    (source / "requirements").write_text("ca-kept>=1")
     revision = commit()
     assert revision in upgrade(runtime, env, "--dev", "--check")
     assert installed_state(runtime, env)["origin"] is None
     assert not (runtime / "refreshed-by-release").exists()
     assert revision in upgrade(runtime, env, "--dev")
-    assert installed_state(runtime, env)["message"] == "same version from Git"
-    upgrade(runtime, env, "--version", "0.9.0")
+    before = installed_state(runtime, env)
+    assert before["message"] == "same version from Git"
+    marker = runtime / "refreshed-by-release"
+    marker.unlink()
+    (source / "message").write_text("first installation")
+    (source / "requirements").write_text("ca-kept>=1\nca-new>=1")
+    publish()
+    for flags in (["--check"], []):
+        failed = upgrade(runtime, env, *flags, "--version", "0.9.0", code=2)
+        assert "ca-new" in failed and "--force-reinstall" not in failed
+        assert installed_state(runtime, env) == before and not marker.exists()
+    dependency_wheel(wheels, "ca-new", "2.0")
+    preview = upgrade(runtime, env, "--check", "--version", "0.9.0")
+    assert "Would install continuous-assurance 0.9.0" in preview
+    assert "Would install dependency: ca-new 2.0" in preview and "ca-kept" not in preview
+    assert installed_state(runtime, env) == before and not marker.exists()
+    updated = upgrade(runtime, env, "--version", "0.9.0")
+    assert "Installed dependency: ca-new 2.0" in updated and "ca-kept" not in updated
     assert installed_state(runtime, env) == {"version": "0.9.0", "message": "first installation", "origin": None}
+    subprocess.run([runtime / "bin/python", "-I", "-m", "pip", "check"], env=env, check=True)

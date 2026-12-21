@@ -194,9 +194,10 @@ run the following commands to preview the update.
 ca upgrade --check
 ```
 
-The preview uses pip’s dry run and lists the packages pip would install. It
-leaves the environment and assistant profiles unchanged. If pip is missing,
-run `python -m ensurepip --default-pip` first. Use pip 23 or later for
+The preview uses pip’s dry run to report the toolkit version separately from
+any dependency changes. It leaves packages and assistant profiles unchanged.
+If pip is missing, run `python -m ensurepip --default-pip` first.
+Use pip 23 or later for
 [installation reports](https://pip.pypa.io/en/stable/reference/installation-report/).
 
 For a package installed by name, both preview and upgrade use the running
@@ -205,14 +206,20 @@ This includes user settings, the environment’s `pip.conf` (`pip.ini` on Window
 and environment variables such as `PIP_INDEX_URL`. If you use a private mirror,
 configure it there before running either command. Pip does not save a one-off
 `--index-url` from installation. CA cannot infer that URL and adds no fallback
-index. Run `python -m pip config debug` locally to inspect settings. Keep its
-output private because it may contain credentials.
+index. Pip resolves relative paths to local wheels, constraints and certificates
+from the directory where you run `ca`. Run `python -m pip config debug` locally
+to inspect settings. Keep its output private because it may contain credentials.
 
 Pip looks for compatible wheels and upgrades dependencies eagerly, so a
-dependency can change even when the toolkit version stays the same. If pip
-cannot find a compatible toolkit wheel at the configured sources, the command
-fails even when a matching version is installed. Correct the source or access
-settings and retry. The default upgrade preserves a newer installed version.
+dependency can change even when the toolkit version stays the same. The
+default upgrade preserves a newer installed version. When switching from Git
+to a release, pip checks the release wheel’s requirements even if both builds
+have the same version.
+
+Before applying a release, CA checks that pip can find a compatible toolkit
+wheel and resolve its dependencies. A matching installed version alone does
+not confirm that the source is available. If either check fails, correct the
+source, access settings or requested version and retry.
 
 Finish Design Graph tasks and close assistant sessions and other commands using
 this environment before applying changes. Choose the command for your source.
@@ -227,7 +234,9 @@ You can add `--check` to any of these commands to preview the selection.
 Development upgrades verify the repository’s advertised `main` commit before
 running pip. Both package replacement and dependency reconciliation use that
 commit even if the branch moves. Pip runs the build code and replaces the
-package even at the same version. The command reports the installed commit.
+package even at the same version. Git operations run outside the checkout so
+local repository settings cannot redirect the source. Use absolute paths for
+local build dependencies. The command reports the installed commit.
 
 An upgrade can bootstrap missing pip. CA refuses system Python, editable
 installations, unknown origins and local wheels or directories. Update an
@@ -257,7 +266,10 @@ and logs. If installation started, the environment may be partially updated.
 Resolve the reported problem, then run the printed repair commands in order
 (in PowerShell on Windows), stopping if a command fails. They use the same
 interpreter, retain an explicit release version or the selected Git commit, and
-refresh assistant profiles. Keep the same pip settings in the repair shell.
+refresh assistant profiles. Keep the same working directory and pip settings
+in the repair shell. For a development upgrade, the printed commands use a
+private temporary script to run pip with the selected Git installation outside
+the checkout. Keep that script until the repair succeeds.
 A cancelled assistant refresh needs only the printed setup command.
 Cancellation exits with status 130. Other upgrade failures exit nonzero.
 

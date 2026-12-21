@@ -104,6 +104,18 @@ def source_commit(origin, source):
     return None
 
 
+GIT_CONTEXT = ("GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_CONFIG")
+
+
+def git_environment(executable):
+    """Give pip's Git subprocesses the same Git installation as ls-remote."""
+    env = {key: value for key, value in os.environ.items() if key not in GIT_CONTEXT}
+    if os.name == "nt":
+        return windows_git_environment(env, executable, (Path.cwd(),))
+    env["PATH"] = os.pathsep.join([str(Path(executable).parent), *os.get_exec_path()])
+    return env
+
+
 def verified_main_commit(source, executable):
     """Select only the advertised main tip before executing any package build.
 
@@ -111,15 +123,11 @@ def verified_main_commit(source, executable):
     remote URL. POSIX Git keeps the caller's terminal session so it can prompt
     for credentials and leave a credential-cache daemon running after it exits.
     """
-    environment = {key: value for key, value in os.environ.items()
-                   if key not in {"GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_CONFIG"}}
     try:
         with private_directory(prefix="ca-upgrade-origin-") as directory:
-            if os.name == "nt":
-                environment = windows_git_environment(environment, executable, (Path.cwd(),))
             result = run_bounded(
                 [executable, "ls-remote", "--exit-code", "--refs", "--", source + ".git", "refs/heads/main"],
-                cwd=directory, env=environment, timeout=30, stdout_limit=1024, stderr_limit=1024 * 1024,
+                cwd=directory, env=git_environment(executable), timeout=30, stdout_limit=1024, stderr_limit=1024 * 1024,
                 posix_inherit_session=True,
             )
             result.check_returncode()
@@ -212,8 +220,8 @@ def check_pip_settings(pip, directory, env):
             raise ValueError(f"Disable pip's --{option} setting to upgrade this virtual environment.")
 
 
-def install_report(path):
-    """Read only distribution names and versions from pip's private installation report."""
+def install_report(path, *, wheel_requirement=None):
+    """Read distribution changes and optionally retain the selected wheel for planning."""
     try:
         report = json.loads(path.read_bytes())
         if report["version"] != "1" or not isinstance(report["install"], list):
@@ -224,19 +232,87 @@ def install_report(path):
             version = item["metadata"]["version"]
             if not re.fullmatch(r"[A-Za-z0-9._-]+", name) or not re.fullmatch(VERSION_PATTERN, version, re.I):
                 raise ValueError
-            changes[re.sub(r"[-_.]+", "-", name).lower()] = version
+            name = re.sub(r"[-_.]+", "-", name).lower()
+            changes[name] = version
+            if name == "continuous-assurance" and wheel_requirement is not None:
+                # Keep any signed URL inside the private workspace, out of argv and logs.
+                url = item["download_info"]["url"]
+                if not re.fullmatch(r"(?:https?|file)://\S+", url):
+                    raise ValueError
+                wheel_requirement.write_text(f"continuous-assurance @ {url}\n", encoding="utf-8")
         return changes
     except (OSError, KeyError, TypeError, ValueError) as exc:
         raise ValueError("Cannot read the installation report. Use pip 23 or later.") from exc
 
 
-def recovery_commands(install, requirement, refresh):
+def release_plan(run, install, requirement, directory, *, from_git):
+    """Resolve dependencies before offering a repair that could replace the toolkit."""
+    # pip can accept the installed copy even if every index is offline.
+    probe = directory / "wheel.json"
+    run([*install, "--dry-run", "--ignore-installed", "--no-deps", "--report", str(probe), requirement])
+    # A version pin alone lets pip use a same-version Git build's dependencies.
+    # Plan against the wheel itself while retaining installed dependency candidates.
+    wheel = directory / "wheel.txt" if from_git else None
+    selected = install_report(probe, wheel_requirement=wheel).get("continuous-assurance")
+    if not selected:
+        raise ValueError("Pip could not find a compatible Continuous Assurance wheel.")
+    plan = directory / "plan.json"
+    target = ["-r", str(wheel)] if from_git else [requirement]
+    run([*install, "--dry-run", "--report", str(plan), *target])
+    changes = install_report(plan)
+    if from_git:
+        changes["continuous-assurance"] = selected
+    return selected, changes
+
+
+def show_preview(previous_version, changes, commit):
+    if commit:
+        print(f"Would replace Continuous Assurance from Git commit {commit}.")
+    elif "continuous-assurance" in changes:
+        print(f"Would install continuous-assurance {changes['continuous-assurance']}.")
+    elif changes:
+        print(f"Package version {previous_version} would stay the same.")
+    else:
+        print("Package and dependencies are already up to date.")
+    for name, version in changes.items():
+        if name != "continuous-assurance":
+            print(f"Would install dependency: {name} {version}")
+
+
+def git_repair_launcher(env):
+    """Retain Git selection outside the checkout even if the CA package is damaged."""
+    script = create_private_directory(prefix="ca-upgrade-repair-") / "pip_repair.py"
+    # Inherit pip settings at repair time. Never serialize the user's environment.
+    settings = {"PATH": env["PATH"]}
+    remove = GIT_CONTEXT
+    if os.name == "nt":
+        settings["NoDefaultCurrentDirectoryInExePath"] = "1"
+        remove += ("GIT_EXEC_PATH",)
+    script.write_text(
+        "import os, subprocess, sys\n"
+        f"os.environ.update({settings!r})\n"
+        f"for key in {remove!r}:\n"
+        "    os.environ.pop(key, None)\n"
+        "config = os.getenv('PIP_CONFIG_FILE')\n"
+        "if config and config != os.devnull:\n"
+        "    os.environ['PIP_CONFIG_FILE'] = os.path.abspath(config)\n"
+        "sys.exit(subprocess.call([sys.executable, '-I', '-m', 'pip', *sys.argv[1:]], "
+        "cwd=os.path.dirname(__file__)))\n", encoding="utf-8")
+    return [sys.executable, "-I", str(script)]
+
+
+def recovery_commands(install, requirement, refresh, *, git_env=None, replace=True):
     """Use the same interpreter and pip settings even if ca can no longer start."""
-    commands = [
-        [*install, "--force-reinstall", "--no-deps", requirement],
-        [*install, requirement],
-        refresh,
-    ]
+    if git_env is not None:
+        try:
+            install = [*git_repair_launcher(git_env), *install[install.index("pip") + 1:]]
+        except OSError as exc:
+            return (f"\n\nCannot prepare the private Git repair command: {exc}\n"
+                    f"Free space or restore temporary directory access, then retry ca upgrade --dev. "
+                    f"The selected source was {requirement}.")
+    commands = [[*install, requirement], refresh]
+    if replace:
+        commands.insert(0, [*install, "--force-reinstall", "--no-deps", requirement])
     render = powershell_command if os.name == "nt" else shell_command
     shell = " in PowerShell" if os.name == "nt" else ""
     return ("\n\nClose assistant sessions and other processes using this environment. "
@@ -286,11 +362,6 @@ def upgrade_environment(options, directory):
     refresh = [*python, "continuous_assurance", "setup", "--refresh"]
     pip = [*python, "pip", "--disable-pip-version-check"]
     install = [*pip, "install", "--require-virtualenv"]
-    env = os.environ.copy()
-    if env.get("PIP_CONFIG_FILE") and env["PIP_CONFIG_FILE"] != os.devnull:
-        # pip runs outside the caller's project, including for a relative config path.
-        env["PIP_CONFIG_FILE"] = os.path.abspath(env["PIP_CONFIG_FILE"])
-    run = partial(run_package_command, cwd=directory, env=env, verbose=options.verbose)
     print(f"Package version: {previous_version}", flush=True)
     print(f"Checking the main branch of the GitHub repository:\n  {source}" if development else
           "Checking the package sources configured for pip.", flush=True)
@@ -298,43 +369,40 @@ def upgrade_environment(options, directory):
         print(f"Requested version: {options.version}", flush=True)
     package_started = False
     changes = {}
+    commit = None
     try:
         if development:
             commit = verified_main_commit(source, executable)
             requirement = f"continuous-assurance @ git+{source}.git@{commit}"
-            if os.name == "nt":
-                env.update(windows_git_environment(env, executable, (Path.cwd(),)))
-            for key in ("GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_CONFIG"):
-                env.pop(key, None)
+            env = git_environment(executable)
+            if env.get("PIP_CONFIG_FILE") and env["PIP_CONFIG_FILE"] != os.devnull:
+                env["PIP_CONFIG_FILE"] = os.path.abspath(env["PIP_CONFIG_FILE"])
+            pip_cwd = directory
         else:
             requirement = "continuous-assurance" + (f"=={options.version}" if options.version else "")
             install += ["--upgrade", "--upgrade-strategy", "eager", "--only-binary=:all:"]
+            # Let pip interpret relative paths in environment variables and config
+            # files exactly as a direct invocation from this directory would.
+            env = os.environ.copy()
+            pip_cwd = Path.cwd()
 
+        run = partial(run_package_command, cwd=pip_cwd, env=env, verbose=options.verbose)
         if util.find_spec("pip") is None:
             if options.check:
                 raise ValueError("Preview requires pip. Run python -m ensurepip --default-pip first.")
             run([*python, "ensurepip", "--default-pip"])
-        check_pip_settings(pip, directory, env)
+        check_pip_settings(pip, pip_cwd, env)
         report = directory / "install.json"
         if not development:
-            # pip can accept the installed copy even if every index is offline.
-            # Check availability separately so the actual plan sees installed packages.
-            probe = directory / "wheel.json"
-            run([*install, "--dry-run", "--ignore-installed", "--no-deps", "--report", str(probe), requirement])
-            selected = install_report(probe).get("continuous-assurance")
-            if not selected:
-                raise ValueError("Pip could not find a compatible Continuous Assurance wheel.")
-        if options.check:
+            selected, changes = release_plan(run, install, requirement, directory, from_git=origin is not None)
+            # A no-deps repair must never select a newer wheel that pip rejected
+            # during backtracking, or replace the toolkit after a dependency-only failure.
+            replacement = changes.get("continuous-assurance")
+        elif options.check:
             run([*install, "--dry-run", "--report", str(report), requirement])
             changes = install_report(report)
-            if development:
-                print(f"Would replace Continuous Assurance from Git commit {commit}.")
-            elif origin is not None:
-                changes["continuous-assurance"] = selected
-            if changes:
-                print("Would install " + ", ".join(f"{name} {version}" for name, version in changes.items()))
-            elif not development:
-                print("Package and dependencies are already up to date.")
+        if options.check:
+            show_preview(previous_version, changes, commit)
             return 0
 
         if os.name == "nt":
@@ -370,7 +438,13 @@ def upgrade_environment(options, directory):
         if reported != version:
             raise ValueError("The installed command and package metadata report different versions.")
     except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError, KeyboardInterrupt) as exc:
-        repair = recovery_commands(install, requirement, refresh) if package_started else None
+        repair = None
+        if package_started:
+            if development:
+                repair = recovery_commands(install, requirement, refresh, git_env=env)
+            else:
+                target = requirement if options.version or not replacement else f"continuous-assurance=={replacement}"
+                repair = recovery_commands(install, target, refresh, replace=bool(replacement))
         return report_failure(exc, options, python, repair)
 
     if version != previous_version:
