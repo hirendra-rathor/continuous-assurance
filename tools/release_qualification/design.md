@@ -285,9 +285,9 @@ preservation results with the seeded profiles and earlier export inventories.
 These comparisons remain usable after successful workspace cleanup; they detect
 missing or contradictory evidence without authenticating deliberately forged records.
 
-The installer routes and automatic-upgrade predecessor use the managed installer
-to verify the release manifest and pinned PyPI wheels. The predecessor's installed
-CLI then upgrades to the selected candidate. TestPyPI
+The installer routes use the public shell installer to install wheels from
+production PyPI. The automatic-upgrade route uses the same installer for the
+predecessor, then runs its installed CLI to upgrade to the candidate. TestPyPI
 therefore supports manual wheel routes with dependencies resolved from PyPI;
 public routes remain pending. A selected but unavailable predecessor fails the
 route. Only an explicit first-release selection makes upgrades not applicable.

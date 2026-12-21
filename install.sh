@@ -7,21 +7,6 @@ fail() {
     exit 1
 }
 
-installed_commit() {
-    "$ca_python" -I -c '
-import json, re, sys
-from importlib.metadata import distribution
-origin = json.loads(distribution("continuous-assurance").read_text("direct_url.json") or "{}")
-if not isinstance(origin, dict) or origin.get("url") not in (sys.argv[1], sys.argv[1].removesuffix(".git")):
-    sys.exit("The installed package has no Git origin in the selected repository.")
-vcs = origin.get("vcs_info", {}) if isinstance(origin, dict) else {}
-commit = vcs.get("commit_id") if isinstance(vcs, dict) and vcs.get("vcs") == "git" else None
-if not isinstance(commit, str) or not re.fullmatch(r"[0-9a-fA-F]{40}|[0-9a-fA-F]{64}", commit):
-    sys.exit("The installed package has no valid Git commit in direct_url.json.")
-print(commit)
-' "$ca_repository"
-}
-
 verified_main_commit() {
     # Match the runtime preflight without requiring an installed package. An
     # empty working directory excludes repository-local URL rewrites.
@@ -46,85 +31,158 @@ print(match[1].lower())
 ' "$ca_repository"
 }
 
-pip_install() {
-    # Build-dependency subprocesses also inherit this environment; --isolated
-    # alone only controls the outer pip invocation.
-    "$ca_python" -I -c '
-import os, shlex, subprocess, sys, tempfile
-environment = {key: value for key, value in os.environ.items() if not key.startswith("PIP_")}
-environment["PIP_CONFIG_FILE"] = os.devnull
-command = [sys.executable, "-I", "-m", "pip", "--isolated", "--disable-pip-version-check",
-    "install", "--require-virtualenv", "--index-url", *sys.argv[2:]]
-try:
-    with tempfile.TemporaryDirectory(prefix="ca-install-pip-", dir="/tmp") as cwd:
-        result = subprocess.run(command, cwd=cwd, env=environment, capture_output=True, text=True)
-except KeyboardInterrupt:
-    sys.exit("Installation cancelled; rerun the installer with the same options to complete it.")
-output = result.stdout + result.stderr
-if sys.argv[1] == "true":
-    print(output, end="", file=sys.stderr)
-if result.returncode:
-    with tempfile.NamedTemporaryFile(mode="w", prefix="ca-install-", suffix=".log", delete=False) as log:
-        log.write(shlex.join(command) + "\n" + output)
-    errors = [line.strip() for line in output.splitlines() if line.lstrip().startswith("ERROR:")]
-    print("\n".join(errors[-3:]) or "Package installation failed.", file=sys.stderr)
-    print("Details: " + log.name, file=sys.stderr)
-sys.exit(result.returncode)
-' "$ca_verbose" "$ca_index" "$@" </dev/null
-}
+install_package() {
+    "$ca_python" -I - "$ca_index" "$ca_version" "$ca_repository" "$ca_commit" "$ca_verbose" <<'PY'
+import json, os, shlex, subprocess, sys, tempfile
+from importlib.metadata import PackageNotFoundError, distribution
+from pathlib import Path
 
-install_release() {
-    # The script can be piped to sh. Its digest binds the companion Python
-    # program to this bootstrap even if main advances between the two reads.
-    "$ca_python" -I -c '
-import hashlib, os, pathlib, ssl, subprocess, sys, tempfile, urllib.request
-url, expected, target, version, verbose = sys.argv[1:]
-try:
-    with tempfile.TemporaryDirectory(prefix="ca-install-", dir="/tmp") as working:
-        directory = pathlib.Path(working)
-        with urllib.request.urlopen(url, timeout=30) as response:
-            if response.geturl() != url:
-                sys.exit("Unexpected redirect from the installer source.")
-            content = response.read(128 * 1024)
-        if hashlib.sha256(content).hexdigest() != expected:
-            sys.exit("Installer companion hash differs. Download the installer again from the project repository.")
-        helper = directory / "managed_release.py"
-        helper.write_bytes(content)
-        args = [sys.executable, "-I", str(helper), target]
-        if version:
-            args.extend(["--version", version])
-        if verbose == "true":
-            args.append("--verbose")
-        sys.exit(subprocess.call(args, cwd=directory, stdin=subprocess.DEVNULL))
-except OSError as exc:
-    if isinstance(getattr(exc, "reason", exc), ssl.SSLCertVerificationError):
-        sys.exit("Cannot verify the installer source TLS certificate. Install this interpreter CA certificates "
-                 "(Install Certificates.command for python.org macOS Python), or set SSL_CERT_FILE "
-                 "to an approved CA bundle and retry.")
-    sys.exit("Cannot read the protected installer source. " + str(exc))
-' "$ca_helper_url" "$ca_helper_sha256" "$ca_runtime/bin/python" "$ca_version" "$ca_verbose"
+index, requested, repository, commit, verbose = sys.argv[1:]
+project = "continuous-assurance"
+cli = Path(sys.executable).with_name("ca")
+
+# Build subprocesses inherit the environment even when pip uses --isolated.
+env = {k: v for k, v in os.environ.items() if not k.upper().startswith("PIP_")}
+env["PIP_CONFIG_FILE"] = os.devnull
+
+
+def existing_installation():
+    try:
+        package = distribution(project)
+        recorded = package.read_text("direct_url.json")
+        origin = json.loads(recorded) if recorded is not None else {}
+        if not isinstance(origin, dict):
+            raise ValueError("Expected an origin object")
+    except PackageNotFoundError:
+        return None, False
+    except ValueError:
+        sys.exit("Cannot read installation metadata. Select another CA_RUNTIME.")
+    directory = origin.get("dir_info")
+    if isinstance(directory, dict) and directory.get("editable"):
+        sys.exit("Editable Continuous Assurance installation. Select another CA_RUNTIME.")
+    return package.version, recorded is not None
+
+
+def install(*args):
+    command = [sys.executable, "-I", "-m", "pip", "--isolated", "--disable-pip-version-check",
+               "--no-input", "install", "--require-virtualenv", "--index-url", index, *args]
+    try:
+        with tempfile.TemporaryDirectory(prefix="ca-install-", dir="/tmp") as cwd:
+            result = subprocess.run(command, cwd=cwd, env=env, stdin=subprocess.DEVNULL,
+                                    capture_output=True, text=True, errors="replace")
+    except KeyboardInterrupt:
+        sys.exit("Installation cancelled. Rerun the installer with the same options to complete it.")
+    output = result.stdout + result.stderr
+    if verbose == "true":
+        print(output, end="", file=sys.stderr)
+    if result.returncode:
+        with tempfile.NamedTemporaryFile(mode="w", prefix="ca-install-", suffix=".log", delete=False) as log:
+            log.write(shlex.join(command) + "\n" + output)
+        if verbose != "true":
+            # pip can report a connection error as a warning before "no matching distribution".
+            diagnostics = [line.strip() for line in output.splitlines()
+                           if line.lstrip().startswith(("WARNING:", "ERROR:"))]
+            print("\n".join(diagnostics[-4:]) or "Package installation failed.", file=sys.stderr)
+        print("Details: " + log.name, file=sys.stderr)
+        if "--dry-run" in args:
+            sys.exit("pip could not select a compatible stable release from PyPI. "
+                     "Check index access and wheel compatibility before retrying.")
+        sys.exit("The environment may have changed. Correct the reported error and rerun the installer.")
+    return result.stdout
+
+
+def verify_commit():
+    origin = json.loads(distribution(project).read_text("direct_url.json") or "{}")
+    vcs = origin.get("vcs_info", {})
+    if (origin.get("url") not in (repository, repository.removesuffix(".git"))
+            or vcs.get("vcs") != "git" or vcs.get("commit_id") != commit):
+        sys.exit("The installed package does not match the verified main commit.")
+
+
+def startup_error(version):
+    try:
+        result = subprocess.run([cli, "--version"], capture_output=True, text=True, errors="replace")
+    except OSError as exc:
+        return f"Cannot start ca --version. {exc}"
+    if result.returncode:
+        detail = result.stderr.strip() or result.stdout.strip()
+        return f"ca --version exited with status {result.returncode}.\n{detail}".rstrip()
+    if result.stdout.strip() != version:
+        return f"ca --version reported {result.stdout.strip()!r}. Expected {version}."
+    return None
+
+
+def install_release(current, direct):
+    try:
+        from packaging.version import Version
+    except ImportError:
+        from pip._vendor.packaging.version import Version
+
+    wheels = "--only-binary=:all:"
+    if requested:
+        selected = Version(requested)
+    else:
+        # Some pip versions fall back to a prerelease when no stable wheel exists.
+        # Ask pip independently of installed packages, then pin its choice.
+        report = install(wheels, "--dry-run", "--ignore-installed", "--no-deps",
+                         "--quiet", "--report", "-", project)
+        selected = Version(json.loads(report)["install"][0]["metadata"]["version"])
+        if selected.is_prerelease:
+            sys.exit("No compatible stable release is available on PyPI. "
+                     f"Use --version {selected} to install this prerelease or --dev for GitHub main.")
+        if current and not direct and Version(current) > selected:
+            sys.exit(f"Installed release {current} is newer than the latest stable release {selected}. "
+                     f"Use --version {selected} to install it explicitly.")
+
+    requirement = f"{project}=={selected}"
+    if current and Version(current) == selected and (direct or startup_error(current)):
+        # pip otherwise keeps same-version Git builds and broken launchers.
+        print(f"Reinstalling Continuous Assurance {selected}.", flush=True)
+        install(wheels, "--force-reinstall", "--no-deps", requirement)
+    install(wheels, requirement)
+    installed = distribution(project)
+    if Version(installed.version) != selected or installed.read_text("direct_url.json") is not None:
+        sys.exit("The installed package does not match the selected PyPI release.")
+
+
+current, direct = existing_installation()
+if subprocess.call([sys.executable, "-I", "-m", "pip", "--version"], env=env,
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL):
+    if subprocess.call([sys.executable, "-I", "-m", "ensurepip", "--default-pip"], env=env):
+        sys.exit("Could not prepare pip. Check ensurepip support (python3-venv on Debian/Ubuntu) "
+                 "and rerun the installer with the same CA_RUNTIME.")
+if commit:
+    print(f"GitHub repository: {repository.removesuffix('.git')}\nBranch: main\nGit commit: {commit}", flush=True)
+    requirement = f"{project} @ git+{repository}@{commit}"
+    install("--force-reinstall", "--no-deps", requirement)
+    verify_commit()
+    install(requirement)
+    verify_commit()
+else:
+    print(f"Package index: {index}", flush=True)
+    install_release(current, direct)
+version = distribution(project).version
+if error := startup_error(version):
+    sys.exit(error)
+print(f"Installed Continuous Assurance {version}.")
+print("\nInstallation complete. To use ca in this terminal, run:")
+print(". " + shlex.quote(str(cli.with_name("activate"))))
+PY
 }
 
 main() {
     # Kept in parity with project.urls.Source by the packaging contract tests.
     ca_repository=https://github.com/hirendra-rathor/continuous-assurance.git
     ca_index=https://pypi.org/simple/
-    ca_helper_url=https://raw.githubusercontent.com/hirendra-rathor/continuous-assurance/refs/heads/main/src/continuous_assurance/managed_release.py
-    ca_helper_sha256=8a07e9ec17699a81a977af99a553b616aaa7d642345dfb0fe3fdf4357e9caf63
+    ca_commit=
     ca_verbose=false
     ca_dev=false
     ca_version=
     ca_version_set=false
     while [ "$#" -gt 0 ]; do
         case "$1" in
-            --verbose)
-                ca_verbose=true
-                shift
-                ;;
-            --dev)
-                ca_dev=true
-                shift
-                ;;
+            --verbose) ca_verbose=true; shift ;;
+            --dev) ca_dev=true; shift ;;
             --version)
                 [ "$#" -ge 2 ] || fail '--version requires a package version.'
                 ca_version=$2
@@ -138,11 +196,11 @@ Install Continuous Assurance
 Usage: sh install.sh [--version VERSION | --dev] [--verbose]
 
 Install the package, including Design Graph skills and the MCP server.
-The default source is the stable release approved in the project repository.
-The installer verifies its project and dependency wheels from PyPI.
+By default, pip installs the latest compatible stable release from PyPI.
+Release installations require wheels for the package and its dependencies.
 
 Options
-  --version VERSION  Install a specific published release
+  --version VERSION  Install a published version, including a prerelease
   --dev              Install from the main branch of the GitHub repository
   --verbose          Show detailed package installer output
   -h, --help         Show help
@@ -208,76 +266,21 @@ print(search)
             fail "Destination is not a usable virtual environment: $ca_runtime. Select a different CA_RUNTIME."
         [ -x "$ca_runtime/bin/python" ] ||
             fail "The environment's Python is missing or not executable: $ca_runtime/bin/python. Its base Python may have been removed. Restore the base interpreter, or move this environment aside and rerun the installer with the same CA_RUNTIME to recreate it."
-    elif [ "$ca_dev" = true ]; then
+    else
         printf 'Creating virtual environment: %s\n' "$ca_runtime"
-        "$ca_python" -I -m venv "$ca_runtime" ||
-            fail "Could not create the environment. Install Python's venv support and retry with an unused CA_RUNTIME."
+        # Finish creating the activation scripts before the retryable ensurepip step.
+        "$ca_python" -I -m venv --without-pip "$ca_runtime" ||
+            fail "Could not create $ca_runtime. Check venv support and retry with an unused CA_RUNTIME."
     fi
-    if [ -x "$ca_runtime/bin/python" ]; then
-        ca_python=$ca_runtime/bin/python
-        "$ca_python" -I -c '
-import json, sys
-from importlib.metadata import distribution, PackageNotFoundError
+    ca_python=$ca_runtime/bin/python
+    "$ca_python" -I -c '
+import sys
 from pathlib import Path
 if sys.prefix == sys.base_prefix or Path(sys.prefix).resolve() != Path(sys.argv[1]).resolve() or sys.version_info < (3, 11):
     sys.exit("Expected a Python 3.11+ virtual environment at " + sys.argv[1])
-try:
-    installed = distribution("continuous-assurance")
-except PackageNotFoundError:
-    pass
-else:
-    recorded = installed.read_text("direct_url.json")
-    try:
-        origin = json.loads(recorded) if recorded is not None else None
-        if recorded is not None and not isinstance(origin, dict):
-            raise ValueError("Expected an origin object")
-    except ValueError:
-        sys.exit("Cannot read installation metadata; select a separate CA_RUNTIME.")
-    directory = (origin or {}).get("dir_info")
-    if isinstance(directory, dict) and directory.get("editable"):
-        sys.exit("Editable Continuous Assurance installation; select a separate CA_RUNTIME.")
-    vcs = (origin or {}).get("vcs_info")
-    dev = (isinstance(vcs, dict) and vcs.get("vcs") == "git"
-           and origin.get("url") in (sys.argv[3], sys.argv[3].removesuffix(".git")))
-    if (sys.argv[2] == "true" and not dev) or (sys.argv[2] == "false" and origin is not None):
-        sys.exit("This environment uses a different installation source. Use ca upgrade, or select a separate CA_RUNTIME.")
-' "$ca_runtime" "$ca_dev" "$ca_repository" || fail 'The selected environment cannot be used.'
-    fi
-
-    if [ "$ca_dev" = true ] && ! "$ca_python" -I -m pip --version >/dev/null 2>&1; then
-        "$ca_python" -I -m ensurepip --default-pip || fail 'Could not prepare pip in the selected environment.'
-    fi
-    if [ "$ca_dev" = true ]; then
-        printf 'GitHub repository: %s\nBranch: main\n' "${ca_repository%.git}"
-        # Both package builds use the main commit verified before installation.
-        pip_install --force-reinstall --no-deps "continuous-assurance @ git+$ca_repository@$ca_commit" ||
-            fail 'Installation failed; the environment may have changed. Correct the reported error and rerun the installer with --dev.'
-        [ "$(installed_commit)" = "$ca_commit" ] || fail 'The installed package does not match the verified main commit.'
-        pip_install "continuous-assurance @ git+$ca_repository@$ca_commit" ||
-            fail 'Dependency installation failed; the environment may have changed. Correct the reported error and rerun the installer with --dev.'
-    else
-        printf 'Package index: %s\n' "$ca_index"
-        install_release || fail 'Correct the reported error and rerun the installer. For offline recovery, install a maintainer-verified wheel in a separate environment.'
-        ca_python=$ca_runtime/bin/python
-    fi
-    ca_installed_version=$("$ca_python" -I -c '
-from importlib.metadata import distribution
-import sys
-d = distribution("continuous-assurance")
-if sys.argv[1] == "false" and d.read_text("direct_url.json") is not None:
-    sys.exit("The installed package does not have package-index installation metadata.")
-print(d.version)
-' "$ca_dev") || fail 'Cannot verify the installed package.'
-    ca_reported_version=$("$ca_runtime/bin/ca" --version) || fail 'The installed command could not start.'
-    [ "$ca_installed_version" = "$ca_reported_version" ] || fail 'The installed command and package metadata report different versions.'
-    if [ "$ca_dev" = true ]; then
-        [ "$(installed_commit)" = "$ca_commit" ] || fail 'The installed Git commit changed during dependency reconciliation.'
-        printf 'Installed Continuous Assurance %s.\nGitHub repository: %s\nGit commit: %s\n' "$ca_installed_version" "${ca_repository%.git}" "$ca_commit"
-    else
-        printf 'Installed Continuous Assurance %s.\nPackage index: %s\n' "$ca_installed_version" "$ca_index"
-    fi
-    printf '\nInstallation complete. To use ca in this terminal, run:\n'
-    "$ca_python" -I -c 'import shlex,sys; print(". " + shlex.quote(sys.argv[1] + "/bin/activate"))' "$ca_runtime"
+' "$ca_runtime" || fail 'The selected environment cannot be used.'
+    [ -r "$ca_runtime/bin/activate" ] || fail "Missing activation script in $ca_runtime/bin. Restore it or select another CA_RUNTIME."
+    install_package
     printf '\nConfigure the assistant you use:\n\n  Claude Code:\n    ca setup --assistant claude\n\n  Codex:\n    ca setup --assistant codex\n\nYou can configure both.\n'
 }
 

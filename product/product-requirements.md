@@ -86,17 +86,20 @@ Automation can explicitly request structured setup and diagnostic results.
 Users must be able to install the Python distribution into a persistent virtual
 environment with one shell installer invocation. The installer must preserve an
 existing environment, reject an occupied destination that is not a usable
-environment, and explain how to activate the installed command. By default it
-installs the stable release selected by the project's protected release channel
-from production PyPI, preserving a newer installed version unless the user
-explicitly selects an older release. Before creating or changing the environment, managed
-installation and upgrade must verify the compatible project wheel against its
-builder identity and SHA-256 and verify every required dependency wheel against
-the release's version and hash pins. Missing metadata or compatible artifacts
-require recovery through a maintainer-verified wheel. A version
-option selects a published release; `--dev` selects GitHub `main`. These choices
-are mutually exclusive. Repeat installation preserves the selected source;
-release and development installations use separate environments.
+environment, and explain how to activate the installed command. It must
+verify that the command starts and reports the installed package version.
+
+By default, the installer must use pip to select the latest compatible stable
+release from production PyPI. It must require wheels for the distribution and
+its dependencies and ignore local pip source settings. If no compatible stable
+release is available, it must stop and explain how to select a version.
+Installing a prerelease or downgrading a newer installed PyPI release requires
+an explicit `--version` selection.
+
+Users can switch between PyPI and GitHub `main` in the same environment.
+`--dev` selects the development revision and cannot be combined with
+`--version`. Both sources use the same default environment.
+
 Every installation must include the Corpus MCP Server and its Python
 dependencies so users can connect an assistant without installing another
 package or selecting an extra. Assistant setup installs the four-skill Continuous Assurance MCP plugin through the

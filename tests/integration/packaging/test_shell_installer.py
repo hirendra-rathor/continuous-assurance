@@ -1,8 +1,9 @@
 """Qualify shell installation and upgrades with real venv, pip, local indexes and Git.
 
 A tiny distribution packages the production upgrade adapter to keep these
-integration tests offline. A local release channel and simple index supply the
-approved wheels. Inherited pip configuration points elsewhere. Full runtime contents and dispatch remain covered by
+integration tests offline. A simple index supplies wheels for installation. Only
+upgrade cases need local release records. Inherited pip configuration points
+elsewhere. Full runtime contents and dispatch remain covered by
 the installed-wheel suite and CLI unit tests. Prerequisite rejection cases
 substitute interpreter state. Local dependency wheels expose retention and
 reconciliation, and a moving local branch checks that both steps use one commit.
@@ -100,7 +101,6 @@ def installation(tmp_path):
     index.mkdir()
     index_url = index.as_uri() + "/"
     channel = tmp_path / "protected release records"
-    channel.mkdir()
     package = REPOSITORY / "src/continuous_assurance"
     helper = source / "managed_release.py"
     helper.write_text((package / helper.name).read_text().replace(
@@ -197,11 +197,15 @@ def installation(tmp_path):
 
     commit()
 
-    def publish(version="0.9.0"):
+    def publish(version="0.9.0", *, for_upgrade=False):
         (source / "version").write_text(version)
         subprocess.run([sys.executable, "-c", "import backend; backend.build_wheel(" + repr(str(wheelhouse)) + ")"],
                        cwd=source, check=True)
         index_wheels(wheelhouse)
+        if not for_upgrade:
+            return
+        channel.mkdir(exist_ok=True)
+
         def digest(path):
             return hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -235,12 +239,9 @@ def installation(tmp_path):
 
     publish()
 
-    def install(*args, cwd=tmp_path):
-        script = (REPOSITORY / "install.sh").read_text().replace(
-            "ca_index=https://pypi.org/simple/", "ca_index=" + index_url).replace(
-            "https://raw.githubusercontent.com/hirendra-rathor/continuous-assurance/refs/heads/main/src/continuous_assurance/managed_release.py",
-            helper.as_uri()).replace(hashlib.sha256((package / helper.name).read_bytes()).hexdigest(),
-                                     hashlib.sha256(helper.read_bytes()).hexdigest())
+    def install(*args, cwd=tmp_path, installer=REPOSITORY / "install.sh"):
+        script = installer.read_text().replace(
+            "ca_index=https://pypi.org/simple/", "ca_index=" + index_url)
         return subprocess.run(["/bin/sh", "-s", "--", *args], input=script,
                               cwd=cwd, env=env, capture_output=True, text=True, timeout=120)
 
@@ -495,11 +496,14 @@ def test_missing_dependency_reports_partial_update_without_success(installation,
         assert (runtime / "refreshed-by-release").read_text() == "replacement before dependency failure"
 
 
-@pytest.mark.parametrize("kind", ["occupied", "broken", "editable"])
+@pytest.mark.parametrize("kind", ["occupied", "broken", "editable", "missing-activation"])
 def test_rejects_unsuitable_destinations_without_replacing_them(installation, kind):
     _, env, _, install, _ = installation
     runtime = Path(env["CA_RUNTIME"])
-    if kind == "editable":
+    if kind == "missing-activation":
+        subprocess.run([sys.executable, "-m", "venv", "--without-pip", runtime], check=True)
+        (runtime / "bin/activate").unlink()
+    elif kind == "editable":
         subprocess.run([sys.executable, "-m", "venv", runtime], check=True)
         info = add_distribution(runtime, "continuous-assurance")
         (info / "direct_url.json").write_text('{"dir_info": {"editable": true}}')
@@ -514,14 +518,39 @@ def test_rejects_unsuitable_destinations_without_replacing_them(installation, ki
     result = install()
     assert result.returncode != 0
     expected = {"editable": "Editable", "occupied": "not a usable virtual environment",
+                "missing-activation": "Missing activation script",
                 "broken": "base Python may have been removed"}[kind]
     assert expected in result.stderr
     if kind == "broken":
         assert "move this environment aside" in result.stderr
         assert "same CA_RUNTIME" in result.stderr
         assert (runtime / "bin/python").is_symlink()
+    if kind == "missing-activation":
+        assert not (runtime / "bin/activate").exists()
+        assert not (runtime / "bin/pip").exists()
     assert sentinel.read_text() == "existing content"
     assert "Installation complete" not in result.stdout
+
+
+def test_failed_ensurepip_allows_retry_in_the_new_environment(installation, tmp_path):
+    _, env, _, install, _ = installation
+    runtime = Path(env["CA_RUNTIME"])
+    # Keep real venv creation and simulate an interpreter missing ensurepip on the first attempt.
+    unavailable = tmp_path / "missing-ensurepip.sh"
+    unavailable.write_text((REPOSITORY / "install.sh").read_text().replace(
+        '"ensurepip", "--default-pip"', '"missing_ensurepip", "--default-pip"'))
+    failed = install(installer=unavailable)
+    assert failed.returncode != 0
+    assert "Could not prepare pip" in failed.stderr and "same CA_RUNTIME" in failed.stderr
+    assert (runtime / "bin/activate").is_file()
+    assert not (runtime / "bin/ca").exists()
+    sentinel = runtime / "preserve-me"
+    sentinel.touch()
+    retry = install()
+    assert retry.returncode == 0, retry.stderr
+    assert "Creating virtual environment" not in retry.stdout
+    assert sentinel.is_file()
+    assert installed_state(runtime, env)["version"] == "0.9.0"
 
 
 def test_failed_download_reports_recovery_without_success(installation):
@@ -530,7 +559,10 @@ def test_failed_download_reports_recovery_without_success(installation):
     assert result.returncode != 0
     assert "Correct the reported error and rerun" in result.stderr
     assert "Installation complete" not in result.stdout
-    assert not Path(env["CA_RUNTIME"]).exists()
+    runtime = Path(env["CA_RUNTIME"])
+    assert (runtime / "pyvenv.cfg").is_file()
+    assert not (runtime / "bin/ca").exists()
+    assert install().returncode == 0
 
 
 @pytest.mark.parametrize("arguments,diagnostic", [
@@ -616,25 +648,80 @@ def test_bootstrap_version_grammar_matches_runtime():
     assert ast.literal_eval(literal) == VERSION_PATTERN
 
 
-def test_piped_bootstrap_binds_the_companion_program():
-    program = REPOSITORY / "src/continuous_assurance/managed_release.py"
-    assert f"ca_helper_sha256={hashlib.sha256(program.read_bytes()).hexdigest()}\n" in (REPOSITORY / "install.sh").read_text()
-
-
-@pytest.mark.parametrize("entrypoint", ["installer", "upgrade"])
-@pytest.mark.parametrize("fault", ["missing-manifest", "project-digest", "dependency-digest", "missing-hash",
-                                   "missing-transitive", "incompatible-platform"])
-def test_release_preflight_preserves_the_target(installation, entrypoint, fault):
+def test_prerelease_only_index_requires_an_explicit_version(installation):
     source, env, _, install, publish = installation
     runtime = Path(env["CA_RUNTIME"])
-    if entrypoint == "upgrade":
-        assert install().returncode == 0
-        before = installed_state(runtime, env)
+    subprocess.run([sys.executable, "-m", "venv", "--without-pip", runtime], check=True)
+    (Path(env["PIP_FIND_LINKS"]) / "continuous_assurance-0.9.0-py3-none-any.whl").unlink()
+    publish("0.3.0rc1")
+    assert not (source.parent / "protected release records").exists()
+    refused = install()
+    assert refused.returncode != 0
+    assert "compatible stable release" in refused.stderr and "--version" in refused.stderr
+    assert not (runtime / "bin/ca").exists()
+    selected = install("--version", "0.3.0rc1")
+    assert selected.returncode == 0, selected.stderr
+    assert installed_state(runtime, env)["version"] == "0.3.0rc1"
+    assert "Installed Continuous Assurance 0.3.0rc1." in selected.stdout
+    assert install().returncode != 0
+    assert installed_state(runtime, env)["version"] == "0.3.0rc1"
+
+
+@pytest.mark.parametrize("source_only", ["continuous-assurance", "ca-leaf"])
+def test_release_requires_wheels_for_project_and_transitive_dependencies(installation, source_only):
+    source, env, _, install, publish = installation
+    wheels = Path(env["PIP_FIND_LINKS"])
+    dependency_wheel(wheels, "ca-parent", "1.0", requires=["ca-leaf>=1"])
+    (source / "requirements").write_text("ca-parent>=1")
+    publish("1.0")
+    project = wheels.parent / source_only
+    project.mkdir(exist_ok=True)
+    # An invalid source archive would fail during unpacking if pip considered it.
+    archive = project / (source_only.replace("-", "_") + "-1.0.tar.gz")
+    archive.touch()
+    (project / "index.html").write_text(f'<a href="{archive.name}">{archive.name}</a>')
+    result = install("--version", "1.0")
+    assert result.returncode != 0
+    assert f"No matching distribution found for {source_only}" in result.stderr
+    assert not (Path(env["CA_RUNTIME"]) / "bin/ca").exists()
+
+
+@pytest.mark.parametrize("fault,diagnostic", [
+    ("version", "ca --version reported '0.1'. Expected 0.9.0."),
+    ("import", "ImportError: missing CLI dependency"),
+    ("missing", "Cannot start ca --version"),
+])
+def test_installer_explains_final_startup_failure(installation, fault, diagnostic):
+    source, _, _, install, publish = installation
+    main = source / "main_template.py"
+    if fault == "version":
+        main.write_text(main.read_text().replace('print(version("continuous-assurance"))', 'print("0.1")'))
+    elif fault == "import":
+        main.write_text('raise ImportError("missing CLI dependency")\n' + main.read_text())
+    else:
+        backend = source / "backend.py"
+        backend.write_text(backend.read_text().replace("ca = continuous_assurance.main:run", ""))
+    publish()
+    result = install()
+    assert result.returncode != 0
+    assert diagnostic in result.stderr
+    if fault == "import":
+        assert "ca --version exited with status 1" in result.stderr
+    assert "Installation complete" not in result.stdout
+
+
+@pytest.mark.parametrize("fault", ["missing-manifest", "project-digest", "dependency-digest", "missing-hash",
+                                   "missing-transitive", "incompatible-platform"])
+def test_upgrade_preflight_preserves_the_target(installation, fault):
+    source, env, _, install, publish = installation
+    runtime = Path(env["CA_RUNTIME"])
+    assert install().returncode == 0
+    before = installed_state(runtime, env)
     wheelhouse = Path(env["PIP_FIND_LINKS"])
     dependency_wheel(wheelhouse, "ca-leaf", "1.0")
     dependency_wheel(wheelhouse, "ca-parent", "2.0", requires=["ca-leaf>=1"])
     (source / "requirements").write_text("ca-parent>=2")
-    publish("0.10.0")
+    publish("0.10.0", for_upgrade=True)
     path = source.parent / "protected release records/0.10.0.json"
     record = json.loads(path.read_bytes())
     leaf = next(d for d in record["dependencies"] if d["name"] == "ca-leaf")
@@ -653,13 +740,9 @@ def test_release_preflight_preserves_the_target(installation, entrypoint, fault)
     path.write_text(json.dumps(record))
     if fault == "missing-manifest":
         path.unlink()
-    result = install() if entrypoint == "installer" else subprocess.run(
-        [runtime / "bin/ca", "upgrade"], cwd=source, env=env, capture_output=True, text=True)
+    result = subprocess.run([runtime / "bin/ca", "upgrade"], cwd=source, env=env, capture_output=True, text=True)
     assert result.returncode and "verified wheel" in result.stderr and "was not changed" in result.stderr
-    if entrypoint == "installer":
-        assert not runtime.exists()
-    else:
-        assert installed_state(runtime, env) == before
+    assert installed_state(runtime, env) == before
 
 
 @pytest.mark.parametrize("character", ["$", "`", '"', "\\"])
@@ -680,7 +763,7 @@ def test_release_install_selection_upgrade_and_recovery(installation, entrypoint
     dependency_wheel(wheelhouse, "ca-test-kept", "1.0", requires=["ca-test-leaf>=1"])
     dependency_wheel(wheelhouse, "ca-test-changed", "1.0")
     (source / "requirements").write_text("ca-test-kept>=1,<3\nca-test-changed>=1,<3\n")
-    publish()
+    publish(for_upgrade=entrypoint == "upgrade")
     empty_path = tmp_path / "no-git"
     empty_path.mkdir()
     env["PATH"] = str(empty_path)
@@ -705,9 +788,9 @@ def test_release_install_selection_upgrade_and_recovery(installation, entrypoint
     dependency_wheel(wheelhouse, "ca-test-changed", "2.0")
     (source / "message").write_text("new stable release")
     (source / "requirements").write_text("ca-test-kept>=1,<3\nca-test-changed>=2,<3\n")
-    publish("0.10.0")
+    publish("0.10.0", for_upgrade=entrypoint == "upgrade")
     (source / "message").write_text("unselected prerelease")
-    publish("0.11.0rc1")
+    publish("0.11.0rc1", for_upgrade=entrypoint == "upgrade")
 
     def update(*args):
         return install(*args) if entrypoint == "installer" else subprocess.run(
@@ -729,7 +812,7 @@ def test_release_install_selection_upgrade_and_recovery(installation, entrypoint
         assert "already up to date" in repeated.stdout
     missing = update("--version", "99.0.0")
     assert missing.returncode != 0
-    assert "The package was not changed" in missing.stderr
+    assert ("The package was not changed" if entrypoint == "upgrade" else "99.0.0") in missing.stderr
     assert installed_state(runtime, env) == state
     pinned = update("--version", "0.9.0")
     assert pinned.returncode == 0, pinned.stdout + pinned.stderr
@@ -744,9 +827,11 @@ def test_release_install_selection_upgrade_and_recovery(installation, entrypoint
 @pytest.mark.parametrize("newer", ["0.10.0rc1", "0.10.0"])
 def test_default_release_preserves_a_newer_installation(installation, entrypoint, newer):
     source, env, _, install, publish = installation
-    publish(newer)
+    publish(newer, for_upgrade=entrypoint == "upgrade")
     assert install("--version", newer).returncode == 0
-    publish("0.9.0")
+    # Withdraw the newer wheel so pip sees only the older stable release.
+    (Path(env["PIP_FIND_LINKS"]) / f"continuous_assurance-{newer}-py3-none-any.whl").unlink()
+    publish("0.9.0", for_upgrade=entrypoint == "upgrade")
     runtime = Path(env["CA_RUNTIME"])
     before = installed_state(runtime, env)
 
@@ -757,7 +842,8 @@ def test_default_release_preserves_a_newer_installation(installation, entrypoint
                               text=True, capture_output=True)
 
     refused = update()
-    assert refused.returncode != 0 and "newer than approved stable" in refused.stderr
+    assert refused.returncode != 0
+    assert ("newer than approved stable" if entrypoint == "upgrade" else "newer than the latest stable") in refused.stderr
     assert "--version" in refused.stderr and installed_state(runtime, env) == before
     assert not (runtime / "refreshed-by-release").exists()
     selected = update("--version", "v0.9.0")
@@ -768,7 +854,7 @@ def test_default_release_preserves_a_newer_installation(installation, entrypoint
 @pytest.mark.parametrize("entrypoint", ["installer", "upgrade"])
 def test_explicit_release_normalizes_pep440_input(installation, entrypoint):
     source, env, _, install, publish = installation
-    publish("0.10.0rc1")
+    publish("0.10.0rc1", for_upgrade=entrypoint == "upgrade")
     if entrypoint == "upgrade":
         assert install().returncode == 0
         result = subprocess.run([Path(env["CA_RUNTIME"]) / "bin/ca", "upgrade", "--version", "v0.10.0_RC1"],
@@ -779,15 +865,23 @@ def test_explicit_release_normalizes_pep440_input(installation, entrypoint):
     assert installed_state(Path(env["CA_RUNTIME"]), env)["version"] == "0.10.0rc1"
 
 
-def test_installer_keeps_an_existing_installation_source(installation):
-    _, env, _, install, _ = installation
-    assert install("--dev").returncode == 0
-    runtime = Path(env["CA_RUNTIME"])
-    before = installed_state(runtime, env)
-    result = install()
-    assert result.returncode != 0
-    assert "different installation source" in result.stderr
-    assert installed_state(runtime, env) == before
+def test_installer_switches_sources_in_the_default_environment_at_the_same_version(installation, tmp_path):
+    source, env, commit, install, _ = installation
+    del env["CA_RUNTIME"]
+    env["HOME"] = str(tmp_path)
+    runtime = tmp_path / ".virtualenvs/continuous-assurance"
+    assert install().returncode == 0
+    sentinel = runtime / "preserve-me"
+    sentinel.touch()
+    (source / "message").write_text("development build")
+    revision = commit()
+    dev = install("--dev")
+    assert dev.returncode == 0, dev.stderr
+    assert installed_state(runtime, env)["origin"]["vcs_info"]["commit_id"] == revision
+    release = install()
+    assert release.returncode == 0, release.stderr
+    assert installed_state(runtime, env) == {"version": "0.9.0", "origin": None, "message": "first installation"}
+    assert sentinel.is_file()
 
 
 @pytest.mark.parametrize("entrypoint", ["installer", "upgrade"])
@@ -837,13 +931,14 @@ def test_release_installer_repairs_missing_files_without_replacing_dependencies(
     damaged.unlink()
     result = install(*options)
     assert result.returncode == 0, result.stdout + result.stderr
-    assert "Repairing Continuous Assurance 0.9.0." in result.stdout
+    assert "Reinstalling Continuous Assurance 0.9.0." in result.stdout
+    assert "Traceback" not in result.stderr and "Cannot start ca" not in result.stderr
     assert damaged.is_file()
     assert installed_state(runtime, env)["version"] == "0.9.0"
     assert kept.read_text() == "VERSION = '1.0'\nPRESERVED = True\n"
     repeated = install(*options)
     assert repeated.returncode == 0, repeated.stdout + repeated.stderr
-    assert "Repairing Continuous Assurance" not in repeated.stdout
+    assert "Reinstalling Continuous Assurance" not in repeated.stdout
 
 
 def test_corrupt_origin_is_rejected_without_traceback_or_changes(installation):
@@ -876,15 +971,17 @@ def test_release_repair_failure_does_not_report_completion(installation):
                         "sys.exit(main())\n")
     result = install()
     assert result.returncode != 0
-    assert "Repairing Continuous Assurance 0.9.0" in result.stdout
-    assert "Package repair failed" in result.stderr
+    assert "Reinstalling Continuous Assurance 0.9.0" in result.stdout
+    assert "Correct the reported error and rerun" in result.stderr
     assert "Simulated repair download failure" in result.stderr
     assert "Installation complete" not in result.stdout
 
 
 @pytest.mark.parametrize("entrypoint", ["installer", "upgrade"])
 def test_unavailable_index_cannot_report_success_for_installed_release(installation, entrypoint):
-    _, env, _, install, _ = installation
+    _, env, _, install, publish = installation
+    if entrypoint == "upgrade":
+        publish(for_upgrade=True)
     assert install().returncode == 0
     runtime = Path(env["CA_RUNTIME"])
     before = installed_state(runtime, env)
@@ -893,9 +990,14 @@ def test_unavailable_index_cannot_report_success_for_installed_release(installat
     result = install() if entrypoint == "installer" else subprocess.run(
         [runtime / "bin/ca", "upgrade"], env=env, capture_output=True, text=True, timeout=60)
     assert result.returncode != 0
-    assert "The package was not changed" in result.stderr
     assert "already up to date" not in result.stdout and "Installation complete" not in result.stdout
-    assert "verified wheel" in result.stderr
+    if entrypoint == "upgrade":
+        assert "The package was not changed" in result.stderr
+        assert "verified wheel" in result.stderr
+    else:
+        assert "could not select a compatible stable release" in result.stderr
+        assert "WARNING: Location" in result.stderr and "continuous-assurance/" in result.stderr
+        assert "--version" not in result.stderr and "--dev" not in result.stderr
     assert installed_state(runtime, env) == before
     assert not (runtime / "refreshed-by-release").exists()
 

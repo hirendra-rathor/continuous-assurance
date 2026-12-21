@@ -33,24 +33,6 @@ def test_certificate_failure_reports_interpreter_trust_recovery(tmp_path, monkey
     assert not list(tmp_path.iterdir())
 
 
-@pytest.mark.parametrize('wrapped', [False, True])
-def test_bootstrap_certificate_failure_has_the_same_recovery(tmp_path, monkeypatch, wrapped):
-    from urllib import request
-    script = (Path(__file__).resolve().parents[3] / 'install.sh').read_text().split('install_release() {', 1)[1]
-    script = script.split(' -I -c ', 1)[1].split("'", 2)[1]
-    error = ssl.SSLCertVerificationError('fixture certificate verification failure')
-
-    def fail(*args, **kwargs):
-        raise URLError(error) if wrapped else error
-
-    monkeypatch.setattr(request, 'urlopen', fail)
-    target = tmp_path / 'runtime/bin/python'
-    monkeypatch.setattr(sys, 'argv', ['-c', 'https://example.invalid/helper', '0' * 64, str(target), '', 'false'])
-    with pytest.raises(SystemExit, match='SSL_CERT_FILE'):
-        exec(compile(script, 'install-release-fixture', 'exec'), {})
-    assert not target.parent.parent.exists()
-
-
 @pytest.mark.parametrize('stage', ['probe', 'destination'])
 def test_missing_venv_support_preserves_stdout_and_recovery(tmp_path, monkeypatch, stage):
     destination = tmp_path / 'new runtime'
