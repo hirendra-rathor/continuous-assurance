@@ -905,6 +905,8 @@ def test_build_only_dispatch_pins_earlier_release_and_original_hashes(qualificat
     files = [
         {"filename": wheel.format("0.9.9")},
         {"filename": wheel.format("0.10.0rc0"), "yanked": False},
+        # This newer wheel runs on the host but lacks a declared journey platform tag.
+        {"filename": "continuous_assurance-0.10.0rc0.post1-py3-none-manylinux_2_28_x86_64.whl"},
         {"filename": wheel.format("0.10.0b8")},
         {"filename": wheel.format("0.10.0rc1")},
         {"filename": wheel.format("0.10.0")},
@@ -918,7 +920,8 @@ def test_build_only_dispatch_pins_earlier_release_and_original_hashes(qualificat
         return BytesIO(json.dumps({"files": files}).encode())
 
     monkeypatch.setattr(qualification_inputs, "urlopen", listing)
-    monkeypatch.setattr(qualification_inputs, "sys_tags", lambda: [Tag("py3", "none", "manylinux_2_17_x86_64")])
+    monkeypatch.setattr(qualification_inputs, "sys_tags", lambda: [
+        Tag("py3", "none", "manylinux_2_28_x86_64"), Tag("py3", "none", "manylinux_2_17_x86_64")])
     resolved = qualification_inputs.resolve(inputs, tmp_path)
     assert resolved["previous_version"] == "0.10.0rc0"
     assert resolved["index"] == resolved["previous_index"] == "pypi"
@@ -977,5 +980,32 @@ def test_no_eligible_predecessor_cannot_silently_exempt_upgrade(monkeypatch):
     monkeypatch.setattr(qualification_inputs, "sys_tags", lambda: [
         Tag("py3", "none", "manylinux_2_17_x86_64"), Tag("py3", "none", "any")])
     monkeypatch.setattr(qualification_inputs, "urlopen", lambda *_a, **_kw: BytesIO(json.dumps({"files": files}).encode()))
-    with pytest.raises(ValueError, match="upgrade-baseline: no eligible release before 1.0 on testpypi"):
+    with pytest.raises(ValueError, match="upgrade-baseline: no eligible release before 1.0 on testpypi") as error:
         qualification_inputs.previous_version("testpypi", "1.0")
+    diagnostic = str(error.value)
+    assert "non-yanked" in diagnostic and "Linux x64 Python 3.11" in diagnostic
+    assert "declared platform tag" in diagnostic and "manylinux_2_17_x86_64" in diagnostic
+    assert "first-release only if no predecessor exists" in diagnostic
+
+
+@pytest.mark.parametrize("response", [
+    HTTPError("offline", 404, "missing project", {}, None), URLError("offline"), IncompleteRead(b"partial"),
+    b"invalid JSON", b'{}', b'{"files": {}}', b'{"files": [null]}',
+    b'{"files": [{"filename": "continuous_assurance-0.9-py3-none-any.whl", "requires-python": []}]}',
+    b'{"files": [{"filename": "continuous_assurance-0.9-py3-none-any.whl", "yanked": 1}]}',
+])
+def test_failed_baseline_lookup_identifies_predecessor_index_and_recovery(
+        qualification_build, tmp_path, monkeypatch, response):
+    def lookup(request, timeout):
+        assert request.full_url == "https://test.pypi.org/simple/continuous-assurance/"
+        if isinstance(response, Exception):
+            raise response
+        return BytesIO(response)
+
+    monkeypatch.setattr(qualification_inputs, "urlopen", lookup)
+    inputs = {"build": "123/1", "index": "pypi", "upgrade": "previous-release", "previous_index": "testpypi"}
+    with pytest.raises(ValueError, match="upgrade-baseline-lookup: .*on testpypi") as error:
+        qualification_inputs.resolve(inputs, tmp_path)
+    diagnostic = str(error.value)
+    assert "previous_index" in diagnostic and "previous_version" in diagnostic
+    assert "first-release" not in diagnostic

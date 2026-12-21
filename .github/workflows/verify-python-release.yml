@@ -27,7 +27,9 @@ run-name: Verify Python build ${{ inputs.build }} on ${{ inputs.index }}
         options: [previous-release, first-release]
         default: previous-release
       previous_version:
-        description: Optional upgrade baseline. Blank uses the newest earlier release for Linux x64, including prereleases.
+        description: >-
+          Optional upgrade baseline. Blank selects the highest earlier version (including prereleases)
+          with a non-yanked wheel for Linux x64 Python 3.11 matching a declared platform tag.
         type: string
       previous_index:
         description: Predecessor package index

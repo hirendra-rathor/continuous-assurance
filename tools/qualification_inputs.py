@@ -38,29 +38,48 @@ def retained_candidate(directory, build):
     return python_release.verify_candidate(directory / "candidate", source, originals, root)
 
 
-def previous_version(index, version):
-    """The plan job uses the same Linux x64 CPython 3.11 environment as the upgrade journey."""
-    request = Request(INDEX_URLS[index] + "continuous-assurance/",
-                      headers={"Accept": "application/vnd.pypi.simple.v1+json"})
-    with urlopen(request, timeout=30) as response:
-        files = json.load(response)["files"]
-
-    candidate = Version(version)
-    linux = wheel_artifacts.declared_wheels(python_release.ROOT)["Linux-x86_64"]
-    platforms = linux["platform"].split(".")
-    supported = {tag for tag in sys_tags() if tag.platform in platforms}
+def _eligible_versions(listing, candidate, supported):
+    """Distinguish malformed index records from a valid listing with no eligible wheels."""
+    if not isinstance(listing, dict) or not isinstance(listing.get("files"), list):
+        raise ValueError("Expected an index response with a list of files")
     earlier = []
-    for file in files:
-        if file.get("yanked", False) is not False or not file["filename"].endswith(".whl"):
+    for file in listing["files"]:
+        if not isinstance(file, dict) or not isinstance(file.get("filename"), str) or not file["filename"]:
+            raise ValueError("Expected a file record with a filename")
+        yanked = file.get("yanked", False)
+        requires = file.get("requires-python")
+        if not isinstance(yanked, (bool, str)) or (requires is not None and not isinstance(requires, str)):
+            raise ValueError("Invalid yanked or requires-python metadata")
+        if yanked is not False or not file["filename"].endswith(".whl"):
             continue
         name, release, _, tags = parse_wheel_filename(file["filename"])
         if name != "continuous-assurance" or release >= candidate or release.local or not supported.intersection(tags):
             continue
-        if SpecifierSet(file.get("requires-python") or "").contains(platform.python_version()):
+        if SpecifierSet(requires or "").contains(platform.python_version()):
             earlier.append(release)
+    return earlier
+
+
+def previous_version(index, version):
+    """The plan job uses the same Linux x64 CPython 3.11 environment as the upgrade journey."""
+    candidate = Version(version)
+    linux = wheel_artifacts.declared_wheels(python_release.ROOT)["Linux-x86_64"]
+    platforms = linux["platform"].split(".")
+    supported = {tag for tag in sys_tags() if tag.platform in platforms}
+    request = Request(INDEX_URLS[index] + "continuous-assurance/",
+                      headers={"Accept": "application/vnd.pypi.simple.v1+json"})
+    try:
+        with urlopen(request, timeout=30) as response:
+            listing = json.load(response)
+        earlier = _eligible_versions(listing, candidate, supported)
+    except (OSError, HTTPException, ValueError) as exc:
+        raise ValueError(f"upgrade-baseline-lookup: could not look up the upgrade baseline on {index} ({exc}). "
+                         "Check previous_index and retry, or set previous_version to an eligible release.") from exc
     if not earlier:
         raise ValueError(f"upgrade-baseline: no eligible release before {version} on {index}. "
-                         "Check the predecessor index or select first-release only if no predecessor exists.")
+                         "A non-yanked wheel must support Linux x64 Python 3.11 and match a declared platform tag "
+                         f"({', '.join(platforms)}). Check previous_index. "
+                         "Select first-release only if no predecessor exists.")
     return str(max(earlier))
 
 
