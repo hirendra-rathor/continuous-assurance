@@ -1,0 +1,361 @@
+name: Build and release the Python package
+run-name: ${{ inputs.mode }}${{ inputs.reuse && format(' using {0}', inputs.reuse) || '' }} by @${{ github.actor }}
+
+'on':
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: What would you like to do?
+        type: choice
+        options:
+          - Build and test only
+          - Build, test and publish to PyPI
+          - Build, test and publish to TestPyPI
+        default: Build and test only
+        required: true
+      reuse:
+        description: 'Optional existing build instead of rebuilding. Use RUN_ID/ATTEMPT for retries or testpypi:RUN_ID/ATTEMPT for promotion.'
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+# Fresh releases and retries share the destination lock through approval and upload.
+concurrency:
+  group: python-release-${{ github.ref }}-${{ inputs.mode }}
+  cancel-in-progress: false
+
+jobs:
+  select:
+    name: Select release destination and build
+    if: github.repository == 'hirendra-rathor/continuous-assurance' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions: {}
+    outputs:
+      index: ${{ steps.select.outputs.index }}
+      run-id: ${{ steps.select.outputs.run-id }}
+      attempt: ${{ steps.select.outputs.attempt }}
+      promote: ${{ steps.select.outputs.promote }}
+    steps:
+      - id: select
+        env:
+          MODE: ${{ inputs.mode }}
+          REUSE: ${{ inputs.reuse }}
+        run: |
+          case "$MODE" in
+            'Build and test only') index=none ;;
+            'Build, test and publish to PyPI') index=pypi ;;
+            'Build, test and publish to TestPyPI') index=testpypi ;;
+            *) echo '::error::Unknown release operation.'; exit 1 ;;
+          esac
+          echo "index=$index" >> "$GITHUB_OUTPUT"
+          if [[ -n "$REUSE" ]]; then
+            if [[ "$index" == none || ! "$REUSE" =~ ^(testpypi:)?([1-9][0-9]*)/([1-9][0-9]*)$ ]]; then
+              echo '::error::Reuse requires a publication destination and a positive RUN_ID/ATTEMPT.'
+              exit 1
+            fi
+            echo "run-id=${BASH_REMATCH[2]}" >> "$GITHUB_OUTPUT"
+            echo "attempt=${BASH_REMATCH[3]}" >> "$GITHUB_OUTPUT"
+            if [[ -n "${BASH_REMATCH[1]}" ]]; then
+              if [[ "$index" != pypi ]]; then
+                echo '::error::Promotion from TestPyPI requires PyPI as the destination.'
+                exit 1
+              fi
+              echo 'promote=true' >> "$GITHUB_OUTPUT"
+            fi
+          fi
+
+  build:
+    needs: select
+    if: inputs.reuse == ''
+    uses: ./.github/workflows/build-and-test-wheels.yml
+    with:
+      linux_only: false
+      original_retention_days: 30
+
+  candidate:
+    name: Check and retain the complete candidate
+    needs: build
+    outputs:
+      attempt: ${{ steps.inventory.outputs.attempt }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          version: '0.11.16'
+          enable-cache: false
+          python-version: '3.11'
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact-ids }}
+          merge-multiple: true
+          path: candidate/dist
+      - name: Check the builder digests, metadata and bundled OPA
+        id: inventory
+        env:
+          BUILDER_ORIGINALS: ${{ needs.build.outputs.originals }}
+        run: |
+          echo "attempt=$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+          printf '%s\n' "$BUILDER_ORIGINALS" > "$RUNNER_TEMP/originals.json"
+          uv run --locked --only-group release python -m tools.python_release inventory \
+            --candidate candidate --originals "$RUNNER_TEMP/originals.json" --revision "$GITHUB_SHA" \
+            --run-id "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: python-release-candidate-${{ github.run_id }}-${{ github.run_attempt }}
+          path: candidate/
+          if-no-files-found: error
+          retention-days: 30
+
+  prepare:
+    name: Verify wheels for ${{ needs.select.outputs.index }}
+    needs: [select, build, candidate]
+    if: >-
+      ${{ !cancelled() && needs.select.result == 'success' && needs.select.outputs.index != 'none' &&
+          ((inputs.reuse == '' && needs.build.result == 'success' && needs.candidate.result == 'success') ||
+           (inputs.reuse != '' && needs.build.result == 'skipped' && needs.candidate.result == 'skipped')) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      index: ${{ needs.select.outputs.index }}
+      has-files: ${{ steps.prepare.outputs.has-files }}
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+      request: ${{ steps.prepare.outputs.request }}
+    env:
+      PACKAGE_INDEX: ${{ needs.select.outputs.index }}
+      CANDIDATE_RUN_ID: ${{ needs.select.outputs.run-id || github.run_id }}
+      CANDIDATE_ATTEMPT: ${{ needs.select.outputs.attempt || needs.candidate.outputs.attempt }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          version: '0.11.16'
+          enable-cache: false
+          python-version: '3.11'
+      - name: Read the selected build attempt
+        if: inputs.reuse != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run="repos/$GITHUB_REPOSITORY/actions/runs/$CANDIDATE_RUN_ID"
+          gh api "$run/attempts/$CANDIDATE_ATTEMPT" > "$RUNNER_TEMP/build-run.json"
+          build_revision="$(jq -er '.head_sha | select(test("^[0-9a-f]{40}$"))' "$RUNNER_TEMP/build-run.json")"
+          gh api "repos/$GITHUB_REPOSITORY/compare/$build_revision...$GITHUB_SHA" > "$RUNNER_TEMP/build-main-comparison.json"
+          gh api --paginate --slurp "$run/attempts/$CANDIDATE_ATTEMPT/jobs?per_page=100" > "$RUNNER_TEMP/jobs.json"
+          gh api --paginate --slurp "$run/artifacts?per_page=100" > "$RUNNER_TEMP/artifacts.json"
+          python3 tools/wheel_artifacts.py inventory "$RUNNER_TEMP/artifacts.json" "$CANDIDATE_ATTEMPT" > "$RUNNER_TEMP/originals.json"
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: python-release-candidate-${{ env.CANDIDATE_RUN_ID }}-${{ env.CANDIDATE_ATTEMPT }}
+          run-id: ${{ env.CANDIDATE_RUN_ID }}
+          github-token: ${{ github.token }}
+          path: candidate
+      - name: Verify metadata, provenance, hashes, and any existing release
+        id: prepare
+        env:
+          BUILDER_ORIGINALS: ${{ needs.build.outputs.originals }}
+          REUSE: ${{ inputs.reuse }}
+          PROMOTE: ${{ needs.select.outputs.promote }}
+        run: |
+          if [[ -z "$REUSE" ]]; then
+            printf '%s\n' "$BUILDER_ORIGINALS" > "$RUNNER_TEMP/originals.json"
+            checks=(--revision "$GITHUB_SHA")
+          else
+            checks=(--run-metadata "$RUNNER_TEMP/build-run.json" --jobs "$RUNNER_TEMP/jobs.json"
+                    --main-comparison "$RUNNER_TEMP/build-main-comparison.json")
+            if [[ "$PROMOTE" == true ]]; then
+              checks+=(--verify-testpypi)
+            fi
+          fi
+          uv run --locked --only-group release python -m tools.python_release prepare \
+            --index "$PACKAGE_INDEX" "${checks[@]}" --output upload \
+            --candidate candidate --originals "$RUNNER_TEMP/originals.json" \
+            --run-id "$CANDIDATE_RUN_ID" --attempt "$CANDIDATE_ATTEMPT"
+          jq -r '"request=" + ({package, version, expected_artifacts} | tojson)' candidate/candidate.json >> "$GITHUB_OUTPUT"
+      - name: Require successful Linux validation for the build commit
+        if: env.PACKAGE_INDEX == 'pypi' && steps.prepare.outputs.has-files == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          revision="$(jq -er '.source.revision' candidate/candidate.json)"
+          endpoint="repos/$GITHUB_REPOSITORY/actions/workflows/validate-changes.yml/runs"
+          for attempt in {1..20}; do
+            runs="$(gh api "$endpoint?branch=main&event=push&head_sha=$revision&per_page=1")"
+            if jq -e --arg sha "$revision" '.workflow_runs[0] |
+                .head_sha == $sha and .head_branch == "main" and .event == "push" and
+                .status == "completed" and .conclusion == "success"' <<< "$runs" >/dev/null; then
+              printf 'Linux validation passed for `%s`.\n' "$revision" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            if jq -e '.workflow_runs[0].status == "completed"' <<< "$runs" >/dev/null; then
+              break
+            fi
+            sleep 30
+          done
+          echo "::error::No successful main push validation for $revision. Check Validate pull requests and main before retrying."
+          exit 1
+      - name: Require a protected production environment before handing off wheels
+        if: env.PACKAGE_INDEX == 'pypi' && steps.prepare.outputs.has-files == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          endpoint="repos/$GITHUB_REPOSITORY/environments/pypi"
+          if ! environment=$(gh api "$endpoint"); then
+            echo '::error::Could not read the pypi environment from GitHub.'
+            exit 1
+          fi
+          if ! jq -e '
+            .can_admins_bypass == false and
+            any(.protection_rules[]?; .type == "required_reviewers" and (.reviewers | length > 0))
+          ' <<< "$environment" > /dev/null; then
+            echo '::error::Configure required reviewers and disable administrator bypass in the pypi environment before publishing.'
+            exit 1
+          fi
+          if ! jq -e '.deployment_branch_policy.custom_branch_policies == true' <<< "$environment" > /dev/null; then
+            echo '::error::Choose Selected branches and tags in the pypi environment and allow only the main branch.'
+            exit 1
+          fi
+          # The API includes the total across all pages. Only one branch rule may grant access.
+          if ! policies=$(gh api "$endpoint/deployment-branch-policies?per_page=1"); then
+            echo '::error::Could not read the pypi deployment branch rules from GitHub.'
+            exit 1
+          fi
+          if ! jq -e '
+            .total_count == 1 and
+            (.branch_policies | map({name, type})) == [{"name": "main", "type": "branch"}]
+          ' <<< "$policies" > /dev/null; then
+            echo '::error::Allow only the main branch in the pypi deployment rules.'
+            exit 1
+          fi
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        id: upload
+        if: steps.prepare.outputs.has-files == 'true'
+        with:
+          name: ${{ env.PACKAGE_INDEX }}-upload-${{ github.run_id }}-${{ github.run_attempt }}
+          path: upload/*.whl
+          if-no-files-found: error
+          retention-days: 30
+
+  publish-testpypi:
+    name: Publish the retained wheels to TestPyPI
+    needs: prepare
+    if: >-
+      ${{ !cancelled() && needs.prepare.result == 'success' &&
+          github.repository == 'hirendra-rathor/continuous-assurance' &&
+          github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
+          needs.prepare.outputs.index == 'testpypi' && needs.prepare.outputs.has-files == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: testpypi
+      url: https://test.pypi.org/project/continuous-assurance/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          artifact-ids: ${{ needs.prepare.outputs.artifact-id }}
+          path: dist
+          merge-multiple: true
+      - name: Upload using Trusted Publishing
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          repository-url: https://test.pypi.org/legacy/
+          packages-dir: dist/
+          verify-metadata: true
+          skip-existing: false
+          print-hash: true
+          attestations: false
+
+  publish-pypi:
+    name: Publish the approved wheels to PyPI
+    needs: prepare
+    if: >-
+      ${{ !cancelled() && needs.prepare.result == 'success' &&
+          github.repository == 'hirendra-rathor/continuous-assurance' &&
+          github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
+          needs.prepare.outputs.index == 'pypi' && needs.prepare.outputs.has-files == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: pypi
+      url: https://pypi.org/project/continuous-assurance/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          artifact-ids: ${{ needs.prepare.outputs.artifact-id }}
+          path: dist
+          merge-multiple: true
+      - name: Upload using Trusted Publishing
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          packages-dir: dist/
+          verify-metadata: true
+          skip-existing: false
+          print-hash: true
+
+  verify:
+    name: Verify published wheels and run the installed CLI
+    needs: [prepare, publish-pypi, publish-testpypi]
+    if: >-
+      ${{ !cancelled() && needs.prepare.result == 'success' &&
+          (needs.prepare.outputs.has-files == 'false' ||
+           needs.publish-pypi.result == 'success' || needs.publish-testpypi.result == 'success') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          version: '0.11.16'
+          enable-cache: false
+          python-version: '3.11'
+      - name: Check all published hashes and install the Linux x64 wheel
+        env:
+          PACKAGE_INDEX: ${{ needs.prepare.outputs.index }}
+          RELEASE_REQUEST: ${{ needs.prepare.outputs.request }}
+          PYTHONPATH: ${{ github.workspace }}/src
+        run: |
+          uv sync --locked --no-dev --no-install-project
+          .venv/bin/python -m tools.verify_python_release --index "$PACKAGE_INDEX" --output "$RUNNER_TEMP/release-check"
+      - name: Retain verification logs for diagnosis
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: release-check-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/release-check/*/*.log
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Report verification failure
+        if: failure()
+        run: |
+          echo '::error::The package was published but verification failed. Investigate the release before taking further action.'
+          echo 'The package was published. Verification failed. Inspect the job logs and rerun only the verification job.' >> "$GITHUB_STEP_SUMMARY"
+
+  reject-dispatch:
+    name: Reject unsupported package release dispatch
+    needs: select
+    if: ${{ !cancelled() && needs.select.result == 'skipped' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 1
+    permissions: {}
+    steps:
+      - run: |
+          echo "::error::Select the main branch in hirendra-rathor/continuous-assurance."
+          exit 1

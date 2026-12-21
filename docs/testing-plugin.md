@@ -23,7 +23,7 @@ Edit the OpenAI listing in `plugin.json` under `extensions["com.openai"].interfa
 
 ## Review and publish a GitHub Release
 
-After merging the intended plugin version, open **Actions → Release skills-only plugin → Run workflow**. Both runs use `main` in `hirendra-rathor/continuous-assurance`. [Release workflow](../.github/workflows/release-plugin.yml)
+After merging the intended plugin version, open **Actions → Build and release the skills-only plugin → Run workflow**. Both runs use `main` in `hirendra-rathor/continuous-assurance`. [Release workflow](../.github/workflows/release-skills-plugin.yml)
 
 1. **Build.** Choose `build`. The workflow runs `make plugin`, retains the ZIP for 30 days and downloads it again to verify the filename and bytes. Use the summary of a successful build attempt.
 2. **Review.** Click **Download** in the summary. The link, the Actions artifact and the downloaded file should all have the same name, `continuous-assurance-plugin-<version>.zip`. Check the SHA-256 and [package contents](#build-from-a-worktree) as shown below. You can upload this ZIP directly to the OpenAI plugin directory without extracting or repackaging it. Directory submission is a separate maintainer operation.

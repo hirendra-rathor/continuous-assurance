@@ -179,7 +179,7 @@ def test_windows_rehearsal_reports_missing_runner_before_writing_a_plan(tmp_path
 
 
 def test_workflow_is_manual_preserves_attempts_and_never_invokes_pytest():
-    workflow = load_yaml(ROOT / ".github/workflows/release-qualification.yml")
+    workflow = load_yaml(ROOT / ".github/workflows/verify-python-release.yml")
     assert set(workflow["on"]) == {"workflow_dispatch"}
     assert workflow["permissions"] == {"contents": "read"}
     assert workflow["on"]["workflow_dispatch"]["inputs"]["expected_artifacts"]["required"] is True
@@ -215,14 +215,14 @@ def test_workflow_is_manual_preserves_attempts_and_never_invokes_pytest():
     assert reporter["if"] == "${{ always() }}" and "--plan" in reporter["run"] and "--jobs" in reporter["run"]
     report_upload = next(step for step in finish_steps if "actions/upload-artifact@" in step.get("uses", ""))
     assert report_upload["with"]["include-hidden-files"] is True
-    assert "hosted-" not in (ROOT / ".github/workflows/ci.yml").read_text()
+    assert "hosted-" not in (ROOT / ".github/workflows/validate-changes.yml").read_text()
 
 
 def test_workflow_powershell_steps_parse_without_execution():
     pwsh = shutil.which("pwsh")
     if pwsh is None:
         pytest.skip("PowerShell is required to parse the Windows release steps.")
-    workflow = load_yaml(ROOT / ".github/workflows/release-qualification.yml")
+    workflow = load_yaml(ROOT / ".github/workflows/verify-python-release.yml")
     steps = [step for job in workflow["jobs"].values() for step in job["steps"]
              if "run" in step and step.get("shell", workflow["defaults"]["run"]["shell"]) == "pwsh"]
     assert steps
@@ -241,7 +241,7 @@ if ($errors.Count) { exit 1 }
 
 
 def test_workflow_bash_syntax_and_failure_summary_fallback(tmp_path):
-    workflow = load_yaml(ROOT / ".github/workflows/release-qualification.yml")
+    workflow = load_yaml(ROOT / ".github/workflows/verify-python-release.yml")
     for job in workflow["jobs"].values():
         for step in job["steps"]:
             if "run" in step and step.get("shell", workflow["defaults"]["run"]["shell"]) == "bash":
@@ -266,7 +266,7 @@ def test_workflow_bash_syntax_and_failure_summary_fallback(tmp_path):
     (1, "failure", "failed"), (2, "failure", "failed"),
 ])
 def test_workflow_reports_available_job_receipts_after_partial_downloads(tmp_path, count, qualify, outcome):
-    workflow = load_yaml(ROOT / ".github/workflows/release-qualification.yml")
+    workflow = load_yaml(ROOT / ".github/workflows/verify-python-release.yml")
     steps = workflow["jobs"]["finish"]["steps"]
     script = next(step["run"] for step in steps if "tools.release_qualification report" in step.get("run", ""))
     download = next(step["with"] for step in steps if "pattern" in step.get("with", {}))
@@ -296,7 +296,7 @@ def test_workflow_reports_available_job_receipts_after_partial_downloads(tmp_pat
 
 
 def test_container_mount_is_created_privately_by_root_before_docker_starts(tmp_path):
-    steps = load_yaml(ROOT / ".github/workflows/release-qualification.yml")["jobs"]["qualify"]["steps"]
+    steps = load_yaml(ROOT / ".github/workflows/verify-python-release.yml")["jobs"]["qualify"]["steps"]
     run = next(step["run"] for step in steps if "docker run" in step.get("run", ""))
     # Run the workflow shell without a container engine or elevated test privileges.
     # The sudo substitute records elevation and executes mkdir as the test user.
@@ -319,7 +319,7 @@ def test_container_mount_is_created_privately_by_root_before_docker_starts(tmp_p
 
 @pytest.mark.parametrize("state", ["missing", "private-records", "symlink"])
 def test_container_evidence_ownership_is_restored_before_upload_without_following_links(tmp_path, state):
-    workflow = load_yaml(ROOT / ".github/workflows/release-qualification.yml")
+    workflow = load_yaml(ROOT / ".github/workflows/verify-python-release.yml")
     steps = workflow["jobs"]["qualify"]["steps"]
     repair = next(step for step in steps if step.get("name") == "Restore runner ownership of container evidence")
     upload = next(step for step in steps if "actions/upload-artifact@" in step.get("uses", ""))
@@ -422,7 +422,7 @@ def test_reporting_cli_preserves_invalid_inputs_and_returns_a_diagnostic_bundle(
     ("Linux", "unknown", None),
 ])
 def test_qualification_download_requires_the_reviewed_archive_hash(tmp_path, system, arch, checksum):
-    job = load_yaml(ROOT / ".github/workflows/release-qualification.yml")["jobs"]["qualify"]
+    job = load_yaml(ROOT / ".github/workflows/verify-python-release.yml")["jobs"]["qualify"]
     script = next(step["run"] for step in job["steps"] if step.get("id") == "uv")
     output = tmp_path / "output"
     result = subprocess.run(["bash", "-eu", "-c", script], env={**os.environ,

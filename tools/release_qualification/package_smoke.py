@@ -125,6 +125,27 @@ def package_expectations(target):
     return PACKAGE_CHECKS
 
 
+def cli_checks(checker, request, commands):
+    def help_text(name):
+        output = checker.command(name, "--help")
+        checker.observe(name + "-help", {"command": name, "output": output})
+        require("usage:" in output.lower() and name in output, "smoke-cli-output",
+                f"{name} --help did not identify the command and its usage.")
+        return {"command": name, "usage_reported": True}
+
+    for name in commands:
+        checker.check(name + "-help", lambda name=name: help_text(name))
+
+    def version():
+        output = checker.command("ca", "--version").strip()
+        observed = checker.observe("ca-version", {"version": output, "expected_version": request["version"]})
+        require(versions_match(request["version"], output), "smoke-version",
+                "ca --version disagrees with the candidate.")
+        return observed
+
+    checker.check("ca-version", version)
+
+
 def package_checks(checker, request, *, target=None):
     """Use independent processes so one broken command does not hide other faults."""
     explorer = explorer_namespace(request["version"])
@@ -149,24 +170,7 @@ def package_checks(checker, request, *, target=None):
 
     checker.check("dependencies", dependencies)
 
-    def help_text(name):
-        output = checker.command(name, "--help")
-        checker.observe(name + "-help", {"command": name, "output": output})
-        require("usage:" in output.lower() and name in output, "smoke-cli-output",
-                f"{name} --help did not identify the command and its usage.")
-        return {"command": name, "usage_reported": True}
-
-    for name in ("ca", "agent-tools", "corpus-mcp"):
-        checker.check(name + "-help", lambda name=name: help_text(name))
-
-    def version():
-        output = checker.command("ca", "--version").strip()
-        observed = checker.observe("ca-version", {"version": output, "expected_version": request["version"]})
-        require(versions_match(request["version"], output), "smoke-version",
-                "ca --version disagrees with the candidate.")
-        return observed
-
-    checker.check("ca-version", version)
+    cli_checks(checker, request, ("ca", "agent-tools", "corpus-mcp"))
 
     def resources():
         observed = checker.observe("resources", {"diagnostics": []})

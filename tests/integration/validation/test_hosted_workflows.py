@@ -23,9 +23,9 @@ def workflow(filename):
 
 
 @pytest.mark.parametrize("filename,entry_jobs,instruction", [
-    ("release-plugin.yml", ["build", "publish"], "build or publish"),
-    ("publish-testpypi.yml", ["build", "prepare"], "build or publish"),
-    ("release-qualification.yml", ["plan"], "enable windows_smoke_only"),
+    ("release-skills-plugin.yml", ["build", "publish"], "build or publish"),
+    ("release-python-package.yml", ["select"], "Select the main branch"),
+    ("verify-python-release.yml", ["plan"], "enable windows_smoke_only"),
 ])
 def test_unsupported_release_dispatch_fails_when_all_entry_jobs_were_skipped(filename, entry_jobs, instruction):
     rejected = workflow(filename)["jobs"]["reject-dispatch"]
@@ -41,7 +41,7 @@ def test_unsupported_release_dispatch_fails_when_all_entry_jobs_were_skipped(fil
 
 
 def test_plugin_publication_requires_a_separate_manual_run():
-    release = workflow("release-plugin.yml")
+    release = workflow("release-skills-plugin.yml")
     assert list(release["on"]) == ["workflow_dispatch"]
     inputs = release["on"]["workflow_dispatch"]["inputs"]
     assert inputs["mode"]["default"] == "build" and inputs["mode"]["options"] == ["build", "publish"]
@@ -63,7 +63,7 @@ def test_plugin_publication_requires_a_separate_manual_run():
 
 
 def test_plugin_build_retains_and_downloads_the_original_file():
-    steps = workflow("release-plugin.yml")["jobs"]["build"]["steps"]
+    steps = workflow("release-skills-plugin.yml")["jobs"]["build"]["steps"]
     build = next(step for step in steps if step.get("id") == "build")
     assert 'archive="dist/continuous-assurance-plugin-$version.zip"' in build["run"]
     upload = next(step for step in steps if "actions/upload-artifact@" in step.get("uses", ""))
@@ -91,7 +91,7 @@ def test_plugin_build_retains_and_downloads_the_original_file():
     ("bytes", [0], "downloaded plugin differs"),
 ])
 def test_plugin_verification_retries_unavailable_reads_by_upload_id(tmp_path, fault, delays, diagnostic):
-    steps = workflow("release-plugin.yml")["jobs"]["build"]["steps"]
+    steps = workflow("release-skills-plugin.yml")["jobs"]["build"]["steps"]
     verify = next(step for step in steps if step.get("id") == "verify")
     filename = "continuous-assurance-plugin-1.2.3.zip"
     archive = tmp_path / "dist" / filename
@@ -132,7 +132,7 @@ def test_plugin_verification_retries_unavailable_reads_by_upload_id(tmp_path, fa
 
 
 def test_plugin_summary_links_the_verified_download(tmp_path):
-    steps = workflow("release-plugin.yml")["jobs"]["build"]["steps"]
+    steps = workflow("release-skills-plugin.yml")["jobs"]["build"]["steps"]
     show = next(step for step in steps if "ARTIFACT_URL" in step.get("env", {}))
     filename = "continuous-assurance-plugin-1.2.3.zip"
     digest = "b" * 64
@@ -151,7 +151,7 @@ def test_plugin_summary_links_the_verified_download(tmp_path):
 
 
 def test_linux_ci_events_and_pr_selection():
-    ci = workflow("ci.yml")
+    ci = workflow("validate-changes.yml")
     events = ci["on"]
     assert set(events) == {"pull_request", "push", "workflow_dispatch"}
     assert events["pull_request"] is None
@@ -174,12 +174,12 @@ def test_linux_ci_events_and_pr_selection():
     assert "needs.plan.result == 'success' && needs.plan.outputs.pr_mode == 'software'" in validate["if"]
     assert jobs["wheels"]["needs"] == "plan"
     assert jobs["wheels"]["if"] == "${{ github.event_name == 'pull_request' && needs.plan.outputs.pr_wheels == 'linux' }}"
-    assert jobs["wheels"]["uses"] == "./.github/workflows/platform-wheels.yml"
+    assert jobs["wheels"]["uses"] == "./.github/workflows/build-and-test-wheels.yml"
     assert jobs["wheels"]["with"] == {"linux_only": True}
 
 
 def test_hosted_lanes_cover_one_checkpoint_and_preserve_attempt_evidence():
-    jobs = workflow("ci.yml")["jobs"]
+    jobs = workflow("validate-changes.yml")["jobs"]
     validate = jobs["validate"]
     assert validate["strategy"]["fail-fast"] is False
     lanes = validate["strategy"]["matrix"]["include"]
@@ -204,14 +204,14 @@ def test_hosted_lanes_cover_one_checkpoint_and_preserve_attempt_evidence():
 
 
 def test_nightly_schedule_and_manual_dispatch_run_native_wheels_and_windows_source():
-    nightly = workflow("nightly.yml")
+    nightly = workflow("test-platforms-nightly.yml")
     assert nightly["on"] == {
         "schedule": [{"cron": "17 3 * * *", "timezone": "America/New_York"}],
         "workflow_dispatch": None,
     }
     assert nightly["permissions"] == {"contents": "read"}
     wheels = nightly["jobs"]["wheels"]
-    assert wheels["uses"] == "./.github/workflows/platform-wheels.yml"
+    assert wheels["uses"] == "./.github/workflows/build-and-test-wheels.yml"
     assert wheels["with"] == {"linux_only": False}
     windows = nightly["jobs"]["windows-source"]
     assert windows["runs-on"] == "windows-2025"
@@ -219,7 +219,7 @@ def test_nightly_schedule_and_manual_dispatch_run_native_wheels_and_windows_sour
     assert windows["steps"][-1]["if"] == "${{ always() }}"
     assert windows["steps"][-1]["with"]["if-no-files-found"] == "error"
 
-    reusable = workflow("platform-wheels.yml")
+    reusable = workflow("build-and-test-wheels.yml")
     assert set(reusable["on"]) == {"workflow_call"}
     scope = reusable["on"]["workflow_call"]["inputs"]["linux_only"]
     assert scope["type"] == "boolean" and scope["required"] is True
@@ -261,7 +261,7 @@ def test_nightly_schedule_and_manual_dispatch_run_native_wheels_and_windows_sour
 
 
 def test_nightly_uses_verified_wheels_and_freezes_runtime_before_installing_test_tools():
-    job = workflow("nightly.yml")["jobs"]["dependencies"]
+    job = workflow("test-platforms-nightly.yml")["jobs"]["dependencies"]
     assert job["needs"] == "wheels" and job["strategy"]["fail-fast"] is False
     assert "environment" not in job and "permissions" not in job
     assert {row["target"] for row in job["strategy"]["matrix"]["include"]} == {"Linux-x86_64", "Windows-x86_64"}
@@ -293,7 +293,7 @@ def test_nightly_uses_verified_wheels_and_freezes_runtime_before_installing_test
 
 @pytest.mark.parametrize("status", [0, 1, 2])
 def test_nightly_audit_checks_only_resolved_versions_and_propagates_failures(tmp_path, status):
-    job = workflow("nightly.yml")["jobs"]["dependencies"]
+    job = workflow("test-platforms-nightly.yml")["jobs"]["dependencies"]
     audit = next(step for step in job["steps"] if "pip-audit" in step.get("run", ""))
     assert not job.get("continue-on-error") and not audit.get("continue-on-error")
     stand_in = 'uvx() { printf "%s\\n" "$@"; return "$STATUS"; }\n'
@@ -312,7 +312,7 @@ def test_nightly_audit_checks_only_resolved_versions_and_propagates_failures(tmp
     ("workflow_dispatch", "coverage", ["validate-ci"]),
 ])
 def test_event_invokes_its_make_checkpoint(event, checkpoint, expected, tmp_path):
-    steps = workflow("ci.yml")["jobs"]["validate"]["steps"]
+    steps = workflow("validate-changes.yml")["jobs"]["validate"]["steps"]
     step = next(step for step in steps if step.get("id") == "validation")
     runtime = tmp_path / "continuous-assurance-tools"
     runtime.mkdir()
@@ -345,7 +345,7 @@ def test_event_invokes_its_make_checkpoint(event, checkpoint, expected, tmp_path
 def test_required_validation_only_accepts_complete_selected_jobs(
     event, checkpoint, plan, mode, scope, linux, wheel, coverage, accepted,
 ):
-    gate = workflow("ci.yml")["jobs"]["required"]
+    gate = workflow("validate-changes.yml")["jobs"]["required"]
     assert gate["name"] == "Required validation" and gate["if"] == "${{ always() }}"
     assert set(gate["needs"]) == {"plan", "validate", "wheels", "coverage"}
     env = {**os.environ, "EVENT_NAME": event, "REQUESTED_CHECKPOINT": checkpoint,
@@ -353,3 +353,36 @@ def test_required_validation_only_accepts_complete_selected_jobs(
            "VALIDATION_RESULT": linux, "WHEELS_RESULT": wheel, "COVERAGE_RESULT": coverage}
     result = subprocess.run(["bash", "-e", "-c", gate["steps"][0]["run"]], env=env, capture_output=True, text=True)
     assert (result.returncode == 0) is accepted, result.stdout
+
+
+@pytest.mark.parametrize("changes,expected", [
+    ({}, True), ({"conclusion": "failure"}, False), ({"head_sha": "b" * 40}, False),
+    ({"head_branch": "feature"}, False), ({"event": "pull_request"}, False), ({"status": "queued"}, False),
+])
+def test_production_requires_main_push_validation_of_candidate_commit(tmp_path, changes, expected):
+    jobs = workflow("release-python-package.yml")["jobs"]
+    steps = jobs["prepare"]["steps"]
+    ci = next(step for step in steps if "validate-changes.yml" in step.get("run", ""))
+    assert ci["if"] == "env.PACKAGE_INDEX == 'pypi' && steps.prepare.outputs.has-files == 'true'"
+    assert steps.index(ci) < next(i for i, step in enumerate(steps) if step.get("id") == "upload")
+    revision = "a" * 40
+    (tmp_path / "candidate").mkdir()
+    (tmp_path / "candidate/candidate.json").write_text(json.dumps({"source": {"revision": revision}}))
+    run = {"head_sha": revision, "head_branch": "main", "event": "push",
+           "status": "completed", "conclusion": "success", **changes}
+    (tmp_path / "gh").write_text('#!/bin/sh\necho "$@" >> calls\nprintf "%s\\n" "$RUNS"\n')
+    (tmp_path / "sleep").write_text("#!/bin/sh\nexit 0\n")
+    for command in ("gh", "sleep"):
+        (tmp_path / command).chmod(0o755)
+    summary = tmp_path / "summary"
+    result = subprocess.run(["bash", "-e", "-c", ci["run"]], cwd=tmp_path, capture_output=True, text=True, env={
+        **os.environ, "PATH": str(tmp_path) + os.pathsep + os.environ["PATH"], "GITHUB_REPOSITORY": "owner/repo",
+        "RUNS": json.dumps({"workflow_runs": [run]}), "GITHUB_STEP_SUMMARY": str(summary),
+    })
+    assert set((tmp_path / "calls").read_text().splitlines()) == {
+        f"api repos/owner/repo/actions/workflows/validate-changes.yml/runs?branch=main&event=push&head_sha={revision}&per_page=1"
+    }
+    if expected:
+        assert result.returncode == 0 and revision in summary.read_text()
+    else:
+        assert result.returncode != 0 and "::error::No successful main push validation" in result.stdout
