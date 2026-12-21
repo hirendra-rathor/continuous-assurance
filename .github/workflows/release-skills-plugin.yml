@@ -1,4 +1,4 @@
-name: Release skills-only plugin
+name: Build and release the skills-only plugin
 run-name: Skills-only plugin ${{ inputs.mode }}
 
 'on':

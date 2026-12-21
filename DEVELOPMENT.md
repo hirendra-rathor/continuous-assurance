@@ -62,7 +62,7 @@ diagram visible while disabling node and transition selection.
 
 ### Investigating fresh Python dependencies
 
-In [Nightly platform checks](.github/workflows/nightly.yml), open the failed
+In [Test platforms and dependencies nightly](.github/workflows/test-platforms-nightly.yml), open the failed
 **Fresh runtime dependencies** job. If pip could not install the wheel, check
 the resolver output for conflicting requirements or missing distributions for
 that Python version and platform. After installation, download the matching
@@ -132,7 +132,7 @@ fresh resolution and repeat the audit.
    so subsequent checkpoints select its checks. The main checkpoint runs the complete software suite even for
    documentation changes.
 
-4. **Hosted Linux validation.** [Continuous integration](.github/workflows/ci.yml)
+4. **Hosted Linux validation.** [Validate pull requests and main](.github/workflows/validate-changes.yml)
    checks each PR against its base revision. Software PRs run the unit and
    component baseline, smoke cases, changed tests, affected integrations, and
    end-to-end tests for directly changed components and the affected packaging
@@ -151,24 +151,25 @@ fresh resolution and repeat the audit.
    The **Required validation** job reports the result of the selected checks.
    After the workflow has run successfully, select this GitHub Actions check
    in the `main` ruleset to require it before merge. To collect combined Python
-   coverage, run **Continuous integration** in Actions with checkpoint `coverage`.
+   coverage, run **Validate pull requests and main** in Actions with checkpoint `coverage`.
 
-5. **Nightly platform checks.** GitHub schedules
-   [**Nightly platform checks**](.github/workflows/nightly.yml) for 3:17 a.m.
+5. **Cross-platform validation.** GitHub schedules
+   [**Test platforms and dependencies nightly**](.github/workflows/test-platforms-nightly.yml) for 3:17 a.m.
    Eastern every day on the latest commit on `main`. It builds and verifies
    the five platform wheels, [checks fresh Python dependencies](#investigating-fresh-python-dependencies)
    and runs the Windows source cases on NTFS.
    For a manual run, both `main` and the branch or tag you select must contain
-   `.github/workflows/nightly.yml` with the `workflow_dispatch` trigger.
+   `.github/workflows/test-platforms-nightly.yml` with the `workflow_dispatch` trigger.
    In Actions, choose **Run workflow** and select the branch. For a tag, run
-   `gh workflow run nightly.yml --ref TAG`. Inspect the wheel and dependency
+   `gh workflow run test-platforms-nightly.yml --ref TAG`. Inspect the wheel and dependency
    jobs and the Windows source report for that revision. GitHub retains their
    artifacts for seven days.
 
-To publish a reviewed set of platform wheels, follow the
-[TestPyPI and PyPI publication procedure](distribution/testpypi.md). Once the wheels are
-published, the [manual release qualification workflow](tools/release_qualification/operations.md#run-the-manual-github-workflow)
-checks the selected version against the reviewed hashes. For a local wheel, use the
+To [build and release the Python package](distribution/python-release.md),
+choose a destination or retain the build for inspection. Each publication
+includes a Linux installation check. For broader coverage, run
+[Verify a published Python release](tools/release_qualification/operations.md#run-the-manual-github-workflow).
+For a local wheel, use the
 [development installation procedure](docs/modeling-development.md).
 To verify the public skills-only plugin locally or publish a reviewed ZIP to
 GitHub Releases, follow the [plugin build and release guide](docs/testing-plugin.md).

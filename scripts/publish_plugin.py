@@ -34,7 +34,7 @@ def reviewed_revision(repository, run_id, attempt, main_revision):
     # GitHub may qualify the workflow path with @main in run-attempt responses.
     workflow = run["path"].partition("@")[0]
     if (any(run.get(key) != value for key, value in expected.items())
-            or workflow != ".github/workflows/release-plugin.yml"
+            or workflow != ".github/workflows/release-skills-plugin.yml"
             or run["repository"]["full_name"] != repository or not re.fullmatch(r"[0-9a-f]{40}", revision)):
         raise ValueError("Select a successful main build attempt from the skills-only plugin workflow.")
     if subprocess.run(["git", "merge-base", "--is-ancestor", revision, main_revision]).returncode:

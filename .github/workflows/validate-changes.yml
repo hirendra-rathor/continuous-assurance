@@ -1,4 +1,4 @@
-name: Continuous integration
+name: Validate pull requests and main
 
 'on':
   pull_request:
@@ -144,7 +144,7 @@ jobs:
     name: Linux wheel
     needs: plan
     if: ${{ github.event_name == 'pull_request' && needs.plan.outputs.pr_wheels == 'linux' }}
-    uses: ./.github/workflows/platform-wheels.yml
+    uses: ./.github/workflows/build-and-test-wheels.yml
     with:
       linux_only: true
 

@@ -207,15 +207,15 @@ selected releases on the stated public indexes.
 
 ## Run the manual GitHub workflow
 
-Use [Release qualification](../../.github/workflows/release-qualification.yml)
+Use [Verify a published Python release](../../.github/workflows/verify-python-release.yml)
 on `main` to check wheels already published on TestPyPI or PyPI. Supply the
 exact version, index and the reviewed build’s JSON array of filenames and
-SHA-256 hashes. If you downloaded the [reviewed package candidate](../../distribution/testpypi.md)
+SHA-256 hashes. If you downloaded the [verified candidate](../../distribution/python-release.md#inspect-or-archive-a-candidate)
 into `reviewed/`, the following command takes the version and hashes from that
 bundle. Set `previous_version` to the published PyPI version to upgrade from.
 
 ```sh
-gh workflow run release-qualification.yml --ref main \
+gh workflow run verify-python-release.yml --ref main \
   -f version="$(jq -r .version reviewed/candidate.json)" -f index=pypi \
   -f expected_artifacts="$(jq -c .expected_artifacts reviewed/candidate.json)" \
   -f upgrade=previous-release -f previous_version="$previous_version" -f previous_index=pypi

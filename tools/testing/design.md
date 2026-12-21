@@ -6,8 +6,8 @@ support short development iterations while broader checkpoints retain complete
 product qualification. These checks exercise software and bounded fixtures;
 they do not establish the correctness of an external Assurance Corpus.
 
-The [Linux CI workflow](../../.github/workflows/ci.yml) uses the same test
-selector as the local Make checkpoints. The [nightly workflow](../../.github/workflows/nightly.yml)
+The [Linux CI workflow](../../.github/workflows/validate-changes.yml) uses the same test
+selector as the local Make checkpoints. The [nightly workflow](../../.github/workflows/test-platforms-nightly.yml)
 qualifies native platforms on the default branch and also accepts manual runs.
 
 ## Test Classification
@@ -196,7 +196,7 @@ delivery before merge. Linux CI runs the full software suite on each push to
 `main`. The manual `coverage` checkpoint also measures Python line and branch
 coverage across that suite.
 
-**Nightly platform checks** builds wheels for all five supported targets and
+The **Test platforms and dependencies nightly** workflow builds wheels for all five supported targets and
 verifies them on matching hosts. The daily run checks the latest revision on
 `main` without making each PR or merge wait for every platform. Maintainers
 can also dispatch it on a candidate revision. The workflow runs the wheel

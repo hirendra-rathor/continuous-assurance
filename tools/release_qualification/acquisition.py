@@ -125,3 +125,19 @@ def identify(wheel: Path, request: dict, case: dict, host: dict) -> dict:
         "index_url": INDEX_URLS[request["index"]],
         "publisher_verified": bool(expected),
     }
+
+
+def install_wheel(sandbox, wheel: Path, sha256: str) -> None:
+    """Install only the identified bytes, resolving dependencies from production PyPI."""
+    sandbox.run(
+        "install",
+        pip_command(
+            sandbox,
+            "install",
+            "--index-url",
+            INDEX_URLS["pypi"],
+            "--report",
+            sandbox.root / "pip-install.json",
+            wheel.as_uri() + "#sha256=" + sha256,
+        ),
+    )

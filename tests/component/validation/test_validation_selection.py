@@ -544,7 +544,7 @@ def test_only_a_verified_development_ruff_bump_selects_just_lint(git_inventory, 
     (['evaluations/system-model/result.json'], 'software', 'none'),
     (['docs/corpus-compilation.md'], 'software', 'none'),
     (['VERSIONS.md'], 'software', 'none'),
-    (['tests/component/packaging/test_testpypi.py', 'src/continuous_assurance/json_values.py'], 'software', 'linux'),
+    (['tests/component/packaging/test_python_release.py', 'src/continuous_assurance/json_values.py'], 'software', 'linux'),
     (['tools/release_qualification/plan.py', 'install.sh'], 'software', 'linux'),
 ])
 def test_pr_wheels_follow_all_changed_software_inputs(paths, mode, wheels, monkeypatch):
