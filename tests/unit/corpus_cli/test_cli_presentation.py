@@ -4,6 +4,7 @@ Setup and Doctor results are substituted; installed profiles and structured resu
 are exercised by the modeling-skills integration and runtime installation suites.
 """
 
+from io import StringIO
 import json
 import re
 from types import SimpleNamespace
@@ -91,6 +92,16 @@ def test_setup_reports_elapsed_time_until_completion(monkeypatch, capsys):
     assert not output.out
     assert output.err.splitlines() == ["Setup is still running (30 seconds elapsed).",
                                       "Setup is still running (60 seconds elapsed)."]
+
+
+def test_setup_elapsed_time_tolerates_a_closed_progress_stream(monkeypatch, capsys):
+    waits = iter([False, True])
+    closed = StringIO()
+    closed.close()
+    with monkeypatch.context() as patch:
+        patch.setattr(setup.sys, "stderr", closed)
+        setup.report_wait(SimpleNamespace(wait=lambda seconds: next(waits)), start=0)
+    assert not capsys.readouterr().out
 
 
 def test_command_prompt_quotes_operators_spaces_and_trailing_backslashes(monkeypatch):

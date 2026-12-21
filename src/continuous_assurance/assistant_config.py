@@ -125,9 +125,11 @@ class PluginManager:
                 result = subprocess.run(command, cwd=cwd, env=env, stdin=subprocess.DEVNULL,
                                         capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)
             except subprocess.TimeoutExpired as exc:
+                setting = (f"{variable} was set to {env[variable]}" if variable in env else
+                           f"{variable} was unset for the default profile at {self.profile.root}")
                 raise InstallationError(
                     f"setup.host: {self.profile.assistant} timed out after {exc.timeout} seconds "
-                    f"running {shell_command(command)}.") from exc
+                    f"running {shell_command(command)}\n{setting}") from exc
         if result.returncode:
             detail = (result.stderr.strip() or result.stdout.strip())
             raise InstallationError(f"setup.host: {self.profile.assistant} plugin {' '.join(map(str, args))} failed. {detail}")

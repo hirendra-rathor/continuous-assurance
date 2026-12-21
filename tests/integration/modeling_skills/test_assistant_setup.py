@@ -150,6 +150,69 @@ def test_setup_reports_stages_to_stderr_and_keeps_json_quiet(installation, capsy
     assert not output.err and json.loads(output.out)["outcome"] == "ready"
 
 
+@pytest.mark.parametrize("refresh", [False, True])
+def test_broken_progress_after_native_install_preserves_verification_and_completion(
+        installation, monkeypatch, capsys, refresh):
+    if refresh:
+        active = Path(setup.install("codex")["installed_path"])
+        (active / "skills/design-graph/SKILL.md").write_text("stale")
+    writes = []
+
+    def write(message):
+        if message.startswith("Verifying the installed plugin"):
+            writes.append(message)
+            raise BrokenPipeError("progress reader closed")
+
+    args = ["--refresh"] if refresh else ["--assistant", "codex"]
+    with monkeypatch.context() as patch:
+        patch.setattr(sys, "stderr", SimpleNamespace(write=write, flush=lambda: None))
+        result = main(["setup", *args])
+    assert len(writes) == 1 and result == 0
+    assert ("REFRESHED" if refresh else "Setup complete for Codex") in capsys.readouterr().out
+    record, = setup.registry(setup.registry_path())
+    assert not record["pending"] and Path(record["installed_path"]) == setup.checked_plugin("codex")
+
+
+def test_closed_stderr_pipe_does_not_change_the_exit_status_at_python_shutdown():
+    reader, writer = os.pipe()
+    os.close(reader)
+    with os.fdopen(writer, "wb") as pipe:
+        result = subprocess.run(
+            [sys.executable, "-c", "from continuous_assurance.cli.setup import setup_progress\n"
+             "with setup_progress('text') as report:\n"
+             "    report('codex', 'Checking installed plugins')\n"
+             "print('completed')"],
+            stdout=subprocess.PIPE, stderr=pipe, text=True, timeout=10)
+    assert result.stdout == "completed\n"
+    assert result.returncode == 0
+
+
+@pytest.mark.parametrize("host,variable,folder", [
+    ("codex", "CODEX_HOME", ".codex"), ("claude", "CLAUDE_CONFIG_DIR", ".claude"),
+])
+@pytest.mark.parametrize("default", [True, False])
+def test_timeout_identifies_the_child_profile_despite_an_exported_override(
+        installation, monkeypatch, tmp_path, capsys, host, variable, folder, default):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
+    inherited = tmp_path / "ignored profile"
+    monkeypatch.setenv(variable, str(inherited))
+    expected = tmp_path / folder if default else tmp_path / "custom profile"
+    options = ["--default-profile"] if default else ["--profile-root", str(expected)]
+
+    def timeout(command, **kwargs):
+        assert kwargs["env"].get(variable) == (None if default else str(expected))
+        raise subprocess.TimeoutExpired(command, kwargs["timeout"])
+
+    monkeypatch.setattr(config.subprocess, "run", timeout)
+    assert main(["setup", "--assistant", host, *options]) == 2
+    diagnostic = capsys.readouterr().err.split("After resolving")[0]
+    assert f"setup.host: {host} timed out after 120 seconds" in diagnostic
+    assert str(inherited) not in diagnostic and str(expected) in diagnostic
+    setting = f"{variable} was unset" if default else f"{variable} was set to {expected}"
+    assert setting in diagnostic
+
+
 @pytest.mark.parametrize("market", ["continuous-assurance-plugins", "continuous-assurance-toolkit"])
 def test_codex_timeout_names_the_scoped_command_and_stops_before_publication(installation, monkeypatch, market):
     calls = []

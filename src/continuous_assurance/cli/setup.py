@@ -1,7 +1,8 @@
 """Install the Continuous Assurance MCP plugin in Claude Code or Codex."""
 
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 import json
+import os
 from pathlib import Path
 import sys
 from threading import Event, Thread
@@ -14,10 +15,23 @@ from .presentation import (ASSISTANTS, ArgumentParser, failure, output_options,
                            paragraph, render_refresh, status_rows)
 
 
+def write_progress(message):
+    stream = sys.stderr
+    if stream is None:
+        return
+    # Only progress is optional. A buffered write to a broken pipe can fail
+    # again at interpreter shutdown and replace a successful exit status.
+    with suppress(OSError, ValueError):
+        if stream is sys.__stderr__ and not stream.isatty():
+            os.write(stream.fileno(), (message + "\n").encode(stream.encoding, "backslashreplace"))
+        else:
+            print(message, file=stream, flush=True)
+
+
 def report_wait(done, start):
     while not done.wait(30):
         elapsed = int(monotonic() - start)
-        print(f"Setup is still running ({elapsed} seconds elapsed).", file=sys.stderr, flush=True)
+        write_progress(f"Setup is still running ({elapsed} seconds elapsed).")
 
 
 @contextmanager
@@ -27,7 +41,7 @@ def setup_progress(output_format):
         return
 
     def report(assistant, action):
-        print(f"{action} in {ASSISTANTS[assistant]}...", file=sys.stderr, flush=True)
+        write_progress(f"{action} in {ASSISTANTS[assistant]}...")
 
     done = Event()
     reporter = Thread(target=report_wait, args=(done, monotonic()), daemon=True)

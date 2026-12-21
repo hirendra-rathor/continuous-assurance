@@ -175,8 +175,10 @@ The Python package includes four skills, installed together for the selected hos
 
 Both commands accept assistant names in any letter case. In text mode,
 setup reports each step and prints the elapsed time every 30 seconds while
-it runs. If the assistant times out, check the command named in the error
-using the same profile, then retry setup. Use `--format json` to suppress
+it runs. If the assistant times out, the error identifies the native command
+and the profile it used. To reproduce a lookup, set or unset `CODEX_HOME`
+or `CLAUDE_CONFIG_DIR` as shown in the error before running that command.
+Retry setup after resolving the problem. Use `--format json` to suppress
 progress messages in scripts.
 
 ### Verify the installation
