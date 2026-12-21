@@ -57,8 +57,12 @@ or reinterpreting queries.
 The `graph_query` description must explain how to get a snapshot using the
 tools available to that client. Stdio clients open the workspace first and
 can inspect status even when the model has no readable snapshot. Clients
-with a preselected workspace can call `corpus_snapshot()` directly. Both
-use the same query, result and recovery guidance.
+with a preselected workspace can call `corpus_snapshot()` directly.
+
+Both adapters share query, result and recovery text. Only stdio exposes
+`open_workspace`. For [snapshot mismatch](../../../contracts/continuous-assurance/corpus-mcp-query.md#completion-and-recovery),
+distinguish reopening a stdio workspace from retrieving the active snapshot
+of a preselected workspace.
 
 Keep presentation work proportional to each bounded Graph Access result.
 

@@ -1066,6 +1066,7 @@ graph_calls:
         recovery: {action: discover-identity, message: Query registry with registry_category predicate and reuse
             a returned ID.}
         diagnostics: []
+  # Only the stdio adapter exposes open_workspace for this recovery.
   stale-snapshot:
     arguments:
       request: {snapshot_id: retired-snapshot, operation: select}

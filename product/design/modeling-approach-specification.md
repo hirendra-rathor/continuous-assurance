@@ -384,9 +384,11 @@ returns for reconsideration under the Domain Specification.
    An unmatched file cannot prove no impact. Widen explicitly for incomplete
    locators, lookup coverage, history or dependencies under the
    [impact rules](../product-requirements.md#dependency-driven-integrity-and-efficiency).
-3. **Route improvements.** Correct instance knowledge in the model, missing
-   reusable meaning in the Semantic Area, identification procedures in the
-   method, and scheduling or handoff defects in the workflow.
+3. **Route improvements.** The operator decides where to correct each
+   defect. Correct instance knowledge in the model, missing reusable meaning
+   in the Semantic Area, identification procedures in the method, and
+   scheduling or handoff defects in the workflow. A shortfall alone does
+   not justify a new Facet or top-level workflow.
 4. **Qualify reuse.** Test materially different systems and adverse cases
    before claiming wider reuse. Review and release improvements before
    adoption under the [area upgrade rules](versioning-specification.md#partial-maintenance-and-area-upgrades).

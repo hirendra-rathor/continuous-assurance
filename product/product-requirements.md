@@ -24,8 +24,10 @@ The product distinguishes two modeling approaches. **Compact modeling** is avail
 in this release. It presents the system’s design from Domain through Verification for
 Human understanding and review. The Assistant explains that account, follows its
 relationships and evidence, and investigates further detail for the Human when
-needed. Retain useful intentions, rules, subjects, and supported connections; do not
-pre-author exploration routes or detailed design-consistency assessments.
+needed. Retain useful intentions, rules, subjects and supported connections.
+Do not duplicate navigation entry points or pre-author exploration routes.
+Detailed behavioral analysis and design-consistency assessments, including
+systematic searches for design conflicts, fall outside compact construction.
 
 Compact Verification identifies the kinds of production tests that exist, their
 intended focus, and source locations a reader can inspect. Supported relationships

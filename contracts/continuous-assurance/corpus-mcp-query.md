@@ -570,7 +570,9 @@ Do not expose raw schema predicates, expanded default requests, or private
 exception details. Preserve detailed internal diagnostics for their existing
 consumers; compact diagnostic locations retain citations without spans.
 
-The MCP adapter uses the error classification and recovery guidance below.
+Use the recovery procedure supported by the client's adapter. The
+[`stale-snapshot` example](examples/mcp-exchanges.yaml) illustrates stdio.
+
 | Code | Interpretation and supported recovery |
 | --- | --- |
 | `invalid-query` | Fix the named shape, bound, or unsupported combination. |
@@ -579,7 +581,7 @@ The MCP adapter uses the error classification and recovery guidance below.
 | `scope-unavailable` | Inspect snapshot availability/status; choose an available scope or ask the operator to resolve preparation. |
 | `content-unavailable` | Choose a supported captured reading operation or focused definition context; arbitrary file reads are not a recovery path. |
 | `response-too-large` | Narrow the context identities or raise `max_response_bytes`, then restart without the old cursor. |
-| `snapshot-mismatch` | Reopen the intended worktree with `open_workspace`. Restart with the new snapshot ID and keep the earlier answers separate. |
+| `snapshot-mismatch` | On stdio, call `open_workspace` for the intended worktree and [check its status](#client-requests). With a preselected workspace, call `corpus_snapshot()` without the stale ID to describe the active capture. Restart with the returned snapshot ID and keep earlier answers separate. |
 | `invalid-cursor` | Restore the original request and returned cursor, or restart without a cursor. |
 | `invalid-snapshot`, `query-failed` | Contact the operator with the concise diagnostic; preserve the server log detail separately. |
 

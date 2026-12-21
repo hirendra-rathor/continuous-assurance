@@ -7,6 +7,7 @@ provides Design Proposal and Explore Design without the toolkit.
 
 | What you want to do | Where to start |
 | --- | --- |
+| Install a published release on macOS or Linux | [Install from PyPI](https://github.com/hirendra-rathor/continuous-assurance/blob/main/docs/install-skills.md#install-from-pypi) |
 | Test the CLI and four MCP skills from a checkout | [Use a separate runtime and assistant profile](modeling-development.md#test-a-build-from-this-worktree) |
 | Use a supplied wheel or portable plugin | [Install the toolkit](install-skills.md#manual-installation) or [load the export](install-skills.md#portable-plugin) |
 | Install and use Design Graph from Windows Command Prompt | [Install a Windows x64 wheel, build a model, and maintain it](windows.md) |

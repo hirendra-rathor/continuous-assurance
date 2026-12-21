@@ -85,9 +85,11 @@ the complete suite.
    explicitly. Unmapped Markdown, Mermaid, structured and executable inputs
    select all components. Software and shared owners take precedence, including
    for images anywhere with PNG, JPEG, GIF, SVG, WebP, AVIF, BMP, ICO or TIFF
-   suffixes in any case. Apply the same rule to compiler registry Markdown
-   and packaged instructions. Qualify both standalone skills and the four-skill
-   bundle, testing installation and replacement in temporary directories.
+   suffixes in any case. Register Markdown that supplies runtime definitions,
+   agent instructions, fixtures or packaged resources with each consuming
+   component. This includes the compiler registry. Qualify both standalone
+   skills and the four-skill bundle, testing installation and replacement in
+   temporary directories.
 5. **Follow area manifests.** Include transitive consumers. Widen selection
    on missing manifests, dependencies or cycles. Shared fixtures require
    the shared area suites and consumers for every area change.

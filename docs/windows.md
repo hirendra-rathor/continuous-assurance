@@ -57,18 +57,31 @@ use `ca`, repeat the activation command.
 
 ## Connect your assistant
 
-1. **Select the profile.** Put the assistant CLI on `PATH`. Set `CODEX_HOME`
-   for Codex or `CLAUDE_CONFIG_DIR` for Claude Code to an absolute test
-   directory before setup. The public plugin and MCP plugin cannot share a
-   profile, even if the public plugin is disabled.
-2. **Check the installation.** Run the matching commands below. Keep the same
-   profile selected for Doctor and when launching the assistant. Both hosts
-   can use the same Python environment.
+Put your assistant CLI on `PATH`. In the activated Command Prompt, run
+the block for your host to select a test profile, install the plugin and
+run Doctor. Both hosts can share a Python environment. Use a dedicated
+profile because even a disabled public plugin conflicts with Continuous
+Assurance MCP in the same profile.
 
-| Host | Install Continuous Assurance MCP | Check the installation |
-| --- | --- | --- |
-| Codex | `ca setup --assistant codex` | `ca modeler doctor --assistant codex` |
-| Claude Code | `ca setup --assistant claude` | `ca modeler doctor --assistant claude` |
+1. **Codex**
+
+   ```bat
+   set "CODEX_HOME=%USERPROFILE%\ca-test\codex"
+   ca setup --assistant codex
+   ca modeler doctor --assistant codex
+   ```
+
+2. **Claude Code**
+
+   ```bat
+   set "CLAUDE_CONFIG_DIR=%USERPROFILE%\ca-test\claude"
+   ca setup --assistant claude
+   ca modeler doctor --assistant claude
+   ```
+
+`set` applies to this Command Prompt and programs started from it. In a new
+window, repeat the matching `set` command before running Doctor or starting
+the assistant. Changing windows does not require another setup.
 
 Doctor checks the installed wheel, bundled OPA, native plugin, four skills and MCP launcher.
 The registration stores the environment's
@@ -111,7 +124,8 @@ git add -- hello.py
 git commit -m "Greet the user"
 ```
 
-Start a fresh `codex` or `claude` session in this directory. Select
+In the Command Prompt with your test profile selected, start a fresh
+`codex` or `claude` session in this directory. Select
 `$design-graph` in Codex or `/design-graph` in Claude Code and ask it to
 build the model.
 

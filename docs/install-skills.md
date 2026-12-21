@@ -7,26 +7,22 @@ For Design Proposal and Explore Design without the toolkit, install the public
 Use a separate runtime and assistant profile for testing so you can keep
 the public plugin installed.
 
-1. **Source checkout.** [Test a local build](https://github.com/hirendra-rathor/continuous-assurance/blob/main/docs/modeling-development.md#test-a-build-from-this-worktree)
-   from your worktree, or [install GitHub `main`](#install-on-macos-or-linux).
-2. **Supplied wheel.** Follow [manual installation](#manual-installation) or
+1. **Published release.** On macOS or Linux, [install from PyPI](#install-from-pypi)
+   to get the latest compatible stable release or select a published version.
+2. **Source checkout.** [Test a local build](https://github.com/hirendra-rathor/continuous-assurance/blob/main/docs/modeling-development.md#test-a-build-from-this-worktree)
+   from your worktree, or [install GitHub `main`](#install-from-github).
+3. **Supplied wheel.** Follow [manual installation](#manual-installation) or
    the [Windows 11 x64 walkthrough](https://github.com/hirendra-rathor/continuous-assurance/blob/main/docs/windows.md)
    for Command Prompt and NTFS. Use `ca browse` to open an existing model.
    For assistant access, [set up the four MCP skills](#continuous-assurance-mcp-skills).
-3. **Exported plugin directory.** Follow the [portable plugin procedure](#portable-plugin)
+4. **Exported plugin directory.** Follow the [portable plugin procedure](#portable-plugin)
    to load it with the matching runtime.
 
 ## Install on macOS or Linux
 
 Use a [supported Python](https://github.com/hirendra-rathor/continuous-assurance/blob/main/pyproject.toml)
 with `venv` and `ensurepip`. On Debian or Ubuntu you may need to install
-`python3-venv`. To build the development revision from GitHub `main`, you
-also need Git and read access to the repository. Choose a dedicated environment.
-
-```sh
-export CA_RUNTIME="$HOME/envs/ca-dev"
-curl -fsSL https://raw.githubusercontent.com/hirendra-rathor/continuous-assurance/main/install.sh | sh -s -- --dev
-```
+`python3-venv`. Choose a dedicated environment and one installation source.
 
 The installer creates or reuses `CA_RUNTIME`, which defaults to
 `~/.virtualenvs/continuous-assurance` when unset. It checks that
@@ -34,7 +30,10 @@ The installer creates or reuses `CA_RUNTIME`, which defaults to
 in each terminal where you want to use `ca`. You can reuse the environment
 across repositories.
 
-The following commands require a published package. Without `--dev`, the
+### Install from PyPI
+
+Check the [Python and runtime requirements](#install-on-macos-or-linux)
+and choose one command for a published release. Without `--dev`, the
 installer uses production PyPI (`https://pypi.org/simple/`) and requires wheels
 for the package and all dependencies. It stops if no compatible stable release
 is available unless you select a published version with `--version`.
@@ -46,6 +45,19 @@ curl -fsSL https://raw.githubusercontent.com/hirendra-rathor/continuous-assuranc
 # Specific published version, including a prerelease.
 curl -fsSL https://raw.githubusercontent.com/hirendra-rathor/continuous-assurance/main/install.sh | sh -s -- --version 0.3.0rc1
 ```
+
+### Install from GitHub
+
+To build the development revision from GitHub `main`, follow the
+[Python and runtime requirements](#install-on-macos-or-linux). You also
+need Git and read access to the repository.
+
+```sh
+export CA_RUNTIME="$HOME/envs/ca-dev"
+curl -fsSL https://raw.githubusercontent.com/hirendra-rathor/continuous-assurance/main/install.sh | sh -s -- --dev
+```
+
+### Installer options and recovery
 
 To inspect the script first, replace the pipe and everything after it with
 `-o install.sh`. Read the file, then run `sh install.sh` with your chosen options.
