@@ -34,9 +34,11 @@ Requires-Python metadata still determines whether it can install in each case.
 
 The OPA release manifest owns the current wheel platform claims. The planner adds
 one case for each selected target's advertised macOS, glibc, or musl minimum, using
-that target's first assigned Python minor. A compatibility case MUST observe that
-minimum major/minor environment; a newer host cannot establish the minimum claim.
-Patch releases within that OS/libc minor are accepted and recorded. Native cases
+that target's first assigned Python minor. For macOS 11 and later, wheel tags
+identify a major release series. A macOS compatibility case MUST run on that
+major release and record the full OS version. A later major release cannot
+establish minimum coverage. Linux compatibility cases MUST match the libc
+family, major and minor version and record the full observed version. Native cases
 record the actual host without claiming minimum compatibility. Unrecognized wheel
 tag families fail planning until their compatibility check is defined.
 
@@ -327,11 +329,12 @@ and the state retained across an upgrade.
 
 `hosted.py` places each shared plan case on a configured runner or records an
 explicit blocker. It MUST retain the plan unchanged. Native Linux x64 and ARM64
-use Ubuntu 24.04; native macOS Intel and ARM64 use macOS 15. Linux minimum-libc
-cases use digest-pinned PyPA manylinux2014 or musllinux 1.2 images on matching
-architectures. A missing runner or image cannot remove a requirement. The current
-configuration cannot establish macOS 13 compatibility, so those cases remain
-blocked. Windows x64 uses `windows-2025` for the published `win_amd64` wheel.
+use Ubuntu 24.04. Each macOS architecture runs separate native and minimum
+cases on its pinned runner. The adapter MUST block the minimum case if the
+runner label does not identify the wheel's required major release and architecture.
+Linux minimum-libc cases use digest-pinned PyPA manylinux2014 or musllinux 1.2
+images on matching architectures. A missing runner or image cannot remove a
+requirement. Windows x64 uses `windows-2025` for the published `win_amd64` wheel.
 Reference journeys run independently on native Linux x64/Python 3.11.
 
 A manual Windows-only rehearsal uses the same placement, candidate verification

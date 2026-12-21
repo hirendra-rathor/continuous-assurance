@@ -10,6 +10,7 @@ wheel with pip, set up either assistant, and build and maintain a model on NTFS.
 
 ## Install on macOS or Linux
 
+On Intel and Apple silicon Macs, use macOS 15 or later.
 Use a [supported Python](../pyproject.toml) with `venv` and `ensurepip`. On
 Debian or Ubuntu you may need to install `python3-venv`. To install the latest
 compatible stable release from production PyPI, run the following command.

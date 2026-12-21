@@ -10,7 +10,7 @@ import pytest
 
 from tools.release_qualification.completion import complete_execution, summary
 from tools.release_qualification.contracts import QualificationError
-from tools.release_qualification.hosted import find_job, make_execution, validate_execution
+from tools.release_qualification.hosted import RUNNERS, find_job, make_execution, smoke_placements, validate_execution
 from tools.release_qualification.hosted_cli import dispatch_request
 from tools.release_qualification.package_smoke import smoke_checks
 from tools.release_qualification.plan import make_plan
@@ -68,18 +68,29 @@ def complete(execution, receipts, jobs=None):
     return complete_execution(execution, receipts, jobs=SUCCESS if jobs is None else jobs, **IDENTITY)
 
 
-def test_placement_preserves_stripes_and_unavailable_minima():
+def test_placement_preserves_stripes_and_schedules_each_minimum_separately():
     manifest = execution()
     jobs = manifest["jobs"]
-    assert len(jobs) == 11  # Six native, four libc, one reference journey.
-    assert [(job["runner"], job["python"]) for job in jobs if not job["container"] and job["operation"] == "smoke"] == [
+    assert len(jobs) == 13  # Six native, four libc, two macOS, one reference journey.
+    assert not manifest["blocked"]
+    assert [(job["runner"], job["python"]) for job in jobs if "-native-" in job["id"] and job["operation"] == "smoke"] == [
         ("ubuntu-24.04", "3.11"), ("ubuntu-24.04-arm", "3.12"), ("macos-15-intel", "3.13"),
         ("macos-15", "3.14"), ("ubuntu-24.04", "3.15"), ("windows-2025", "3.11")]
     assert len([job for job in jobs if "@sha256:" in job["container"]]) == 4
-    assert {item["case_id"] for item in manifest["blocked"]} == {
-        "Darwin-x86_64-macos-py3.13", "Darwin-arm64-macos-py3.14"}
+    assert {(job["case_id"], job["runner"], job["container"]) for job in jobs if "-macos-" in job["id"]} == {
+        ("Darwin-x86_64-macos-py3.13", "macos-15-intel", ""),
+        ("Darwin-arm64-macos-py3.14", "macos-15", "")}
     assert jobs[-1]["operation"] == "journey" and jobs[-1]["case_id"] == "Linux-x86_64-native-py3.11"
     validate_execution(manifest, **IDENTITY)
+
+
+@pytest.mark.parametrize("runner", ["macos-26", "macos-latest", "macos-15-intel"])
+def test_different_or_unpinned_runner_cannot_cover_the_mac_minimum(monkeypatch, runner):
+    monkeypatch.setitem(RUNNERS, "Darwin-arm64", runner)
+    plan = make_plan(request(targets=["Darwin-arm64"], python_versions=["3.11"]))
+    jobs, blocked = smoke_placements(plan)
+    assert [job["case_id"] for job in jobs] == ["Darwin-arm64-native-py3.11"]
+    assert [item["case_id"] for item in blocked] == ["Darwin-arm64-macos-py3.11"]
 
 
 def test_windows_smoke_runs_natively_and_omitted_targets_remain_excluded():
@@ -117,7 +128,6 @@ def test_missing_journeys_and_unknown_jobs_are_rejected():
 
 
 def test_missing_reference_placement_has_a_stable_diagnostic(monkeypatch):
-    from tools.release_qualification.hosted import RUNNERS
     monkeypatch.delitem(RUNNERS, "Linux-x86_64")
     with pytest.raises(QualificationError, match="hosted-reference"):
         execution()
@@ -140,8 +150,11 @@ def test_complete_selected_scope_never_claims_release_qualification():
     assert "missing" in summary(complete(manifest, receipts[:-1]))
 
 
-def test_unavailable_hosts_and_public_routes_remain_incomplete():
+def test_unavailable_hosts_and_public_routes_remain_incomplete(monkeypatch):
+    monkeypatch.delitem(RUNNERS, "Darwin-arm64")
     manifest = execution(index="pypi", version="1.2.3")
+    assert {item["case_id"] for item in manifest["blocked"]} == {
+        "Darwin-arm64-native-py3.14", "Darwin-arm64-macos-py3.14"}
     assert complete(manifest, receipts_for(manifest))["outcome"] == "incomplete"
     plan, result = successful_manual_result()
     manifest = make_execution(plan, **IDENTITY)
@@ -184,8 +197,8 @@ def test_independent_failures_and_missing_evidence_are_all_reported():
                  "diagnostic": {"code": "release-qualification.fixture", "message": "Startup failed."}}
                 for job in manifest["jobs"][:2]]
     result = complete(manifest, receipts)
-    assert len(result["failed"]) == 2 and len(result["missing"]) == 9
-    assert len(result["blocked"]) == 2 and result["outcome"] == "failed"
+    assert len(result["failed"]) == 2 and len(result["missing"]) == 11
+    assert not result["blocked"] and result["outcome"] == "failed"
 
 
 def test_dispatch_translation_preserves_explicit_selection_and_artifact_input():

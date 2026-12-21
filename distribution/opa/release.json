@@ -4,12 +4,12 @@
     "Darwin-arm64": {
       "asset": "opa_darwin_arm64_static",
       "sha256": "54e7008e696d39e8e4f96594e2b71bcbe45fd9a4f838102bcf1240638bf3fbe1",
-      "platform": "macosx_13_0_arm64"
+      "platform": "macosx_15_0_arm64"
     },
     "Darwin-x86_64": {
       "asset": "opa_darwin_amd64",
       "sha256": "e9b8d205db1aeaa6ec350855087b7d7fc014e7728b65cdf822464ee59e63f601",
-      "platform": "macosx_13_0_x86_64"
+      "platform": "macosx_15_0_x86_64"
     },
     "Linux-aarch64": {
       "asset": "opa_linux_arm64_static",
