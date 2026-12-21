@@ -1,6 +1,6 @@
 """Exercise Python releases and post-publication checks with tiny native-wheel substitutes.
 
-Component tests cover complete wheel sets, retained provenance, and upload retry
+Component tests cover complete wheel sets, index delays, retained provenance, and upload retry
 selection without contacting GitHub or an index. The workflow tests check which
 jobs may publish, how maintainers select a reviewed build, and which GitHub
 environment settings allow a production upload.
@@ -8,6 +8,7 @@ environment settings allow a production upload.
 
 from copy import deepcopy
 import hashlib
+from http.client import IncompleteRead, RemoteDisconnected
 from inspect import Parameter, signature
 import json
 import os
@@ -384,9 +385,14 @@ def test_workflow_keeps_manual_publication_and_credentials_separate():
     assert {name for name, job in jobs.items() if "id-token" in job.get("permissions", {})} == {
         "publish-testpypi", "publish-pypi",
     }
+    assert jobs["publish-testpypi"]["needs"] == "prepare"
+    production = jobs["publish-pypi"]
+    assert production["needs"] == ["select", "prepare", "verify-staged"]
+    assert "(needs.select.outputs.promote == 'true' && needs.verify-staged.result == 'success')" in production["if"]
+    assert "(needs.select.outputs.promote == '' && needs.verify-staged.result == 'skipped')" in production["if"]
     for index in ("testpypi", "pypi"):
         job = jobs[f"publish-{index}"]
-        assert job["needs"] == "prepare" and job["runs-on"].startswith("ubuntu-")
+        assert job["runs-on"].startswith("ubuntu-")
         assert job["permissions"] == {"id-token": "write"} and job["environment"]["name"] == index
         assert "needs.prepare.result == 'success'" in job["if"] and f"needs.prepare.outputs.index == '{index}'" in job["if"]
         assert "needs.prepare.outputs.has-files == 'true'" in job["if"]
@@ -408,6 +414,12 @@ def test_workflow_keeps_manual_publication_and_credentials_separate():
     assert prepare["env"]["PROMOTE"] == "${{ needs.select.outputs.promote }}"
     assert "--verify-testpypi" in prepare["run"]
     verify = jobs["verify"]
+    staged = jobs["verify-staged"]
+    assert staged["needs"] == ["select", "prepare"]
+    assert "needs.prepare.result == 'success'" in staged["if"]
+    assert "needs.select.outputs.promote == 'true' && needs.prepare.outputs.has-files == 'true'" in staged["if"]
+    assert staged["env"]["PACKAGE_INDEX"] == "testpypi"
+    assert staged["steps"] == verify["steps"] and "environment" not in staged
     assert verify["needs"] == ["prepare", "publish-pypi", "publish-testpypi"]
     assert "needs.prepare.result == 'success'" in verify["if"]
     assert "needs.prepare.outputs.has-files == 'false'" in verify["if"]
@@ -415,7 +427,8 @@ def test_workflow_keeps_manual_publication_and_credentials_separate():
     assert "environment" not in verify
     check = next(step for step in verify["steps"] if "tools.verify_python_release" in step.get("run", ""))
     assert check["env"]["RELEASE_REQUEST"] == "${{ needs.prepare.outputs.request }}"
-    assert check["env"]["PACKAGE_INDEX"] == "${{ needs.prepare.outputs.index }}"
+    assert verify["env"]["PACKAGE_INDEX"] == "${{ needs.prepare.outputs.index }}"
+    assert '--index "$PACKAGE_INDEX"' in check["run"]
     assert any(step.get("if") == "failure()" and "was published" in step.get("run", "") for step in verify["steps"])
 
 
@@ -795,7 +808,8 @@ def test_verification_waits_for_index_then_installs_one_checked_wheel(
             raise HTTPError("offline", 503, "retry", {}, None)
         return published(record, 4 if len(lookups) == 2 else 5)
 
-    def install(request, case, output):
+    def install(request, case, output, *, retries):
+        assert retries == 4
         assert request["expected_artifacts"] == record["expected_artifacts"]
         assert request["index"] == destination and case["id"] == "Linux-x86_64-native-py3.11"
         assert output == tmp_path
@@ -803,7 +817,7 @@ def test_verification_waits_for_index_then_installs_one_checked_wheel(
 
     monkeypatch.setenv("RELEASE_REQUEST", json.dumps(record))
     monkeypatch.setattr(verify_python_release, "published_release", lookup)
-    monkeypatch.setattr(verify_python_release.time, "sleep", delays.append)
+    monkeypatch.setattr(verify_python_release, "sleep", delays.append)
     monkeypatch.setattr(verify_python_release, "check_installation", install)
     assert verify_python_release.main(["--index", destination, "--output", str(tmp_path)]) == 0
     assert lookups == [(record["version"], destination)] * 3 and delays == [15, 15]
@@ -812,8 +826,28 @@ def test_verification_waits_for_index_then_installs_one_checked_wheel(
     assert "All 5 published wheel filenames" in report and "ca --version" in report
 
 
+@pytest.mark.parametrize("error", [
+    RemoteDisconnected("connection closed"), IncompleteRead(b"partial"), TimeoutError("read timeout"),
+    HTTPError("offline", 429, "retry", {}, None),
+])
+def test_verification_recovers_from_a_transient_read_failure(reviewed_build, monkeypatch, error):
+    _, record, _ = reviewed_build
+    delays = []
+
+    def lookup(version, *, index):
+        if not delays:
+            raise error
+        return published(record, 5)
+
+    monkeypatch.setattr(verify_python_release, "published_release", lookup)
+    monkeypatch.setattr(verify_python_release, "sleep", delays.append)
+    assert verify_python_release.wait_for_wheels({**record, "index": "testpypi"}) == 5
+    assert delays == [15]
+
+
 @pytest.mark.parametrize("fault,reads,message", [
     ("missing", 7, "publication-incomplete"), ("hash", 1, "published-conflict"),
+    ("truncated", 7, "IncompleteRead"),
     ("unavailable", 7, "offline"), ("denied", 1, "403"), ("install", 1, "failed installation"),
 ])
 def test_verification_fails_without_republishing(reviewed_build, tmp_path, monkeypatch, capsys, fault, reads, message):
@@ -826,20 +860,24 @@ def test_verification_fails_without_republishing(reviewed_build, tmp_path, monke
             raise HTTPError("offline", 403, "refused", {}, None)
         if fault == "unavailable":
             raise URLError("offline")
+        if fault == "truncated":
+            raise IncompleteRead(b"partial")
         response = published(record, 4 if fault == "missing" else 5)
         if fault == "hash":
             response["urls"][0]["digests"]["sha256"] = "a" * 64
         return response
 
-    def install(*args):
+    def install(*args, **kwargs):
         assert fault == "install"
         raise ValueError("failed installation")
 
     monkeypatch.setenv("RELEASE_REQUEST", json.dumps(record))
     monkeypatch.setattr(verify_python_release, "published_release", lookup)
-    monkeypatch.setattr(verify_python_release.time, "sleep", lambda _: None)
+    monkeypatch.setattr(verify_python_release, "sleep", lambda _: None)
     monkeypatch.setattr(verify_python_release, "check_installation", install)
     assert verify_python_release.main(["--index", "pypi", "--output", str(tmp_path)]) == 1
-    assert calls == ["pypi"] * reads and message in capsys.readouterr().err
+    diagnostic = capsys.readouterr().err
+    assert calls == ["pypi"] * reads and message in diagnostic
+    assert diagnostic.startswith("Post-publication verification failed:")
     assert "## Verified" not in (tmp_path / "github-summary").read_text()
     assert not (tmp_path / "upload").exists()

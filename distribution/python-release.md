@@ -31,7 +31,8 @@ index. Direct PyPI releases do not depend on TestPyPI.
 
 Before an upload to PyPI, the workflow waits up to ten minutes for
 **Validate pull requests and main** to report a successful push to `main`
-for the build commit. If validation failed, inspect that run before retrying.
+for the build commit. A failed GitHub API request uses one of the remaining
+polls. If validation itself failed, inspect that run before retrying.
 In **Review deployments**, confirm the version, destination, source commit
 and files to upload in the run summary. Approve only if these are the files
 you intend to publish. Reject or cancel to stop the upload.
@@ -42,9 +43,11 @@ A newer dispatch can replace a pending run for that destination.
 ## Check the result
 
 After an upload, or when all files already match, a separate job checks the
-published version. It allows time for the index to list the files, compares
-every filename and SHA-256 hash with the build and downloads the Linux x64
-wheel from that index. It verifies the downloaded bytes, installs the wheel
+published version. It compares every filename and SHA-256 hash with the build
+and downloads the Linux x64 wheel from that index. The release metadata and
+the listing used by pip can update at different times. The job allows up to
+six retries across both checks, 15 seconds apart. A hash mismatch stops the
+check immediately. The job verifies the downloaded bytes, installs the wheel
 in a clean Python 3.11 environment with dependencies from PyPI, and checks
 `ca --version` and `ca --help`.
 
@@ -69,8 +72,10 @@ Select the desired publication option on `main` and supply the optional
   Enter `RUN_ID/ATTEMPT` and select the same destination for a retry. The
   workflow checks the destination again and uploads only missing wheels.
 - **Promote from TestPyPI.** Select PyPI and enter `testpypi:RUN_ID/ATTEMPT`.
-  The workflow requires every staged filename and hash to match the build
-  before preparing the production upload.
+  The workflow requires every staged filename and hash to match the build.
+  Before requesting PyPI approval, it repeats the [installation and CLI
+  checks](#check-the-result) against TestPyPI. If the check fails, the
+  workflow stops before uploading to PyPI, even if the original build passed.
 
 For example, to promote the build identified by `build_run_id` and
 `build_attempt`, run

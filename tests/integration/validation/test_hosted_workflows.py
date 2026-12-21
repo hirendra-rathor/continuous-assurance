@@ -355,11 +355,13 @@ def test_required_validation_only_accepts_complete_selected_jobs(
     assert (result.returncode == 0) is accepted, result.stdout
 
 
-@pytest.mark.parametrize("changes,expected", [
-    ({}, True), ({"conclusion": "failure"}, False), ({"head_sha": "b" * 40}, False),
-    ({"head_branch": "feature"}, False), ({"event": "pull_request"}, False), ({"status": "queued"}, False),
+@pytest.mark.parametrize("changes,failed_reads,polls,expected", [
+    ({}, 0, 1, True), ({}, 1, 2, True), ({}, 20, 20, False),
+    ({"conclusion": "failure"}, 0, 1, False), ({"head_sha": "b" * 40}, 0, 1, False),
+    ({"head_branch": "feature"}, 0, 1, False), ({"event": "pull_request"}, 0, 1, False),
+    ({"status": "queued"}, 0, 20, False),
 ])
-def test_production_requires_main_push_validation_of_candidate_commit(tmp_path, changes, expected):
+def test_production_requires_main_push_validation_of_candidate_commit(tmp_path, changes, failed_reads, polls, expected):
     jobs = workflow("release-python-package.yml")["jobs"]
     steps = jobs["prepare"]["steps"]
     ci = next(step for step in steps if "validate-changes.yml" in step.get("run", ""))
@@ -370,18 +372,24 @@ def test_production_requires_main_push_validation_of_candidate_commit(tmp_path, 
     (tmp_path / "candidate/candidate.json").write_text(json.dumps({"source": {"revision": revision}}))
     run = {"head_sha": revision, "head_branch": "main", "event": "push",
            "status": "completed", "conclusion": "success", **changes}
-    (tmp_path / "gh").write_text('#!/bin/sh\necho "$@" >> calls\nprintf "%s\\n" "$RUNS"\n')
+    # A failed API call must never authorize an upload, even if it also wrote JSON.
+    (tmp_path / "gh").write_text("""#!/bin/sh
+echo "$@" >> calls
+echo "$RUNS"
+test "$(wc -l < calls)" -gt "$FAILED_READS"
+""")
     (tmp_path / "sleep").write_text("#!/bin/sh\nexit 0\n")
     for command in ("gh", "sleep"):
         (tmp_path / command).chmod(0o755)
     summary = tmp_path / "summary"
     result = subprocess.run(["bash", "-e", "-c", ci["run"]], cwd=tmp_path, capture_output=True, text=True, env={
         **os.environ, "PATH": str(tmp_path) + os.pathsep + os.environ["PATH"], "GITHUB_REPOSITORY": "owner/repo",
-        "RUNS": json.dumps({"workflow_runs": [run]}), "GITHUB_STEP_SUMMARY": str(summary),
+        "FAILED_READS": str(failed_reads), "RUNS": json.dumps({"workflow_runs": [run]}),
+        "GITHUB_STEP_SUMMARY": str(summary),
     })
-    assert set((tmp_path / "calls").read_text().splitlines()) == {
+    assert (tmp_path / "calls").read_text().splitlines() == [
         f"api repos/owner/repo/actions/workflows/validate-changes.yml/runs?branch=main&event=push&head_sha={revision}&per_page=1"
-    }
+    ] * polls
     if expected:
         assert result.returncode == 0 and revision in summary.read_text()
     else:

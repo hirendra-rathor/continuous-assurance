@@ -191,7 +191,10 @@ jobs:
           revision="$(jq -er '.source.revision' candidate/candidate.json)"
           endpoint="repos/$GITHUB_REPOSITORY/actions/workflows/validate-changes.yml/runs"
           for attempt in {1..20}; do
-            runs="$(gh api "$endpoint?branch=main&event=push&head_sha=$revision&per_page=1")"
+            if ! runs="$(gh api "$endpoint?branch=main&event=push&head_sha=$revision&per_page=1")"; then
+              sleep 30
+              continue
+            fi
             if jq -e --arg sha "$revision" '.workflow_runs[0] |
                 .head_sha == $sha and .head_branch == "main" and .event == "push" and
                 .status == "completed" and .conclusion == "success"' <<< "$runs" >/dev/null; then
@@ -279,14 +282,56 @@ jobs:
           print-hash: true
           attestations: false
 
+  verify-staged:
+    name: Check the TestPyPI installation before PyPI approval
+    needs: [select, prepare]
+    if: >-
+      ${{ !cancelled() && needs.prepare.result == 'success' &&
+          needs.select.outputs.promote == 'true' && needs.prepare.outputs.has-files == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      PACKAGE_INDEX: testpypi
+    steps: &verify-published-wheels
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          version: '0.11.16'
+          enable-cache: false
+          python-version: '3.11'
+      - name: Check all published hashes and install the Linux x64 wheel
+        env:
+          RELEASE_REQUEST: ${{ needs.prepare.outputs.request }}
+          PYTHONPATH: ${{ github.workspace }}/src
+        run: |
+          uv sync --locked --no-dev --no-install-project
+          .venv/bin/python -m tools.verify_python_release --index "$PACKAGE_INDEX" --output "$RUNNER_TEMP/release-check"
+      - name: Retain verification logs for diagnosis
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: release-check-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/release-check/*/*.log
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Report verification failure
+        if: failure()
+        run: |
+          echo "::error::The package was published to $PACKAGE_INDEX but verification failed."
+          echo "Verification failed on $PACKAGE_INDEX. Inspect the job logs before retrying this check." >> "$GITHUB_STEP_SUMMARY"
+
   publish-pypi:
     name: Publish the approved wheels to PyPI
-    needs: prepare
+    needs: [select, prepare, verify-staged]
     if: >-
       ${{ !cancelled() && needs.prepare.result == 'success' &&
           github.repository == 'hirendra-rathor/continuous-assurance' &&
           github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
-          needs.prepare.outputs.index == 'pypi' && needs.prepare.outputs.has-files == 'true' }}
+          needs.prepare.outputs.index == 'pypi' && needs.prepare.outputs.has-files == 'true' &&
+          ((needs.select.outputs.promote == 'true' && needs.verify-staged.result == 'success') ||
+           (needs.select.outputs.promote == '' && needs.verify-staged.result == 'skipped')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment:
@@ -317,36 +362,9 @@ jobs:
            needs.publish-pypi.result == 'success' || needs.publish-testpypi.result == 'success') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
-        with:
-          version: '0.11.16'
-          enable-cache: false
-          python-version: '3.11'
-      - name: Check all published hashes and install the Linux x64 wheel
-        env:
-          PACKAGE_INDEX: ${{ needs.prepare.outputs.index }}
-          RELEASE_REQUEST: ${{ needs.prepare.outputs.request }}
-          PYTHONPATH: ${{ github.workspace }}/src
-        run: |
-          uv sync --locked --no-dev --no-install-project
-          .venv/bin/python -m tools.verify_python_release --index "$PACKAGE_INDEX" --output "$RUNNER_TEMP/release-check"
-      - name: Retain verification logs for diagnosis
-        if: failure()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: release-check-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/release-check/*/*.log
-          if-no-files-found: ignore
-          retention-days: 7
-      - name: Report verification failure
-        if: failure()
-        run: |
-          echo '::error::The package was published but verification failed. Investigate the release before taking further action.'
-          echo 'The package was published. Verification failed. Inspect the job logs and rerun only the verification job.' >> "$GITHUB_STEP_SUMMARY"
+    env:
+      PACKAGE_INDEX: ${{ needs.prepare.outputs.index }}
+    steps: *verify-published-wheels
 
   reject-dispatch:
     name: Reject unsupported package release dispatch
