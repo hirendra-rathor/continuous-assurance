@@ -1,39 +1,24 @@
 # Corpus Compilation And Validation Criteria
 
-This design gives compiler implementers and reviewers explicit
-conditions for judging a graph projection. It distinguishes whether compilation
-finished, whether validation covered the requested scope, and whether that
-scope conforms.
-
-The conditions specialize the [compilation lifecycle](../../../../product/design/architecture-specification.md#compilation-and-validation-lifecycle),
-[integrity requirements](../../../../product/design/domain-specification.md#integrity-and-quality),
+Use the criteria below to distinguish complete projection, validation coverage
+and conformance under the [compilation lifecycle](../../../../product/design/architecture-specification.md#compilation-and-validation-lifecycle),
+[integrity requirements](../../../../product/design/domain-specification.md#integrity-and-quality)
 and [exchange interfaces](../../../../contracts/continuous-assurance/corpus-interfaces.md).
-Those contracts remain authoritative. The condition identifiers below support
-design review and test traceability; diagnostic codes identify particular
-failures and do not replace these conditions.
+Condition IDs support review and test traceability. Diagnostic codes identify
+individual failures.
 
 ## Scope And Responsibility
 
-A run has a declared scope: selected corpus commits or filesystem captures, corpus
-files, Semantic Area releases and their captured members, registry sources,
-selected layouts, and the executing software release. Completeness is relative
-to that scope. It does not claim that the corpus describes every behavior of
-the modeled system.
-The run must not narrow its scope after encountering an error to report success.
-
-The source loader selects commits or current corpus files, resolves area
-releases, and captures bytes. The Markdown front end emits documents, syntax facts, locations, and
-decoded declarations. The compiler consumes these upstream values, constructs
-registries and graph records, and resolves semantic identities. A convenience
-entry point may coordinate these components, but the graph-construction code
-does not acquire repositories, reread corpus files, or implement another parser.
-The integrity engine evaluates the applicable source and graph rules.
-
-Local tooling and filesystem corpus inputs retain their `source: local-files`
-provenance. A run may finish compilation using their captured bytes, but their
-version labels do not
-establish immutable production provenance. The [versioning rules](../../../../product/design/versioning-specification.md#digests-and-operator-facing-identity)
-govern that separate limitation.
+1. **Fix the scope.** Include selected commits or filesystem captures, corpus
+   files, area releases and members, registry sources, layouts and the running
+   software release. Never narrow scope after an error to report success.
+   Completeness concerns this selection alone.
+2. **Respect capture boundaries.** Even when one entry point coordinates
+   loading, parsing and compilation, graph construction must use supplied
+   facts without acquiring repositories, rereading files or reparsing.
+3. **Qualify provenance.** Retain `source: local-files` on local tooling
+   and filesystem inputs. A version label alone cannot establish
+   [immutable production provenance](../../../../product/design/versioning-specification.md#digests-and-operator-facing-identity).
 
 ## Projection Completeness
 

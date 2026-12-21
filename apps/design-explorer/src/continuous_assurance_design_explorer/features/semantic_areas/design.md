@@ -148,11 +148,10 @@ unchanged; distinct destinations remain available through browser Back.
 Switching area tabs preserves the definition's expanded fields and scroll
 position. A direct graph URL selects the same area and diagram after reload.
 
-`explanation_sources.py` captures files through `LocalFiles`, checks
-that area files stay inside their owner and shared files do not redirect to
-another path, and uses shared Markdown syntax facts for
-optional presentation metadata. `explanation_graphs.py` composes the existing
-Mermaid renderer and the shared article renderer with area-scoped reading links.
+Confine area files to their owner and reject redirection of shared files.
+Use shared Markdown syntax facts for optional metadata and the shared Mermaid
+and article renderers with area-scoped reading links.
+
 An article whose first heading has no display text uses its filename as the title.
 Images retain readable alt text and use the same area-scoped destination rules as
 links; an image inside a link supplies its alt text without resolving a separate
@@ -174,52 +173,28 @@ successfully; a failed mount hides the partial canvas and retries acquisition.
 
 ## Source and package boundaries
 
-The Design Explorer feature MUST NOT parse model prose or discover corpus instances.
-The shared `semantic_areas` service owns definition interpretation; the feature
-adapts its results for presentation.
-
-The packaged `semantic-sources.yaml` inventory lists
-qualified area IDs in the [shared Design Explorer navigation order](../../../../design/corpus-reading.md#model-and-perspective-navigation).
-
-The inventory does not supply labels, model paths, or semantic rules.
-The model context records its compact or detailed modeler package and revision.
-The running installation supplies definitions by default; `--modeler-root`
-supplies an explicit package under the [workspace compatibility requirements](../../../../design/workspace-snapshots.md#select-and-capture).
-The area catalog identifies the supplied package
-and its releases, independently of model validation. Missing or mismatched
-resources remain explicit. Corpus reading uses its recorded governing releases
-under the [source-selection rules](../../../../../../product/design/architecture-specification.md#corpus-source-loader).
-The inventory supplies navigation order for known IDs and does not restrict
-discovery. Area page routes use the discovered area set,
-so navigation preferences cannot expose an unselected area or hide a selected one.
-An unreadable manifest has catalog diagnostics but cannot establish an area
-identity for navigation. A discovered area with an unusable definition retains
-its card and diagnostics, with no source path inferred from its ID.
-`DesignExplorerConfig.definition_catalog` loads that set on first use
-and retains the catalog in that configuration. A catalog with an acquisition
-failure is retained with its diagnostics for the process lifetime; usable
-independent areas remain available. Tooling and area files must remain unchanged
-while Design Explorer runs. Restart Design Explorer after editing or repairing a definition
-or schema. Reloading the model does not refresh these definitions.
-
-`repository_sources` captures manifests and their members through `LocalFiles`.
-`source_markdown` supplies syntax facts. The shared `semantic_areas` readers
-assemble `ModelDefinition` with profile-backed `FieldDefinition` values and
-return `SemanticAreaDefinition` through `SemanticAreaCatalog`. The same assembly
-serves corpus validation and compilation. Local resources retain
-`repo:semantic-areas` and `source: local-files`; they do not inherit a corpus commit.
-
-The Design Explorer `definitions.py` adapter adds navigation links and availability.
-Its catalog presents lowercase Aspect and field names in sentence case, including
-nested fields and table columns. The shared definition exchange retains authored
-labels; display formatting leaves IDs, field names, and source locations intact.
-`graph.py` projects definitions into area, Facet-kind, and Aspect-kind nodes
-with dependency, permitted-ownership, and predicate-definition links.
-The graph carries kind structures once in node details. The browser uses those
-details to assemble the area definition shown in the inspector.
-`review_document.py` adapts that graph to the shared review transport. The
-browser's common definition renderer supplies the area page and inspector.
-The server does not import the former Concept Register parser.
+1. **Keep interpretation shared.** Use the same definition reader as validation
+   and compilation. The feature MUST NOT parse model prose or discover corpus
+   instances. Keep local definitions under `repo:semantic-areas` with
+   `source: local-files`, independent of corpus commits. Exclude the former
+   Concept Register parser from active imports.
+2. **Separate releases.** Apply the [workspace compatibility requirements](../../../../design/workspace-snapshots.md#select-and-capture)
+   to installed or explicitly supplied packages. Identify the supplied package
+   and releases in the catalog, independently of model validation. Report
+   missing or mismatched resources. For corpus reading use the [recorded governing releases](../../../../../../product/design/architecture-specification.md#corpus-source-loader).
+3. **Discover before ordering.** Use `semantic-sources.yaml` only for
+   [navigation order](../../../../design/corpus-reading.md#model-and-perspective-navigation).
+   Route every discovered area and no others. An unreadable manifest supplies
+   diagnostics but no identity. Keep a known area's card and diagnostics if
+   its definition fails. Never derive a path from its ID.
+4. **Keep definitions stable.** Retain the catalog from first use until
+   restart, including acquisition failures. Keep independent areas usable.
+   Hold tooling and area files fixed. Restart after repairs or edits to
+   definitions or schemas. Model Reload leaves the catalog unchanged.
+5. **Share presentation.** Apply [sentence case](../../../../design/corpus-reading.md#model-and-perspective-navigation)
+   even to nested fields and table columns. Preserve authored labels, IDs,
+   names and locations in the exchange. Carry each kind structure once in
+   node details and use the same renderer for the area page and inspector.
 
 ## Interfaces and failure behavior
 
@@ -260,19 +235,16 @@ navigation.
 
 ## Verification
 
-The shared-service tests check real maintained definitions, captured-source
-fidelity, nested field ordering, governing-version rejection, malformed
-explanations, and independent failures. Design Explorer integration tests check HTTP
-schemas, definition graph identities, availability, and exclusion of the old
-parser from active imports. Node tests cover visibility and focus.
-The Chrome smoke test covers row and keyboard selection, responsive definition
-layout, navigation in a new tab, field disclosure and expansion controls,
-diagnostic source locations, escaping, and graph controls with no corpus configured.
-Explanation tests cover directory discovery across all six maintained areas,
-missing metadata, unsafe paths and symlinks, retained input bytes, article
-anchors, and failure recovery. The browser scenario uses real explanation
-diagrams to verify shared-canvas interaction, source navigation and return,
-direct links, responsive layout, and retry after a rendering failure.
+Use the [component diagram](component-design.mmd) to locate the boundaries
+for these checks.
 
-The [component diagram](component-design.mmd) depicts the current implementation
-of these definition and presentation requirements.
+1. **Definitions.** Check real maintained definitions, captured bytes,
+   field order, version rejection and independent failures. Verify HTTP
+   schemas, graph identities, availability and parser isolation.
+2. **Navigation.** Test visibility and focus in Node. Run Chrome without a
+   corpus for keyboard and row selection, responsive disclosure, new tabs,
+   escaping, diagnostic locations and graph controls.
+3. **Explanations.** Cover discovery in all six areas, malformed or missing
+   metadata, unsafe paths, symlinks, anchors and retained bytes. Use real
+   diagrams in the browser for canvas interaction, source navigation, return,
+   direct links and recovery after rendering failure.

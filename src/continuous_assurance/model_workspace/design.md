@@ -1,11 +1,8 @@
 # Workspace Preparation
 
-Preparation implements the [selected model workspace contract](../../../contracts/continuous-assurance/model-workspace.md).
-The shared resolver supplies the calling source worktree and selected model
-directory. The combined first-group entry can register a new model after
-source admission. Operators and agent skills consume the returned paths.
-The operation consumes no enclosing corpus catalog. New-layout preparation reads
-available Git facts and distinguishes a directory outside Git from an unavailable Git inspection.
+Apply the [selected model workspace contract](../../../contracts/continuous-assurance/model-workspace.md)
+without an enclosing catalog. First-group creation may register a model after
+source admission. Distinguish a non-Git directory from a failed Git inspection.
 
 ## Preconditions And Result
 
@@ -14,26 +11,20 @@ modeler identity and optional package directory, and source Repository ID. The g
 the Repository title for the system unless the caller supplies a display title, and a canonical origin URL is retained when available. Reuse
 preserves existing labels and checks the supplied Repository locator and binding.
 
-Creation and association use the deterministic registry operations. Lookup
-returns the active selection or a diagnostic. A reader can associate an
-existing model by writing only to their private registry. Creating a model
-also requires write access to the destination. Preparation validates the selected
-package through the existing modeler resolver. It validates context
-syntax through the shared schema validator and checks the declared identities
-and Repository association before writing. New initialization writes source and context metadata
-using the installed default layout. Repeating preparation preserves the declared layout. Agent
-Tools selects the target commit at checked lifecycle entry.
-Package or layout conflicts require explicit operator correction or a rebuild
-in a separately selected workspace; preparation never rewrites old model data.
-
-The result conforms to the [preparation result schema](../../../contracts/continuous-assurance/schemas/workspace-preparation.schema.yaml).
-`ready` establishes setup readiness only. Paths identify this invocation under
-the stable-input assumption; callers must not treat saved output as a durable
-binding or an immutable source observation. `created` names additions relative
-to the model root, and is empty when matching preparation makes no changes.
-The transient result identifies the Repository, canonical repository path and
-relative scope. Saved source metadata omits the host path. Neither establishes a
-construction completion decision.
+1. **Select or create.** Follow [selection and preparation](../../../contracts/continuous-assurance/model-workspace.md#selection-and-preparation).
+   Association writes only to the private registry. Creation also requires
+   write access to the destination. Before writing, check the package with
+   the modeler resolver and the context with the shared schema validator.
+   Also verify the declared identities and Repository association.
+2. **Preserve existing layouts.** Initialize source and context metadata with
+   the installed default. Require explicit correction or a separate rebuild
+   for conflicts. Agent Tools selects the target commit at lifecycle entry.
+3. **Limit the result.** In the [preparation result](../../../contracts/continuous-assurance/schemas/workspace-preparation.schema.yaml),
+   `ready` means setup only. List additions in `created` relative to the model
+   root. Leave it empty on unchanged reuse. Repository identity, canonical
+   path and relative scope describe this invocation only. Omit host paths
+   from saved metadata.
+   Never infer a durable binding, immutable observation or completion.
 
 ## Validation And Preservation
 
@@ -72,17 +63,19 @@ filesystem sandbox. A known change requires a new preparation.
 
 ## Registered model reads
 
-An MCP session can read any model in the user's protected clone registry.
-`registered_binding` matches a main worktree to its registered common directory
-or its local `core.worktree` backlink,
-or finds a linked worktree through the common directory’s worktree records and
-verifies its reciprocal Git pointers. It checks every matching record so stale
-registry keys and worktree records cannot hide the current binding. Multiple
-verified registrations report `corpus.workspace-ambiguous` before model access.
-The binding records the clone ID, the
-selected model, and the filesystem identities of the directories used for capture.
-Its `current` check lets the session discard work after reassociation or directory
-replacement, including when the change occurs while compilation is running.
+Check all matching records in the user's [private registry](../../../contracts/continuous-assurance/model-workspace.md#clone-registry-and-private-state)
+so stale entries cannot hide a valid binding.
+
+1. **Main worktree.** Match the registered Git common directory to the
+   worktree's own `.git` directory or use a separate Git directory's local
+   `core.worktree` backlink, including for submodules.
+2. **Linked worktree.** Require the common directory's worktree record to
+   identify the root and the root's Git pointers to lead back to that
+   record and common directory.
+3. **Unique binding.** Skip stale candidates. Reject multiple verified
+   registrations with `corpus.workspace-ambiguous` before model access.
+   Retain the clone ID, selected model and directory identities to detect
+   reassociation or replacement even during compilation.
 
 ## Registry Transactions
 
@@ -120,29 +113,22 @@ rather than overwrite or delete it.
 
 ## Qualification
 
-Use real schemas, supplied modeler manifests, and disposable filesystem roots
-for the compact package. Cover a personal model in the CA home, a directory
-inside a shared repository, the root of a dedicated model repository, and
-explicit source/model directories outside Git. Use synthetic manifests for
-identity conflicts, and verify that the detailed reservation fails without substituting
-compact or writing setup content. Verify repeated preparation leaves
-bytes and modification times unchanged, preserves authored model and record
-files, and completes missing metadata. Cover every preparation rejection
-code and verify that preflight failures leave existing content unchanged.
-Inject inaccessible-path and write failures where host permissions cannot supply
-a reliable scenario. CLI qualification establishes argument handling, JSON
-results, exit status, and operation from a working directory outside the source.
-
-Exercise creation from both the main and a linked worktree, including removal
-of the originating feature worktree and independent registration of a second
-clone of the same remote. Compare the returned roots and registry entries.
-Exercise CI creation in an empty shared destination, then associate another
-clone with the result. Failed or competing registrations must preserve valid
-entries and authored payloads. Verify contention, release after process exit,
-retry after partial preparation, protected-state rejection, and identity
-agreement between Git-based and bounded discovery. A read from a different
-worktree must find the shared model while verifying receipts against the
-worktree actually checked.
+1. **Deployment.** Use real schemas, the compact manifest and disposable
+   roots for personal, shared, dedicated-repository and explicit non-Git
+   models. Check CLI arguments, JSON and exit status from outside the source.
+   Use synthetic identity conflicts. Selecting the detailed reservation must
+   neither substitute compact nor write files.
+2. **Preservation.** Compare bytes and modification times on reuse, including
+   authored content and records. Complete missing metadata. Cover every
+   rejection code and verify preflight leaves inputs intact. Inject unreliable
+   permission and write failures deterministically.
+3. **Clone identity.** Compare bounded and Git discovery, returned roots and
+   registry entries across main and linked worktrees, removal of the original
+   worktree and a second clone of the same remote. Check receipts against
+   the actual worktree. Create a model in an empty shared destination in CI and associate
+   another clone with the result.
+4. **Transactions.** Check protected state, contention, process exit and retry
+   after partial preparation. Preserve valid entries and payloads on failure.
 
 ## Recorded Source Boundary
 

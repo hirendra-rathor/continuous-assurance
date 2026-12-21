@@ -1,40 +1,28 @@
 # Captured Corpus Navigation And Reading
 
-The reader lets a person choose a Perspective, find a Facet within a Facet Kind,
-and read its Aspects with qualifications, evidence, and source locations. Facet
-Kinds organize navigation and may contain several Facets. The selected
-Perspective identifies the modeled system and governing Semantic Area release. Captured current-file inputs and local tooling
-inputs remain distinct from any modeled source revision.
-
 ## Interfaces And Ownership
 
-The [component diagram](corpus-reading.mmd) follows one request from the browser
-to the retained capture. The application composes shared services; it neither
-parses declarations nor compiles another graph.
+Serve transient pages from the [retained snapshot](workspace-snapshots.md).
+Use the shared graph and lens exchanges without parsing declarations,
+recompiling or publishing pages into the corpus. The [reader](corpus-reading.mmd)
+MUST meet these constraints.
 
-Reader construction follows the [snapshot loading requirements](workspace-snapshots.md).
-The reader consumes the shared graph and lens exchanges and adds a transient
-page envelope with publication context, navigation, article outlines, diagram
-results, and presentation diagnostics. Page objects are not published into the
-corpus. The application MUST satisfy these additional constraints:
-
-- Reading queries use a 50,000-work budget and decode captured UTF-8 only after
-  joining byte pages. Display text is limited to 4 MiB per file.
-- HTTP responses pass both the OpenAPI envelope and the complete
-  [reading schema](../../../contracts/continuous-assurance/schemas/design-explorer-reading.schema.yaml).
-  Connection and evidence records reuse the shared graph schemas.
-- Lens catalog and evaluation queries use the reader's public Graph Access
-  instance and the same work bound as general connections.
-- Presentation owns Markdown formatting and the HTML allowlist. The shared
-  [Mermaid renderer](../../../src/continuous_assurance/_tools/visualizers/mermaid/design.md)
-  sanitizes captured diagrams without deriving graph claims.
-
-The reader reuses `GraphAccess.describe()` for compact repository and area
-provenance. Page context never reattaches build file inventories. Navigation and
-map discovery use summary nodes, retaining authored headings and source locations
-for labels, ordering, and anchors. Facet pages request `detail="full"` through
-paginated containment to retrieve Aspect evidence without a lookup per Aspect.
-The system status view continues to expose the associated build report.
+1. **Bound reads.** Allow 50,000 work units per reading query and 4 MiB of
+   display text per file. Join byte pages before decoding UTF-8. Use the
+   reader's public Graph Access instance and the general connection work
+   bound for lens catalogs and evaluations.
+2. **Validate responses.** Check the OpenAPI envelope and the complete
+   [reading schema](../../../contracts/continuous-assurance/schemas/design-explorer-reading.schema.yaml).
+   Reuse graph schemas for connections and evidence.
+3. **Keep context compact.** Include repository and area provenance without
+   file inventories. Distinguish captured local files and tooling from the
+   modeled source revision. Keep the build report in system status.
+   Use summaries with authored headings and locations for navigation and
+   map discovery. Fetch full Aspect evidence through paged containment
+   without individual lookups.
+4. **Render safely.** Presentation owns Markdown formatting and the HTML
+   allowlist. Use the [shared Mermaid renderer](../../../src/continuous_assurance/_tools/visualizers/mermaid/design.md)
+   without deriving graph claims from diagrams.
 
 ## Reading And Navigation
 
@@ -259,22 +247,13 @@ Reading pages retain the response’s completeness and diagnostic evidence, but
 explain unavailable related information without implying that they display
 connection counts. Lens-specific warnings appear only on connected pages;
 optional API lens decoration remains available for existing consumers.
-The shared lens service
-captures the [reviewed question policy](../../../contracts/continuous-assurance/lenses.yaml)
-and predicate registry once per reader. It discovers owned units through Graph
-Access and tests registered endpoint constraints. New Perspective, Facet, and
-Aspect instances appear after Reload without an application inventory change;
-a new predicate meaning requires a reviewed question binding.
-
-This release binds dependency, dependent, and impact questions to the universal
-`depends-on` relation. Realization follows
-`subsystem-design:contributes-to-required-capability`; “What tests target this?”
-follows `verification:targets-for-testing`. These retain bounded contributions
-and intended test targets without asserting complete realization, actual checking,
-or successful verification. The existing `what-verifies-this` lens identifier
-remains stable for reader links.
-The compact modeler has no motivation predicate, so the default policy does not
-offer a “Why is this here?” question.
+Capture the [question policy](../../../contracts/continuous-assurance/lenses.yaml)
+and predicate registry once per reader. Use Graph Access ownership and registered
+endpoints so Reload finds new instances without inventory edits. Require reviewed
+bindings for new predicate meanings. Preserve `what-verifies-this` links and
+distinguish intended test targets from actual checks or success, and bounded
+contributions from complete realization. Offer no motivation question without
+a supporting predicate.
 
 ### Request Validation
 
@@ -342,45 +321,34 @@ model’s overview.
 
 ## Snapshot Lifecycle And Verification
 
-The reader locks only handle and cache updates. Requests for the same uncached
-page share a future; composition and Mermaid rendering run outside the lock, so
-cached and unrelated pages remain responsive. The reader retains the 32 most
-recently used pages and uses Graph Access's separate query cache. Page eviction
-does not invalidate issued handles. A failed page computation releases its
-waiters and permits retry. Mermaid caches successful SVG by captured source,
-installed tools and excluded content roots. The reader caches successful diagram
-pages so a failed render can be retried in the active snapshot.
-Readers and page handles MUST follow the runtime's
-[snapshot lifetime](../../../src/continuous_assurance/corpus_runtime/design/snapshot-replacement.md#accept-or-reject-the-replacement):
-retain readers while their snapshot remains active and retire them with that
-snapshot. A stale browser link returns to the
-active model’s overview with an explanation, where the user can enter its current Perspectives.
+1. **Share work.** Lock only handle and cache updates. Share concurrent work
+   on the same uncached page. Compose pages and render Mermaid outside the
+   lock so unrelated and cached reads can proceed. Release waiters on failure
+   and allow retries, including failed renders.
+2. **Bound retention.** Keep the 32 most recently used pages separately from
+   the Graph Access query cache. Cache successful diagrams by captured
+   source, installed tools and excluded content roots. Eviction leaves handles valid.
+3. **Retire with the snapshot.** Readers and handles MUST follow the
+   [snapshot lifetime](../../../src/continuous_assurance/corpus_runtime/design/snapshot-replacement.md#accept-or-reject-the-replacement).
+   Explain stale links on return to the active overview.
 
-Verify the following reader behavior using disposable workspaces, the real
-compiler and policies. Graph Access integration owns document pagination,
-work limits and capture fidelity.
+Follow the [verification instructions](../AGENTS.md#verification). Use
+disposable workspaces with the real compiler and policies. Graph Access
+integration owns document pagination, work limits and capture fidelity.
 
-1. **Faithful reading.** Check response schemas, multiple Facets, authored
-   order, H6 sections, typed and qualified references, current file content,
-   evidence, unsafe navigation and renderer failures.
-2. **Connected views.** Exercise every [lens question](../../../contracts/continuous-assurance/lenses.yaml),
-   including availability, authored direction, qualifications, generic references,
-   derived support and provenance. Use the reconciled Compact fixture to follow
-   incoming claims to canonical articles, Aspects and distinct evidence records
-   on each support page. Check rejected options, continuations and policy isolation.
-   Simulate unavailable query scopes separately because recorded admission
-   requires a complete passing model.
-3. **Concurrent reading.** Control page construction, interrupts, eviction and
-   snapshot retirement to verify shared work, cache reuse and responsive
-   status and page reads.
-4. **Reload and recovery.** Exercise local model edits without letting the
-   reader write to the workspace. After a rejected context or model change,
-   preserve active handles, connections, source and validation metadata.
-   A successful Reload exposes newly added connections. For a stale source
-   revision, show the reason and recommend an update. Distinguish a recorded
-   pass from current graph preparation.
-5. **Browser navigation.** Use the HTTP server, Chrome and Mermaid to verify
-   keyboard navigation across tabs, fragments, isolated diagrams, saved
-   question URLs, support and source disclosures, Aspect and reference links,
-   paging retries, mobile layout, return to origin, stale links and Reload
-   recovery.
+1. **Reading.** Check schemas, multiple Facets, authored order through H6,
+   typed and qualified references, current content and evidence. Reject unsafe
+   navigation. Exercise renderer failures.
+2. **Evidence.** Use the reconciled Compact fixture to follow incoming claims
+   through canonical articles and Aspects to distinct evidence on every
+   support page. Simulate unavailable scopes separately because recorded
+   admission requires a complete passing model. Check rejected options,
+   continuations and policy isolation for connected views.
+3. **Concurrency.** Control construction, interrupts, eviction and retirement.
+   Check shared work, retry and responsive status and page reads.
+4. **Recovery.** Exercise local edits, stale revisions, rejected context and
+   model replacements, and new connections after successful Reload. Check the
+   distinction between a recorded pass and current preparation.
+5. **Browser.** Use HTTP, Chrome and Mermaid for keyboard access, saved links,
+   fragments, isolated diagrams, evidence disclosure, paging retries, mobile
+   navigation, return to origin and stale links.

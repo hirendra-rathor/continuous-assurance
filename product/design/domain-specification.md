@@ -96,45 +96,29 @@ defines the release and compatibility rules.
 
 ## Selected Models And Evidence
 
-A clone association connects one user's local Git clone to one compact or
-detailed model. Its main and linked worktrees share the selection. Independent
-clones of the same Repository can select different models, and multiple users
-can select their own checkout of the same published model. The association
-authorizes assistants connected to that user’s Corpus MCP Server to read the
-selected model from any chat. The model itself identifies the
-Modeled System, its source Repository and evidence, its modeler, and its
-Perspectives. Those declarations travel with a model shared with another user.
-
-Authors and readers can use the current files of a personal or shared model
-before publication. Selecting the model from a worktree establishes neither
-that the model describes that worktree's current files nor that it passed
-validation there. Those conclusions require evidence for the source and model
-actually examined. A source directory outside Git can also be modeled and
-inspected with an explicitly selected model directory. It has no clone
-association and cannot establish a committed maintenance baseline.
-
-The [source authority boundary](../product-requirements.md#initial-source-and-authority-boundary)
-governs file eligibility, committed-source invocation checks, and the stable-input
-assumption. The uncommitted model and its committed source are distinct inputs.
-Source References
-MUST distinguish observations of local files from immutable evidence. Recording
-a repository commit alongside local observations does not make those files the
-contents of that commit. Consumers retain this limitation when interpreting
-support or following an evidence locator after files have changed.
-
-A maintenance baseline identifies the last successfully completed model result
-and its verified source commit for the same scope and governing releases.
-Maintenance advances it only when the semantic update, consistency work,
-validation, and source-boundary checks complete successfully. Independent review
-and Human acceptance remain separate judgments, not conditions for advancing
-that baseline. Missing baseline evidence prevents maintenance; it does not
-authorize interpreting older observations as committed evidence.
-
-Contract conformance, semantic acceptance, and operator publication are separate
-results. A local model can be inspected and independently reviewed before
-publication. A failed check or unresolved claim remains visible regardless of
-the storage arrangement. Operators retain authority over catalog organization,
-corpus acquisition, source-to-corpus branch selection, Git history, and publication.
+1. **Selection.** A [clone association](../product-requirements.md#selected-model-workspace)
+   selects one user's compact or detailed model across worktrees. The model
+   carries its Modeled System, source Repository, evidence, modeler and
+   Perspective declarations when shared with others.
+2. **Applicability.** Authors and readers may use current personal or shared
+   files before publication. Selection alone proves neither correspondence
+   to the current worktree nor validation there. Both require evidence for
+   the source and model examined. Outside Git, allow modeling and inspection
+   with an explicit model directory, without a clone association or committed
+   maintenance baseline.
+3. **Evidence.** Apply the [source authority boundary](../product-requirements.md#initial-source-and-authority-boundary)
+   for file eligibility, invocation checks and input stability. Source References
+   MUST distinguish local observations from immutable evidence. A recorded
+   commit cannot make local observations immutable. Preserve that qualification
+   when following locators after edits. A model can be uncommitted even when
+   its source is committed.
+4. **Baseline.** Bind the last successfully completed result to its verified
+   source commit, scope and governing releases. Apply the [maintenance rules](../product-requirements.md#construction-and-maintenance-modes).
+   Never promote older observations to committed evidence to fill a gap.
+5. **Publication.** Keep conformance, semantic acceptance and publication
+   separate. Allow independent review before publication. Preserve failures
+   and unresolved claims regardless of storage. Operators control catalog
+   organization, acquisition, branch selection, Git history and publication.
 
 ## Semantic Organization
 

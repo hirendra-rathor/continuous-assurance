@@ -56,91 +56,60 @@ one model root and one source repository. To inspect another model, open it sepa
 
 ## Semantic Area Release Supply
 
-For a [layout that requires a package reference](modeler-package.md#corpus-context-reference),
-the model context selects a modeler identity and revision. The loader resolves `modelers/<id>/`
-beside the tooling
-resources, or the caller's explicit `modeler_root`. Its manifest must match the
-modeler identity. Revision equality is required by default; an Explorer reading
-selection may set `require_modeler_revision=False` under the
-[versioning rule](../../product/design/versioning-specification.md#modeler-reference-in-corpus-context).
-That selection still requires matching area releases and supported layouts.
-`inputs.modeler` records the resolved reference and captured manifest binding.
-`inputs.contexts[].modeler` preserves the authored reference. Package
-manifests use the local origin `repo:modeler`; their paths are relative to the
-selected package. Absolute installation paths remain caller configuration.
-
-The selected package supplies its contained `semantic-areas/` directory.
-For a supported layout whose context schema forbids `modeler`, callers supply one complete area directory
-through `area_root`. A missing required package reference is an error. A combined load uses one
-source for its areas and checks dependencies within that
-set. Each area is an immediate child directory with a `manifest.yaml`. Absolute roots remain
-caller configuration and do
-not enter serialized input records.
-
-The loader visits every package, captures its manifest, and derives the area
-identity, release, and layout. It captures each declared model, profile,
-template, policy, and policy test under that layout. Manifest identities do not
-derive from directory names. Dependencies must resolve within the supplied
-set, satisfy their declared ranges, and form a DAG. Duplicate identities,
-missing dependencies, unsupported layouts, and unavailable members produce
-attributable diagnostics. The engine checks corpus conformance against this
-set; it does not substitute releases or search for another combination.
-Combined-load layout scope follows the [Versioning Specification](../../product/design/versioning-specification.md#source-layout-contract-versions).
-
-Captured input records retain each area's identity, release, layout version,
-manifest binding, and member bindings. Area files use the local origin
-`repo:semantic-areas`, with paths relative to the supplied directory. This
-origin always records `source: local-files`; neither a checkout commit nor
-deployment details are captured. The same rule applies to repository execution
-and distributed packages. Software schemas and shared policy libraries retain
-`repo:tooling`, and corpus provenance remains independently committed or local.
-
-Source loaders own acquisition. Structural reading and semantic interpretation
-consume captured bytes without rereading area files. Callers keep local files
-unchanged during capture and invoke a new load after edits. Invalid areas block
-their dependents while independently usable areas and diagnostics remain
-available. Area supply requires no Git metadata, release registry, automatic
-download, or extra configuration file.
+1. **Select one supply.** For [package-based layouts](modeler-package.md#corpus-context-reference),
+   require the context's modeler identity and revision. Resolve
+   `modelers/<id>/` beside tooling or use the explicit `modeler_root`.
+   Use only its `semantic-areas/` set. For layouts forbidding `modeler`,
+   supply one complete `area_root`. Keep absolute paths in caller configuration.
+2. **Check compatibility.** Require the same modeler and revision by default.
+   Explorer may set `require_modeler_revision=False` only under the
+   [reading compatibility rule](../../product/design/versioning-specification.md#modeler-reference-in-corpus-context).
+   Preserve the supplied reference and captured manifest in `inputs.modeler`
+   and the recorded reference in `inputs.contexts[].modeler`.
+3. **Capture every area.** Read `manifest.yaml` in each immediate area
+   directory. Use its identity, release and layout, independently of the
+   directory name. Capture the declared model, profile, templates, policies
+   and policy tests. Retain manifest and member bindings. Apply the
+   [combined layout rules](../../product/design/versioning-specification.md#source-layout-contract-versions).
+4. **Resolve within the set.** Require an acyclic dependency graph with all
+   targets present and in range. Diagnose duplicates, missing dependencies,
+   unsupported layouts and unavailable members at their sources. Block invalid
+   areas and dependents while retaining independent results. Never search
+   for substitutes or require Git, a release registry, downloads or extra config.
+5. **Preserve provenance.** Bind package manifests to `repo:modeler` and area
+   files to `repo:semantic-areas` using paths relative to their respective
+   roots. Record area inputs as `source: local-files` in checkouts and
+   distributions, without deployment or commit details. Keep schemas and
+   shared libraries under `repo:tooling` and corpus provenance separate.
+   Only loaders acquire files. Hold inputs stable during capture, read
+   structure and meaning from those bytes and reload after edits.
 
 ## Semantic Area Definition Exchange
 
-**Current implementation:** `semantic-area-definitions.schema.yaml` describes
-reusable area definitions
-without requiring a corpus. `SemanticAreaCatalog.load(area_root, tooling_root=...)`
-captures every local area manifest and its declared members through
-`repository_sources`. The same model and profile readers supply corpus decoding,
-registry compilation, and this definition service.
+The [definition exchange](schemas/semantic-area-definitions.schema.yaml)
+describes reusable meanings independently of corpus instances and revisions.
+Use the same model and profile interpretation for the catalog, decoding
+and compilation. A permitted relationship asserts no instance Claim.
 
-A catalog lists usable `SemanticAreaDefinition` values with area identities,
-versions, dependencies, purpose, competency questions, Facet and Aspect kinds,
-predicate constraints, nested field structures, and captured source explanations.
-Ordered arrays preserve model inventories, profile headings, and table columns.
-Every kind and field retains its source location. These definitions constrain
-possible instance knowledge; a kind relationship does not assert an instance
-Relationship Claim.
-
-`resolve(area_id, version=...)` returns the requested captured release or
-located diagnostics. It never substitutes another release. Corpus preparation
-supplies normalized documents and cached model resolutions to
-`SemanticAreaCatalog.from_prepared`. The resulting definition exchange is retained
-in the consumer snapshot. `resolve_definition` selects its governing release
-without parsing or resolving definitions again. Standalone exploration
-captures the local area set once per catalog. Design Explorer retains that catalog in its
-configuration and retries acquisition failures on later requests. Area and
-tooling files must remain unchanged during the process; restart after editing them.
-
-This exchange records only `repo:semantic-areas` resources with `source: local-files`.
-Corpus revisions and system instances do not enter this boundary. Invalid areas
-and their dependents are unavailable, while independently usable definitions
-remain listed. `complete: false` and diagnostics preserve that distinction.
-Selecting one area narrows the returned definitions, while `inputs`, diagnostics,
-and completeness continue to describe the full captured catalog. This keeps an
-archived exchange from claiming complete validation of a declared but unusable
-input. Python consumers that need only one area's availability use `resolve`;
-`definition_data` serializes that result without copying the intermediate model,
-and `describe` supplies lightweight navigation metadata.
-The service aggregates independent acquisition and definition faults, stopping
-profile binding when its model or value-set prerequisite is unusable.
+1. **Retain authored structure.** Include area identities, releases,
+   dependencies, purpose, competency questions, Facet and Aspect kinds,
+   predicate constraints, nested fields and captured explanations. Preserve
+   inventory, heading and column order and the location of each kind and field.
+2. **Select by release.** `resolve(area_id, version=...)` returns the requested
+   captured release or located diagnostics. Never substitute another release.
+   Reuse prepared documents and resolutions in the consumer snapshot.
+   `resolve_definition` must not reparse or resolve the definitions again.
+3. **Report catalog coverage.** Capture only `repo:semantic-areas` local files.
+   Aggregate independent acquisition and definition faults. Stop profile
+   binding on unusable models or value sets. List usable definitions beside
+   diagnostics and `complete: false` when others are unavailable. Selecting
+   one area narrows definitions only. Keep inputs, diagnostics and completeness
+   for the full catalog. Use `resolve` for individual availability,
+   `definition_data` for serialization without copying the intermediate model
+   and `describe` for navigation metadata.
+4. **Keep one standalone capture.** Hold area and tooling files stable.
+   A catalog returned with acquisition diagnostics still represents that
+   capture. Restart Design Explorer after repairing or editing definitions.
 
 ## Captured Snapshot Exchange
 
@@ -180,28 +149,20 @@ immutable revision identity.
 
 ### Captured Context And Reading
 
-`inputs.contexts` records the schema-valid context's source binding and declared Perspectives. It retains
-unavailable members and their governing area releases.
-Compilation, validation, rebuilding, and snapshot qualification preserve these
-values. Snapshot qualification compares them with the retained context bytes
-and checks member metadata against retained Perspective nodes; it does not
-consult Git history or establish publication acceptance.
-
-`content_locations` maps Facet and Aspect identities to captured source locations
-for reading. Preparation records a Facet's complete file and each Aspect's H2
-through the start of the next document-level H2, or EOF for the final section.
-It reuses the structural decoder's section boundaries, which exclude headings
-inside code, quotes, and lists. Nested headings and all intervening whitespace
-remain in the extent. A following Relationships section is outside the Aspect.
-The graph's declaration locations retain their narrower diagnostic and navigation
-meaning. The index contains locations, not copies of each identity's text.
-Snapshot qualification checks identity coverage, source bindings, coordinates,
-whole-file Facet bounds, and Aspect boundaries against retained declarations and
-syntax. Heading facts retain `document_level`, so qualification requires each
-Aspect to end at the next document-level H2 or EOF without accepting a quoted or
-list-nested heading. It indexes section ends once per document and shares the
-captured text's coordinate index with other source-location checks. These
-consistency checks do not parse Markdown again.
+1. **Preserve membership.** Across compilation, validation, rebuilds and
+   qualification, retain the schema-valid context binding and all declared
+   Perspectives, including unavailable members and governing releases.
+   Compare `inputs.contexts` with retained bytes and Perspective nodes.
+   Do not infer publication acceptance or consult Git history.
+2. **Bound reading extents.** Map identities to `content_locations` without
+   copying text. Use the whole file for each Facet. An Aspect runs from its
+   H2 up to the next document-level H2 or EOF. Include nested headings and
+   intervening whitespace. Exclude a following Relationships section. Keep
+   narrower declaration locations for navigation and diagnostics.
+3. **Qualify without reparsing.** Check identity coverage, source bindings,
+   coordinates and extents against retained declarations and syntax. Use
+   `document_level` to exclude headings inside code, quotes and lists.
+   Index section ends once per document and share captured coordinate indexes.
 
 ### Qualification And Evidence
 
@@ -1587,36 +1548,23 @@ mechanism. The executing release, selected layouts and area releases, repository
 snapshots, and consumed paths determine reproducibility for committed inputs.
 Local resources have no immutable replay identity.
 
-The shared [test suite](../../tests/README.md) marks contract checks with
-`pytest.mark.contract`. These tests exercise accepted and rejected payloads, compare the example document structures with
-the authoring templates, and validate populated manifest templates. Illustrative
-area packages and source and graph expectations are test data; corpus authors
-need not read them to apply these interfaces. Compiler and engine tests use
-these boundaries to compare actual outputs as those components are implemented.
-The bounded `project_value_sets` implementation consumes one parsed model
-document from the source-fact envelope (`source-facts#/$defs/document`) and
-produces registry records or diagnostics. Diagnostic pointers are relative to
-that document; locations identify its source file. The caller establishes
-parsing completeness. This function does not parse Markdown, construct the rest
-of the graph, or establish complete validation.
-Its focused contract tests retain bounded heading/table fixtures. Integration
-checks also supply the production `corpus_markdown` front end's output to
-registry projection and an existing Rego source policy.
-
-The implemented `check` command uses the shared source loader, Markdown
-front end, and declaration decoder. It checks universal source structure and
-declaration shape, with partial coverage and no completed whole phase: Semantic
-Area source policies, compilation, and graph checks are not run by this command.
-The [authoring guide](../../docs/authoring-checks.md) describes corpus and area
-selection and result handling.
-
-The bounded `validate_facet_files` check consumes graph facts and their source
-locations. It checks unique node identities, Perspective and Facet ownership,
-identity and kind scopes, one Facet per facet file, and Aspect co-location. It
-aggregates independent faults, stops owner-dependent checks for unavailable or
-ambiguous owners, and stops all layout checks on an unusable graph envelope.
-A successful result covers only those rules; source parsing, kind registration,
-and complete corpus validation remain separate responsibilities.
+1. **Contract fixtures.** Follow the [test suite conventions](../../tests/README.md).
+   Check accepted and rejected payloads, examples against authoring templates
+   and populated manifests. Use independent graph and source expectations.
+2. **Value sets.** `project_value_sets` consumes one parsed
+   `source-facts#/$defs/document` and returns registry records or diagnostics
+   with document-relative pointers and source locations. Callers establish
+   parse completeness. Test with bounded headings and tables and with real
+   front-end output passed to registry projection and a Rego source policy.
+3. **Authoring checks.** The [check command](../../docs/authoring-checks.md)
+   covers universal source structure and declaration shape only. Report
+   partial coverage with no completed phase. Exclude area policies, compilation
+   and graph checks.
+4. **Facet files.** `validate_facet_files` checks located graph facts for
+   unique node identities, ownership, identity and kind scopes, one Facet
+   per file and Aspect co-location. Aggregate independent faults. Skip checks
+   requiring missing or ambiguous owners. Stop all layout checks on an unusable
+   envelope. Success establishes neither parsing, registration nor full validation.
 
 ### Integrated Validation Qualification
 

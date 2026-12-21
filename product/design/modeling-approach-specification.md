@@ -18,66 +18,44 @@ separate engineering work.
 
 ## Compact Modeling And Future Detailed Modeling
 
-The available compact modeler fulfills the [compact modeling outcome](../product-requirements.md#compact-and-detailed-modeling)
-through its own methodology, Semantic Areas, workflows, and qualification.
-Detailed modeling remains a [future direction](../../modelers/detailed/README.md);
-this release defines no detailed execution method or completion obligations.
+Follow the [compact modeling boundary](../product-requirements.md#compact-and-detailed-modeling)
+and [minimum detail criteria](../product-requirements.md#consumers-and-minimum-sufficient-detail).
+[Detailed modeling](../../modelers/detailed/README.md) has no execution method
+or completion contract yet.
 
-Compact discovery establishes the source inventory and required subject scope,
-then examines enough source to identify recognizable subjects and all applicable
-relationships within that scope. Brief purpose, responsibility, shape, and
-source correspondence accounts let Humans navigate the graph without an
-Assistant supplying missing connections. Capability-led exploration follows
-behavior to discover those subjects and edges; deeper tracing resolves specific
-identity or relationship questions. A later Assistant interprets implementation
-details and selects suitable capability variants for the Human’s current task.
-Evidence and conditions necessary for retained meanings or connections remain
-mandatory. Construction does not prepare navigation entry points or inventory
-possible limits for future investigations. Reconciliation and review assess
-those claims and the declared examination scope.
-
-For Verification, apply the compact test-navigation boundary in the
-[product requirements](../product-requirements.md#compact-and-detailed-modeling).
-Discover test kinds and intended targets from declarations, scenarios, setup,
-and invocations; retain source locations without analyzing assertions. Complete
-the supported target relationships within that boundary. A later investigation
-can assess whether the tests actually check the desired behavior.
-
-Compact construction uses the Perspective groups State and Subsystem,
-Architecture, Domain, and Verification. One invocation constructs
-one selected group; State and Subsystem can stand alone. Later groups synthesize
-from completed prerequisite results and inspect source where those results do
-not answer their questions. Consistent terminology may support future expansion
-to detailed modeling, but no conversion procedure or transfer of acceptance is defined.
+1. **Discover subjects and relationships.** Establish the source inventory
+   and required scope. Follow capabilities through source to identify subjects
+   and all applicable connections. Trace deeper to settle specific identity
+   or relationship questions. Preserve evidence and conditions. Leave variant
+   selection and further implementation analysis to the investigating Assistant.
+   Do not catalog possible limits of future investigations.
+   Reconcile and review the retained claims and declared examination scope.
+2. **Apply the Verification boundary.** Complete supported target relationships
+   from test intent. Leave assertion analysis to a later investigation.
+3. **Construct one selected group per invocation.** State and Subsystem
+   can stand alone. Architecture, Domain and Verification synthesize completed
+   prerequisites and inspect source for unanswered questions. Shared terms
+   imply no conversion or transfer of acceptance to detailed modeling.
 
 ## Invocation And Prepared Inputs
 
-Construction, reconciliation, maintenance, and semantic model review are agentic operations
-invoked through skills in Codex or Anthropic Claude app and CLI environments.
-The same modeling procedure and explicit inputs apply to interactive app use
-and invocation through an agent CLI. Deterministic prerequisite scripts prepare
-the source and selected model roots before construction or reconciliation.
-Skills check that preparation is usable and may reuse existing deterministic
-inspection and validation tools; scripts do not interpret evidence or launch
-modeling. No generation CLI wrapper is part of this delivery.
+Use the [coordinated modeling entry point](../product-requirements.md#coordinated-modeling)
+in Codex or Anthropic Claude. Interactive apps and agent CLIs share the same
+procedure and explicit inputs.
 
-The installed `design-graph` skill coordinates preparation and delegates
-one construction group, reconciliation, or maintenance operation per worker.
-Workers read the operation instructions bundled with that installation and
-follow the selected modeler's prerequisites. The coordinator retains scope,
-outcomes, and completion records. An explicit independent-review request
-uses the same entry point and a separate reviewer context.
-
-The coordinator passes the caller's worktree and any explicitly selected model
-destination to the deterministic CLI. Workers use its returned source and
-model roots under the
-[architecture's write boundary](architecture-specification.md#authority-and-write-boundaries).
-The [source authority boundary](../product-requirements.md#initial-source-and-authority-boundary)
-permits modeling from a source directory under the caller's stability assurance.
-The CLI observes Git at each group entry and at reconciliation entry and finish.
-A complete model at a verified clean commit can support Git maintenance. Catalog discovery, corpus acquisition, Git
-administration, and publication remain operator work. The skill produces model
-artifacts and applicable records without performing those operations.
+1. **Prepare.** The installed `design-graph` coordinator passes the caller's
+   worktree and any selected destination to the deterministic CLI. Verify
+   preparation before construction or reconciliation. Workers use the returned
+   roots under the [write boundary](architecture-specification.md#authority-and-write-boundaries)
+   and [source checks](../product-requirements.md#initial-source-and-authority-boundary).
+2. **Delegate.** Assign one construction group, reconciliation or maintenance
+   operation per worker. Workers follow the installed instructions and modeler
+   prerequisites. The coordinator retains scope, outcomes and completion
+   records. Use a separate reviewer context for explicit independent review.
+3. **Respect roles.** Scripts may inspect and validate inputs. They neither
+   interpret evidence nor launch modeling. There is no generation CLI wrapper.
+   Leave catalog discovery, acquisition, Git administration and publication
+   to the operator.
 
 ## Operator Modes And Reuse Across Systems
 
@@ -335,17 +313,13 @@ terminal outcome mapping.
 
 ### Independent Review
 
-Apply the shared [independent-review
-contract](../../modelers/shared/system-model-completion.md#independent-review).
-Compact modeling completes construction and reconciliation after deterministic checks
-and bounded author self-review. One final independent review then assesses the
-reconciled candidate across its declared acceptance scope, including unchanged
-claims and coverage evidence. Later groups may consume author-complete
-prerequisites without a separate independent review at each group boundary.
-Maintenance instead completes after its required semantic work, consistency,
-deterministic validation, and clean source-boundary checks. It advances the
-trusted baseline without independent review or Human acceptance; a separately
-requested review does not become an implicit maintenance prerequisite.
+1. **Fresh construction.** Complete deterministic checks and bounded
+   author self-review. Later groups may consume author-complete prerequisites.
+   Require one final [independent review](../../modelers/shared/system-model-completion.md#independent-review)
+   of the reconciled scope, including unchanged claims and coverage evidence.
+   Follow the same contract for exceptions and re-review after repairs.
+2. **Maintenance.** Follow the [baseline advancement rules](../product-requirements.md#construction-and-maintenance-modes).
+   A separately requested review adds no prerequisite to maintenance.
 
 ## Canonical References And Terminology
 
@@ -399,37 +373,25 @@ returns for reconsideration under the Domain Specification.
 
 ## Completion, Maintenance, And Learning
 
-Evaluate reconstruction against the shared
-[completion contract](../../modelers/shared/system-model-completion.md)
-for the selected modeler and declared scope.
-
-Modeling produces a candidate and its review basis. Publication follows the
-[Authoring And Publication
-Lifecycle](architecture-specification.md#authoring-and-publication-lifecycle),
-including the operator's contract and integrity obligations for publishing
-exploratory results. Finishing a modeling pass, committing a draft, or obtaining
-a complete graph projection does not independently publish the Corpus.
-
-Established maintenance reuses the selected modeler's local methods and coverage
-obligations over the affected scope. It distinguishes retained knowledge, direct
-evidence consumers, dependent candidates, and new implementation, including
-additions inside existing files. File matches guide investigation; an unmatched
-file does not prove no impact. Incomplete locators, lookup coverage, history, or
-dependency information require explicit widening. Source changes ordinarily
-change the system-specific model. A finding that reveals missing reusable
-meaning belongs to the Semantic Area; a poor identification procedure belongs
-to its method; an ineffective schedule or handoff belongs to its workflow.
-The operator routes the defect accordingly rather than making every modeling
-shortfall a new Facet or a new top-level workflow.
-
-Method and contract improvements learned from any system can serve other
-systems after review and release. They do not automatically rewrite prior
-Corpora or require a new exploratory run in every repository. Adoption follows
-[Partial Maintenance And Area
-Upgrades](versioning-specification.md#partial-maintenance-and-area-upgrades),
-with affected knowledge reconciled and unchanged production provenance
-preserved. Broader reuse is established through materially different systems
-and adverse cases, not by one successful run or a newer modeler package revision.
+1. **Assess the candidate.** Apply the [completion contract](../../modelers/shared/system-model-completion.md)
+   for the modeler and scope. Supply the candidate and review basis to the
+   operator under the [publication lifecycle](architecture-specification.md#authoring-and-publication-lifecycle).
+   This includes exploratory results. Finishing a pass, committing a draft
+   or compiling a complete graph cannot publish the Corpus.
+2. **Investigate impact.** Apply local methods and coverage obligations
+   to changed and retained knowledge, direct evidence consumers, dependents
+   and new implementation, including additions inside existing files.
+   An unmatched file cannot prove no impact. Widen explicitly for incomplete
+   locators, lookup coverage, history or dependencies under the
+   [impact rules](../product-requirements.md#dependency-driven-integrity-and-efficiency).
+3. **Route improvements.** Correct instance knowledge in the model, missing
+   reusable meaning in the Semantic Area, identification procedures in the
+   method, and scheduling or handoff defects in the workflow.
+4. **Qualify reuse.** Test materially different systems and adverse cases
+   before claiming wider reuse. Review and release improvements before
+   adoption under the [area upgrade rules](versioning-specification.md#partial-maintenance-and-area-upgrades).
+   Preserve unchanged provenance. A new method or package revision neither
+   rewrites prior Corpora nor requires exploration in every repository.
 
 ## Cases That Test The Approach
 

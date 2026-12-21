@@ -1,92 +1,58 @@
 # Corpus MCP Server Design
 
-This normative design specializes the product's
-[Graph Access architecture](../../../product/design/architecture-specification.md#graph-access).
-It defines assistant-owned stdio MCP consumption of authorized workspaces.
-Requirements apply to the delivered implementation; this document alone does
-not establish that a capability is implemented.
-
-The [MCP exchange](../../../contracts/continuous-assurance/corpus-mcp-query.md)
-defines compact presentation, discovery schemas, and actionable errors. The
-adapter selects, converts, and validates response fields. `WorkspaceService`
-retains the workspace snapshot and delegates query execution to Graph Access.
+Apply the [Graph Access architecture](../../../product/design/architecture-specification.md#graph-access)
+and the [stdio exchange](../../../contracts/continuous-assurance/corpus-mcp.md#workspace-stdio-process)
+to assistant-owned connections. The server retains authorized workspace captures.
+Graph Access executes queries. The adapter selects, converts and validates response fields.
 
 ## Workspace Process
 
-The assistant launches one project-independent `ca mcp serve` registration.
-The installed CLI supplies its tooling resources; the standalone launcher requires
-`--tooling-root`. A trusted launch may select an installed `--modeler-root`.
-Startup validates all advertised schemas before accepting initialization. It does
-not read a project or select a model. The official Python MCP SDK owns the stdio
-connection. Protocol frames use stdout; logs use stderr. EOF releases every
-capture. The server creates no listener or detached worker.
-
-`open_workspace(source_root)` selects an absolute Git worktree root. The user's
-private CA registry authorizes reads of the model recorded for each registered
-clone from any assistant connected under that user. The session manager verifies
-the candidate from the registered Git common directory. A main worktree matches
-its own `.git` directory or the local `core.worktree` backlink of a separate
-Git directory, as used by submodules. For a linked worktree, the common directory's worktree
-record identifies the worktree and its Git pointers must lead back to that record
-and common directory. Stale candidates are skipped, and multiple verified
-registrations return `corpus.workspace-ambiguous` before model selection.
-For a separate Git directory with no verifiable backlink, a bounded probe of
-the source’s `.git` pointer distinguishes `corpus.workspace-layout-unsupported`.
-This probe supplies diagnostic context. Model access requires the registered
-metadata to identify the source. Local config parsing is bounded to 64 KiB
-and uses literal paths, decoding only Git-supported escapes in quoted values.
-Configuration includes, path expansions, and syntax whose interpretation cannot
-be established by the bounded parser leave the backlink unverified.
-An unrecognized worktree or non-Git source returns
-`corpus.workspace-unassociated` with CLI recovery guidance.
-
-The shared `capture_selected` operation validates the source/model pair, layout,
-model identity, modeler revision, recorded evidence, and readable compilation
-scopes. Agent Tools exposes it through `ca modeler workspace inspect`; an agent
-must not reproduce this validation. Authorized directory identities are pinned
-for acquisition. Descriptor-relative reads refuse symlink traversal at every
-open and retain safe relative link evidence. Nested model links cannot escape
-the model's resource root. A changed root or denied file cannot supply content.
-Installed tooling and a launch-selected modeler are separate trusted resources.
-
-Bounded capture does not run Git subprocesses, whose configuration and worktree
-references can read outside the roots. It compares declared repository URLs with
-safely read local Git metadata when comparable identities exist, rejecting a
-mismatch. Otherwise it labels the repository association as unverified.
-Unavailable Git metadata and syntax the bounded reader cannot interpret also
-leave the association unverified; they do not prevent reading model content.
-Current checkout freshness and maintenance eligibility remain unverified.
-Locally verified qualification remains historical evidence. A passing claim
-without a private local receipt is exposed as author-reported evidence with no
-qualification. Status distinguishes `locally-verified`, `author-reported`, and
-`inspection-only`; author-reported baselines do not establish maintenance
-eligibility. Local provenance does not establish current checkout freshness.
-Compilation does not run producer policies or establish a new validation pass. Malformed selection rejects the open operation; an admitted model with unusable content can return status without a graph.
-
-The open result contains a workspace handle and status. Readable content also
-has a snapshot handle. A connection retains at most 16 independent captures.
-Queries use the existing Graph Access and projection contracts. Opening again
-captures current files without mutating earlier snapshots. `close_workspace`
-invalidates that workspace's snapshot and cursors. The session manager rechecks the private registry entry,
-worktree membership, and pinned directory identities immediately before retaining
-a capture and before serving a read. A changed binding discards a pending
-capture. A stale handle returns `snapshot-mismatch` and the caller can reopen
-to read the current selection. Handles from other connections are rejected.
-
-The server reserves a slot before starting capture and releases the reservation
-when the worker finishes, including after cancellation. While capture runs, the
-connection can still read and close its other workspaces.
-
-The [stdio lifecycle](stdio-lifecycle.mmd) shows when each check occurs.
+1. **Start without a project.** Use one project-independent registration.
+   Validate every advertised schema before initialization. Use the official
+   Python MCP SDK for stdio, reserve stdout for protocol frames and send logs
+   to stderr. Release all captures on EOF. Create no listener or detached worker.
+2. **Verify worktree membership.** Apply the [registered model checks](../../../src/continuous_assurance/model_workspace/design.md#registered-model-reads)
+   before selecting a model. Only the user's private registry can authorize
+   access for a connected assistant.
+3. **Bound the lookup.** Parse at most 64 KiB of local config. Use literal
+   paths and decode only Git-supported escapes in quoted values. Includes,
+   expansions and uncertain syntax leave backlinks unverified. For a separate
+   Git directory without a verifiable backlink, a bounded probe of the source
+   `.git` pointer can explain `corpus.workspace-layout-unsupported`.
+   For a non-Git source or unrecognized worktree, return
+   `corpus.workspace-unassociated` with CLI recovery guidance.
+4. **Share admission checks.** Use the [recorded reader's bounded inspection](../../../src/continuous_assurance/corpus_runtime/design/recorded-reader.md#assistant-graph-inspection)
+   for the selected pair, including layout, model identity, modeler revision,
+   recorded evidence and readable scopes. Agents can use `ca modeler workspace inspect`
+   and must never reproduce the checks. Reject malformed selections. Return
+   status even if an admitted model has no readable graph.
+   Distinguish `locally-verified`, `author-reported`
+   and `inspection-only` evidence. An imported claim alone confers no qualification.
+5. **Confine reads.** Pin authorized roots. Refuse symlink traversal at each
+   descriptor-relative open, retain safe relative link evidence and confine
+   nested model links to their resource root. Denied files and changed roots
+   cannot supply content. Trust installed tooling and the launch-selected
+   modeler separately. Never run Git subprocesses during bounded capture.
+   Configuration and worktree references can lead outside the roots.
+   Reject conflicting repository URLs when local Git metadata permits
+   comparison. Otherwise leave the association unverified without blocking
+   content. Leave checkout freshness and maintenance eligibility unverified.
+6. **Limit concurrent captures.** Reserve one of 16 slots per connection
+   before capture. Release the reservation when the worker finishes, even
+   after cancellation. Keep reads and closes of other workspaces responsive.
+7. **Recheck authorization.** Verify the registry entry, worktree membership
+   and pinned directory identities immediately before retaining a capture and
+   before each read, as shown in the [stdio lifecycle](stdio-lifecycle.mmd).
+   Discard a pending capture if its binding changes. Reject stale or foreign
+   handles with `snapshot-mismatch`. Closing a workspace invalidates its
+   snapshot and cursors. Reopening captures current files independently.
 
 ## Adapter Execution And Projection
 
-The adapter in `mcp._ContractMCPServer` MUST follow the
-[MCP contract and validation boundaries](../../../contracts/continuous-assurance/corpus-mcp-query.md#contract-and-validation-boundaries).
-Its schema preparation, query execution, conversion, validation, and response
-serialization run in a worker thread, outside the event loop. The adapter
-publishes schemas and tool descriptions without acquiring snapshots or
-reinterpreting query semantics.
+The adapter MUST respect the [MCP contract and validation boundaries](../../../contracts/continuous-assurance/corpus-mcp-query.md#contract-and-validation-boundaries).
+Run schema preparation, queries, conversion, validation and serialization in a
+worker thread. Publish schemas and descriptions without acquiring a snapshot
+or reinterpreting queries.
 
 The `graph_query` description must explain how to get a snapshot using the
 tools available to that client. Stdio clients open the workspace first and
@@ -94,52 +60,41 @@ can inspect status even when the model has no readable snapshot. Clients
 with a preselected workspace can call `corpus_snapshot()` directly. Both
 use the same query, result and recovery guidance.
 
-Successful graph pages receive schema, knowledge, and topology validation in
-`mcp_projection.validate_graph_result` before response construction. The dispatch
-check validates the response wrapper without repeating that schema traversal.
+Keep presentation work proportional to each bounded Graph Access result.
 
-`registry_presentation.project_registry_record` MUST accept only a bounded core
-definition record. It has no snapshot, source reader, or graph traversal capability.
-`search_presentation.project_search_record` MUST likewise convert a validated
-match without lookup, text processing, or knowledge interpretation metadata.
-It preserves ownership and original excerpt offsets and projects repository/path
-citations from the core location. Graph Access owns both search totals; the
-adapter MUST NOT count a page to infer the complete number of nodes or Facets.
-Both projectors return detached mutable fields; the common projector owns the
-result envelope and its validation. These boundaries keep presentation work
-proportional to the result already returned by Graph Access.
-Connection endpoint filters MUST pass through to Graph Access. The MCP projector
-retains its `connection_scope` on every connection page, including empty and
-incomplete results; it MUST NOT reclassify endpoints or filter a returned page.
-Report requests likewise delegate population selection, connection aggregation,
-and absence decisions to Graph Access. The projector retains scalar report rows,
-`report_scope`, `denominators`, and `measurement_complete` without another scan.
-Its result schema rejects absence rows and known denominators on incomplete
-measurements. Report Facet IDs lead to existing authored reading. The server
-does not classify prose into applicability or disposition states.
-
-File evidence requests delegate all file binding and consumer selection to Graph
-Access. The projector retains requested source files and revision qualification,
-projects the full Source Reference as typed knowledge, and flattens the original
-grounding edge or claim. It derives declaration citations from the returned
-locations. Shared match/support checks and ordinary endpoint and knowledge checks
-validate the page without resolving another identity or reading a source file.
+1. **Validate once per layer.** Check successful pages against schema,
+   knowledge and topology rules before constructing the response. At dispatch
+   validate only the wrapper. Return detached mutable fields in the common envelope.
+2. **Definitions and search.** The registry projector MUST accept only a
+   bounded definition without access to snapshots, source readers or graph
+   traversal. The search projector MUST convert a validated match without
+   lookups, text processing or knowledge interpretation metadata. Preserve
+   ownership, original excerpt offsets and repository/path citations. The
+   adapter MUST NOT infer node or Facet totals from a page. Use both totals
+   from Graph Access.
+3. **Connections.** Endpoint filters MUST pass through to Graph Access.
+   The projector MUST NOT reclassify endpoints or filter returned pages. Preserve
+   `connection_scope` on every page, including empty and incomplete results.
+4. **Reports.** Leave population selection, aggregation and absence decisions
+   to Graph Access. Preserve scalar rows, `report_scope`, `denominators` and
+   `measurement_complete` without rescanning. Reject absence rows and known
+   denominators on incomplete measurements. Use Facet IDs for authored reading.
+   Do not infer applicability or disposition from prose.
+5. **File evidence.** Follow the [file evidence presentation rules](../../../contracts/continuous-assurance/corpus-mcp-query.md#file-evidence-presentation).
+   Leave file binding and consumer selection to Graph Access. Reuse match,
+   support, endpoint and knowledge checks without resolving another identity
+   or reading a source file.
 
 ## Retained Queries
 
-`SnapshotQueries.query_with_context` acquires one retained access handle and returns
-the core query result together with `GraphAccess.knowledge_context` metadata.
-Both values describe the same retained capture. This internal operation is
-transport-neutral: adapters own field selection and representation conversion. `SnapshotQueries.query` remains
-the shared result interface for callers that do not need interpretation metadata.
-
-For a context query, the adapter also supplies a page-size callback that projects
-the candidate page and measures its serialized JSON. Graph Access uses that
-measurement to page complete units. `SnapshotQueries` obtains each candidate's
-interpretation metadata from the same retained handle; the callback performs no
-new query or source access. Graph Access validates full endpoint content and the
-coverage of predicate definitions, evidence, and requested provenance before
-returning a page. MCP reuses those checks after the ordinary field projection.
+1. **Keep one capture.** Obtain results and interpretation metadata from
+   the same retained handle. Keep the shared query interface transport-neutral
+   and usable without metadata. Adapters own field selection and conversion.
+2. **Size complete units.** Measure projected candidates under the
+   [context page bounds](../../../contracts/continuous-assurance/corpus-mcp-query.md#focused-content-with-context)
+   without another query or source read. Reuse Graph Access checks for full
+   endpoint content, predicate definitions, evidence and requested provenance
+   after projection.
 
 ## Verification Without Repeated Compilation
 
@@ -159,9 +114,9 @@ compiler rules in the compiler suite.
    reading the same or different checkouts.
 4. **File evidence.** The suite MUST reuse one stdio capture for file, graph
    and Markdown checks. For explicit local locators, cover both consumer
-   kinds, original supports, revision qualification, incomplete retrieval,
-   matches, continuation, work cutoff, empty results and rejection of a
-   changed request without another preparation.
+   kinds, original supports, revision qualification and incomplete retrieval.
+   It MUST check matches, continuation, work cutoff, empty results and
+   rejection of a changed request without another preparation.
 5. **Graph and Markdown fidelity.** The suite MUST compare results with
    direct Graph Access for registry context, captured column order, focused
    knowledge, endpoint ownership and direction, summary support, evidence,

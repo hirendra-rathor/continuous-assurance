@@ -1,37 +1,23 @@
 # Corpus Snapshot Replacement Requirements
 
-These detailed-design requirements govern replacement of retained corpus
-snapshots in the shared Corpus Runtime. They specialize the
-[Graph Access architecture](../../../../product/design/architecture-specification.md#preparation-and-consumption)
-and apply to Design Explorer. Stdio MCP retains each fixed capture until its workspace is closed or its client disconnects. The runtime's
-[`SnapshotStore`](../store.py) implements this responsibility.
+Apply the [Graph Access architecture](../../../../product/design/architecture-specification.md#preparation-and-consumption)
+to Design Explorer reloads. Stdio MCP holds separate, fixed captures until
+workspace or connection closure.
 
-A workspace selection identifies the caller's source directory and the model
-directory returned by the shared workspace resolver.
-A generation groups that selection with its pending load, retained build result,
-and query resources. Replacement makes the prepared snapshot and its resources
-available together without changing corpus files.
-
-A workspace selection requires a supported declared layout and a matching modeler package. Its canonical
-source and model directories, corpus and system identities, source repository
-binding, and modeler reference remain fixed for the process. Reload rejects a
-changed binding or identity and requires restart. The same filesystem loader handles personal and
-shared models. Modified and untracked files
-participate in capture; no Git state or enclosing catalog is required. The caller
-keeps inputs stable during acquisition, as required by filesystem capture.
-Current-file attempts have no authoritative corpus commit; their build identity
-and captured local-file inputs distinguish their evidence.
-
-The separate [recorded model reader](recorded-reader.md) checks the qualification evidence
-required by the selected layout. Applications may use that reader to prepare candidates;
-the store's default builder continues to run full validation. A specialization
-overrides `_build_candidate` to prepare and verify a result from the selection
-source. The store still owns pending loads, preparation failures, retained
-evidence, and replacement. Supplemental metadata is observed before candidate
-preparation and retained with that result.
-Applications may specialize failure reporting to add diagnostic codes and log
-unexpected causes before the store retains a failure message. This changes
-presentation only; pending work, interruption, and replacement remain store-owned.
+1. **Fix the selection.** Require a supported layout and matching modeler.
+   Keep canonical source and model directories, corpus and system identities,
+   repository binding and modeler reference fixed until restart. Reject
+   changes on Reload.
+2. **Capture current files.** Use the same [filesystem capture](../../corpus_sources/design.md#direct-model-selection)
+   for personal and shared models. Include modified and untracked files.
+   Require neither Git state nor an enclosing catalog. Callers keep inputs
+   stable. Identify attempts by build and local inputs, without assigning
+   a corpus commit.
+3. **Keep one generation.** Group the selection, pending load, build result,
+   query resources and supplemental metadata observed before preparation.
+   The store owns pending work, interruption, failure and replacement.
+   Default to full validation. Applications may use the [recorded reader](recorded-reader.md)
+   and add diagnostic codes or log unexpected causes before failure retention.
 
 ## Prepare A Candidate Without Blocking Readers
 
@@ -53,26 +39,25 @@ preparation is required before snapshot loading completes.
 
 ## Accept Or Reject The Replacement
 
-The runtime MUST apply these conditions before switching generations:
+The runtime MUST check both conditions before switching generations.
 
-- Every retained selection in the candidate preserves each Perspective that
-  was available in that selection's previous snapshot. Loss of an available
-  Perspective rejects the whole replacement.
-- The candidate still belongs to the latest reload request and the active
-  workspace. A later reload supersedes earlier
-  candidate work, which cannot replace the newer generation or its status.
+1. **Preserve availability.** Reject the entire replacement if any retained
+   selection loses a Perspective available in its previous snapshot.
+2. **Honor the latest request.** Accept only the candidate for the latest
+   reload of the active workspace. Earlier work cannot replace the newer
+   generation or its status.
 
-The runtime MUST switch the workspace generation, retained snapshots, and prepared query
-resources together. Previously issued snapshot identities then cease to resolve
-through the active store. A query that already acquired a handle may finish
-against that handle; the runtime must not substitute a new snapshot into it.
-This preserves one capture throughout an investigation step.
-An application that combines build evidence, supplemental metadata, reload state,
-and a reader MUST acquire them from one generation. `load_capture` acquires its
-optional application resource outside the lock, then checks the owning generation
-and captures metadata and status together. Retirement during acquisition returns
-no capture, allowing the application to report a retryable request failure instead
-of incomplete context. An acquired capture remains usable after replacement.
+The runtime MUST switch the workspace generation, retained snapshots and
+prepared query resources together, without changing corpus files. Stop
+resolving earlier snapshot identities in the active store. Let a query
+finish on its acquired handle so it uses one capture throughout.
+
+An application that combines build evidence, supplemental metadata, reload
+state and a reader MUST acquire them from one generation. Acquire any
+application resource outside the lock, then check the generation and capture
+metadata and status together. If the generation retired during acquisition,
+return no capture so the application can report a retryable failure. A
+completed capture remains usable after replacement.
 
 ## Retain Failure Evidence Without Replacing Active Evidence
 
@@ -107,8 +92,7 @@ Qualification MUST establish successful replacement, rejection that preserves
 active snapshots, superseded attempts, and loads that overlap replacement. Check active and failed
 evidence separately, including failures before a candidate build exists.
 
-The shared [store tests](../../../../tests/integration/runtime/test_store.py) and
-[query-resource tests](../../../../tests/component/runtime/test_resources.py) exercise
-these conditions. Application tests must additionally establish their external
-status, stale-request, and recovery behavior without duplicating shared
-compiler-rule coverage.
+Use [store tests](../../../../tests/integration/runtime/test_store.py) and
+[query-resource tests](../../../../tests/component/runtime/test_resources.py)
+for shared behavior. Applications must verify external status, stale requests
+and recovery without repeating compiler checks.

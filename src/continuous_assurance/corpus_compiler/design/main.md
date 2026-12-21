@@ -1,67 +1,40 @@
 # Corpus Compiler Requirements
 
-The compiler projects declared corpus knowledge into deterministic graph facts
-for inspection and integrity evaluation. The [Architecture Specification](../../../../product/design/architecture-specification.md#corpus-compiler)
-assigns this responsibility; the [Markdown convention](../../../../contracts/continuous-assurance/corpus-markdown-convention.md)
-defines instance structure. The [definition guide](../../../../contracts/continuous-assurance/authoring/semantic-area/main.md)
-defines reusable model and profile syntax, and the
-[exchange contract](../../../../contracts/continuous-assurance/corpus-interfaces.md)
-defines their serialized projections. Apply the shared [C1–C8 criteria](corpus-compilation-criteria.md#projection-completeness)
-when deciding whether the projection is complete.
+Apply the [compiler responsibilities](../../../../product/design/architecture-specification.md#corpus-compiler)
+and [C1–C8 criteria](corpus-compilation-criteria.md#projection-completeness)
+to every projection, including standalone compilation.
 
 ## Capture And Preparation
 
-The compiler consumes the loader's captured bytes and the front end's parsed
-facts through the [captured snapshot exchange](../../../../contracts/continuous-assurance/corpus-interfaces.md#captured-snapshot-exchange).
-`compilation_selection(selection)` MUST include the universal node and edge
-registry tables in the product Architecture Specification. Its existing file
-path and table headings are inputs to the registry reader, not merely navigation.
-
-`prepare_corpus(loaded, source_facts, *, tooling_root, diagnostics=())` binds
-those upstream values into one build-local `PreparedCorpus`. It checks capture
-agreement, reads the selected model context, decodes declarations, and retains
-resolved governing definitions. A schema-valid context identifies the selected
-Perspectives even when its layout, source members, or semantic prerequisites fail.
-The compiler uses their declaration locations to attribute diagnostics, and the
-selected layout identifies their files when available.
-`compile_sources(prepared, *, tooling_root)` and `evaluate_source(prepared, ...)`
-reuse that preparation while preserving independent compiler and policy checks.
-The standalone `compile_sources(loaded, source_facts, ...)` entry point prepares
-its supplied inputs through the same path. It reads governing schemas through the shared validator
-but does not acquire repositories, reread corpus or model files, or reproduce
-Markdown syntax. Callers pass objects produced by the loader and front end and
-treat those objects as read-only throughout the run. The compiler checks matching
-input bindings, captured Markdown text, and context metadata bytes. It cannot certify
-independently fabricated syntax facts without repeating the front end.
-
-Graph preparation (`prepare_graph` and `prepare_loaded_graph`) and full authoring
-validation share this compiler through the
-[build coordination interfaces](../../../../contracts/continuous-assurance/corpus-interfaces.md#build-coordination).
-The preparation result retains both declarations and compilation so authoring
-validation can evaluate the captured facts without another parse or compile.
-Graph preparation requires no OPA executable; semantic policy evaluation and
-snapshot qualification remain separate operations.
+1. **Bind inputs.** Use read-only loader and front-end outputs from the
+   [same capture](../../../../contracts/continuous-assurance/corpus-interfaces.md#captured-snapshot-exchange).
+   Check bindings, Markdown text and context bytes. The compiler cannot
+   authenticate fabricated syntax facts without repeating the parse.
+2. **Include the registries.** Compilation selection MUST capture the universal
+   node and edge tables. Preserve their architecture specification path and
+   headings because the registry reader uses both.
+3. **Prepare once.** Follow the [build coordination rules](../../../../contracts/continuous-assurance/corpus-interfaces.md#build-coordination).
+   Reuse decoded declarations, governing definitions and compilation across
+   independent compiler and policy checks. Use the shared schema validator.
+   Never acquire repositories, reread corpus or model files or parse Markdown here.
+4. **Preserve attribution.** A schema-valid context identifies Perspectives
+   and declaration locations even when layout, members or semantic prerequisites
+   fail. Use the selected layout to locate files when available.
 
 ## Projection Behavior
 
 ### Declarations And Content
 
-Selected system metadata produces context nodes. The Corpus Layout classifies
-Facet paths; the selected Semantic Area Layout identifies titles, Aspects, fields
-and relationship rows. Semantic interpretation turns those structural records
-into located instance declarations.
-Each Facet has at most one Aspect of each kind. Tables in record fields produce
-ordered objects within that Aspect; their rows have no independent identities.
-The reserved Relationships table produces one Claim per row. Typed `$ref`
-objects remain content references and produce no additional Claims.
-
-The shared decoder interprets selected field declarations under the
-[instance field grammar](../../../../contracts/continuous-assurance/corpus-markdown-convention.md#aspect-content).
-Materialization preserves the decoded typed content and explicit evidence
-without reinterpreting Markdown or changing field types.
-The front end reuses its configured parser, with parse state confined to each
-invocation. Supporting documents outside the model retain explicit capture roles;
-code examples and ordinary navigation do not declare entities.
+1. **Respect the layout.** Project system metadata as context nodes. Use
+   the Corpus Layout for Facet paths and the Semantic Area Layout for titles,
+   Aspects, fields and relationship rows. Reuse the configured front-end parser
+   with invocation-local state. Supporting documents retain their capture roles.
+   Code examples and navigation links declare no entities.
+2. **Preserve authored meaning.** Follow the [instance field grammar](../../../../contracts/continuous-assurance/corpus-markdown-convention.md#aspect-content).
+   Preserve decoded types and explicit evidence. Allow at most one Aspect
+   of each kind per Facet. Keep record rows ordered within their Aspect,
+   without independent identities. Each Relationships row yields one Claim.
+   Typed `$ref` values remain content references.
 
 ### Structural Edges And Registries
 
@@ -90,10 +63,10 @@ area definitions and instance declarations. An arbitrary additional registry
 document, or an extension without a shared declaration convention, cannot supply
 invented registrations.
 
-Registry preparation MUST join captured profile declarations to the selected
-model's Facet, Aspect, predicate, and value definitions, including top-level
-field types. Reuse the shared structural model-definition reader and
-`project_value_sets`; do not create a second interpretation of those declarations.
+Registry preparation MUST join [captured profile declarations](../../../../contracts/continuous-assurance/authoring/semantic-area/main.md)
+to the selected model's Facet, Aspect, predicate and value definitions,
+including top-level field types. Reuse the shared structural model-definition
+reader and `project_value_sets` to keep one interpretation of those declarations.
 Semantic Area nodes take their identities from manifests and their titles from
 the bound models. The common definition resolver also qualifies explanatory
 sections and declared dependency authorization before publishing a usable model.
@@ -130,31 +103,28 @@ remain in source facts and are never assigned a semantic predicate.
 
 ### Diagnostic Projections
 
-`CompilationResult` contains `source_facts`, `graph_facts`, ordered `diagnostics`,
-and Perspective compilation coverage. It also retains the `ScopeIndex` built
-from the prepared context inventory, including when the projection is
-unavailable. The index uses identifier prefixes and file-local interval trees
-to attribute subjects and source spans. Compilation and availability partition
-each diagnostic collection once, then merge selected owners in original diagnostic order. Invalid
-declarations remain in the index for attribution without becoming graph nodes.
-The shared builder reuses this index for its requested scope and availability evidence;
-it does not decode the same context into independent scope indexes.
-The selected layout attributes a malformed member to its enclosing Perspective directory.
-A diagnostic on shared model metadata applies to all declared Perspectives unless its
-source span identifies one declaration. A context that cannot be decoded supplies no
-trusted Perspective inventory. Colliding Perspective declarations
-retain the union of their requested dependencies and governing areas for scope
-diagnostics; absent graph declarations prevent availability.
-An unusable source boundary, mixed input capture, or unusable
-graph envelope yields `graph_facts=None`. Other failed projection conditions
-yield a schema-conforming graph with `complete: false`, retaining independently
-decoded records for diagnosis. Registry projection rejects an unusable model as
-a unit and stops registration checks governed by that model and category; other
-selected models and independent reference checks continue. Node-kind checks use
-the universal registry. Predicate checks use the universal registry for
-unqualified predicates and the governing area for qualified predicates. Stable
-codes, subjects, locations, and JSON Pointers identify failures through the
-shared diagnostic catalog.
+1. **Attribute failures once.** Retain source facts, ordered diagnostics,
+   Perspective coverage and the prepared scope index in `CompilationResult`
+   even when the graph is unavailable. Share the index across compilation,
+   requested scope and availability. Partition each diagnostic collection
+   once by identifier prefix and file-local interval trees, merging selected
+   owners in original order. Keep invalid declarations for attribution only.
+2. **Preserve affected scopes.** Attribute malformed members by enclosing
+   Perspective directory. Apply shared metadata failures to all Perspectives
+   unless a span identifies one declaration. Undecodable context supplies no
+   trusted inventory. For colliding Perspectives, use the union of requested
+   dependencies and governing areas for diagnostics. Missing graph declarations
+   prevent availability.
+3. **Distinguish absent and partial graphs.** Return `graph_facts=None` for
+   an unusable source boundary, mixed capture or unusable graph envelope.
+   Otherwise retain independently decoded records in a schema-conforming
+   graph with `complete: false` on failure.
+4. **Limit cascading errors.** Reject an unusable model as a unit. Stop only
+   registration checks governed by that model and category. Continue independent
+   references and other models. Check node kinds and unqualified predicates
+   against the universal registry and qualified predicates against their area.
+   Report catalog codes, subjects, locations and JSON Pointers.
+
 Capture mismatches name each offending Markdown document, context file, or
 envelope field. Compilation
 uses `corpus.declaration-duplicate` while preparing repeated context and Facet
@@ -171,23 +141,19 @@ Semantic-policy diagnostics can coexist with a complete graph. Follow the
 for complete and partial projections. The compiler leaves caller-owned inputs
 unchanged and returns independent graph values.
 
-A broken governing schema raises `SchemaConfigurationError`; it is a tooling
-prerequisite failure. No compiler outcome establishes a validation pass. The
-Integrity Engine owns semantic policy checks and complete validation coverage;
-publication additionally requires its separate acceptance and provenance rules.
-Local tooling and filesystem corpus bytes retain `source: local-files` provenance and cannot establish
-immutable production replay through a version label alone.
+Raise `SchemaConfigurationError` for a broken governing schema. Keep
+[compilation, validation and publication decisions](corpus-compilation-criteria.md)
+separate, including the limits of local-file provenance.
 
 ### Required Verification
 
-Compiler integration tests exercise the real pipeline over disposable Git
-repositories and copied local area packages. The tests assert independently
-specified graph facts and locations, rejection diagnostics, retained siblings,
-canonical determinism, file moves, captured-byte stability, and additional
-areas. Existing schema, Facet, and Rego consumers receive actual compiler output.
-A complete graph with an invalid lifecycle transition verifies the separation
-from semantic validity; a prohibited typed reference is rejected during decoding. The [verification diagram](verification.mmd)
-relates those cases to the component boundaries.
+1. **Exercise the full pipeline.** Use disposable Git repositories, copied
+   local areas and real schema, Facet and Rego consumers. Compare actual output
+   with independent expectations for facts, locations, failures, retained
+   siblings, ordering, moves, capture stability and new areas.
+2. **Separate decoding from policy.** A prohibited typed reference fails
+   decoding. An invalid lifecycle transition can still yield a complete
+   graph. The [verification diagram](verification.mmd) locates these checks.
 
 A missing extraction rule belongs in the shared convention; a local
 implementation cannot settle it by guessing from an area model's prose.

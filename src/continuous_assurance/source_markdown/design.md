@@ -1,10 +1,8 @@
 # Markdown Syntax Adapter Requirements
 
-The adapter implements the product's
-[Markdown Front End](../../../product/design/architecture-specification.md#markdown-front-end)
-and produces the [source-fact exchange](../../../contracts/continuous-assurance/corpus-interfaces.md#source-facts).
-It MUST preserve the captured source needed for declarations and diagnostics.
-The source-fact exchange exposes no parser-specific tokens to its consumers.
+The [Markdown front end](../../../product/design/architecture-specification.md#markdown-front-end)
+MUST preserve captured source for declarations and diagnostics. Expose
+parser-independent [source facts](../../../contracts/continuous-assurance/corpus-interfaces.md#source-facts).
 
 Use the pinned `markdown-it-py` parser with CommonMark and pipe tables. The
 adapter adds original source locations and retains extra table cells so malformed
@@ -24,18 +22,14 @@ small cells also consume the budget. Nested image text and capture's repeat
 reads of table cells consume the same allowance. Fenced code bypasses inline
 parsing and retains its original text and spans.
 
-`create_markdown_parser` owns that grammar and its capacity guards. Capture adds
-source-location instrumentation to its cached instance. Design Explorer presentation
-uses the same factory with separate instances: a cached heading formatter and a
-fresh article parser whose rendering rules hold request-local state. Presentation
-must not mutate the capture parser or reinterpret its source facts.
-
-Link extraction advances through token indices without copying the remaining
-tokens for each link. Declaration-comment discovery uses nonoverlapping opener
-and closer searches and stops at an unterminated opener, preserving the existing
-adjacency and code-exclusion rules without rescanning every later opener.
-Each comment also records where its following whitespace ends, so adjacency
-checks do not copy the growing prefix before each later heading.
+1. **Isolate presentation.** Share the grammar and capacity guards. Keep
+   capture instrumentation, cached heading formatting and request-local
+   article rendering separate. Presentation must never mutate the capture
+   parser or reinterpret facts.
+2. **Bound extraction.** Advance by token index without copying link suffixes.
+   Search nonoverlapping comment delimiters and stop at an unclosed opener.
+   Retain the end of following whitespace for adjacency checks without
+   repeated prefix copies. Preserve code exclusions.
 
 Verification MUST cover Unicode coordinates, original line endings, heading
 ancestry, escaped and excess table cells, deterministic output, and compatibility
