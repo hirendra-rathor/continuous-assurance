@@ -741,6 +741,7 @@ components:
       component:
       - tests/component/packaging/test_testpypi.py
       integration:
+      - tests/integration/packaging/test_cli_upgrade.py
       - tests/integration/packaging/test_corpus_mcp_boundaries.py
       - tests/integration/packaging/test_shell_installer.py
       - tests/integration/packaging/test_tooling_release.py

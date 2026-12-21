@@ -211,7 +211,6 @@ jobs:
         run: |
           uv run --no-project --python ${{ matrix.python }} python tools/wheel_artifacts.py verify --target Windows-x86_64 "$GITHUB_RUN_ATTEMPT" dist
           uv export --locked --no-dev --no-emit-project --output-file "$RUNNER_TEMP/runtime.txt" > /dev/null
-          uv export --locked --no-dev --no-emit-project --format pylock.toml --output-file "$RUNNER_TEMP/pylock.toml" --quiet
       - name: Select a local NTFS directory for installed wheel checks
         id: fixtures
         shell: pwsh
@@ -284,7 +283,7 @@ jobs:
           "%CA_CLAUDE_BIN%\claude.exe" mcp get plugin:continuous-assurance-mcp:continuous-assurance > claude-mcp.txt || exit /b 1
           type claude-mcp.txt
           ca-wheel\Scripts\python.exe -I "%GITHUB_WORKSPACE%\tools\windows_workflow\claude_host.py" claude-mcp.txt || exit /b 1
-      - name: Install, upgrade and repair the verified release in an activated Command Prompt
+      - name: Preview, upgrade and repair from a local pip index in Command Prompt
         working-directory: ${{ steps.fixtures.outputs.path }}
         shell: cmd
         run: |

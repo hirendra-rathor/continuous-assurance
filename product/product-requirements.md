@@ -126,21 +126,26 @@ infer an original package index or installed Git revision from current checkout
 state. `ca --version` prints only the package release for scripts and startup
 checks; command help must explain the distinction.
 
-Users must be able to upgrade the installed distribution through that command
-without invoking pip directly. The command must update its own virtual
-environment, detect its release or development source, and include MCP reader
-support. Release upgrades use production PyPI and may select a published version.
-Development upgrades follow the recognized repository's `main`, replacing code
-even when the package version is unchanged. The command reports the installed
-version and operation's source, including the resolved commit for Git. It must
-verify package-index availability before reporting that a release is up to date.
-Normal output summarizes package and assistant outcomes; detailed installer output
-is optional, and package-command failures retain a diagnostic log for repair. It must
-reject unknown origins, system Python, and editable development installations
-before changes. Preserve dependencies that match the selected release's pins
-or satisfy the selected development revision's requirements. A completed
-package update remains distinct from a failed assistant setup update, with a
-self-contained retry instruction for the latter.
+Users must be able to preview and apply updates with `ca upgrade` in the
+virtual environment that runs `ca`. A preview must leave packages and profiles
+unchanged. For a package installed by name, both operations must use that
+environment’s effective pip configuration, including private indexes, without
+adding a fallback index or exposing credentials. Pip must select compatible
+wheels and upgrade dependencies eagerly. The command must distinguish a
+dependency-only change from a toolkit update, an unchanged installation and
+an unavailable package source.
+
+By default, upgrades follow the installed package or recognized Git source.
+Users can select a specific release or the development branch in the same
+environment. Development upgrades follow the declared repository’s `main`
+branch and replace the package even when its version is unchanged. The command
+must identify the source, installed version and any selected Git commit.
+It must reject system Python, editable installations and unknown origins
+before changes. Normal output summarizes package and assistant outcomes.
+Users can request installer details. Failed package commands must retain
+a diagnostic log and explain how to retry or repair the installation.
+If assistant refresh fails after a successful upgrade, users must be able
+to retry the refresh without reinstalling the package.
 
 ### Coordinated Modeling
 

@@ -46,9 +46,11 @@ shows which participant owns each change.
 ## Upgrade and diagnosis
 
 After verifying the Python package, `ca upgrade` invokes `ca setup --refresh`
-in the updated environment. Refresh compares content as well as version so a
-same-version development build can replace a stale cache. Claude Code can
-read the local source directly and supports native updates. Codex copies the
+in the updated environment, including when only dependencies changed or pip
+found no updates. A preview with `--check` skips refresh. Refresh compares
+content as well as version so a same-version development build can replace
+a stale cache. Claude Code can read the local source directly and supports
+native updates. Codex copies the
 plugin into its profile cache, and its native add operation refreshes that
 copy. A disabled Codex plugin retains its previous copy until it is enabled
 and refreshed because adding a plugin enables it. When the user uninstalls

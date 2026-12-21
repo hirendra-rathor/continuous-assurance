@@ -186,56 +186,66 @@ To browse an existing model directly, run `ca browse` in its source directory.
 
 ## Update an installation
 
-Finish Design Graph tasks and close assistant sessions and other `ca` commands
-using this installation before upgrading. This includes creating, updating, and
-exploring a Design Graph. Then activate the environment and run:
+Activate the environment that owns `ca`. For the default shell installation,
+run the following commands to preview the update.
 
 ```sh
 . "${CA_RUNTIME:-$HOME/.virtualenvs/continuous-assurance}/bin/activate"
-ca upgrade
+ca upgrade --check
 ```
 
-`ca upgrade` updates its own virtual environment and selects the source from
-installation metadata. A recognized Git installation uses the repository declared
-in the package's Source URL and updates `main`. A package-index installation uses
-the protected release manifest, binary-only preflight and offline installation.
-You do not need `--dev` when upgrading. The command prints the upgrade source
-before installing.
+The preview uses pip’s dry run to report the toolkit version separately from
+any dependency changes. It leaves packages and assistant profiles unchanged.
+If pip is missing, run `python -m ensurepip --default-pip` first.
+Use pip 23 or later for
+[installation reports](https://pip.pypa.io/en/stable/reference/installation-report/).
 
-Routine package-manager output is hidden. Use `ca upgrade --verbose` or pass
-`--verbose` to the shell installer for those details. A failed package command
-prints its main errors and the path to a complete diagnostic log. Release
-upgrades first require a successful package-index check, even
-when a matching version is already installed. An unavailable index therefore
-reports failure instead of claiming that the package is up to date.
+For a package installed by name, both preview and upgrade use the running
+interpreter’s [pip configuration](https://pip.pypa.io/en/stable/topics/configuration/).
+This includes user settings, the environment’s `pip.conf` (`pip.ini` on Windows),
+and environment variables such as `PIP_INDEX_URL`. If you use a private mirror,
+configure it there before running either command. Pip does not save a one-off
+`--index-url` from installation. CA cannot infer that URL and adds no fallback
+index. Pip resolves relative paths to local wheels, constraints and certificates
+from the directory where you run `ca`. Run `python -m pip config debug` locally
+to inspect settings. Keep its output private because it may contain credentials.
 
-For release installations, use `ca upgrade --version VERSION` to select a published
-version, including an older release for recovery. This option is rejected for Git
-installations. Development upgrades replace the package even when its version is
-unchanged. Before pip runs, both development entrypoints read the exact
-`refs/heads/main` advertisement from that repository and pin its full commit ID
-for package replacement and dependency reconciliation. An absent or malformed
-advertisement stops installation; arbitrary commits, other branches, tags and
-pull-request refs are not accepted selections. A moving branch cannot change
-which revision either package build executes. Release upgrades reconcile dependencies
-to the selected release's pins. Both paths verify that the installed command starts and reports
-the installed package version. Development results also report the resolved commit.
+Pip looks for compatible wheels and upgrades dependencies eagerly, so a
+dependency can change even when the toolkit version stays the same. The
+default upgrade preserves a newer installed version. When switching from Git
+to a release, pip checks the release wheel’s requirements even if both builds
+have the same version.
 
-Python package metadata records direct Git and local-file origins but does not
-identify the original package index. The reported PyPI URL is the source used by
-this operation, not a claim about earlier installations. An unrecognized Git
-origin, local file or directory, or malformed origin record stops automatic
-upgrading before changes. When package metadata identifies the installer, the
-error supplies commands for a separate release environment in an unused sibling
-directory. Activate that environment and run setup for your assistant, or
-manage the original installation with pip.
+Before applying a release, CA checks that pip can find a compatible toolkit
+wheel and resolve its dependencies. A matching installed version alone does
+not confirm that the source is available. If either check fails, correct the
+source, access settings or requested version and retry.
 
-MCP dependencies are included automatically. Pip is prepared automatically if it
-is missing. System Python and editable development installations are rejected;
-update a development checkout through its existing development workflow.
+Finish Design Graph tasks and close assistant sessions and other commands using
+this environment before applying changes. Choose the command for your source.
+You can add `--check` to any of these commands to preview the selection.
 
-After dependency reconciliation, the updated runtime refreshes its recorded
-assistant profiles. It publishes the current wheel’s plugin at the same catalog
+| Command | Selection |
+| --- | --- |
+| `ca upgrade` | Follow the installed source. A package installation uses pip’s configured sources. A recognized Git installation follows the repository’s `main` branch. |
+| `ca upgrade --version VERSION` | Select a published version, including an older release or a return from Git to a package installation. |
+| `ca upgrade --dev` | Install the current development revision from GitHub in this environment. Requires Git and repository access. |
+
+Development upgrades verify the repository’s advertised `main` commit before
+running pip. Both package replacement and dependency reconciliation use that
+commit even if the branch moves. Pip runs the build code and replaces the
+package even at the same version. Git operations run outside the checkout so
+local repository settings cannot redirect the source. Use absolute paths for
+local build dependencies. The command reports the installed commit.
+
+An upgrade can bootstrap missing pip. CA refuses system Python, editable
+installations, unknown origins and local wheels or directories. Update an
+editable checkout through its development workflow. For a local wheel, use the
+[manual installation procedure](#manual-installation) and run `ca setup --refresh`.
+
+After pip succeeds, CA checks that the installed command starts and reports the
+installed version. It refreshes recorded assistant profiles even when pip had
+nothing to install. It publishes the current wheel’s plugin at the same catalog
 path, runs Claude Code’s native update when needed, and replaces stale enabled
 Codex caches through native plugin add. It preserves disablement and uninstall
 choices. After enabling a previously disabled Codex plugin, run
@@ -250,16 +260,18 @@ package has already been updated. Start a fresh assistant session when the
 package or loaded plugin changed, including after a same-version development
 upgrade.
 
-If the package source cannot be reached before installation begins, correct the
-connection problem and retry `ca upgrade`, retaining any `--version` selection.
-Cancellation identifies whether package installation had begun. If it had,
-follow the printed Command Prompt steps on Windows to restore the package with pip,
-reconcile its dependencies and refresh the profiles. On macOS and Linux, the
-recovery command reruns the installer in the selected environment, preserving
-an explicit release version or the development source, and refreshes the
-remembered skills and MCP configurations with that environment's Python.
-A cancelled assistant refresh needs only the printed setup command. Package cancellation
-exits with status 130; other upgrade failures exit nonzero.
+Use `ca upgrade --verbose` for installer details. A failed pip command prints
+the main errors and the path to a diagnostic log. CA omits URLs from pip output
+and logs. If installation started, the environment may be partially updated.
+Resolve the reported problem, then run the printed repair commands in order
+(in PowerShell on Windows), stopping if a command fails. They use the same
+interpreter, retain an explicit release version or the selected Git commit, and
+refresh assistant profiles. Keep the same working directory and pip settings
+in the repair shell. For a development upgrade, the printed commands use a
+private temporary script to run pip with the selected Git installation outside
+the checkout. Keep that script until the repair succeeds.
+A cancelled assistant refresh needs only the printed setup command.
+Cancellation exits with status 130. Other upgrade failures exit nonzero.
 
 Models completed before private local validation receipts were introduced retain
 their records, but those records alone no longer grant trusted qualification or
@@ -273,14 +285,6 @@ source revision or incomplete baseline coverage.
 After updating the runtime, re-export any portable plugins and check them with
 `ca modeler doctor --plugin-root /absolute/path/to/plugin` so their release bindings
 match the installed runtime.
-
-If an older shell installation does not recognize `ca upgrade`, rerun the shell installer
-with `--dev` and the same `CA_RUNTIME`: those earlier shell installations came from
-GitHub. If an upgrade fails, correct the error and retry.
-On macOS and Linux the error includes a shell installer command for the same
-environment, retaining `--dev` for development or the requested `--version` for a release. A development
-retry selects the then-current `main`; it does not promise to restore a previous
-commit. An interrupted installation is not rolled back.
 
 If the environment's base Python was removed, both `ca` and the environment's
 interpreter can stop starting. The installer preserves that environment and
