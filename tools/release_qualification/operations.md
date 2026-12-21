@@ -207,27 +207,37 @@ selected releases on the stated public indexes.
 
 ## Run the manual GitHub workflow
 
-The [Verify a published Python release](../../.github/workflows/verify-python-release.yml)
-workflow runs full qualification only from `main`. For each selected target,
-the candidate wheel on TestPyPI or PyPI must have a platform tag matching the
-[declaration for that target](../../distribution/opa/release.json) on the
-current `main` branch. For example, a `macosx_13_0_arm64` wheel cannot qualify
-when `main` requires `macosx_15_0_arm64`.
-
-Supply the exact version, index and the reviewed build’s JSON array of filenames and
-SHA-256 hashes. If you downloaded the [verified candidate](../../distribution/python-release.md#inspect-or-archive-a-candidate)
-into `reviewed/`, the following command takes the version and hashes from that
-bundle. Set `previous_version` to the published PyPI version to upgrade from.
+After publication, copy `RUN_ID/ATTEMPT` from the summary of
+[Build and release the Python package](../../distribution/python-release.md#reuse-a-verified-build).
+If you retried publication or promoted a build from TestPyPI, use the original
+run that built the wheels. In **Actions → [Verify a published Python release](../../.github/workflows/verify-python-release.yml) → Run workflow**,
+select `main` and paste that value into **Original RUN_ID/ATTEMPT**.
+The defaults check PyPI. The equivalent command is
 
 ```sh
-gh workflow run verify-python-release.yml --ref main \
-  -f version="$(jq -r .version reviewed/candidate.json)" -f index=pypi \
-  -f expected_artifacts="$(jq -c .expected_artifacts reviewed/candidate.json)" \
-  -f upgrade=previous-release -f previous_version="$previous_version" -f previous_index=pypi
+gh workflow run verify-python-release.yml --ref main -f build="$build_run_id/$build_attempt"
 ```
 
-If the candidate has no predecessor, replace the last line with
-`-f upgrade=first-release`. The default plan distributes Python 3.11–3.15 across the five
+The workflow verifies the original build and reads the version, wheel filenames
+and SHA-256 hashes from its retained candidate. GitHub retains the candidate and
+original artifacts for 30 days. If lookup fails, check the build and attempt
+numbers and confirm that **Check and retain the complete candidate** succeeded.
+For an expired build, use the [local procedure](#run-a-complete-local-attempt)
+with the archived inventory.
+
+Full qualification runs only from `main`. Each selected wheel must match the
+[platform declaration](../../distribution/opa/release.json) on the current
+`main` branch. For example, a `macosx_13_0_arm64` wheel cannot qualify when
+`main` requires `macosx_15_0_arm64`.
+
+Leave `previous_version` blank to test upgrades from the highest earlier Python
+package version on `previous_index` (default PyPI) with a non-yanked wheel
+compatible with the Linux x64 Python 3.11 journey. This includes prereleases.
+Set `previous_version` to pin another predecessor. If lookup fails or finds no
+eligible wheel, planning stops. Select `upgrade=first-release` only when the
+candidate has no predecessor.
+
+The default plan distributes Python 3.11–3.15 across the five
 platforms. If selecting fewer targets, put `Linux-x86_64` first so the plan
 can run the installation and upgrade journeys on Linux x64 with Python 3.11.
 Choose `latest_stable` only when the unpinned production installer should
@@ -240,8 +250,8 @@ For a staging rehearsal, use `index=testpypi`. The public installer and any
 applicable automatic upgrade remain pending until you qualify from PyPI.
 
 Only the Windows smoke test can run from another ref containing the workflow.
-Select `windows_smoke_only` and supply the published version, index and reviewed
-Windows wheel hash in the same array. This rehearsal produces one Windows
+Select `windows_smoke_only` with the same original build reference. This
+rehearsal skips predecessor lookup and produces one Windows
 x64/Python 3.11 smoke result and no release qualification report.
 
 After a full run, review the summary and download `qualification-report-attempt-N`.

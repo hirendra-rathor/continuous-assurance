@@ -22,7 +22,7 @@ It does not produce a qualification report.
 
 ## Candidate and required environments
 
-The operator supplies one package version and one candidate index. A version range,
+Each request identifies one package version and one candidate index. A version range,
 local version, repository URL, or automatic latest selection is invalid. The optional
 upgrade baseline identifies an older version and its own index; retaining it does
 not execute or qualify an upgrade. Source distributions are outside this contract.
@@ -54,7 +54,7 @@ Publisher filenames and SHA-256 values, when supplied, are the complete allowed
 artifact set for the candidate. Every filename must identify that package/version.
 An acquired wheel MUST match one entry. Without this input, the driver records an
 observed hash without claiming comparison with publishing evidence. The
-hosted execution adapter expects the reviewed build’s filenames and digests
+hosted execution adapter derives the version and digests from the original build
 for every hosted qualification dispatch.
 
 ## Plan and evidence identity
@@ -318,6 +318,22 @@ of every export remains in evidence for preservation comparisons.
    remain open. Journey results retain `release_qualified: false`.
 
 ## Hosted execution adapter
+
+The operator identifies the original release workflow run and attempt. The
+plan job reads GitHub's run, job and artifact records using the same lookup as
+publication retries. `tools/qualification_inputs.py` applies the publication
+checks to the retained candidate using the build commit's declarations as data.
+This preserves the original version and builder digests even after the checkout
+advances. The current driver still checks the platform tags for every selected
+target before starting the matrix. The plan retains the candidate inventory
+alongside the resolved request. Qualification receipts always belong to the
+new verification attempt.
+
+For `previous-release`, a blank baseline selects the greatest earlier version
+with a non-yanked wheel compatible with the planning host, which matches the
+Linux x64 Python 3.11 journey. The selected version and index become explicit
+in the request before planning. An unsuccessful lookup MUST stop planning.
+An explicit predecessor, first release or Windows rehearsal needs no lookup.
 
 `hosted.py` places each shared plan case on a configured runner or records an
 explicit blocker. It MUST retain the plan unchanged. Native Linux x64 and ARM64

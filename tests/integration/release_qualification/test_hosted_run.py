@@ -1,7 +1,8 @@
 """Exercise hosted/local qualification CLIs, retained reports and Actions wiring offline.
 
-Real subprocesses create plans, run invalid interpreters, publish receipts and
-finish attempts. Public releases and hosted runner availability are not fixtures.
+Real subprocesses read build metadata with a substitute GitHub CLI, create plans,
+run invalid interpreters, publish receipts and finish attempts. Public releases
+and hosted runner availability are not fixtures.
 """
 
 import json
@@ -178,11 +179,71 @@ def test_windows_rehearsal_reports_missing_runner_before_writing_a_plan(tmp_path
     assert not output.exists()
 
 
+def test_build_platform_mismatch_stops_before_starting_matrix(tmp_path, windows_rehearsal_inputs):
+    inputs = windows_rehearsal_inputs
+    inputs.update(windows_smoke_only=False, upgrade="first-release",
+                  targets="Linux-x86_64,Darwin-arm64", python_versions="3.11")
+    inputs["expected_artifacts"] = json.dumps([
+        {"filename": f"continuous_assurance-0.10.0rc2-py3-none-{platform}.whl", "sha256": "a" * 64}
+        for platform in ("manylinux_2_17_x86_64", "macosx_13_0_arm64")
+    ])
+    result = invoke("hosted-plan", tmp_path / "plan", "--inputs", save(tmp_path / "inputs.json", inputs))
+    assert result.returncode == 2 and "build-platform" in result.stderr
+    assert "Darwin-arm64" in result.stderr and "macosx_15_0_arm64" in result.stderr
+    assert not (tmp_path / "plan").exists()
+
+
+@pytest.mark.parametrize("build", ["", "12", "0/1", "12/0", "12/1/2", "12/1\nrun-id=7", "testpypi:12/1"])
+def test_invalid_build_fails_before_github_requests(tmp_path, build):
+    result = subprocess.run(["/bin/bash", ".github/scripts/read-python-build.sh", build],
+                            cwd=ROOT, capture_output=True, text=True, env={"PATH": str(tmp_path)})
+    assert result.returncode == 1 and "RUN_ID/ATTEMPT" in result.stdout
+
+
+@pytest.mark.parametrize("ref", ["refs/heads/main", "refs/heads/windows-rehearsal"])
+def test_build_lookup_reads_selected_attempt_and_compares_to_main(tmp_path, ref):
+    revision = "a" * 40
+    gh = tmp_path / "gh"
+    gh.write_text("""#!/bin/bash
+echo "$*" >> "$RUNNER_TEMP/requests"
+echo '{"head_sha":"%s"}'
+""" % revision)
+    gh.chmod(0o755)
+    output = tmp_path / "github-output"
+    steps = load_yaml(ROOT / ".github/workflows/verify-python-release.yml")["jobs"]["plan"]["steps"]
+    step = next(s for s in steps if s.get("id") == "build")
+    assert step["env"]["BUILD"] == "${{ inputs.build }}"
+    env = {**os.environ, "PATH": str(tmp_path) + os.pathsep + os.environ["PATH"], "GITHUB_REF": ref,
+           "GITHUB_REPOSITORY": "owner/repo", "GITHUB_SHA": "b" * 40, "BUILD": "123/2",
+           "GITHUB_OUTPUT": str(output), "RUNNER_TEMP": str(tmp_path)}
+    subprocess.run(["bash", "-e", "-c", step["run"]], cwd=ROOT, env=env, check=True)
+    base = "b" * 40 if ref == "refs/heads/main" else "main"
+    run = "repos/owner/repo/actions/runs/123"
+    assert (tmp_path / "requests").read_text().splitlines() == [
+        f"api {run}/attempts/2", f"api repos/owner/repo/compare/{revision}...{base}",
+        f"api --paginate --slurp {run}/attempts/2/jobs?per_page=100",
+        f"api --paginate --slurp {run}/artifacts?per_page=100",
+    ]
+    assert output.read_text().splitlines() == ["run-id=123", "attempt=2", f"revision={revision}"]
+
+
 def test_workflow_is_manual_preserves_attempts_and_never_invokes_pytest():
     workflow = load_yaml(ROOT / ".github/workflows/verify-python-release.yml")
     assert set(workflow["on"]) == {"workflow_dispatch"}
     assert workflow["permissions"] == {"contents": "read"}
-    assert workflow["on"]["workflow_dispatch"]["inputs"]["expected_artifacts"]["required"] is True
+    inputs = workflow["on"]["workflow_dispatch"]["inputs"]
+    assert [key for key, field in inputs.items() if field.get("required") and "default" not in field] == ["build"]
+    assert not {"version", "expected_artifacts"}.intersection(inputs)
+    assert workflow["jobs"]["plan"]["permissions"] == {"contents": "read", "actions": "read"}
+    steps = workflow["jobs"]["plan"]["steps"]
+    candidate, = [s for s in steps if s.get("uses", "").startswith("actions/download-artifact@")]
+    download = candidate["with"]
+    assert download["name"] == "python-release-candidate-${{ steps.build.outputs.run-id }}-${{ steps.build.outputs.attempt }}"
+    assert download["run-id"] == "${{ steps.build.outputs.run-id }}"
+    assert download["github-token"] == "${{ github.token }}"
+    planning = next(s["run"] for s in steps if s.get("id") == "plan")
+    assert planning.index("tools.qualification_inputs") < planning.index("hosted-plan")
+    assert "candidate/candidate.json" in planning
     assert workflow["jobs"]["qualify"]["strategy"]["fail-fast"] is False
     assert workflow["jobs"]["qualify"]["strategy"]["max-parallel"] == 4
     assert workflow["jobs"]["finish"]["needs"] == ["plan", "qualify"]
@@ -204,7 +265,8 @@ def test_workflow_is_manual_preserves_attempts_and_never_invokes_pytest():
             if "actions/upload-artifact@" in step.get("uses", ""):
                 assert step["if"] == "${{ always() }}"
                 assert step["with"]["if-no-files-found"] == "error"
-            if "actions/" in step.get("uses", "") and "artifact@" in step["uses"]:
+            # Only the build input belongs to an earlier run. Evidence belongs to this attempt.
+            if step is not candidate and "actions/" in step.get("uses", "") and "artifact@" in step["uses"]:
                 selection = step["with"].get("name", step["with"].get("pattern"))
                 assert "${{ github.run_attempt }}" in selection
             assert "continue-on-error" not in step

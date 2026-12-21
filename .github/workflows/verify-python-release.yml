@@ -1,21 +1,20 @@
 name: Verify a published Python release
+run-name: Verify Python build ${{ inputs.build }} on ${{ inputs.index }}
 
 'on':
   workflow_dispatch:
     inputs:
-      version:
-        description: Exact published candidate version
+      build:
+        description: Original RUN_ID/ATTEMPT from Build and release the Python package
         required: true
         type: string
       index:
         description: Candidate package index
-        required: true
         type: choice
-        options: [testpypi, pypi]
-        default: testpypi
+        options: [pypi, testpypi]
+        default: pypi
       python_versions:
         description: Contiguous CPython minors beginning with 3.11, comma separated
-        required: true
         type: string
         default: '3.11,3.12,3.13,3.14,3.15'
       targets:
@@ -23,29 +22,24 @@ name: Verify a published Python release
         type: string
         default: ''
       upgrade:
-        description: Explicit upgrade baseline; first-release means no predecessor exists
-        required: true
+        description: Upgrade coverage. Select first-release only if there is no predecessor.
         type: choice
         options: [previous-release, first-release]
         default: previous-release
       previous_version:
-        description: Exact older version for previous-release
+        description: Optional upgrade baseline. Blank uses the newest earlier release for Linux x64, including prereleases.
         type: string
       previous_index:
         description: Predecessor package index
         type: choice
         options: [pypi, testpypi]
         default: pypi
-      expected_artifacts:
-        description: Reviewed candidate filename and SHA-256 pairs from the build inventory
-        type: string
-        required: true
       latest_stable:
         description: Also require the unpinned installer to select this stable candidate
         type: boolean
         default: false
       windows_smoke_only:
-        description: Rehearse only the published Windows x64 wheel on Python 3.11 using version, index and expected_artifacts
+        description: Rehearse only the published Windows x64 wheel on Python 3.11
         type: boolean
         default: false
 
@@ -70,6 +64,9 @@ jobs:
     if: github.repository == 'hirendra-rathor/continuous-assurance' && (github.ref == 'refs/heads/main' || inputs.windows_smoke_only)
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
     steps:
@@ -81,6 +78,29 @@ jobs:
           version: '0.11.16'
           enable-cache: false
           python-version: '3.11'
+      - name: Read the original build attempt
+        id: build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD: ${{ inputs.build }}
+        run: bash .github/scripts/read-python-build.sh "$BUILD"
+      - name: Read the build's version and platform declarations
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REVISION: ${{ steps.build.outputs.revision }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/source/distribution/opa"
+          for path in pyproject.toml uv.lock distribution/opa/release.json; do
+            gh api -H 'Accept: application/vnd.github.raw+json' \
+              "repos/$GITHUB_REPOSITORY/contents/$path?ref=$REVISION" > "$RUNNER_TEMP/source/$path"
+          done
+      - name: Download the retained candidate from the original build
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: python-release-candidate-${{ steps.build.outputs.run-id }}-${{ steps.build.outputs.attempt }}
+          run-id: ${{ steps.build.outputs.run-id }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/candidate
       - name: Prepare the driver without installing the checkout as the candidate
         run: uv sync --locked --no-dev --no-install-project
       - name: Capture inputs and plan the selected release checks
@@ -88,15 +108,15 @@ jobs:
         env:
           INPUTS_JSON: ${{ toJSON(inputs) }}
         run: |
-          printf '%s\n' "$INPUTS_JSON" > "$RUNNER_TEMP/qualification-inputs.json"
-          jq -e '.expected_artifacts | fromjson | type == "array" and length > 0' "$RUNNER_TEMP/qualification-inputs.json" > /dev/null
+          .venv/bin/python -m tools.qualification_inputs > "$RUNNER_TEMP/qualification-inputs.json"
           .venv/bin/python -m tools.release_qualification hosted-plan \
             --inputs "$RUNNER_TEMP/qualification-inputs.json" --output "$RUNNER_TEMP/qualification-plan" \
             --revision "$GITHUB_SHA" --run-id "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT"
-          .venv/bin/python - "$RUNNER_TEMP/qualification-plan/matrix.json" <<'PY' >> "$GITHUB_OUTPUT"
-          import json, pathlib, sys
-          print('matrix=' + json.dumps(json.loads(pathlib.Path(sys.argv[1]).read_text()), separators=(',', ':')))
-          PY
+          cp "$RUNNER_TEMP/candidate/candidate.json" "$RUNNER_TEMP/qualification-plan/"
+          jq -r '"matrix=" + tojson' "$RUNNER_TEMP/qualification-plan/matrix.json" >> "$GITHUB_OUTPUT"
+          jq -r '"Verifying \(.package) \(.version) on \(.index).",
+            if .previous then "Upgrade from \(.previous.version) on \(.previous.index)." else empty end' \
+            "$RUNNER_TEMP/qualification-plan/request.json" >> "$GITHUB_STEP_SUMMARY"
       - name: Preserve this attempt's plan
         if: ${{ always() }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1

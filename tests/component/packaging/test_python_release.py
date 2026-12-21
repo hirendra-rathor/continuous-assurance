@@ -1,15 +1,16 @@
 """Exercise Python releases and post-publication checks with tiny native-wheel substitutes.
 
-Component tests cover complete wheel sets, index delays, retained provenance, and upload retry
-selection without contacting GitHub or an index. The workflow tests check which
-jobs may publish, how maintainers select a reviewed build, and which GitHub
-environment settings allow a production upload.
+Component tests cover complete wheel sets, index delays, retained provenance,
+qualification inputs, upgrade baselines and upload retry selection without
+contacting GitHub or an index. Workflow tests cover permissions, build selection
+and the GitHub environment settings required for production.
 """
 
 from copy import deepcopy
 import hashlib
 from http.client import IncompleteRead, RemoteDisconnected
 from inspect import Parameter, signature
+from io import BytesIO
 import json
 import os
 import shutil
@@ -20,8 +21,11 @@ from zipfile import ZipFile
 
 import pytest
 import yaml
+from packaging.tags import Tag
 
-from tools import python_release, verify_python_release, wheel_artifacts
+from tools import python_release, qualification_inputs, verify_python_release, wheel_artifacts
+from tools.release_qualification.hosted_cli import check_build_platforms, dispatch_request
+from tools.release_qualification.plan import make_plan
 
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -406,7 +410,7 @@ def test_workflow_keeps_manual_publication_and_credentials_separate():
     assert "repository-url" not in jobs["publish-pypi"]["steps"][1]["with"]  # PyPA's default is production.
     read_run = next(step["run"] for step in jobs["prepare"]["steps"]
                     if step.get("name") == "Read the selected build attempt")
-    assert 'compare/$build_revision...$GITHUB_SHA' in read_run
+    assert 'bash .github/scripts/read-python-build.sh "$CANDIDATE_RUN_ID/$CANDIDATE_ATTEMPT"' in read_run
     prepare = next(step for step in jobs["prepare"]["steps"] if step.get("id") == "prepare")
     assert '--main-comparison "$RUNNER_TEMP/build-main-comparison.json"' in prepare["run"]
     assert jobs["prepare"]["env"]["PACKAGE_INDEX"] == "${{ needs.select.outputs.index }}"
@@ -541,7 +545,7 @@ def test_workflow_binds_artifacts_and_concurrency_to_the_operator_selection():
     assert jobs["prepare"]["env"]["CANDIDATE_ATTEMPT"] == "${{ needs.select.outputs.attempt || needs.candidate.outputs.attempt }}"
     read_run = next(step for step in jobs["prepare"]["steps"] if step.get("name") == "Read the selected build attempt")
     assert read_run["if"] == "inputs.reuse != ''"
-    assert '"$run/attempts/$CANDIDATE_ATTEMPT/jobs?per_page=100"' in read_run["run"]
+    assert 'tools/wheel_artifacts.py inventory' in read_run["run"]
 
 
 @pytest.mark.parametrize("option,reuse,expected", [
@@ -881,3 +885,97 @@ def test_verification_fails_without_republishing(reviewed_build, tmp_path, monke
     assert diagnostic.startswith("Post-publication verification failed:")
     assert "## Verified" not in (tmp_path / "github-summary").read_text()
     assert not (tmp_path / "upload").exists()
+
+
+@pytest.fixture
+def qualification_build(reviewed_build, tmp_path, monkeypatch):
+    _, record, _ = reviewed_build
+    for source, target in (("run", "build-run"), ("comparison", "build-main-comparison"), ("listing", "artifacts")):
+        (tmp_path / f"{source}.json").rename(tmp_path / f"{target}.json")
+    monkeypatch.setattr(qualification_inputs, "urlopen", lambda *_a, **_kw: pytest.fail("unexpected baseline lookup"))
+    return record
+
+
+def test_build_only_dispatch_pins_earlier_release_and_original_hashes(qualification_build, tmp_path, monkeypatch):
+    workflow = yaml.safe_load((ROOT / ".github/workflows/verify-python-release.yml").read_text())
+    fields = workflow["on"]["workflow_dispatch"]["inputs"]
+    inputs = {key: spec.get("default", "") for key, spec in fields.items()}
+    inputs["build"] = "123/1"
+    wheel = "continuous_assurance-{}-py3-none-manylinux_2_17_x86_64.whl"
+    files = [
+        {"filename": wheel.format("0.9.9")},
+        {"filename": wheel.format("0.10.0rc0"), "yanked": False},
+        {"filename": wheel.format("0.10.0b8")},
+        {"filename": wheel.format("0.10.0rc1")},
+        {"filename": wheel.format("0.10.0")},
+        {"filename": "continuous_assurance-0.10.0.tar.gz"},
+    ]
+
+    def listing(request, timeout):
+        assert request.full_url == "https://pypi.org/simple/continuous-assurance/"
+        assert request.get_header("Accept") == "application/vnd.pypi.simple.v1+json"
+        assert timeout > 0
+        return BytesIO(json.dumps({"files": files}).encode())
+
+    monkeypatch.setattr(qualification_inputs, "urlopen", listing)
+    monkeypatch.setattr(qualification_inputs, "sys_tags", lambda: [Tag("py3", "none", "manylinux_2_17_x86_64")])
+    resolved = qualification_inputs.resolve(inputs, tmp_path)
+    assert resolved["previous_version"] == "0.10.0rc0"
+    assert resolved["index"] == resolved["previous_index"] == "pypi"
+    assert resolved["version"] == qualification_build["version"]
+    assert json.loads(resolved["expected_artifacts"]) == qualification_build["expected_artifacts"]
+    plan = make_plan(dispatch_request(resolved))
+    check_build_platforms(plan)
+    assert plan["request"]["previous"] == {"index": "pypi", "version": "0.10.0rc0"}
+    assert {route["id"] for route in plan["journeys"]["routes"] if route["disposition"] == "run"} == {
+        "manual", "installer-default", "installer-custom", "manual-upgrade", "automatic-upgrade",
+    }
+
+
+@pytest.mark.parametrize("options", [
+    {"upgrade": "previous-release", "previous_version": "0.8.9", "previous_index": "testpypi"},
+    {"upgrade": "first-release"},
+    {"windows_smoke_only": True, "upgrade": "previous-release"},
+])
+def test_explicit_baselines_and_rehearsals_need_no_index_lookup(qualification_build, tmp_path, options):
+    resolved = qualification_inputs.resolve({"build": "123/1", "index": "testpypi", **options}, tmp_path)
+    assert options.items() <= resolved.items()
+    assert resolved.get("previous_version") == options.get("previous_version")
+    assert json.loads(resolved["expected_artifacts"]) == qualification_build["expected_artifacts"]
+
+
+@pytest.mark.parametrize("fault,code", [
+    ("attempt", "build-run"), ("job", "candidate-job"), ("expired", "builder-artifact"),
+    ("candidate", "candidate-mismatch"), ("bytes", "builder-digest"),
+])
+def test_qualification_refuses_unverified_builds(qualification_build, tmp_path, fault, code):
+    build = "123/1"
+    if fault == "attempt":
+        build = "123/2"
+    elif fault == "job":
+        (tmp_path / "jobs.json").write_text(json.dumps(candidate_jobs(conclusion="skipped")))
+    elif fault == "expired":
+        listing = tmp_path / "artifacts.json"
+        pages = json.loads(listing.read_text())
+        pages[0]["artifacts"][0]["expired"] = True
+        listing.write_text(json.dumps(pages))
+    elif fault == "candidate":
+        qualification_build["expected_artifacts"].pop()
+        (tmp_path / "candidate/candidate.json").write_text(json.dumps(qualification_build))
+    else:
+        next((tmp_path / "candidate/dist").glob("*.whl")).write_bytes(b"changed")
+    with pytest.raises(ValueError, match=code):
+        qualification_inputs.resolve({"build": build, "upgrade": "previous-release"}, tmp_path)
+
+
+def test_no_eligible_predecessor_cannot_silently_exempt_upgrade(monkeypatch):
+    file = {"filename": "continuous_assurance-0.9-py3-none-manylinux_2_17_x86_64.whl"}
+    files = [{**file, "yanked": ""}, {**file, "yanked": True}, {**file, "requires-python": ">=4"},
+             {"filename": "continuous_assurance-0.9-py3-none-win_amd64.whl"},
+             {"filename": "continuous_assurance-0.9-py3-none-any.whl"},
+             {"filename": "other-0.9-py3-none-manylinux_2_17_x86_64.whl"}]
+    monkeypatch.setattr(qualification_inputs, "sys_tags", lambda: [
+        Tag("py3", "none", "manylinux_2_17_x86_64"), Tag("py3", "none", "any")])
+    monkeypatch.setattr(qualification_inputs, "urlopen", lambda *_a, **_kw: BytesIO(json.dumps({"files": files}).encode()))
+    with pytest.raises(ValueError, match="upgrade-baseline: no eligible release before 1.0 on testpypi"):
+        qualification_inputs.previous_version("testpypi", "1.0")
