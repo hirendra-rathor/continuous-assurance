@@ -284,8 +284,10 @@ def test_nightly_uses_verified_wheels_and_freezes_runtime_before_installing_test
     assert "runtime/bin/python -I -m pytest" in compatibility["run"]
     for path in ("tests/component/markdown", "tests/component/layouts", "apps/corpus-mcp/tests/stdio_process_smoke.py"):
         assert path in compatibility["run"] and (ROOT / path).exists()
-    upload = steps[-1]
-    assert upload["if"] == audit["if"]
+    upload = next(step for step in steps if "actions/upload-artifact@" in step.get("uses", ""))
+    assert steps.index(install) < steps.index(upload) < steps.index(smoke)
+    assert upload["if"] == smoke["if"] == audit["if"]
+    assert not upload.get("continue-on-error")
     assert all(name in upload["with"]["path"] for name in ("runtime.txt", "install.json"))
 
 
