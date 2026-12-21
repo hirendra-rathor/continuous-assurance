@@ -1,6 +1,6 @@
 [project]
 name = "continuous-assurance"
-version = "0.3.0-rc.1"
+version = "0.3.0-rc.2"
 description = "Build, explore, and validate source-backed software design graphs with Design Graph."
 maintainers = [{ name = "Hirendra Rathor" }]
 readme = "docs/README.md"
