@@ -31,19 +31,18 @@ jq '.source, .version' reviewed/candidate.json
 (cd reviewed && jq -r '.expected_artifacts[] | "\(.sha256)  dist/\(.filename)"' candidate.json | shasum -a 256 -c)
 ```
 
-Compare the repository, revision and attempt in `candidate.json` with the
-selected run. If you identify a release by tag, check that the tag matches the
-version declared in the build commit and resolves to the revision in the manifest.
-Archive the wheels and manifests if you need them beyond 30 days.
-`expected-artifacts.yaml` contains the filenames and hashes for qualification.
-`install-manifest.json` adds the locked runtime dependencies used by the installer.
+Compare the repository, workflow, revision and attempt in `candidate.json` with
+the selected run. If you identify a release by tag, check that the tag matches the
+version declared in the build commit and resolves to the same revision.
+`expected-artifacts.yaml` lists the wheel filenames and SHA-256 hashes for
+independent qualification. Archive the candidate directory if you need the
+wheels and review evidence beyond 30 days.
 
 ## Configure publishing and production approval
 
 Each index has its own Trusted Publisher registration for the `continuous-assurance`
 project. Use GitHub owner `hirendra-rathor`, repository `continuous-assurance`,
-and workflow filename `publish-testpypi.yml` in both registrations. Release
-manifests identify the builder by that filename, which the managed installer checks.
+and workflow filename `publish-testpypi.yml` in both registrations.
 
 | Index | GitHub environment | Publisher registration |
 | --- | --- | --- |
@@ -102,5 +101,13 @@ again. An unexpected, duplicate, yanked or mismatched file stops publication.
 If the originals have expired or the package version or platform declarations
 have changed, build and review a new candidate. Rebuilding a version can produce
 different bytes. Wheels with changed bytes need a new version if that filename
-was already published. After publication, pass the reviewed wheel hashes to the
+was already published.
+
+After publication, pass the reviewed wheel hashes to the
 [release qualification workflow](../tools/release_qualification/operations.md#run-the-manual-github-workflow).
+Once the wheels are available on PyPI, users can
+[install the release](../docs/install-skills.md) without a separate release
+record in Git or a GitHub Release. The shell installer uses production PyPI.
+For packages installed by name, `ca upgrade` and `ca upgrade --check` use the
+virtual environment’s pip sources, so a private mirror must carry the release
+for users who rely on that mirror alone.

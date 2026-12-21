@@ -20,7 +20,7 @@ from zipfile import ZipFile
 import pytest
 import yaml
 
-from tools import install_manifest, testpypi, wheel_artifacts
+from tools import testpypi, wheel_artifacts
 
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -73,29 +73,10 @@ def rewrite_wheel(path, member, change):
             archive.writestr(name, content)
 
 
-def test_managed_manifest_preserves_builder_identities_and_exports_only_runtime_wheels(candidate):
-    directory, root, originals = candidate
-    record = testpypi.write_candidate(directory, SOURCE, originals, root)
-    package = {"name": "example", "version": "1.0", "marker": "sys_platform == 'win32'",
-               "index": "https://pypi.org/simple", "sdist": {"hashes": {"sha256": "c" * 64}},
-               "wheels": [{"url": "https://files.pythonhosted.org/packages/example-1.0-py3-none-any.whl",
-                           "hashes": {"sha256": "d" * 64}}]}
-    lock = {"lock-version": "1.0", "packages": [package]}
-    result = install_manifest.install_manifest(record, lock)
-    assert result["wheels"] == originals["wheels"] and result["source"] == SOURCE
-    assert result["dependencies"] == [{"name": "example", "version": "1.0", "marker": package["marker"],
-                                      "wheels": {"example-1.0-py3-none-any.whl": "d" * 64}}]
-    package["wheels"][0]["hashes"]["sha256"] = "missing"
-    with pytest.raises(ValueError, match="identity or hash"):
-        install_manifest.install_manifest(record, lock)
-    package["wheels"] = []
-    with pytest.raises(ValueError, match="No dependency wheel hashes"):
-        install_manifest.install_manifest(record, lock)
-
-
 def test_candidate_roundtrip_and_qualification_inventory(candidate):
     directory, root, originals = candidate
     record = testpypi.write_candidate(directory, SOURCE, originals, root)
+    assert {path.name for path in directory.iterdir()} == {"dist", "candidate.json", "expected-artifacts.yaml"}
     assert len(record["expected_artifacts"]) == 5
     assert record["version"] == "0.10.0rc1"
     assert record["source"] == SOURCE
@@ -491,6 +472,8 @@ def test_workflow_binds_artifacts_and_concurrency_to_the_operator_selection():
     assert wheels["on"]["workflow_call"]["inputs"]["original_retention_days"]["default"] == "7"
     inputs = next(s for s in jobs["candidate"]["steps"] if "BUILDER_ORIGINALS" in s.get("env", {}))
     assert inputs["env"]["BUILDER_ORIGINALS"] == "${{ needs.build.outputs.originals }}"
+    assert "tools.testpypi inventory" in inputs["run"]
+    assert "uv export" not in inputs["run"]
     assert "--originals" in inputs["run"]
     assert "twine" not in inputs["run"]
     for job in ("candidate", "prepare"):

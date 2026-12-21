@@ -23,7 +23,6 @@ components:
     - docs/README.md
     - install.sh
     - src/continuous_assurance/cli/upgrade.py
-    - src/continuous_assurance/managed_release.py
     - contracts/release-qualification/**
     - distribution/opa/release.json  # Platform claims determine compatibility cases.
     - tests/integration/release_qualification/index_support.py
@@ -698,8 +697,6 @@ components:
     - tools/windows_workflow/**
     - tools/testpypi.py
     - tools/wheel_artifacts.py
-    - tools/install_manifest.py
-    - src/continuous_assurance/managed_release.py
     - distribution/build-constraints.txt
     - distribution/macos-intel-build.txt
     - docs/README.md
@@ -736,7 +733,6 @@ components:
     tests:
       unit:
       - tests/unit/packaging/test_package_build.py
-      - tests/unit/packaging/test_managed_release.py
       - tests/unit/packaging/test_windows_workflow.py
       component:
       - tests/component/packaging/test_testpypi.py
@@ -837,7 +833,6 @@ wheel_inputs:
 - tools/opa_wheel.py
 - tools/wheel_artifacts.py
 - tools/testpypi.py
-- tools/install_manifest.py
 - tools/runtime_install.py
 - tools/verify_windows_wheel.py
 - tools/windows_workflow/**

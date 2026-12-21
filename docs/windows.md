@@ -21,14 +21,25 @@ call "%USERPROFILE%\venvs\continuous-assurance\Scripts\activate.bat"
 ```
 
 Set `CA_WHEEL` to the full path of your downloaded wheel, replacing the example
-filename with yours. It must end in `-py3-none-win_amd64.whl`. Run the first
-two commands below and compare the printed SHA-256 with the maintainer's
-approved release record before running pip. The wheel includes the OPA
-executable used for model validation.
+filename with yours. It must end in `-py3-none-win_amd64.whl`. The wheel includes
+the OPA executable used for model validation.
 
 ```bat
-set "CA_WHEEL=%USERPROFILE%\Downloads\continuous_assurance-0.10.0rc1-py3-none-win_amd64.whl"
+set "CA_WHEEL=%USERPROFILE%\Downloads\continuous_assurance-0.3.0rc1-py3-none-win_amd64.whl"
 "%SystemRoot%\System32\certutil.exe" -hashfile "%CA_WHEEL%" SHA256
+```
+
+Compare the SHA-256 printed by `certutil` with the expected checksum for that file.
+
+- **Published wheel.** Select the matching version on
+  [PyPI](https://pypi.org/project/continuous-assurance/). Under **Release files**,
+  open **Details** for the exact wheel filename and use its **SHA-256 checksum**.
+- **Wheel supplied before publication.** Obtain the expected SHA-256 for that
+  filename from the maintainer independently of the wheel download.
+
+Run the installation commands only if the checksums match.
+
+```bat
 set "PIP_CONFIG_FILE=NUL"
 "%VIRTUAL_ENV%\Scripts\python.exe" -I -m pip --isolated install --only-binary=:all: "%CA_WHEEL%"
 "%VIRTUAL_ENV%\Scripts\python.exe" -I -m pip check
@@ -163,10 +174,10 @@ baseline verification. You can inspect this clone’s active model with
 
 Finish modeling work and close running assistant sessions, MCP servers, and
 Browse processes that use this installation. Activate the same environment.
-For a wheel installed by path, verify the new wheel as above. Run manual pip
-commands from your user profile with the activated environment's interpreter.
-Pip resolves dependencies under its own options. To use the release's complete
-hash pins, follow the [managed and manual installation guide](install-skills.md#manual-installation).
+For a wheel installed by path, set `CA_WHEEL` to the new file and
+[verify its SHA-256](#install-once) before running pip. Run the commands below
+from your user profile with the activated environment's interpreter. Pip
+resolves the wheel's dependencies separately.
 
 ```bat
 cd /d "%USERPROFILE%"

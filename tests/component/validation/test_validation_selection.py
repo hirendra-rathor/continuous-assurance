@@ -556,7 +556,7 @@ def test_pr_wheels_follow_all_changed_software_inputs(paths, mode, wheels, monke
 
 @pytest.mark.parametrize('path', [
     'tools/windows_workflow/model.py', 'tools/windows_workflow/hosts/package-lock.json',
-    'tools/verify_windows_wheel.py', 'tools/runtime_install.py', 'tools/install_manifest.py',
+    'tools/verify_windows_wheel.py', 'tools/runtime_install.py',
     'src/continuous_assurance/windows_setup.py', 'src/continuous_assurance/windows_process.py',
     'src/continuous_assurance/windows_private_workspace.py', 'src/continuous_assurance/windows_files.py',
     'src/continuous_assurance/assistant_setup.py', 'src/continuous_assurance/private_workspace.py',
