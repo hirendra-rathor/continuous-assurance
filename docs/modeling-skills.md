@@ -1,6 +1,6 @@
 # Build and maintain a system model
 
-This procedure uses the unreleased **Continuous Assurance MCP** plugin.
+This procedure uses the **Continuous Assurance MCP** plugin.
 
 1. **Prepare the assistant.** [Install the MCP skills and check their runtime](install-skills.md#continuous-assurance-mcp-skills).
    Start a fresh Codex or Claude Code session in the source directory with native

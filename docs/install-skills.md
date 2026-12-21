@@ -1,7 +1,7 @@
 # Install Design Graph
 
-**The Python toolkit and Continuous Assurance MCP are unreleased.** To use
-Design Proposal and Explore Design without the toolkit, install the public
+Use this guide for the Python toolkit and **Continuous Assurance MCP**.
+For Design Proposal and Explore Design without the toolkit, install the public
 [Continuous Assurance plugin](https://github.com/hirendra-rathor/continuous-assurance#install-and-update-the-skills).
 
 Use a separate runtime and assistant profile for testing so you can keep

@@ -61,12 +61,16 @@ without disturbing your usual installation.
    with the same profile variables. After changing a skill or its runtime
    resources, reinstall and start a fresh session.
 
-To restore a build, reinstall its wheel or rebuild the intended checkout.
-Neither requires a published package or a public installer URL. The bootstrap
-checks wheel compatibility before changing the runtime or skills. Use the
-matching checkout for an unsupported runtime-helper layout. The
-[Git update procedure](install-skills.md#update-an-installation) installs the
-current GitHub build even at the same version and refreshes remembered profiles.
+Both Make targets install a local wheel. `ca upgrade` refuses that installation
+even with `--dev`. Keep the runtime idle and choose the build to restore.
+
+1. **Local build.** Reinstall the wheel or rebuild the intended checkout.
+   The bootstrap checks compatibility before changing the runtime or skills.
+   Use the matching checkout for an unsupported runtime-helper layout.
+2. **GitHub main.** Keep the same `CA_RUNTIME` and profile variables.
+   Run the [installer with `--dev`](install-skills.md#install-on-macos-or-linux)
+   without copying the example runtime path. After it succeeds, run
+   `"$CA_RUNTIME/bin/ca" setup --refresh` and repeat the binding check.
 
 If an update fails after installation starts, the runtime may already contain
 the new build. Correct the reported cause and rerun the target with the same

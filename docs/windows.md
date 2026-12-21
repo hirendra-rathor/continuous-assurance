@@ -1,7 +1,6 @@
 # Use Design Graph on Windows 11 x64
 
-The toolkit and Continuous Assurance MCP plugin are unreleased. Use a
-dedicated environment and assistant profile to test a supplied wheel.
+Use a dedicated environment and assistant profile to test a supplied wheel.
 
 You need x64 CPython 3.11 or later, Git for Windows, a local NTFS directory, and
 a Windows x64 Continuous Assurance wheel. To create a model, you also need a

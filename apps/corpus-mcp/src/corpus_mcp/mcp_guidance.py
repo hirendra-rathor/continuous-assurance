@@ -279,6 +279,7 @@ The workspace is already selected. Call corpus_snapshot() first.
 SESSION_GRAPH_QUERY_DESCRIPTION = f"""{_PURPOSE}
 
 First call open_workspace(source_root) with the absolute Git worktree root.
-If status.snapshot_id is missing, inspect corpus_status(workspace_id) and
-stop. Otherwise pass that ID to corpus_snapshot(snapshot_id).
+If status.snapshot_id is missing, inspect corpus_status(workspace_id) for the
+reason and skip graph_query for this workspace. Otherwise pass that ID to
+corpus_snapshot(snapshot_id).
 {_QUERY_GUIDE}"""

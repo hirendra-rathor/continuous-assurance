@@ -343,6 +343,7 @@ def test_graph_guidance_matches_snapshot_selection_on_both_servers(config):
     assert not snapshot.is_valid({}) and snapshot.is_valid({"snapshot_id": SNAPSHOT})
     assert startup.index("open_workspace(source_root)") < startup.index("corpus_snapshot(snapshot_id)")
     assert "status.snapshot_id" in startup and "corpus_status(workspace_id)" in startup
+    assert "skip graph_query for this workspace" in startup
     assert "Call corpus_snapshot first" not in startup
 
     # The already selected service can describe its capture with no argument.

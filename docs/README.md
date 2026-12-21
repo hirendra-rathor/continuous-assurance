@@ -1,12 +1,9 @@
 # Using Design Graph
 
-**Design Graph, the Python toolkit and Continuous Assurance MCP are unreleased.**
-For the public **Continuous Assurance** plugin, see
-[Design Proposal and Explore Design](../README.md#install-and-update-the-skills).
-Those two skills work without this toolkit.
-
-Use these guides to test a development build, create a model from source,
-inspect it in Design Explorer or query it through an assistant.
+Use the Python toolkit to browse a model in Design Explorer. Add
+**Continuous Assurance MCP** to build and query models with an assistant.
+The separate [Continuous Assurance plugin](https://github.com/hirendra-rathor/continuous-assurance#install-and-update-the-skills)
+provides Design Proposal and Explore Design without the toolkit.
 
 | What you want to do | Where to start |
 | --- | --- |
