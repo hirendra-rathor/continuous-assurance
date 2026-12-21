@@ -1,4 +1,4 @@
-name: Release qualification
+name: Verify a published Python release
 
 'on':
   workflow_dispatch:

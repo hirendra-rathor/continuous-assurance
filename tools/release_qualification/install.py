@@ -7,7 +7,7 @@ from pathlib import Path, PurePath
 
 from packaging.version import Version
 
-from .acquisition import INDEX_URLS, download, identify, pip_command
+from .acquisition import download, identify, install_wheel
 from .contracts import QualificationError, validate, write_document
 from .installed_probe import namespaces
 from .plan import validate_plan
@@ -150,18 +150,7 @@ def install_case(
         save("identity")
         result["artifact"] = identify(wheel, plan["request"], case, host)
         save("install")
-        sandbox.run(
-            "install",
-            pip_command(
-                sandbox,
-                "install",
-                "--index-url",
-                INDEX_URLS["pypi"],
-                "--report",
-                sandbox.root / "pip-install.json",
-                wheel.as_uri() + "#sha256=" + result["artifact"]["sha256"],
-            ),
-        )
+        install_wheel(sandbox, wheel, result["artifact"]["sha256"])
         save("verify")
         observed = observe_installation(sandbox, plan["request"]["version"])
         result["installed"] = verify_installation(observed, plan["request"], sandbox.venv)

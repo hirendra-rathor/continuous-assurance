@@ -14,8 +14,11 @@ after all required smoke cases and journeys pass with valid retained evidence.
 Live qualification MUST require an explicit command. It remains outside pytest
 discovery and automatic CI runs. Offline tests of this
 tool belong to the ordinary suite inventory; existing packaging checks keep their
-cadence. The [manual release workflow](../../.github/workflows/release-qualification.yml)
-uses the same case runner as local qualification.
+cadence. The [manual verification workflow](../../.github/workflows/verify-python-release.yml)
+uses the same case runner as local qualification. The
+[publication check](../../distribution/python-release.md#check-the-result)
+reuses the isolated download, installation and CLI checks for one Linux wheel.
+It does not produce a qualification report.
 
 ## Candidate and required environments
 
