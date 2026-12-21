@@ -11,8 +11,9 @@ individual failures.
 
 1. **Scope.** The selection MUST include the selected commits or filesystem
    captures, corpus files, area releases and members, registry sources, layouts
-   and running software release. The compiler MUST NOT narrow scope after an
-   error to report success. Completeness concerns this selection alone.
+   and running software release. The compiler, validators and any caller
+   reporting their results MUST NOT narrow this selection after an error to
+   report success. Completeness concerns this selection alone.
 2. **Capture boundaries.** Even when one entry point coordinates loading,
    parsing and compilation, graph construction must use supplied facts without
    acquiring repositories, rereading files or reparsing.

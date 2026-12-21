@@ -149,9 +149,9 @@ combinations such as System Map options and definition versions.
 
 ## Verification
 
-The [application verification instructions](../AGENTS.md#verification) and
-[capture diagram](workspace-snapshots.mmd) define the verification boundaries.
-Runtime tests cover file capture and admission. Design Explorer tests MUST cover
+Tests MUST follow the [application verification instructions](../AGENTS.md#verification).
+The [capture diagram](workspace-snapshots.mmd) illustrates the capture and
+admission steps covered by runtime tests. Design Explorer tests MUST cover
 the fixed overview, matching resources, unavailable models, retired routes and
 options, HTTP protection and reader recovery. Tests MUST prohibit policy
 execution on reads and reloads and verify that rejection preserves active

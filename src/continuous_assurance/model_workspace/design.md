@@ -26,8 +26,8 @@ preserves existing labels and checks the supplied Repository locator and binding
    `ready` means setup only. The `created` list MUST identify additions relative
    to the model root and remain empty on unchanged reuse. Repository identity,
    canonical path and relative scope describe this invocation only. Saved
-   metadata MUST omit host paths. The result establishes no durable binding,
-   immutable observation or completion.
+   metadata MUST omit host paths. Consumers MUST NOT infer a durable binding,
+   immutable observation or completion from the preparation result.
 
 ## Validation And Preservation
 

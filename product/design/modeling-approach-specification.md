@@ -42,8 +42,9 @@ has no execution method or completion contract yet.
 
 ## Invocation And Prepared Inputs
 
-Codex and Anthropic Claude use the [coordinated modeling entry point](../product-requirements.md#coordinated-modeling).
-Interactive apps and agent CLIs share the same procedure and explicit inputs.
+The user chooses either Codex or Anthropic Claude to invoke the
+[coordinated modeling entry point](../product-requirements.md#coordinated-modeling).
+Interactive apps and agent CLIs MUST use the same procedure and explicit inputs.
 
 1. **Preparation.** The installed `design-graph` coordinator passes the caller's
    worktree and any selected destination to the deterministic CLI. The skill

@@ -203,8 +203,8 @@ and both the computation cache and continuation bind the selectors.
 
 ### Bounded Reports
 
-The [report exchange](../../../../contracts/continuous-assurance/corpus-interfaces.md#inventory-and-connection-reports)
-governs bounded aggregation.
+Graph Access MUST follow the [report exchange](../../../../contracts/continuous-assurance/corpus-interfaces.md#inventory-and-connection-reports)
+for evidence of absence, aggregation and report limits.
 
 1. **Evidence of absence.** Graph Access MUST enumerate Facets before inspecting
    connections, sharing one work budget across both stages. The endpoint
@@ -212,9 +212,9 @@ governs bounded aggregation.
    absence rows if either stage runs out of work or lacks complete scope.
 2. **Aggregation limits.** Graph Access groups by category and predicate. It
    MUST charge connection inspection against the work budget to bound temporary
-   directed Aspect and Facet pairs. Aggregation MUST release pairs and source
-   records on completion. Cached scalar rows and denominators count
-   toward cache weight.
+   directed Aspect and Facet pairs. Graph Access MUST release temporary pairs
+   and source records when aggregation ends, even if the work limit interrupts
+   it. Cached scalar rows and denominators count toward cache weight.
 3. **Report limits.** Graph Access MUST return detached metadata with traversal
    availability evidence. Measurement completeness is independent of page
    completion. Incomplete measurements require null denominators. MCP must
@@ -275,8 +275,9 @@ repositories with the real compiler and policies.
 3. **Isolation.** Tests MUST reuse one real snapshot across reads, deterministic
    pages and failures without reloading or reparsing, including after changes to
    files and returned values. Cursor rejection cases MUST span details,
-   snapshots and real SDK processes. Size comparisons require serialization
-   before and after adding unrelated files while preserving selected knowledge.
+   snapshots and real SDK processes. Tests MUST compare serialized response
+   sizes before and after adding unrelated files while preserving the selected
+   knowledge.
 4. **Definitions.** Tests MUST cover every category, collisions, ownership,
    rejected candidate cost, structural selection, focus errors and text
    continuation. Altered extents, unregistered sources and inconsistent owners

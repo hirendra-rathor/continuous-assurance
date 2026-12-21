@@ -8,12 +8,13 @@ validates response fields.
 
 ## Workspace Process
 
-1. **Project-independent startup.** The assistant MUST use a single
-   project-independent registration. The server MUST validate every advertised
-   schema before initialization without reading a project or selecting a model.
-   The server MUST use the official Python MCP SDK for stdio, reserve stdout
-   for protocol frames and send logs to stderr. It MUST release all captures
-   on EOF and MUST NOT create a listener or detached worker.
+1. **Project-independent startup.** The MCP plugin MUST supply one server
+   registration. The assistant MUST use that registration to launch the server
+   across projects. The server MUST validate every advertised schema before
+   initialization without reading a project or selecting a model. It MUST use
+   the official Python MCP SDK for stdio, reserve stdout for protocol frames
+   and send logs to stderr. It MUST release all captures on EOF and MUST NOT
+   create a listener or detached worker.
 2. **Worktree membership.** Only the user's private registry can authorize
    access for a connected assistant. The server MUST apply the
    [registered model checks](../../../src/continuous_assurance/model_workspace/design.md#registered-model-reads)
@@ -68,17 +69,17 @@ tools available to that client. Stdio clients open the workspace first and
 can inspect status even when the model has no readable snapshot. Clients
 with a preselected workspace can call `corpus_snapshot()` directly.
 
-Both adapters share query, result and recovery text. Only stdio exposes
-`open_workspace`. After a [snapshot mismatch](../../../contracts/continuous-assurance/corpus-mcp-query.md#completion-and-recovery),
-stdio clients reopen the workspace. Clients with a preselected workspace
-retrieve its active snapshot.
+Both adapters share query, result and recovery text. The operating contract
+MUST distinguish the two [snapshot mismatch](../../../contracts/continuous-assurance/corpus-mcp-query.md#completion-and-recovery)
+procedures. Only stdio exposes `open_workspace` to reopen the worktree.
+Clients with a preselected workspace retrieve its active snapshot instead.
 
 Presentation work MUST remain proportional to the bounded Graph Access result.
 
-1. **Validation by layer.** The adapter MUST validate successful pages against
-   schema, knowledge and topology rules before constructing the response.
-   Dispatch validates only the wrapper. The common envelope MUST contain
-   detached copies of mutable fields.
+1. **Validation once per layer.** The adapter MUST validate each successful
+   graph page once against schema, knowledge and topology rules before
+   constructing the response. At dispatch it MUST check only the response
+   wrapper. The common envelope MUST contain detached copies of mutable fields.
 2. **Definitions and search.** The registry projector MUST accept only a bounded
    definition without access to snapshots, source readers or graph traversal.
    The search projector MUST convert a validated match without lookups, text
@@ -115,9 +116,10 @@ Presentation work MUST remain proportional to the bounded Graph Access result.
 
 ## Verification Without Repeated Compilation
 
-Routine adapter tests use controlled query results for response and rejection
-cases. Shared runtime tests cover admission, preparation and filesystem
-boundaries. Compiler tests cover compiler rules.
+Tests of adapter response shaping and rejection MUST use controlled query
+results. The shared runtime suite owns admission, preparation and filesystem
+checks. The compiler suite owns compiler-rule coverage. Adapter tests MUST NOT
+duplicate those compiler checks.
 
 1. **Discovery.** Tests MUST check each adapter's startup guidance against its
    advertised workspace tools and required snapshot arguments.
@@ -141,10 +143,10 @@ boundaries. Compiler tests cover compiler rules.
    eviction. It MUST check raw text and separate metadata, expected kinds,
    paged Unicode text, foreign snapshots and foreign cursors.
 6. **Client investigation.** The executable investigation MUST use returned
-   identities and unchanged continuation arguments. Its calls and answers MUST
-   satisfy the advertised schemas. Size comparisons MUST identify the
-   serialization and count MCP text once. Character and byte counts do not
-   measure model tokens.
+   identities and unchanged continuation arguments. The stdio suite MUST
+   validate each call and answer in the investigation against the advertised
+   schemas. Size comparisons MUST identify the serialization and count MCP
+   text once. Character and byte counts do not measure model tokens.
 7. **Projection and packaging.** Projection tests MUST cover nested knowledge,
    declared empty collections, coordinate omission, all definition categories
    and endpoint combinations, absent optional constraints, explicit false values

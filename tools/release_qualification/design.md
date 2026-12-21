@@ -76,10 +76,11 @@ Schemas define exchange shape; focused tests cover semantic and failure rules.
 
 ## Qualification reports
 
-Local runs and GitHub Actions share the [reporting flow](reporting.mmd).
+Local runs and GitHub Actions MUST follow the [reporting flow](reporting.mmd).
 
-1. **Execution identity.** The reporter MUST reject an invalid manifest or a
-   mismatched plan before reading evidence. Receipts must identify the driver
+1. **Execution identity.** Before reading evidence, the reporter MUST validate
+   the execution manifest, including its plan, and reject any supplied plan
+   that differs from the validated plan. Receipts must identify the driver
    revision, plan and execution. GitHub runs require actual planning and
    qualification conclusions. Local runs require a fresh `local-` UUID and
    attempt 1 without Actions conclusions.
@@ -89,10 +90,10 @@ Local runs and GitHub Actions share the [reporting flow](reporting.mmd).
    unassigned receipts separately.
 3. **Evidence boundaries.** Inputs must stay fixed. The reporter MUST capture
    only regular files outside disposable `workspace` directories and reject
-   symlinks and unsafe references. The installed interpreter resolves package
-   and search paths before cleanup. The reporter compares recorded paths with
-   the recorded environment and base interpreter independently of
-   the reporting host.
+   symlinks and unsafe references. Before cleanup, the driver MUST record the
+   package and search paths resolved by the installed interpreter. The reporter
+   MUST check those paths against the recorded environment and base interpreter
+   independently of the reporting host.
 4. **Observation checks.** The reporter MUST check agreement among receipts,
    results and plans, as well as logs, command references, journey evidence and
    wheel and installer hashes. Commands cited as passing must succeed without
@@ -123,12 +124,13 @@ environments.
 
 ## Isolated installation and evidence
 
-In the [installation flow](installation.mmd), the driver stays in its
-development environment. Each candidate MUST install in a fresh virtual
-environment with its working directory outside the checkout. Home, cache,
-temporary files and assistant profiles require isolation. Ambient pip and Python
-configuration and user packages MUST NOT influence installation. Host launch
-settings, network proxies and TLS trust settings remain available.
+The driver MUST follow the [installation flow](installation.mmd) from its
+development environment. It MUST install each candidate in a fresh virtual
+environment with a working directory outside the checkout. The driver MUST
+isolate the candidate's home, cache, temporary files and assistant profiles
+while preserving host launch settings, network proxies and TLS trust settings
+in the candidate environment. Ambient pip and Python configuration and user
+packages MUST NOT influence installation.
 
 Acquisition MUST download exactly one wheel from the selected index with
 `--no-deps` and no source fallback. Filename, metadata, Python compatibility,

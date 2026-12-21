@@ -109,18 +109,20 @@ defines the release and compatibility rules.
 3. **Evidence.** The [source authority boundary](../product-requirements.md#initial-source-and-authority-boundary)
    governs file eligibility, invocation checks and input stability. Source
    References MUST distinguish local observations from immutable evidence. A
-   recorded commit cannot make local observations immutable. Readers must
-   preserve that qualification when following locators after edits. A model can
-   be uncommitted even when its source is committed.
+   recorded commit cannot make local observations immutable. Corpus Consumers
+   MUST preserve that distinction and show it to readers who follow evidence
+   locators after edits. A model can be uncommitted even when its source is
+   committed.
 4. **Baseline.** Under the [maintenance rules](../product-requirements.md#construction-and-maintenance-modes),
    the baseline binds the last successfully completed result to its verified
    source commit, scope and governing releases. Older observations MUST NOT
    become committed evidence to fill a gap.
 5. **Publication.** Conformance, semantic acceptance and publication are
    separate decisions. Reviewers must be able to conduct independent review
-   before publication. Failures and unresolved claims must remain visible
-   regardless of storage. Operators control catalog organization, acquisition,
-   branch selection, Git history and publication.
+   before publication. Continuous Assurance MUST preserve failures and
+   unresolved claims and keep them visible regardless of storage. Operators
+   control catalog organization, acquisition, branch selection, Git history
+   and publication.
 
 ## Semantic Organization
 

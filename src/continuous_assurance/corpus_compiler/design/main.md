@@ -16,8 +16,9 @@ apply to every projection, including standalone compilation.
 3. **Shared preparation.** Under the [build coordination rules](../../../../contracts/continuous-assurance/corpus-interfaces.md#build-coordination),
    independent compiler and policy checks MUST reuse decoded declarations,
    governing definitions and compilation. The compiler MUST use the shared
-   schema validator. It MUST NOT acquire repositories, reread corpus or model
-   files or parse Markdown.
+   schema validator. When constructing the graph from front-end output, the
+   compiler MUST NOT acquire repositories, reread corpus or model files or
+   parse Markdown.
 4. **Failure attribution.** A schema-valid context identifies Perspectives and
    declaration locations even when layout, members or semantic prerequisites
    fail. The compiler MUST locate files using the selected

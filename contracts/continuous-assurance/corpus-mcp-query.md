@@ -672,11 +672,13 @@ Those runtime claims are not established by synthetic schema examples.
 The [stdio verification requirements](../../apps/corpus-mcp/design/main.md#verification-without-repeated-compilation)
 apply to the disposable queue-admission model. Tests MUST include rejected
 requests over the same transport and compare authored reads with the retained
-capture. All three report modes MUST agree with complete node and connection
-inventories in that capture. Coverage includes eligible endpoints, incoming
-Perspective filters, pagination and incomplete measurements. Absence results
-MUST lead back to unchanged Facet text. Report and inventory size comparisons
-MUST use the UTF-8 method above at each result's respective level of detail.
+capture. Tests MUST reconcile all three report modes against complete node and
+connection inventories from that capture, covering eligible endpoints, incoming
+Perspective filters and pagination. Incomplete counts are lower bounds. For
+incomplete measurements, tests MUST verify that denominators and record totals
+are null and absence rows are withheld. Absence results MUST lead back to
+unchanged Facet text. Tests MUST compare report and inventory sizes at their
+respective levels of detail using the UTF-8 method above.
 
 Size measurements must identify the serialization and counting method. Measuring a serialized
 response establishes its size in the stated units. Token counts require a tokenizer for the

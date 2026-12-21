@@ -7,11 +7,11 @@ or collapse each Perspective and Facet kind independently.
 ## Discovery And Counts
 
 1. **Inventory coverage.** The map MUST follow every Graph Access continuation
-   for available Facets, Aspects and incident Relationship Claims without
-   sampling or limiting discovery to the visible window. Search covers all
-   discovered kinds and Facets. Discovery MUST respect Graph Access limits and
-   Perspective availability and preserve captured file order and authored Aspect
-   order even for endpoints discovered early.
+   for available Facets, Aspects and incident Relationship Claims. It MUST NOT
+   sample the inventory or restrict it to a window of results. Search MUST
+   cover all discovered kinds and Facets. Discovery MUST respect Graph Access
+   limits and Perspective availability and preserve captured file order and
+   authored Aspect order even for endpoints discovered early.
 2. **Governing release.** The map MUST use the definitions captured for each
    Perspective during compilation and validation. It MUST NOT substitute
    standalone definitions. Missing definitions require a visible area diagnostic
@@ -477,12 +477,12 @@ predicate filters, pins, and exploration trails.
 
 ## Implementation And Qualification
 
-The map MUST use one reader snapshot throughout the
-[navigation sequence](system-map-navigation.mmd). The inventory, definition
-groups, original claims, navigation order and Perspective qualifications MUST
-conform to `design-explorer-map`. Bounded focus, children and neighbors pages
-remain available. Expansion uses the local inventory. Fallback lookups are
-limited to explicit focus missing from discovery.
+The map MUST follow the [navigation sequence](system-map-navigation.mmd)
+within one reader snapshot. The API MUST validate map responses against
+`design-explorer-map`, including the inventory, definition groups, original
+claims, navigation order and Perspective qualifications. Bounded focus,
+children and neighbors pages remain available. Expansion uses the local
+inventory. Fallback lookups are limited to explicit focus missing from discovery.
 
 1. **Inventory indexes.** Ingestion MUST build complete child and Facet indexes
    once per inventory so disclosure, counts and inspector lists avoid repeated
@@ -500,10 +500,10 @@ limited to explicit focus missing from discovery.
    connections. Path and inspection changes MUST update arrows, selection
    outlines, opacity and the inspector in place.
 
-Under the [verification instructions](../AGENTS.md#verification), HTTP and
-browser checks MUST use real compiler and policy fixtures. Scene tests isolate
-presentation. Coverage MUST include keyboard focus and narrow
-layouts across views.
+System Map tests MUST follow the [verification instructions](../AGENTS.md#verification).
+HTTP and browser checks MUST use real compiler and policy fixtures. Scene
+tests MUST isolate presentation. Coverage MUST include keyboard focus and
+narrow layouts across views.
 
 1. **Discovery and reading.** Tests MUST cover partial results, empty and
    repeated kinds beyond former limits, missing required and optional Aspects,

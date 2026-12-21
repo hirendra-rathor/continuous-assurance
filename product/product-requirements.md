@@ -55,12 +55,12 @@ The operational requirements below govern the available compact modeler.
 
 ### Selected Model Workspace
 
-1. **Personal model.** Each user must be able to select one active model per
-   clone. A request from any worktree of a fresh clone creates a personal model
-   under the user's home without prompting for a location or changing the source
-   checkout. The CLI, skills and Design Explorer must open it from current and
-   future worktrees. Removing the original worktree preserves the model. A
-   second clone can select independently.
+1. **Personal model.** Continuous Assurance MUST maintain a single active model
+   per user for each associated clone. A request from any worktree of a fresh
+   clone creates a personal model under the user's home without prompting for a
+   location or changing the source checkout. The CLI, skills and Design Explorer
+   must open it from current and future worktrees. Removing the original
+   worktree preserves the model. A second clone can select independently.
 2. **Assistant access.** Assistants connected under the user's CA profile
    may read its registered models from any chat.
 3. **Shared model.** Teammates must be able to associate their clones with their

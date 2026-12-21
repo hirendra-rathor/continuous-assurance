@@ -68,11 +68,12 @@ one model root and one source repository. To inspect another model, open it sepa
    [reading compatibility rule](../../product/design/versioning-specification.md#modeler-reference-in-corpus-context).
    The loader MUST preserve the supplied reference and captured manifest in
    `inputs.modeler` and the recorded reference in `inputs.contexts[].modeler`.
-3. **Area capture.** The loader MUST read `manifest.yaml` in each immediate area
+3. **Area capture.** The loader MUST apply the
+   [combined layout rules](../../product/design/versioning-specification.md#source-layout-contract-versions)
+   throughout capture. It MUST read `manifest.yaml` in each immediate area
    directory. The manifest determines identity, release and layout independently
-   of the directory name. Capture MUST include the declared model, profile,
-   templates, policies and policy tests and retain manifest and member bindings
-   under the [combined layout rules](../../product/design/versioning-specification.md#source-layout-contract-versions).
+   of the directory name. The loader MUST capture the declared model, profile,
+   templates, policies and policy tests and retain manifest and member bindings.
 4. **Dependency resolution.** The dependency graph MUST be acyclic with all
    targets present and in range. The resolver MUST diagnose duplicates, missing
    dependencies, unsupported layouts and unavailable members at their sources.
@@ -156,19 +157,21 @@ immutable revision identity.
 
 1. **Membership.** Compilation, validation, rebuilds and qualification MUST
    retain the schema-valid context binding and all declared Perspectives,
-   including unavailable members and governing releases. Membership checks
-   compare `inputs.contexts` with retained bytes and Perspective nodes. They
-   MUST NOT infer publication acceptance or consult Git history.
+   including unavailable members and governing releases. These operations
+   MUST NOT infer publication acceptance or consult Git history to interpret
+   the captured context. Snapshot qualification MUST compare `inputs.contexts`
+   with the retained context bytes and Perspective nodes.
 2. **Reading extents.** Identities MUST map to `content_locations` without
    copying text. A Facet spans the whole file. An Aspect runs from its H2 up to
    the next document-level H2 or EOF, including nested headings and intervening
    whitespace and excluding a following Relationships section. Navigation and
    diagnostics retain narrower declaration locations.
-3. **Qualification without reparsing.** Qualification MUST check identity
-   coverage, source bindings, coordinates and extents against retained
-   declarations and syntax. The reader uses `document_level` to exclude headings
-   inside code, quotes and lists. It MUST index section ends once per document
-   and share captured coordinate indexes.
+3. **Qualification without reparsing.** The snapshot validator MUST check
+   identity coverage, source bindings, coordinates and extents against retained
+   declarations and syntax without reparsing Markdown. It MUST use
+   `document_level` to exclude headings inside code, quotes and lists, index
+   section ends once per document and share the captured coordinate indexes
+   with other source location checks.
 
 ### Qualification And Evidence
 

@@ -72,10 +72,10 @@ the complete suite.
    layers and explain why.
 2. **Consumer coverage.** The inventory's consumer graph MUST drive expansion
    from every matching owner until no consumers remain to add, including mutual
-   dependencies. Unknown component references are invalid. Shared setup,
-   dependencies, selection machinery, shared fixtures and unmapped paths select
-   all components, subject to the documentation and isolated Ruff exceptions
-   below. The selector MUST explain fallback decisions.
+   dependencies. The selector MUST reject unknown component references.
+   Shared setup, dependencies, selection machinery, shared fixtures and unmapped
+   paths select all components, subject to the documentation and isolated Ruff
+   exceptions below. The selector MUST explain fallback decisions.
 3. **Component ownership.** The inventory MUST include components exercised
    outside their directories, packaging consumers of installed applications and
    diagnostic catalogs spanning Python and policies. Tests MUST compare explicit

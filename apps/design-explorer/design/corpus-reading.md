@@ -2,23 +2,24 @@
 
 ## Interfaces And Ownership
 
-Pages from the [retained snapshot](workspace-snapshots.md) are transient. The
-[reader](corpus-reading.mmd) MUST use the shared graph and lens exchanges. It
-MUST NOT parse declarations, recompile or publish pages into the corpus.
+The [reader](corpus-reading.mmd) MUST serve transient pages from the
+[retained snapshot](workspace-snapshots.md) through the shared graph and lens
+exchanges. It MUST NOT parse declarations, recompile or publish pages into
+the corpus.
 
-1. **Read limits.** Each reading query has a budget of 50,000 work units. The
-   reader MUST limit display text to 4 MiB per file and join byte pages before
-   decoding UTF-8. Lens catalogs and evaluations MUST use the reader's public
-   Graph Access instance and the general connection work bound.
+1. **Read limits.** The reader MUST enforce a budget of 50,000 work units per
+   reading query, limit display text to 4 MiB per file and join byte pages
+   before decoding UTF-8. Lens catalogs and evaluations MUST use the reader's
+   public Graph Access instance and the general connection work bound.
 2. **Response validation.** The reader MUST check the OpenAPI envelope and the
    complete [reading schema](../../../contracts/continuous-assurance/schemas/design-explorer-reading.schema.yaml),
    reusing graph schemas for connections and evidence.
 3. **Reading context.** Responses MUST include repository and area provenance
    without file inventories and distinguish captured local files and tooling
-   from the modeled source revision. The build report belongs in system status.
-   Navigation and map discovery use summaries with authored headings and
-   locations. The reader MUST obtain full Aspect evidence through paged
-   containment without individual lookups.
+   from the modeled source revision. System status MUST include the build
+   report. Navigation and map discovery MUST use summaries with authored
+   headings and locations. The reader MUST obtain full Aspect evidence through
+   paged containment without individual lookups.
 4. **Safe rendering.** Presentation owns Markdown formatting and the HTML
    allowlist. It MUST use the [shared Mermaid renderer](../../../src/continuous_assurance/_tools/visualizers/mermaid/design.md)
    and MUST NOT derive graph claims from diagrams.
@@ -321,11 +322,11 @@ model’s overview.
 
 ## Snapshot Lifecycle And Verification
 
-1. **Concurrent reads.** The reader may hold the lock only for handle and cache
-   updates. The reader MUST share concurrent work on the same uncached page and
-   compose pages and render Mermaid outside the lock so unrelated and cached
-   reads can proceed. All failures, including failed renders, MUST release
-   waiters and allow retries.
+1. **Concurrent reads.** The reader MUST lock every handle and cache update
+   and release the lock as soon as the update ends. It MUST share concurrent
+   work on the same uncached page and compose pages and render Mermaid outside
+   the lock so unrelated and cached reads can proceed. All failures, including
+   failed renders, MUST release waiters and allow retries.
 2. **Cache limits.** The reader MUST retain the 32 most recently used pages
    separately from the Graph Access query cache. It caches successful diagrams
    by captured source, installed tools and excluded content roots. Eviction
@@ -334,9 +335,10 @@ model’s overview.
    [snapshot lifetime](../../../src/continuous_assurance/corpus_runtime/design/snapshot-replacement.md#accept-or-reject-the-replacement).
    The active overview MUST explain stale links when readers return.
 
-The [verification instructions](../AGENTS.md#verification) require disposable
-workspaces with the real compiler and policies. Graph Access integration tests
-cover document pagination, work limits and capture fidelity.
+Reader tests MUST follow the [verification instructions](../AGENTS.md#verification).
+Reading integration tests MUST use disposable workspaces with the real compiler
+and policies. Graph Access integration tests cover document pagination, work
+limits and capture fidelity.
 
 1. **Reading.** Tests MUST cover schemas, multiple Facets, authored order
    through H6, typed and qualified references, current content and evidence,
