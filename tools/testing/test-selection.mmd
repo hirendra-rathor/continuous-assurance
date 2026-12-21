@@ -20,10 +20,12 @@ flowchart TD
     Main["Push to main or manual Linux checkpoint"] --> Full["Select all Linux test layers"]
     Full --> Run
     Nightly["Nightly on main or manual run on a selected revision"] --> Native["Build and verify all five platform wheels"]
+    Native -->|Linux and Windows x64 wheels| Fresh["Resolve with pip, check CLI startup and audit dependencies<br/>Run compatibility tests on Linux"]
     Nightly --> Windows["Run Windows source cases on NTFS"]
     Lanes --> Evidence["Selection, logs, JUnit, timings and scoped coverage"]
     Wheels --> Evidence
     Native --> Evidence
+    Fresh --> Evidence
     Windows --> Evidence
     Text --> Evidence
     Ruff --> Evidence

@@ -60,6 +60,33 @@ The browser check covers state diagrams with both labeled and unlabeled
 transitions. A change in how Mermaid represents empty labels can leave the
 diagram visible while disabling node and transition selection.
 
+### Investigating fresh Python dependencies
+
+In [Nightly platform checks](.github/workflows/nightly.yml), open the failed
+**Fresh runtime dependencies** job. If pip could not install the wheel, check
+the resolver output for conflicting requirements or missing distributions for
+that Python version and platform. After installation, download the matching
+`dependencies-*` artifact. Use `install.json` to trace a package to the
+requirement that pulled it in. Compare `runtime.txt` with `uv.lock` and the
+last passing run.
+
+- **Compatibility failure.** Download the matching original wheel from the same
+  run. In a new virtual environment on that platform, reproduce the installation
+  with `python -m pip install -c runtime.txt PATH_TO_WHEEL`. Vary one suspect
+  version at a time in a copy of the constraints and repeat the failed check.
+- **Advisory.** Review the ID, affected versions and available fixes in the
+  [pip-audit](https://pypi.org/project/pip-audit/) output. Check whether the
+  affected code runs in the toolkit and whether the parent dependency allows
+  a fixed version. A failed lookup leaves the audit incomplete.
+
+Fix the incompatibility and add a regression test where possible. If pip must
+avoid a broken release or require a security fix, narrow the relevant runtime
+requirement in [pyproject.toml](pyproject.toml). Document when a temporary
+constraint can be removed. Refresh `uv.lock` and run the affected locked
+suites. Changing the lock alone leaves wheel installs unchanged. Start a new
+[nightly run](#validation-checkpoints) on the candidate branch to verify a
+fresh resolution and repeat the audit.
+
 ## Validation Checkpoints
 
 1. **During development.** Commits require no Git hook or validation checkpoint.
@@ -129,13 +156,14 @@ diagram visible while disabling node and transition selection.
 5. **Nightly platform checks.** GitHub schedules
    [**Nightly platform checks**](.github/workflows/nightly.yml) for 3:17 a.m.
    Eastern every day on the latest commit on `main`. It builds and verifies
-   the five platform wheels and runs the Windows source cases on NTFS.
+   the five platform wheels, [checks fresh Python dependencies](#investigating-fresh-python-dependencies)
+   and runs the Windows source cases on NTFS.
    For a manual run, both `main` and the branch or tag you select must contain
    `.github/workflows/nightly.yml` with the `workflow_dispatch` trigger.
    In Actions, choose **Run workflow** and select the branch. For a tag, run
-   `gh workflow run nightly.yml --ref TAG`. Inspect the wheel jobs and the
-   Windows source report for that revision. GitHub retains their artifacts for
-   seven days.
+   `gh workflow run nightly.yml --ref TAG`. Inspect the wheel and dependency
+   jobs and the Windows source report for that revision. GitHub retains their
+   artifacts for seven days.
 
 To publish a reviewed set of platform wheels, follow the
 [TestPyPI and PyPI publication procedure](distribution/testpypi.md). Once the wheels are
