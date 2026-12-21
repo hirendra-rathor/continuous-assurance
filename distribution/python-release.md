@@ -59,7 +59,10 @@ correct the release. Verification has no upload permissions.
 
 For broader platform, installation and upgrade coverage, run
 [Verify a published Python release](../tools/release_qualification/operations.md#run-the-manual-github-workflow)
-with the candidate's version, index and hashes.
+on `main`. Enter the original `RUN_ID/ATTEMPT` from the build summary in
+`build`. If you promoted a build or retried an upload, use the run that
+produced the wheels. Verification defaults to PyPI. Select TestPyPI for
+a staging rehearsal.
 
 ## Reuse a verified build
 

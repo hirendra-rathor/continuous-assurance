@@ -43,7 +43,7 @@ validate-ci:
 
 .PHONY: validate-lint validate-types validate-ruff-probe
 validate-lint:
-	$(PYTHON) -m ruff check src/continuous_assurance apps/agent-tools/src/agent_tools apps/design-explorer/src/continuous_assurance_design_explorer apps/corpus-mcp/src/corpus_mcp tools/release_qualification tools/version_inventory.py tools/python_release.py tools/verify_python_release.py
+	$(PYTHON) -m ruff check src/continuous_assurance apps/agent-tools/src/agent_tools apps/design-explorer/src/continuous_assurance_design_explorer apps/corpus-mcp/src/corpus_mcp tools/release_qualification tools/version_inventory.py tools/python_release.py tools/qualification_inputs.py tools/verify_python_release.py
 
 validate-types:
 	$(PYTHON) -m mypy --config-file pyproject.toml

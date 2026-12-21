@@ -1,6 +1,7 @@
 %% Hosted release execution; required design: design.md#hosted-execution-adapter.
 flowchart TB
-    operator["Operator dispatch<br/>Exact candidate, coverage and explicit upgrade baseline"]
+    operator["Operator dispatch<br/>Original build run and attempt, index and coverage"]
+    build["Verify retained candidate<br/>Resolve version, hashes and upgrade baseline"]
     shared["Shared planner<br/>Required cases, journey routes and exclusions"]
     adapter["Hosted adapter<br/>Runner placements plus unavailable-case blockers"]
     manifest["Execution manifest<br/>Plan + placements + commit + run + attempt"]
@@ -10,7 +11,7 @@ flowchart TB
     records["Attempt-specific artifacts<br/>Receipts, harness results, wheels and command logs"]
     finish["Always-run report generator<br/>Shared completion plus retained-file validation"]
     outcome["Portable report and summary<br/>Complete, failed, incomplete or invalid selected scope<br/>Raw evidence and checksums retained"]
-    operator --> shared --> adapter --> manifest
+    operator --> build --> shared --> adapter --> manifest
     manifest --> native & libc & journey
     native & libc & journey -->|Evidence retained after failure| records
     manifest --> finish

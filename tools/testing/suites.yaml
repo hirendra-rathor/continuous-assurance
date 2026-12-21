@@ -696,6 +696,7 @@ components:
     - tools/verify_windows_wheel.py
     - tools/windows_workflow/**
     - tools/python_release.py
+    - tools/qualification_inputs.py
     - tools/verify_python_release.py
     - tools/wheel_artifacts.py
     - distribution/build-constraints.txt

@@ -4,6 +4,8 @@ import argparse
 import json
 from pathlib import Path
 
+from packaging.utils import parse_wheel_filename
+
 from .completion import complete_execution, summary
 from .contracts import QualificationError, read_document, validate, write_document
 from .hosted import find_job, make_execution, smoke_placements, validate_execution
@@ -56,6 +58,16 @@ def dispatch_request(inputs):
     return request
 
 
+def check_build_platforms(plan):
+    """Reject an incompatible build before starting any hosted installs."""
+    platforms = {tag.platform for item in plan["request"].get("expected_artifacts", [])
+                 for tag in parse_wheel_filename(item["filename"])[3]}
+    for case in plan["cases"]:
+        if not platforms.intersection(case["wheel_platforms"]):
+            raise QualificationError("build-platform", f"No matching wheel for {case['target']} in the original build. "
+                                     f"This driver requires {', '.join(case['wheel_platforms'])}.")
+
+
 def job_exit_status(receipt):
     """Keep pending public routes distinct from an execution failure in Actions."""
     if "diagnostic" in receipt:
@@ -98,6 +110,8 @@ def main(argv):
         inputs = read_document(extra.inputs) if extra.inputs else {}
         request = dispatch_request(inputs) if extra.inputs else read_document(extra.request)
         plan = make_plan(request)
+        if extra.inputs:
+            check_build_platforms(plan)
         if inputs.get("windows_smoke_only") is True:
             result = plan
             jobs, blocked = smoke_placements(plan)
