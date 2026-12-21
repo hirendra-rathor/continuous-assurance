@@ -3,8 +3,12 @@
 Each platform wheel includes the official OPA executable identified by
 `release.json`. The SHA-256 values come from the
 [upstream release assets](https://github.com/open-policy-agent/opa/releases/tag/v1.20.2).
-The two Mach-O executables require macOS 13 or later. The two Linux executables
-are statically linked. Their wheel tags admit glibc 2.17+ and musl 1.2+ on the
+The macOS wheels require macOS 15 or later on Intel and Apple silicon.
+The bundled Mach-O executables have a lower deployment target of macOS 13.
+The wheel tags reflect the oldest macOS release we test on both architectures
+with [GitHub-hosted runners](https://docs.github.com/en/actions/reference/runners/github-hosted-runners).
+
+The two Linux executables are statically linked. Their wheel tags admit glibc 2.17+ and musl 1.2+ on the
 named architecture. The Windows x64 wheel installs the upstream PE executable
 as `opa.exe`. The Python code and binary communicate over a subprocess
 boundary, so the wheel tag is independent of the Python ABI.

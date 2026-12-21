@@ -42,9 +42,9 @@ uv run --locked python -m tools.release_qualification install \
 
 The executable must support `venv` and its bundled pip bootstrap. The driver
 records the host's OS, architecture, Python, and libc before acquiring a wheel.
-For minimum-compatibility cases, supply the advertised OS/libc major and minor;
-a newer host fails the case. Preparing those hosts or containers is the operator's
-responsibility.
+For a macOS minimum case, use the major release in the wheel tag. For example,
+a runner on 15.8.3 covers `macosx_15_0`, while macOS 26 cannot establish that
+minimum. For Linux, match the advertised libc family, major and minor version.
 
 The candidate download uses only the requested index and requires a wheel. The
 driver then installs those verified local bytes, resolving their dependencies
@@ -207,41 +207,45 @@ selected releases on the stated public indexes.
 
 ## Run the manual GitHub workflow
 
-Use [Verify a published Python release](../../.github/workflows/verify-python-release.yml)
-on `main` to check wheels already published on TestPyPI or PyPI. Supply the
-exact version, index and the reviewed build’s JSON array of filenames and
+The [Verify a published Python release](../../.github/workflows/verify-python-release.yml)
+workflow runs full qualification only from `main`. For each selected target,
+the candidate wheel on TestPyPI or PyPI must have a platform tag matching the
+[declaration for that target](../../distribution/opa/release.json) on the
+current `main` branch. For example, a `macosx_13_0_arm64` wheel cannot qualify
+when `main` requires `macosx_15_0_arm64`.
+
+Supply the exact version, index and the reviewed build’s JSON array of filenames and
 SHA-256 hashes. If you downloaded the [verified candidate](../../distribution/python-release.md#inspect-or-archive-a-candidate)
 into `reviewed/`, the following command takes the version and hashes from that
-bundle. Use `first-release` only when the candidate has no predecessor.
+bundle. Set `previous_version` to the published PyPI version to upgrade from.
 
 ```sh
 gh workflow run verify-python-release.yml --ref main \
-  -f version="$(jq -r .version reviewed/candidate.json)" -f index=testpypi \
+  -f version="$(jq -r .version reviewed/candidate.json)" -f index=pypi \
   -f expected_artifacts="$(jq -c .expected_artifacts reviewed/candidate.json)" \
-  -f upgrade=first-release
+  -f upgrade=previous-release -f previous_version="$previous_version" -f previous_index=pypi
 ```
 
-For an upgrade, select `previous-release` and supply `previous_version` and
-`previous_index`. The default plan distributes Python 3.11–3.15 across the five
+If the candidate has no predecessor, replace the last line with
+`-f upgrade=first-release`. The default plan distributes Python 3.11–3.15 across the five
 platforms. If selecting fewer targets, put `Linux-x86_64` first so the plan
 can run the installation and upgrade journeys on Linux x64 with Python 3.11.
 Choose `latest_stable` only when the unpinned production installer should
 resolve to the version under review.
 
 The workflow compares each downloaded wheel with the reviewed hashes before
-installing it. The report identifies missing coverage. The macOS 15 runners
-cannot establish the declared macOS 13 minimum, and TestPyPI leaves
-production-index installer and automatic-upgrade routes pending. Those
-conditions prevent a complete qualification of the default scope.
+installing it. The Intel and Apple silicon runners each run a native
+case and a separate minimum case. Check the observed OS versions in the report.
+For a staging rehearsal, use `index=testpypi`. The public installer and any
+applicable automatic upgrade remain pending until you qualify from PyPI.
 
-For a Windows-only rehearsal, select `windows_smoke_only` and supply the
-published version, index and reviewed Windows wheel hash in the same array.
-This mode can use another ref containing the workflow and produces one Windows
-x64/Python 3.11 smoke result. Use the full workflow on `main` for release
-qualification.
+Only the Windows smoke test can run from another ref containing the workflow.
+Select `windows_smoke_only` and supply the published version, index and reviewed
+Windows wheel hash in the same array. This rehearsal produces one Windows
+x64/Python 3.11 smoke result and no release qualification report.
 
-Review the run summary and download `qualification-report-attempt-N` from that
-run. GitHub retains the plan, per-job evidence and report for 30 days. Archive
+After a full run, review the summary and download `qualification-report-attempt-N`.
+GitHub retains the plan, per-job evidence and report for 30 days. Archive
 the report with the driver revision, run ID, attempt number and operator’s
 scope decision. If the run needs to be repeated, use a new dispatch or
 **Re-run all jobs** so every receipt belongs to the same attempt.

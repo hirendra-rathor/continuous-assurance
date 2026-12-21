@@ -233,7 +233,7 @@ def test_in_place_wheel_upgrade_and_plugin_recovery(tmp_path, tmp_path_factory, 
     sentinel.touch()
 
     # uv's reinstall path must not admit a wheel for a different operating system.
-    tag = 'manylinux_2_17_x86_64' if platform.system() == 'Darwin' else 'macosx_13_0_arm64'
+    tag = 'manylinux_2_17_x86_64' if platform.system() == 'Darwin' else 'macosx_15_0_arm64'
     wrong = tmp_path / f'continuous_assurance-99-py3-none-{tag}.whl'
     with ZipFile(wrong, 'w') as archive:
         archive.writestr('continuous_assurance-99.dist-info/METADATA', 'Name: continuous-assurance\nVersion: 99\n')

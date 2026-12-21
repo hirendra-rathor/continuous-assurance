@@ -27,14 +27,23 @@ def smoke_placements(plan):
     jobs, blocked = [], []
     for case in plan["cases"]:
         target, environment = case["target"], case["environment"]
+        runner = RUNNERS.get(target)
         image = IMAGES.get((target, environment, case.get("minimum")), "")
+        # A pinned macOS runner can exercise its own release series without a container.
+        if environment == "macos":
+            major = case["minimum"].removesuffix(".0")
+            suffix = "-intel" if target == "Darwin-x86_64" else ""
+            if runner != f"macos-{major}{suffix}":
+                runner = None
+        elif environment != "native" and not image:
+            runner = None
         if not case["wheel_platforms"]:
             reason = "The target has no declared packaged wheel."
-        elif target not in RUNNERS or (environment != "native" and not image):
+        elif not runner:
             reason = "No configured host establishes this required OS/libc environment."
         else:
             jobs.append({"id": "smoke-" + case["id"], "operation": "smoke", "case_id": case["id"],
-                         "runner": RUNNERS[target], "python": case["python"], "container": image})
+                         "runner": runner, "python": case["python"], "container": image})
             continue
         blocked.append({"case_id": case["id"], "reason": reason})
     return jobs, blocked

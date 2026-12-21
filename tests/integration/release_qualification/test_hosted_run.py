@@ -63,7 +63,7 @@ def test_shared_harness_failure_retains_a_receipt_and_finish_rejects_it(tmp_path
     assert finished.returncode == 1, finished.stderr
     completion = json.loads((tmp_path / "finish/completion.json").read_text())
     assert completion["failed"] == [job["id"]]
-    assert completion["missing"] and completion["blocked"]
+    assert completion["missing"] and not completion["blocked"]
     assert (tmp_path / "finish/summary.md").is_file()
     reported = invoke("report", tmp_path / "report", "--execution", plan_dir / "execution.json",
                       "--plan", plan_dir / "plan.json", "--evidence", output.parent, "--jobs", jobs)

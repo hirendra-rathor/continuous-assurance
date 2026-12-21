@@ -6,6 +6,7 @@ from contextlib import contextmanager, suppress
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import signal
 import subprocess
@@ -58,8 +59,17 @@ def check_host(case: dict, host: dict) -> None:
     family = case["environment"]
     if family == "native":
         return
-    observed = host["os_version"] if family == "macos" else host["libc_version"]
-    name = "macos" if host["system"] == "Darwin" else host["libc_name"]
+    if family == "macos":
+        # macOS 11 and later use one wheel compatibility tag per major release.
+        observed = host["os_version"]
+        release = re.fullmatch(r"([0-9]+)\.[0-9]+(?:\.[0-9]+)?", observed)
+        if host["system"] != "Darwin" or not release or f"{release[1]}.0" != case["minimum"]:
+            raise QualificationError(
+                "compatibility-mismatch",
+                f"Requires the macOS release series for {case['minimum']}. Observed {host['system']} {observed}.",
+            )
+        return
+    name, observed = host["libc_name"], host["libc_version"]
     if name != family or ".".join(observed.split(".")[:2]) != case["minimum"]:
         raise QualificationError(
             "compatibility-mismatch",

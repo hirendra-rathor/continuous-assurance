@@ -23,12 +23,15 @@ def request(**changes):
 
 def installed_result(plan, case):
     system, architecture = case["target"].split("-")
+    os_version = "15.8.3" if system == "Darwin" else ""
+    libc = case["environment"] if case["environment"] in {"musl", "glibc"} else ""
     return {"scope": "installation", "plan_id": plan["plan_id"], "case": case,
             "run_id": case["id"], "workspace": "/tmp/example", "stage": "complete", "outcome": "installed",
             "artifact": {"filename": "continuous_assurance-0.10.0rc1-py3-none-" + ".".join(case["wheel_platforms"]) + ".whl", "sha256": "a" * 64, "index": "testpypi",
                          "index_url": "https://test.pypi.org/simple/", "publisher_verified": False},
             "environment": {"system": system, "architecture": architecture, "python": case["python"] + ".1",
-                            "implementation": "CPython", "os_version": case.get("minimum", ""), "libc_name": case["environment"], "libc_version": case.get("minimum", "")},
+                            "implementation": "CPython", "os_version": os_version, "libc_name": libc,
+                            "libc_version": case["minimum"] if libc else ""},
             "installed": {"version": "0.10.0rc1", "distribution_root": "/tmp/example/site-packages",
                           "module_paths": {"continuous_assurance": "/tmp/example/site-packages/continuous_assurance"},
                           "dependencies": [], "python": "/tmp/example/bin/python", "pip_version": "25.0"}}
@@ -44,7 +47,7 @@ def test_stripes_python_versions_and_retains_advertised_minimums():
     assert {(case["target"], case["environment"], case["minimum"]) for case in plan["cases"] if "minimum" in case} == {
         ("Linux-x86_64", "glibc", "2.17"), ("Linux-aarch64", "glibc", "2.17"),
         ("Linux-x86_64", "musl", "1.2"), ("Linux-aarch64", "musl", "1.2"),
-        ("Darwin-x86_64", "macos", "13.0"), ("Darwin-arm64", "macos", "13.0")}
+        ("Darwin-x86_64", "macos", "15.0"), ("Darwin-arm64", "macos", "15.0")}
     assert plan == make_plan(request())
     validate_plan(plan)
 
