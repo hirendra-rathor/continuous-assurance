@@ -148,9 +148,9 @@ unchanged; distinct destinations remain available through browser Back.
 Switching area tabs preserves the definition's expanded fields and scroll
 position. A direct graph URL selects the same area and diagram after reload.
 
-Confine area files to their owner and reject redirection of shared files.
-Use shared Markdown syntax facts for optional metadata and the shared Mermaid
-and article renderers with area-scoped reading links.
+The explorer MUST confine area files to their owner and reject redirection of
+shared files. It uses shared Markdown syntax facts for optional metadata and
+shared Mermaid and article renderers with area-scoped reading links.
 
 An article whose first heading has no display text uses its filename as the title.
 Images retain readable alt text and use the same area-scoped destination rules as
@@ -173,28 +173,31 @@ successfully; a failed mount hides the partial canvas and retries acquisition.
 
 ## Source and package boundaries
 
-1. **Keep interpretation shared.** Use the same definition reader as validation
-   and compilation. The feature MUST NOT parse model prose or discover corpus
-   instances. Keep local definitions under `repo:semantic-areas` with
-   `source: local-files`, independent of corpus commits. Exclude the former
-   Concept Register parser from active imports.
-2. **Separate releases.** Apply the [workspace compatibility requirements](../../../../design/workspace-snapshots.md#select-and-capture)
-   to installed or explicitly supplied packages. Identify the supplied package
-   and releases in the catalog, independently of model validation. Report
-   missing or mismatched resources. For corpus reading use the [recorded governing releases](../../../../../../product/design/architecture-specification.md#corpus-source-loader).
-3. **Discover before ordering.** Use `semantic-sources.yaml` only for
+1. **Shared interpretation.** The explorer MUST use the same definition reader
+   as validation and compilation. It MUST NOT parse model prose, discover corpus
+   instances or import the former Concept Register parser. Local definitions
+   belong to `repo:semantic-areas` with `source: local-files`, independently
+   of corpus commits.
+2. **Package and model releases.** Installed and explicitly supplied packages
+   MUST meet the [workspace compatibility requirements](../../../../design/workspace-snapshots.md#select-and-capture).
+   The catalog MUST identify the supplied package and releases independently of
+   model validation and report missing or mismatched resources. Corpus reading
+   uses the [recorded governing releases](../../../../../../product/design/architecture-specification.md#corpus-source-loader).
+3. **Discovery and order.** The explorer MUST provide routes for every
+   discovered area and no others. It uses `semantic-sources.yaml` solely for
    [navigation order](../../../../design/corpus-reading.md#model-and-perspective-navigation).
-   Route every discovered area and no others. An unreadable manifest supplies
-   diagnostics but no identity. Keep a known area's card and diagnostics if
-   its definition fails. Never derive a path from its ID.
-4. **Keep definitions stable.** Retain the catalog from first use until
-   restart, including acquisition failures. Keep independent areas usable.
-   Hold tooling and area files fixed. Restart after repairs or edits to
-   definitions or schemas. Model Reload leaves the catalog unchanged.
-5. **Share presentation.** Apply [sentence case](../../../../design/corpus-reading.md#model-and-perspective-navigation)
-   even to nested fields and table columns. Preserve authored labels, IDs,
-   names and locations in the exchange. Carry each kind structure once in
-   node details and use the same renderer for the area page and inspector.
+   An unreadable manifest supplies diagnostics but no identity. A known area
+   MUST retain its card and diagnostics if its definition fails. The explorer
+   MUST NOT derive a path from the area ID.
+4. **Catalog lifetime.** The catalog MUST retain the result of first use until
+   restart, including acquisition failures. Independent areas MUST remain
+   usable. Tooling and area files stay fixed. Repairs or edits to definitions or
+   schemas require a restart. Model Reload leaves the catalog unchanged.
+5. **Shared presentation.** The explorer MUST apply
+   [sentence case](../../../../design/corpus-reading.md#model-and-perspective-navigation)
+   even to nested fields and table columns. The exchange preserves authored
+   labels, IDs, names and locations. Node details MUST carry each kind structure
+   once. The area page and inspector share a renderer.
 
 ## Interfaces and failure behavior
 
@@ -235,16 +238,16 @@ navigation.
 
 ## Verification
 
-Use the [component diagram](component-design.mmd) to locate the boundaries
-for these checks.
+The [component diagram](component-design.mmd) identifies the boundaries for
+these checks.
 
-1. **Definitions.** Check real maintained definitions, captured bytes,
-   field order, version rejection and independent failures. Verify HTTP
-   schemas, graph identities, availability and parser isolation.
-2. **Navigation.** Test visibility and focus in Node. Run Chrome without a
-   corpus for keyboard and row selection, responsive disclosure, new tabs,
-   escaping, diagnostic locations and graph controls.
-3. **Explanations.** Cover discovery in all six areas, malformed or missing
-   metadata, unsafe paths, symlinks, anchors and retained bytes. Use real
-   diagrams in the browser for canvas interaction, source navigation, return,
-   direct links and recovery after rendering failure.
+1. **Definitions.** Tests MUST cover real maintained definitions, captured
+   bytes, field order, version rejection and independent failures. They MUST
+   verify HTTP schemas, graph identities, availability and parser isolation.
+2. **Navigation.** Node tests MUST cover visibility and focus. Chrome tests
+   without a corpus MUST cover keyboard and row selection, responsive
+   disclosure, new tabs, escaping, diagnostic locations and graph controls.
+3. **Explanations.** Tests MUST cover discovery in all six areas, malformed or
+   missing metadata, unsafe paths, symlinks, anchors and retained bytes. Browser
+   tests MUST use real diagrams for canvas interaction, source navigation,
+   return, direct links and recovery after rendering failure.

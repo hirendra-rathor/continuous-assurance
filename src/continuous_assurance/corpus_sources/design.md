@@ -2,37 +2,40 @@
 
 ## Direct Model Selection
 
-1. **Load the selected root.** Follow the [workspace contract](../../../contracts/continuous-assurance/model-workspace.md)
-   for personal and shared models. Use its context without searching siblings
-   or catalogs. Filesystem selection captures current files with local
-   provenance even in a Git worktree.
-2. **Keep evidence separate.** Preserve local evidence locators without
-   acquiring the cited source files.
+1. **Selected root.** The [workspace contract](../../../contracts/continuous-assurance/model-workspace.md)
+   governs personal and shared models. The loader MUST use the selected context
+   without searching siblings or catalogs. Filesystem selection captures current
+   files with local provenance even in a Git worktree.
+2. **Evidence locators.** The loader MUST preserve local evidence locators
+   without acquiring the cited source files.
 
 ## Capture Ownership
 
-Apply the [loader requirements](../../../product/design/architecture-specification.md#corpus-source-loader)
-and [release supply contract](../../../contracts/continuous-assurance/corpus-interfaces.md#semantic-area-release-supply).
+The [loader requirements](../../../product/design/architecture-specification.md#corpus-source-loader)
+and [release supply contract](../../../contracts/continuous-assurance/corpus-interfaces.md#semantic-area-release-supply)
+govern capture.
 
-1. **Fix the package before member capture.** Validate and capture its manifest.
-   Reject mixed references, mixed supply methods and substitute or additional
-   registries. Retain supplied and recorded references separately through
-   qualification. Keep unavailable members and their governing releases in
-   the declared set. Downstream stages consume only the captured inputs.
-2. **Confine reads.** Open each component relative to its parent descriptor
-   without following links. Use acquired descriptors for reads and scans.
-   Resolve relative links only within the root and retain bindings. A
-   replacement link cannot redirect a checked read. Require searchable
-   ancestors and a readable capture directory. On macOS without a search-only
-   flag, use `O_NOFOLLOW_ANY` to protect every component in one lookup.
-3. **Check NTFS entries.** Open each name relative to its parent handle and
-   inspect reparse data on that entry. Permit junctions for an explicitly
-   selected model root only. Reject internal junctions and unknown reparse
-   points. Follow only in-root relative symbolic links.
-4. **Respect recorded spelling.** Use directory entries for filesystem
-   capture and tracked names, including Unicode spelling, for Git. Inspect
-   metadata and committed link targets in the fixed Git tree so missing
-   working files cannot erase layout entries. Read bytes through guarded
+1. **Package identity.** The loader MUST validate and capture the package
+   manifest before member capture. It MUST reject mixed references, mixed supply
+   methods and substitute or additional registries. Supplied and recorded
+   references remain distinct through qualification. Unavailable members and
+   their governing releases remain in the declared set. Downstream stages
+   consume only captured inputs.
+2. **Read boundaries.** The loader MUST open each component relative to its
+   parent descriptor without following links and use acquired descriptors for
+   reads and scans. Relative links may resolve only within the root. The loader
+   retains bindings so a replacement link cannot redirect a checked read.
+   Capture requires searchable ancestors and a readable directory. On macOS
+   without a search-only flag, the loader MUST use `O_NOFOLLOW_ANY` to protect
+   every component in one lookup.
+3. **NTFS entries.** The loader MUST open each name relative to its parent
+   handle and inspect reparse data on that entry. Only an explicitly selected
+   model root can be a junction. The loader MUST reject internal junctions and
+   unknown reparse points and follow only in-root relative symbolic links.
+4. **Recorded spelling.** Filesystem capture uses directory entries. Git capture
+   uses tracked names, including Unicode spelling. The loader MUST inspect
+   metadata and committed link targets in the fixed Git tree so missing working
+   files cannot erase layout entries. Byte reads MUST use guarded
    working-tree descriptors.
 
 All local readers enforce an 8 MiB file limit before allocating file content,
@@ -111,12 +114,12 @@ that limitation. Immutable corpus publication capture requires committed inputs.
 Local modeling, validation, review, and inspection may instead capture current
 corpus files without Git metadata.
 For [area and tooling provenance](../../../contracts/continuous-assurance/corpus-interfaces.md#semantic-area-release-supply),
-keep area bindings independent of software resources even when colocated.
-Callers MUST keep local inputs stable during capture. Reinvoke after edits.
+area bindings MUST remain independent of software resources even when colocated.
+Callers MUST keep local inputs stable during capture. Edits require a new capture.
 Local candidates can undergo semantic review without establishing immutable
 publication provenance. Development schemas and shared libraries must remain
-fixed throughout the process because validators may be cached. Restart Design
-Explorer or run a new command after edits. Tooling HEAD cannot identify
+fixed throughout the process because validators may be cached. Edits require a
+Design Explorer restart or a new command. Tooling HEAD cannot identify
 uncommitted bytes.
 
 The model lifecycle layout captures `source.yaml` and optional `source-references.yaml` beside

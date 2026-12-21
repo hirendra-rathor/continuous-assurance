@@ -18,44 +18,47 @@ separate engineering work.
 
 ## Compact Modeling And Future Detailed Modeling
 
-Follow the [compact modeling boundary](../product-requirements.md#compact-and-detailed-modeling)
-and [minimum detail criteria](../product-requirements.md#consumers-and-minimum-sufficient-detail).
-[Detailed modeling](../../modelers/detailed/README.md) has no execution method
-or completion contract yet.
+The [compact modeling boundary](../product-requirements.md#compact-and-detailed-modeling)
+and [minimum detail criteria](../product-requirements.md#consumers-and-minimum-sufficient-detail)
+govern compact construction. [Detailed modeling](../../modelers/detailed/README.md)
+has no execution method or completion contract yet.
 
-1. **Discover subjects and relationships.** Establish the source inventory
-   and required scope. Follow capabilities through source to identify subjects
-   and all applicable connections. Trace deeper to settle specific identity
-   or relationship questions. Preserve evidence and conditions. Leave variant
-   selection and further implementation analysis to the investigating Assistant.
-   Do not catalog possible limits of future investigations.
-   Reconcile and review the retained claims and declared examination scope.
-2. **Apply the Verification boundary.** Complete supported target relationships
-   from test intent. Leave assertion analysis to a later investigation.
-3. **Construct one selected group per invocation.** State and Subsystem
-   can stand alone. Architecture, Domain and Verification synthesize completed
-   prerequisites and inspect source for unanswered questions. Shared terms
-   imply no conversion or transfer of acceptance to detailed modeling.
+1. **Subjects and relationships.** Modelers must establish the source inventory
+   and required scope, then follow capabilities through source to identify
+   subjects and all applicable connections. Deeper tracing resolves specific
+   identity or relationship questions. Retained claims require their evidence
+   and conditions. The investigating Assistant selects variants and examines
+   further implementation detail. Construction excludes catalogs of possible
+   limits on future investigations. Reconciliation and review must cover the
+   retained claims and declared examination scope.
+2. **Verification boundary.** Modelers must complete supported target
+   relationships from test intent. Assertion analysis belongs to a
+   later investigation.
+3. **Construction scope.** Each invocation constructs one selected group. State
+   and Subsystem can stand alone. Workers for Architecture, Domain and
+   Verification synthesize completed prerequisites and inspect source for
+   unanswered questions. Shared terms imply no conversion or transfer of
+   acceptance to detailed modeling.
 
 ## Invocation And Prepared Inputs
 
-Use the [coordinated modeling entry point](../product-requirements.md#coordinated-modeling)
-in Codex or Anthropic Claude. Interactive apps and agent CLIs share the same
-procedure and explicit inputs.
+Codex and Anthropic Claude use the [coordinated modeling entry point](../product-requirements.md#coordinated-modeling).
+Interactive apps and agent CLIs share the same procedure and explicit inputs.
 
-1. **Prepare.** The installed `design-graph` coordinator passes the caller's
-   worktree and any selected destination to the deterministic CLI. Verify
-   preparation before construction or reconciliation. Workers use the returned
-   roots under the [write boundary](architecture-specification.md#authority-and-write-boundaries)
+1. **Preparation.** The installed `design-graph` coordinator passes the caller's
+   worktree and any selected destination to the deterministic CLI. The skill
+   must verify preparation before construction or reconciliation. Workers use
+   the returned roots under the [write boundary](architecture-specification.md#authority-and-write-boundaries)
    and [source checks](../product-requirements.md#initial-source-and-authority-boundary).
-2. **Delegate.** Assign one construction group, reconciliation or maintenance
-   operation per worker. Workers follow the installed instructions and modeler
-   prerequisites. The coordinator retains scope, outcomes and completion
-   records. Use a separate reviewer context for explicit independent review.
-3. **Respect roles.** Scripts may inspect and validate inputs. They neither
+2. **Delegation.** The coordinator must assign one construction group,
+   reconciliation or maintenance operation per worker. Workers follow the
+   installed instructions and modeler prerequisites. The coordinator retains
+   scope, outcomes and completion records. Explicit independent review requires
+   a separate reviewer context.
+3. **Operator authority.** Scripts may inspect and validate inputs. They neither
    interpret evidence nor launch modeling. There is no generation CLI wrapper.
-   Leave catalog discovery, acquisition, Git administration and publication
-   to the operator.
+   The operator controls catalog discovery, acquisition, Git
+   administration and publication.
 
 ## Operator Modes And Reuse Across Systems
 
@@ -313,13 +316,13 @@ terminal outcome mapping.
 
 ### Independent Review
 
-1. **Fresh construction.** Complete deterministic checks and bounded
-   author self-review. Later groups may consume author-complete prerequisites.
-   Require one final [independent review](../../modelers/shared/system-model-completion.md#independent-review)
+1. **Fresh construction.** Authors must complete deterministic checks and
+   bounded self-review. Later groups may consume author-complete prerequisites.
+   Fresh construction requires one final [independent review](../../modelers/shared/system-model-completion.md#independent-review)
    of the reconciled scope, including unchanged claims and coverage evidence.
-   Follow the same contract for exceptions and re-review after repairs.
-2. **Maintenance.** Follow the [baseline advancement rules](../product-requirements.md#construction-and-maintenance-modes).
-   A separately requested review adds no prerequisite to maintenance.
+   The same contract governs exceptions and re-review after repairs.
+2. **Maintenance.** The [baseline advancement rules](../product-requirements.md#construction-and-maintenance-modes)
+   apply. A separately requested review adds no prerequisite to maintenance.
 
 ## Canonical References And Terminology
 
@@ -373,27 +376,29 @@ returns for reconsideration under the Domain Specification.
 
 ## Completion, Maintenance, And Learning
 
-1. **Assess the candidate.** Apply the [completion contract](../../modelers/shared/system-model-completion.md)
-   for the modeler and scope. Supply the candidate and review basis to the
-   operator under the [publication lifecycle](architecture-specification.md#authoring-and-publication-lifecycle).
-   This includes exploratory results. Finishing a pass, committing a draft
-   or compiling a complete graph cannot publish the Corpus.
-2. **Investigate impact.** Apply local methods and coverage obligations
-   to changed and retained knowledge, direct evidence consumers, dependents
-   and new implementation, including additions inside existing files.
-   An unmatched file cannot prove no impact. Widen explicitly for incomplete
-   locators, lookup coverage, history or dependencies under the
-   [impact rules](../product-requirements.md#dependency-driven-integrity-and-efficiency).
-3. **Route improvements.** The operator decides where to correct each
-   defect. Correct instance knowledge in the model, missing reusable meaning
-   in the Semantic Area, identification procedures in the method, and
-   scheduling or handoff defects in the workflow. A shortfall alone does
-   not justify a new Facet or top-level workflow.
-4. **Qualify reuse.** Test materially different systems and adverse cases
-   before claiming wider reuse. Review and release improvements before
+1. **Candidate assessment.** The [completion contract](../../modelers/shared/system-model-completion.md)
+   applies to the selected modeler and scope. Under the
+   [publication lifecycle](architecture-specification.md#authoring-and-publication-lifecycle),
+   the operator must receive the candidate and review basis, including for
+   exploratory results. Finishing a pass, committing a draft or compiling a
+   complete graph cannot publish the Corpus.
+2. **Impact analysis.** Local methods and coverage obligations apply to changed
+   and retained knowledge, direct evidence consumers, dependents and new
+   implementation, including additions inside existing files. An unmatched file
+   cannot prove no impact. Under the [impact rules](../product-requirements.md#dependency-driven-integrity-and-efficiency),
+   incomplete locators, lookup coverage, history or dependencies require
+   explicit widening of the investigation.
+3. **Defect routing.** The operator decides where to correct each defect.
+   Instance knowledge belongs in the model, missing reusable meaning in the
+   Semantic Area, identification procedures in the method, and scheduling or
+   handoff corrections in the workflow. A shortfall alone does not justify a new
+   Facet or top-level workflow.
+4. **Wider reuse.** Claims of wider reuse require tests on materially different
+   systems and adverse cases. Improvements require review and release before
    adoption under the [area upgrade rules](versioning-specification.md#partial-maintenance-and-area-upgrades).
-   Preserve unchanged provenance. A new method or package revision neither
-   rewrites prior Corpora nor requires exploration in every repository.
+   Provenance for unchanged knowledge must remain intact. A new method or
+   package revision neither rewrites prior Corpora nor requires exploration in
+   every repository.
 
 ## Cases That Test The Approach
 

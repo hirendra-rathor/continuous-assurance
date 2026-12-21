@@ -76,35 +76,39 @@ Schemas define exchange shape; focused tests cover semantic and failure rules.
 
 ## Qualification reports
 
-Follow the [reporting flow](reporting.mmd) for local runs and GitHub Actions.
+Local runs and GitHub Actions share the [reporting flow](reporting.mmd).
 
-1. **Bind the execution.** Check the manifest and plan before reading
-   evidence. Bind receipts to driver revision, plan and execution. Require
-   actual planning and qualification conclusions on GitHub. Use a fresh
-   `local-` UUID and attempt 1 locally, without Actions conclusions.
-2. **Collect independent faults.** Use the same case and journey acceptance
-   rules for both origins. Check receipts and retained files even after
-   invalid job conclusions. Link rejected evidence to identifiable jobs
-   and list unassigned receipts separately.
-3. **Confine evidence.** Keep inputs fixed. Capture regular files outside
-   disposable `workspace` directories. Reject symlinks and unsafe references.
-   Resolve installed package and search paths before cleanup. Compare recorded
-   paths with the recorded environment and base interpreter, independently
-   of the reporting host.
-4. **Verify observations.** Check receipt, result and plan agreement, logs,
-   command references, journey evidence and wheel and installer hashes.
-   Commands cited as passing must succeed without timeout or forced termination.
-   Conflicting hashes for one index and filename invalidate the report.
-   Include only schema-valid artifact observations in the inventory. Preserve
-   malformed observations as raw evidence with diagnostics in an invalid bundle.
-5. **Publish together.** Derive JSON and Markdown from one capture. Include
-   the plan, manifest, raw records, wheels, logs, available dependency
-   observations and operator procedure. Write a SHA-256 inventory covering
-   every other file before publishing a fresh directory. Hashes detect
-   corruption and disagreement without authenticating evidence.
-6. **Keep summaries readable.** Link relatively to complete records. Keep full
-   arguments in `commands.json` and abbreviate long arrays in Markdown.
-   Omit probe scripts from the Actions overview in `summary.md`.
+1. **Execution identity.** The reporter MUST reject an invalid manifest or a
+   mismatched plan before reading evidence. Receipts must identify the driver
+   revision, plan and execution. GitHub runs require actual planning and
+   qualification conclusions. Local runs require a fresh `local-` UUID and
+   attempt 1 without Actions conclusions.
+2. **Independent faults.** The same case and journey acceptance rules apply to
+   both origins. The reporter MUST check receipts and retained files even after
+   invalid job conclusions, link rejected evidence to identifiable jobs and list
+   unassigned receipts separately.
+3. **Evidence boundaries.** Inputs must stay fixed. The reporter MUST capture
+   only regular files outside disposable `workspace` directories and reject
+   symlinks and unsafe references. The installed interpreter resolves package
+   and search paths before cleanup. The reporter compares recorded paths with
+   the recorded environment and base interpreter independently of
+   the reporting host.
+4. **Observation checks.** The reporter MUST check agreement among receipts,
+   results and plans, as well as logs, command references, journey evidence and
+   wheel and installer hashes. Commands cited as passing must succeed without
+   timeout or forced termination. Conflicting hashes for one index and filename
+   invalidate the report. The inventory MUST include only schema-valid artifact
+   observations. An invalid bundle retains malformed observations as raw
+   evidence with diagnostics.
+5. **Bundle publication.** JSON and Markdown MUST derive from one capture. The
+   bundle includes the plan, manifest, raw records, wheels, logs, available
+   dependency observations and operator procedure. Before publishing a fresh
+   directory, the reporter MUST write a SHA-256 inventory covering every other
+   file. Hashes detect corruption and disagreement without
+   authenticating evidence.
+6. **Readable summaries.** Summaries MUST link to complete records by relative
+   path. `commands.json` retains full arguments. Markdown abbreviates long
+   arrays, and the Actions overview in `summary.md` omits probe scripts.
 
 A report is `complete` only when every selected case and required journey is
 complete, no placement is blocked, Actions conclusions succeed where applicable,
@@ -119,12 +123,12 @@ environments.
 
 ## Isolated installation and evidence
 
-Follow the [installation flow](installation.mmd). Keep the driver in its
+In the [installation flow](installation.mmd), the driver stays in its
 development environment. Each candidate MUST install in a fresh virtual
-environment with its working directory outside the checkout.
-Isolate home, cache, temporary files and assistant profiles. Ambient pip and
-Python configuration and user packages MUST NOT influence installation.
-Preserve host launch settings and network proxy and TLS trust settings.
+environment with its working directory outside the checkout. Home, cache,
+temporary files and assistant profiles require isolation. Ambient pip and Python
+configuration and user packages MUST NOT influence installation. Host launch
+settings, network proxies and TLS trust settings remain available.
 
 Acquisition MUST download exactly one wheel from the selected index with
 `--no-deps` and no source fallback. Filename, metadata, Python compatibility,
@@ -146,9 +150,10 @@ as the plan and artifact fields, and carries the plan's exclusions into its resu
 
 ## Package and bundled OPA checks
 
-Reuse `install` acquisition and installation for `smoke`. After verifying
-identity and before cleanup, probe through the isolated candidate interpreter
-without importing driver modules. Run native OPA under the same command limits.
+The driver MUST reuse the `install` acquisition and installation procedure for
+`smoke`. After identity verification and before cleanup, smoke probes MUST run
+through the isolated candidate interpreter without importing driver modules.
+The same command limits apply to native OPA.
 
 The package checks MUST establish agreement among distribution metadata, the
 runtime release, `ca --version`, and the selected candidate. The five shipped
@@ -195,36 +200,36 @@ installation operation and coverage meaning remain unchanged.
 
 ## Assistant setup and MCP lifecycle
 
-1. **Isolate setup.** Use installed `ca setup --format json` in fresh,
-   explicit profiles for smoke checks and journeys. Evaluate structured
+1. **Setup isolation.** Smoke checks and journeys MUST run the installed
+   `ca setup --format json` in fresh, explicit profiles and evaluate structured
    results independently of human-facing messages.
-2. **Cover both hosts.** Require Codex for every case. Claude-format readiness
-   requires passing checks in a second disposable profile on native Linux x64
-   or Windows x64.
+2. **Host coverage.** Every case requires Codex. Claude-format readiness
+   requires passing checks in a second disposable profile on native Linux
+   x64 or Windows x64.
 
-Compare every installed skill file against the candidate-owned inventory.
-All four skills MUST carry the candidate release and an interpreter in that
-environment. With unprefixed names, reject any of the four former `ca-` paths
-in the active plugin. Independently verify the interpreter, isolated invocation
-and release in `.mcp.json`. Run `ca modeler doctor --assistant HOST --format json`
-in that profile. It MUST pass the selected release's readiness checks.
-Failed setup blocks content and registration checks. Invalid registration
-blocks launch. Continue independent checks, including MCP for a usable
-registration even after doctor failure.
+The driver MUST compare every installed skill file with the candidate-owned
+inventory. All four skills MUST carry the candidate release and an interpreter
+in that environment. With unprefixed names, the active plugin MUST contain none
+of the four former `ca-` paths. The driver independently verifies the
+interpreter, isolated invocation and release in `.mcp.json`. In that profile,
+`ca modeler doctor --assistant HOST --format json` MUST pass the selected
+release's readiness checks. Failed setup blocks content and registration checks.
+Invalid registration blocks launch. Independent checks MUST continue, including
+MCP for a usable registration even after doctor failure.
 
-Launch the saved registration under sandbox limits, logging both streams
-and retaining emergency cleanup. Through the SDK, initialization MUST identify
-`corpus-mcp` at the candidate version. Tool listing MUST expose all seven tools
-with valid input and output schemas.
+The driver MUST launch the saved registration under sandbox limits, log both
+streams and retain emergency cleanup. Through the SDK, initialization MUST
+identify `corpus-mcp` at the candidate version. Tool listing MUST expose all
+seven tools with valid input and output schemas.
 
-1. **Current registration.** Use an unborn Git worktree and a registered
-   model in a private disposable home. Open without roots or elicitation.
-   Include installed Git on `PATH` for assistant and export checks. Require
-   the public runtime's doctor Git check, accepting retained reports from
-   before that check.
-2. **Historical registration.** For 0.10.0rc1 and 0.10.0rc2, use the source's
-   `.assurance/model` directory and require a request for the one advertised
-   client root.
+1. **Current registration.** The check requires an unborn Git worktree and a
+   registered model in a private disposable home. Opening MUST work without
+   roots or elicitation. Installed Git must be on `PATH` for assistant and
+   export checks. The public runtime's doctor Git check is required except for
+   retained reports from before its introduction.
+2. **Historical registration.** For 0.10.0rc1 and 0.10.0rc2, the check MUST use
+   the source's `.assurance/model` directory and require a request for the one
+   advertised client root.
 
 The fixture has static, valid selection metadata but deliberately omits perspective
 content. Its modeler revision and domain version come from the candidate's recorded
@@ -264,11 +269,11 @@ shell must select that runtime's Python, `ca`, and candidate version. The activa
 check starts without that runtime on `PATH` or in `VIRTUAL_ENV`, so inherited
 configuration cannot conceal an ineffective activation script.
 
-Coverage MUST recheck setup and activation, bind registrations and doctor
-reports to the verified runtime and profile, and compare preservation with
-seeded profiles and earlier export inventories. Use the same checks during
-execution and after cleanup. They detect missing or contradictory evidence
-without authenticating records.
+The coverage evaluator MUST recheck setup and activation, bind registrations and
+doctor reports to the verified runtime and profile, and compare preservation
+with seeded profiles and earlier export inventories. The same checks apply
+during execution and after cleanup. They detect missing or contradictory
+evidence without authenticating records.
 
 The installer routes use the public shell installer to install wheels from
 production PyPI. The automatic-upgrade route uses the same installer for the
@@ -294,15 +299,16 @@ each later export in a new directory, as required by the export command. Doctor
 must accept the new export against the selected runtime. The complete inventory
 of every export remains in evidence for preservation comparisons.
 
-1. **Isolate failures.** Reuse package, OPA, assistant and MCP checks across
-   [journeys](journeys.mmd). Block dependent stages only. Continue independent
-   routes unless interrupted, then stop the attempt and record failure.
-2. **Preserve evidence.** Save available observations before rejection and
-   retain logs. Remove only successful workspaces unless retention was requested.
-   Use distinct identities on retry.
-3. **Check coverage.** Reject invalid evidence immediately. Require each
-   declared route and stage exactly once. Keep pending requirements open.
-   Journey results retain `release_qualified: false`.
+1. **Failure isolation.** The driver MUST reuse package, OPA, assistant and MCP
+   checks across [journeys](journeys.mmd). Failures block only dependent stages.
+   Independent routes MUST continue unless interrupted. An interruption ends the
+   attempt and requires a recorded failure.
+2. **Evidence retention.** The driver MUST save available observations before
+   rejection and retain logs. Only successful workspaces are removed, and only
+   when retention was not requested. Retries require distinct identities.
+3. **Coverage.** The evaluator MUST reject invalid evidence immediately and
+   require each declared route and stage exactly once. Pending requirements
+   remain open. Journey results retain `release_qualified: false`.
 
 ## Hosted execution adapter
 
@@ -354,16 +360,17 @@ conclusions with an explicit failure summary.
 
 ## Verification boundaries
 
-1. **Offline checks.** Use real schemas and platform declarations for
+1. **Offline checks.** Tests MUST use real schemas and platform declarations for
    planning, evidence, identity, skill files, bindings and registrations.
-   Exercise failures and cleanup with real environments, pip, local HTTP
-   indexes and substitute wheels. Include conflicting ambient configuration,
+   Failure and cleanup tests require real environments, pip, local HTTP indexes
+   and substitute wheels. Coverage includes conflicting ambient configuration,
    unavailable packages, unsupported hosts, timeout and interruption.
-2. **Runtime checks.** Use real scripts, resources and the production OPA
-   selector. Identify substitutes used for faults. Exercise the checksum-pinned
-   native OPA in a fixture wheel. Inject handshake, tool, timeout, crash,
-   stdout and EOF faults through real stdio pipes.
-3. **Installed behavior.** In ordinary CI, reuse the shared wheel build with
-   cached dependencies offline. Run real setup, doctor and MCP for both host
+2. **Runtime checks.** Tests MUST use real scripts, resources and the production
+   OPA selector, identify substitutes used for faults and exercise the
+   checksum-pinned native OPA in a fixture wheel. Fault injection through real
+   stdio pipes MUST cover handshake, tool, timeout, crash,
+   stdout and EOF failures.
+3. **Installed behavior.** Ordinary CI MUST reuse the shared wheel build with
+   cached dependencies offline and run real setup, doctor and MCP for both host
    formats in a fresh environment. Only planned runs against published
    candidates on matching hosts establish readiness.

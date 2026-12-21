@@ -101,24 +101,26 @@ defines the release and compatibility rules.
    carries its Modeled System, source Repository, evidence, modeler and
    Perspective declarations when shared with others.
 2. **Applicability.** Authors and readers may use current personal or shared
-   files before publication. Selection alone proves neither correspondence
-   to the current worktree nor validation there. Both require evidence for
-   the source and model examined. Outside Git, allow modeling and inspection
-   with an explicit model directory, without a clone association or committed
+   files before publication. Selection alone proves neither correspondence to
+   the current worktree nor validation there. Both require evidence for the
+   source and model examined. Outside Git, users must be able to model and
+   inspect an explicit model directory without a clone association or committed
    maintenance baseline.
-3. **Evidence.** Apply the [source authority boundary](../product-requirements.md#initial-source-and-authority-boundary)
-   for file eligibility, invocation checks and input stability. Source References
-   MUST distinguish local observations from immutable evidence. A recorded
-   commit cannot make local observations immutable. Preserve that qualification
-   when following locators after edits. A model can be uncommitted even when
-   its source is committed.
-4. **Baseline.** Bind the last successfully completed result to its verified
-   source commit, scope and governing releases. Apply the [maintenance rules](../product-requirements.md#construction-and-maintenance-modes).
-   Never promote older observations to committed evidence to fill a gap.
-5. **Publication.** Keep conformance, semantic acceptance and publication
-   separate. Allow independent review before publication. Preserve failures
-   and unresolved claims regardless of storage. Operators control catalog
-   organization, acquisition, branch selection, Git history and publication.
+3. **Evidence.** The [source authority boundary](../product-requirements.md#initial-source-and-authority-boundary)
+   governs file eligibility, invocation checks and input stability. Source
+   References MUST distinguish local observations from immutable evidence. A
+   recorded commit cannot make local observations immutable. Readers must
+   preserve that qualification when following locators after edits. A model can
+   be uncommitted even when its source is committed.
+4. **Baseline.** Under the [maintenance rules](../product-requirements.md#construction-and-maintenance-modes),
+   the baseline binds the last successfully completed result to its verified
+   source commit, scope and governing releases. Older observations MUST NOT
+   become committed evidence to fill a gap.
+5. **Publication.** Conformance, semantic acceptance and publication are
+   separate decisions. Reviewers must be able to conduct independent review
+   before publication. Failures and unresolved claims must remain visible
+   regardless of storage. Operators control catalog organization, acquisition,
+   branch selection, Git history and publication.
 
 ## Semantic Organization
 

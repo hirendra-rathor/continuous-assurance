@@ -1,7 +1,7 @@
 # Markdown Syntax Adapter Requirements
 
 The [Markdown front end](../../../product/design/architecture-specification.md#markdown-front-end)
-MUST preserve captured source for declarations and diagnostics. Expose
+MUST preserve captured source for declarations and diagnostics and expose
 parser-independent [source facts](../../../contracts/continuous-assurance/corpus-interfaces.md#source-facts).
 
 Use the pinned `markdown-it-py` parser with CommonMark and pipe tables. The
@@ -22,14 +22,15 @@ small cells also consume the budget. Nested image text and capture's repeat
 reads of table cells consume the same allowance. Fenced code bypasses inline
 parsing and retains its original text and spans.
 
-1. **Isolate presentation.** Share the grammar and capacity guards. Keep
-   capture instrumentation, cached heading formatting and request-local
-   article rendering separate. Presentation must never mutate the capture
-   parser or reinterpret facts.
-2. **Bound extraction.** Advance by token index without copying link suffixes.
-   Search nonoverlapping comment delimiters and stop at an unclosed opener.
-   Retain the end of following whitespace for adjacency checks without
-   repeated prefix copies. Preserve code exclusions.
+1. **Presentation isolation.** Capture and presentation MUST share the grammar
+   and capacity guards. Capture instrumentation, cached heading formatting and
+   request-local article rendering remain separate. Presentation MUST NOT mutate
+   the capture parser or reinterpret facts.
+2. **Bounded extraction.** The extractor MUST advance by token index without
+   copying link suffixes, search nonoverlapping comment delimiters and stop at
+   an unclosed opener. Adjacency checks use the retained end of following
+   whitespace without repeated prefix copies. Code exclusions
+   MUST remain intact.
 
 Verification MUST cover Unicode coordinates, original line endings, heading
 ancestry, escaped and excess table cells, deterministic output, and compatibility

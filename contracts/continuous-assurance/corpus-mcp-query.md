@@ -2,10 +2,10 @@
 
 ## Purpose And Applicability
 
-Use the [stdio exchange](corpus-mcp.md) for workspace selection and captured
+The [stdio exchange](corpus-mcp.md) governs workspace selection and captured
 reading. This contract governs compact presentation and recovery for assistants
-querying retained knowledge. Advertise the client query and result schemas
-through `tools/list`.
+querying retained knowledge. The server MUST advertise the client query and
+result schemas through `tools/list`.
 
 The contract specializes the product's
 [Graph Access responsibilities](../../product/design/architecture-specification.md#graph-access)
@@ -587,23 +587,25 @@ Use the recovery procedure supported by the client's adapter. The
 
 ## Adoption And Qualification
 
-1. **Project explicitly.** Build fresh responses from structural field lists.
-   Apply the [validation boundaries](#contract-and-validation-boundaries)
-   and strict `registry` definition. Check dictionary coverage, Facet ownership
-   and labels, path adjacency and direction, support groups, counts and
-   offsets, and table row/column agreement.
-2. **Reject incomplete conversions.** Missing metadata or unsupported records
-   require a controlled error for the entire page. Never substitute a core
-   result, return partial records or omit requested full content. Preserve
-   authored keys such as `span` outside source locations.
-3. **Keep presentation local.** Use [one retained capture](../../apps/corpus-mcp/design/main.md#retained-queries).
-   Take empty collection types from definitions and actual column order from
-   captured tables. Keep MCP field selection out of Graph Access. Preserve
-   shared coordinates and full records for direct callers and Design Explorer.
-4. **Release together.** Update producers, clients, tests and guidance in one
-   software release. Presentation changes alone introduce no independent
-   payload version or layout or area increment. Check every affected consumer
-   when shared registry or query behavior changes.
+1. **Explicit projection.** The adapter MUST build fresh responses from
+   structural field lists under the [validation boundaries](#contract-and-validation-boundaries)
+   and strict `registry` definition. Validation covers dictionary completeness,
+   Facet ownership and labels, path adjacency and direction, support groups,
+   counts and offsets, and table row/column agreement.
+2. **Incomplete conversions.** Missing metadata or unsupported records require a
+   controlled error for the entire page. The adapter MUST NOT substitute a core
+   result, return partial records or omit requested full content. Authored keys
+   such as `span` MUST survive outside source locations.
+3. **Presentation boundary.** The adapter MUST use
+   [one retained capture](../../apps/corpus-mcp/design/main.md#retained-queries).
+   Definitions supply empty collection types and captured tables supply actual
+   column order. MCP field selection belongs to the adapter. Graph Access MUST
+   preserve shared coordinates and full records for direct callers
+   and Design Explorer.
+4. **Coordinated release.** Producer, client, test and guidance changes MUST
+   ship in one software release. Presentation changes alone introduce no
+   independent payload version or layout or area increment. Changes to shared
+   registry or query behavior require checks of every affected consumer.
 
 The [synthetic exchanges](examples/mcp-exchanges.yaml) cover definition discovery
 and reading, node knowledge, complete focused context, a reverse-traversed labeled path, rollups, lexical
@@ -667,14 +669,14 @@ support integrity, search normalization and chunk boundaries, continuation,
 source authorization, generation consistency, and actual `tools/list` behavior.
 Those runtime claims are not established by synthetic schema examples.
 
-Apply the [stdio verification requirements](../../apps/corpus-mcp/design/main.md#verification-without-repeated-compilation)
-to the disposable queue-admission model. Include rejected requests over the
-same transport and compare authored reads with the retained capture. Reconcile
-all three report modes against complete node and connection inventories in
-that capture. Include eligible endpoints, incoming Perspective filters,
-pagination and incomplete measurements. Follow absence results back to
-unchanged Facet text. Compare report and inventory sizes at their respective
-levels of detail using the UTF-8 method above.
+The [stdio verification requirements](../../apps/corpus-mcp/design/main.md#verification-without-repeated-compilation)
+apply to the disposable queue-admission model. Tests MUST include rejected
+requests over the same transport and compare authored reads with the retained
+capture. All three report modes MUST agree with complete node and connection
+inventories in that capture. Coverage includes eligible endpoints, incoming
+Perspective filters, pagination and incomplete measurements. Absence results
+MUST lead back to unchanged Facet text. Report and inventory size comparisons
+MUST use the UTF-8 method above at each result's respective level of detail.
 
 Size measurements must identify the serialization and counting method. Measuring a serialized
 response establishes its size in the stated units. Token counts require a tokenizer for the

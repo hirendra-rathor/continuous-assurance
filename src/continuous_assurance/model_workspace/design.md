@@ -1,8 +1,9 @@
 # Workspace Preparation
 
-Apply the [selected model workspace contract](../../../contracts/continuous-assurance/model-workspace.md)
-without an enclosing catalog. First-group creation may register a model after
-source admission. Distinguish a non-Git directory from a failed Git inspection.
+Workspace preparation MUST follow the [selected model workspace contract](../../../contracts/continuous-assurance/model-workspace.md)
+without consulting an enclosing catalog. First-group creation may register a
+model after source admission. Preparation MUST distinguish a non-Git directory
+from a failed Git inspection.
 
 ## Preconditions And Result
 
@@ -11,20 +12,22 @@ modeler identity and optional package directory, and source Repository ID. The g
 the Repository title for the system unless the caller supplies a display title, and a canonical origin URL is retained when available. Reuse
 preserves existing labels and checks the supplied Repository locator and binding.
 
-1. **Select or create.** Follow [selection and preparation](../../../contracts/continuous-assurance/model-workspace.md#selection-and-preparation).
-   Association writes only to the private registry. Creation also requires
-   write access to the destination. Before writing, check the package with
-   the modeler resolver and the context with the shared schema validator.
-   Also verify the declared identities and Repository association.
-2. **Preserve existing layouts.** Initialize source and context metadata with
-   the installed default. Require explicit correction or a separate rebuild
-   for conflicts. Agent Tools selects the target commit at lifecycle entry.
-3. **Limit the result.** In the [preparation result](../../../contracts/continuous-assurance/schemas/workspace-preparation.schema.yaml),
-   `ready` means setup only. List additions in `created` relative to the model
-   root. Leave it empty on unchanged reuse. Repository identity, canonical
-   path and relative scope describe this invocation only. Omit host paths
-   from saved metadata.
-   Never infer a durable binding, immutable observation or completion.
+1. **Selection and creation.** The rules for [selection and preparation](../../../contracts/continuous-assurance/model-workspace.md#selection-and-preparation)
+   apply to both operations. Association writes only to the private registry.
+   Creation also requires write access to the destination. Before any write, the
+   modeler resolver must check the package and the shared schema validator must
+   check the context. Preparation MUST also verify the declared identities and
+   Repository association.
+2. **Layout preservation.** New source and context metadata use the installed
+   default. Existing layouts MUST survive reuse. Conflicts require explicit
+   correction or a separate rebuild. Agent Tools selects the target commit at
+   lifecycle entry.
+3. **Result scope.** In the [preparation result](../../../contracts/continuous-assurance/schemas/workspace-preparation.schema.yaml),
+   `ready` means setup only. The `created` list MUST identify additions relative
+   to the model root and remain empty on unchanged reuse. Repository identity,
+   canonical path and relative scope describe this invocation only. Saved
+   metadata MUST omit host paths. The result establishes no durable binding,
+   immutable observation or completion.
 
 ## Validation And Preservation
 
@@ -63,19 +66,21 @@ filesystem sandbox. A known change requires a new preparation.
 
 ## Registered model reads
 
-Check all matching records in the user's [private registry](../../../contracts/continuous-assurance/model-workspace.md#clone-registry-and-private-state)
+The resolver MUST check all matching records in the user's
+[private registry](../../../contracts/continuous-assurance/model-workspace.md#clone-registry-and-private-state)
 so stale entries cannot hide a valid binding.
 
-1. **Main worktree.** Match the registered Git common directory to the
-   worktree's own `.git` directory or use a separate Git directory's local
-   `core.worktree` backlink, including for submodules.
-2. **Linked worktree.** Require the common directory's worktree record to
-   identify the root and the root's Git pointers to lead back to that
-   record and common directory.
-3. **Unique binding.** Skip stale candidates. Reject multiple verified
-   registrations with `corpus.workspace-ambiguous` before model access.
-   Retain the clone ID, selected model and directory identities to detect
-   reassociation or replacement even during compilation.
+1. **Main worktree.** The registered Git common directory MUST match the
+   worktree's own `.git` directory or identify the worktree through a separate
+   Git directory's local `core.worktree` backlink, including for submodules.
+2. **Linked worktree.** The common directory's worktree record MUST identify the
+   root. The root's Git pointers MUST lead back to that record
+   and common directory.
+3. **Unique binding.** The resolver MUST skip stale candidates and reject
+   multiple verified registrations with `corpus.workspace-ambiguous` before
+   model access. The resolver MUST retain the clone ID, selected model and
+   directory identities to detect reassociation or replacement even
+   during compilation.
 
 ## Registry Transactions
 
@@ -113,22 +118,24 @@ rather than overwrite or delete it.
 
 ## Qualification
 
-1. **Deployment.** Use real schemas, the compact manifest and disposable
-   roots for personal, shared, dedicated-repository and explicit non-Git
-   models. Check CLI arguments, JSON and exit status from outside the source.
-   Use synthetic identity conflicts. Selecting the detailed reservation must
-   neither substitute compact nor write files.
-2. **Preservation.** Compare bytes and modification times on reuse, including
-   authored content and records. Complete missing metadata. Cover every
-   rejection code and verify preflight leaves inputs intact. Inject unreliable
-   permission and write failures deterministically.
-3. **Clone identity.** Compare bounded and Git discovery, returned roots and
-   registry entries across main and linked worktrees, removal of the original
-   worktree and a second clone of the same remote. Check receipts against
-   the actual worktree. Create a model in an empty shared destination in CI and associate
-   another clone with the result.
-4. **Transactions.** Check protected state, contention, process exit and retry
-   after partial preparation. Preserve valid entries and payloads on failure.
+1. **Deployment.** Tests MUST use real schemas, the compact manifest and
+   disposable roots for personal, shared, dedicated-repository and explicit
+   non-Git models. They check CLI arguments, JSON and exit status from outside
+   the source and use synthetic identity conflicts. Selecting the detailed
+   reservation must neither substitute compact nor write files.
+2. **Preservation.** Tests MUST compare bytes and modification times on reuse,
+   including authored content and records. Coverage includes completion of
+   missing metadata, every rejection code and preflight preservation of inputs.
+   Permission and write failures that are unreliable to reproduce require
+   deterministic injection.
+3. **Clone identity.** Tests MUST compare bounded and Git discovery, returned
+   roots and registry entries across main and linked worktrees, removal of the
+   original worktree and a second clone of the same remote. Receipts MUST match
+   the actual worktree. The CI case requires creation in an empty shared
+   destination and association of another clone with the result.
+4. **Transactions.** Tests MUST cover protected state, contention, process exit
+   and retry after partial preparation. Valid entries and payloads
+   MUST survive failure.
 
 ## Recorded Source Boundary
 

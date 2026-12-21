@@ -3,26 +3,26 @@
 Agent Tools owns [lifecycle mutations](../../../contracts/continuous-assurance/model-lifecycle.md).
 Runtime readers share receipt checks without writing, repairing or running policies.
 
-1. **Verify the source.** Check the selected commit, available canonical
-   remote and storage. Fail fast on [checkout fidelity](../source_boundaries/design.md#shared-git-checks-and-current-consumers)
+1. **Source verification.** The lifecycle verifier MUST check the selected
+   commit, available canonical remote and storage. It MUST fail fast on
+   [checkout fidelity](../source_boundaries/design.md#shared-git-checks-and-current-consumers)
    across the whole repository, even for a selected source scope.
-2. **Bind the whole model.** Include bytes and symlink evidence for the model
-   subtree, even at partial checkpoints. Apply layout exclusions before
-   descent, record checks and reference collection so editor or system
+2. **Model coverage.** Receipts MUST bind bytes and symlink evidence for the
+   entire model subtree, even at partial checkpoints. Layout exclusions apply
+   before descent, record checks and reference collection so editor or system
    metadata cannot affect qualification or reserve anchors.
-3. **Identify resources.** Record layout, modeler revision and area releases.
-   The wheel identifies bundled resources. Bind mutable inputs by content
-   for external modelers, external tooling and editable runtimes, including
-   the selected layout and universal registry. Verify aggregate digests
-   against governed resources and validator source when required by layout.
-   Keep candidate and semantic-record digests independent and portable
-   across installations. Reject unusable captures before reuse.
-4. **Order admission checks.** Verify schemas and record association,
-   recompute receipts and require matching independent local provenance.
-   Check live source identity and storage before comparing resources so
+3. **Resource identity.** Receipts MUST identify the layout, modeler revision
+   and area releases. The wheel identifies bundled resources. External modelers,
+   external tooling and editable runtimes require content evidence for mutable
+   inputs, including the selected layout and universal registry. The reader MUST
+   verify aggregate digests against governed resources and validator source when
+   required by layout. Candidate and semantic-record digests remain independent
+   and portable across installations. Unusable captures preclude reuse.
+4. **Admission order.** The verifier MUST check schemas and record association,
+   recompute receipts and require matching independent local provenance. It MUST
+   check live source identity and storage before comparing resources so
    staleness cannot mask a source mismatch. Readers still require compilation.
-   Apply [snapshot preservation](../corpus_runtime/design/snapshot-replacement.md#retain-failure-evidence-without-replacing-active-evidence)
-   on rejection.
+   Rejected replacements are subject to [snapshot preservation](../corpus_runtime/design/snapshot-replacement.md#retain-failure-evidence-without-replacing-active-evidence).
 
 The local validator writes private receipts under the CA home. For Git
 worktrees it groups them by clone as specified in the [workspace contract](../../../contracts/continuous-assurance/model-workspace.md#clone-registry-and-private-state).

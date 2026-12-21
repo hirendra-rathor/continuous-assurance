@@ -20,14 +20,15 @@ maintenance behavior rather than one mandatory traversal strategy.
 
 ### Compact And Detailed Modeling
 
-The product distinguishes two modeling approaches. **Compact modeling** is available
-in this release. It presents the system’s design from Domain through Verification for
-Human understanding and review. The Assistant explains that account, follows its
-relationships and evidence, and investigates further detail for the Human when
-needed. Retain useful intentions, rules, subjects and supported connections.
-Do not duplicate navigation entry points or pre-author exploration routes.
-Detailed behavioral analysis and design-consistency assessments, including
-systematic searches for design conflicts, fall outside compact construction.
+The product distinguishes two modeling approaches. **Compact modeling** is
+available in this release. It presents the system’s design from Domain through
+Verification for Human understanding and review. The Assistant explains that
+account, follows its relationships and evidence, and investigates further detail
+for the Human when needed. Compact models must retain useful intentions, rules,
+subjects and supported connections without duplicating navigation entry points
+or pre-authoring exploration routes. Detailed behavioral analysis and
+design-consistency assessments, including systematic searches for design
+conflicts, fall outside compact construction.
 
 Compact Verification identifies the kinds of production tests that exist, their
 intended focus, and source locations a reader can inspect. Supported relationships
@@ -54,21 +55,21 @@ The operational requirements below govern the available compact modeler.
 
 ### Selected Model Workspace
 
-1. **Personal model.** Give each user one active model per clone.
-   A request from any worktree of a fresh clone creates a personal model
-   under the user's home without prompting for a location or changing the
-   source checkout. The CLI, skills and Design Explorer must open it from
-   current and future worktrees. Removing the original worktree preserves
-   the model. A second clone can select independently.
+1. **Personal model.** Each user must be able to select one active model per
+   clone. A request from any worktree of a fresh clone creates a personal model
+   under the user's home without prompting for a location or changing the source
+   checkout. The CLI, skills and Design Explorer must open it from current and
+   future worktrees. Removing the original worktree preserves the model. A
+   second clone can select independently.
 2. **Assistant access.** Assistants connected under the user's CA profile
    may read its registered models from any chat.
-3. **Shared model.** Let teammates associate their clones with their own
-   checkouts of a shared model. Support the same operations as personal
-   models. A CI job can specify its destination before construction and
-   must name it and fail if unusable. Operators manage the shared repository
-   and decide what to publish.
-4. **Source basis.** Construct from the selected worktree's files. Opening
-   another branch preserves the recorded basis. For updates apply the
+3. **Shared model.** Teammates must be able to associate their clones with their
+   own checkouts of a shared model. Shared models support the same operations as
+   personal models. A CI job can specify its destination before construction and
+   must name it and fail if unusable. Operators manage the shared repository and
+   decide what to publish.
+4. **Source basis.** Construction uses the selected worktree's files. Opening
+   another branch preserves the recorded basis. Updates require the
    [maintenance prerequisites](#construction-and-maintenance-modes).
 
 ### Installed command-line access
@@ -256,15 +257,16 @@ The Corpus should include only the detail needed for that work, model
 integrity or a named maintenance operation. A durable semantic unit is
 justified when it serves at least one of these purposes.
 
-1. **Answer a question.** Answer or materially support a persona's competency question.
-2. **Define meaning.** Capture a reusable responsibility, state meaning,
-   interaction, constraint, decision or dependency.
-3. **Preserve context.** Establish canonical ownership or a relationship
+1. **Competency questions.** The unit answers or materially supports a persona's
+   competency question.
+2. **Reusable meaning.** The unit defines a reusable responsibility, state
+   meaning, interaction, constraint, decision or dependency.
+3. **Context.** The unit establishes canonical ownership or a relationship
    needed to interpret another unit.
-4. **Support a claim.** Supply source evidence, realization traceability,
-   change-impact navigation or verification evidence.
-5. **Inform a decision.** Expose uncertainty, contradiction or a gap that
-   can change a persona's decision or action.
+4. **Claim support.** The unit supplies source evidence, realization
+   traceability, change-impact navigation or verification evidence.
+5. **Decisions.** The unit exposes uncertainty, contradiction or a gap that can
+   change a persona's decision or action.
 
 Analyzing a symbol alone does not justify an entry. A supporting symbol can
 remain a source anchor in a realization or coverage index. Modelers should
@@ -356,23 +358,23 @@ identity model:
 
 Both maintenance modes follow the same rules.
 
-1. **Establish the baseline.** Require a verified clean Git baseline B for
-   the selected model, scope and governing releases, and a target commit T.
-   B must be an ancestor of T or equal to T. Missing evidence blocks
+1. **Baseline prerequisites.** Maintenance requires a verified clean Git
+   baseline B for the selected model, scope and governing releases, and a target
+   commit T. B must be an ancestor of T or equal to T. Missing evidence blocks
    maintenance and authorizes no migration or baseline creation.
-2. **Advance on success.** Automatically advance the baseline after semantic
+2. **Baseline advancement.** The baseline advances automatically after semantic
    work, consistency checks, deterministic validation and the clean completion
-   source check succeed. Advancement requires neither independent model
-   review nor Human acceptance. For any failed or incomplete run, retain
-   the candidate and leave the prior baseline unchanged. The operator
-   decides whether to publish.
-3. **Extend scope explicitly.** A user may add responsibilities or locations
-   even at the same revision. Examine additions and affected consumers while
-   preserving prior coverage. Removing an unsupported claim leaves the
-   declared source scope intact.
-4. **Maintain the instance.** Ordinarily change the repository-specific
-   model, preserving reusable perspectives, dimensions and contracts.
-   Its semantic units may be added, removed, split, merged or reconnected.
+   source check succeed. Advancement requires neither independent model review
+   nor Human acceptance. Failed or incomplete runs must retain the candidate and
+   leave the prior baseline unchanged. The operator decides whether to publish.
+3. **Explicit scope additions.** A user may add responsibilities or locations
+   even at the same revision. Maintenance must examine additions and affected
+   consumers while preserving prior coverage. Removing an unsupported claim
+   leaves the declared source scope intact.
+4. **Instance changes.** Maintenance should ordinarily change the
+   repository-specific model and preserve reusable perspectives, dimensions and
+   contracts. Its semantic units may be added, removed, split,
+   merged or reconnected.
 
 ### Dependency-Driven Integrity And Efficiency
 

@@ -1,23 +1,25 @@
 # Source Layout Reader Requirements
 
-Apply the [Markdown front end requirements](../../../product/design/architecture-specification.md#markdown-front-end)
-to directory inspection and structural reading.
+The [Markdown front end requirements](../../../product/design/architecture-specification.md#markdown-front-end)
+apply to directory inspection and structural reading.
 
 ## Source Layout Contracts
 
-1. **Choose the layout.** Use the [workspace layout](../../../contracts/continuous-assurance/corpus-layout-release-resources.yaml)
-   for model membership and [lifecycle metadata](../../../contracts/continuous-assurance/model-lifecycle.md).
-   Authoring inspection needs no recorded pass. The [Semantic Area Layout](../../../contracts/continuous-assurance/semantic-area-layout-labels.yaml)
+1. **Layout selection.** The [workspace layout](../../../contracts/continuous-assurance/corpus-layout-release-resources.yaml)
+   governs model membership and [lifecycle metadata](../../../contracts/continuous-assurance/model-lifecycle.md).
+   Authoring inspection needs no recorded pass. The
+   [Semantic Area Layout](../../../contracts/continuous-assurance/semantic-area-layout-labels.yaml)
    governs area membership and model, profile, template and instance grammar.
-2. **Validate before inspection.** Each layout MUST conform to its schema
-   and the closed [definition language](../../../contracts/continuous-assurance/schemas/layout-definition.schema.yaml).
+2. **Validation before inspection.** Each layout MUST conform to its schema and
+   the closed [definition language](../../../contracts/continuous-assurance/schemas/layout-definition.schema.yaml).
    Readers MUST NOT interpret prose as operations.
-3. **Check the declared version.** Selection MUST follow the
+3. **Declared version.** Selection MUST follow the
    [versioning rules](../../../product/design/versioning-specification.md#source-layout-contract-versions).
-   Support only the distributed definition of each family during initial
-   development. Report `layout.version-unsupported` with supported versions
-   before member inspection. Prescribe no migration target. Changing a
-   version field alone cannot migrate a representation.
+   During initial development only the distributed definition of each family is
+   supported. Before member inspection, the reader MUST report
+   `layout.version-unsupported` and the supported versions for an unsupported
+   selection without prescribing a migration target. Changing a version field
+   alone cannot migrate a representation.
 
 Capture capacity failures retain `layout.input-limit-exceeded` in structural
 results. The located-diagnostic adapter restores `corpus.input-limit-exceeded`
@@ -104,8 +106,8 @@ they preserve those outputs. Generic layout inspection remains independent of
 these semantic consumer requirements.
 
 The reader MUST accept shared normalized Markdown without reacquiring files.
-Leave acquisition to loaders and semantic interpretation, integrity, compilation,
-policy and publication to downstream consumers. Standalone filesystem callers
+Loaders own acquisition. Downstream consumers own semantic interpretation,
+integrity, compilation, policy and publication. Standalone filesystem callers
 must hold inputs stable throughout inspection and reading.
 
 Qualification MUST exercise layout changes with unchanged reader code:

@@ -13,28 +13,28 @@ Aspects use its values correctly. Complete evaluation follows the
 
 ## Definition And Policy Boundaries
 
-1. **Separate package and tooling inputs.** Read schemas, layouts and shared
-   policies from the tooling repository. Bind external area members, including
-   a declared sibling profile, to the area-set root and `repo:semantic-areas`.
-   Keep tooling identity for internal packages. Enforce filesystem spelling
-   and containment for both.
-2. **Check templates against captured declarations.** Inspect the shared
-   profile once for validation and reading. Preserve field constraints and
-   locations. Use selected sample headings and bodies in local templates.
-   Index companion Facets and Aspects once at representative paths for sample
-   references. Locate failures at the authored file and line.
-3. **Qualify bindings consistently.** Apply the same prerequisite literal and
-   native phase checks in package validation, preparation and execution.
-   Check every syntactically valid decision's existence even with faulty
-   metadata, unless shared compilation fails. Block execution of all bindings
-   for a decision with invalid metadata because OPA combines them. Continue
-   independent decisions.
-4. **Isolate policy checks.** Reject malformed input before evaluation.
-   Capture each bound module once. Compile and test with runtime capabilities
-   and declared shared libraries only. Use bundled OPA by absolute path in
-   wheels and `OPA` or `PATH` in development. Raise `PolicyEvaluatorError`
-   for capability or environment failures. No individual check establishes
-   graph completeness or publication readiness.
+1. **Package and tooling inputs.** The validator MUST read schemas, layouts and
+   shared policies from the tooling repository. External area members, including
+   a declared sibling profile, bind to the area-set root and
+   `repo:semantic-areas`. Internal packages retain tooling identity. Both
+   require filesystem spelling and containment checks.
+2. **Template validation.** Validation and reading MUST share one inspection of
+   the profile, preserving field constraints and locations. Local templates use
+   the selected sample headings and bodies. The validator MUST index companion
+   Facets and Aspects once at representative paths for sample references and
+   locate failures at the authored file and line.
+3. **Binding qualification.** Package validation, preparation and execution MUST
+   apply the same prerequisite literal and native phase checks. Unless shared
+   compilation fails, the validator MUST check that every syntactically valid
+   decision exists even with faulty metadata. Invalid metadata blocks all
+   bindings for that decision because OPA combines them. Independent
+   decisions MUST continue.
+4. **Policy isolation.** The evaluator MUST reject malformed input before
+   evaluation and capture each bound module once. Compilation and testing allow
+   only runtime capabilities and declared shared libraries. Wheels MUST use
+   bundled OPA by absolute path. Development uses `OPA` or `PATH`. Capability or
+   environment failures MUST raise `PolicyEvaluatorError`. No individual check
+   establishes graph completeness or publication readiness.
 
 Package validation, the definition catalog, and compiler preparation use the same
 model qualification. It checks the title, populated Purpose and Scope and
@@ -64,20 +64,22 @@ manifest or unusable layout stops its dependent checks.
 Only usable profile mappings assign the Facet template role; supporting documents
 do not acquire that grammar merely by appearing in the manifest's template list.
 
-For evaluation of captured policies, apply the [phase binding contract](../../../contracts/continuous-assurance/corpus-interfaces.md#phase-bindings-and-shared-libraries).
+The [phase binding contract](../../../contracts/continuous-assurance/corpus-interfaces.md#phase-bindings-and-shared-libraries)
+governs evaluation of captured policies.
 
-1. **Preserve inputs.** Callers must supply a bundle and facts from the same
-   selection. Use the repository's exchange schemas without rereading policies.
-   Keep each binding's prerequisites, native requirements and manifest pointer.
-2. **Distinguish execution from findings.** Retain ordered diagnostics,
-   completed and blocked entrypoints and emitted prerequisite codes. A
-   completed check can report invalid content. A timeout, undefined result
-   or malformed response blocks that entrypoint with an error. Continue
-   independent checks while budget remains.
-3. **Bound diagnostics.** Decode OPA output as UTF-8. Replace filesystem paths
-   with captured module identities before truncation. Use fixed descriptions
-   for timeouts and malformed JSON to exclude commands and temporary paths.
-   Apply the same rules to package binding checks.
+1. **Input consistency.** Callers must supply a bundle and facts from the same
+   selection. Evaluation MUST use the repository's exchange schemas without
+   rereading policies and retain each binding's prerequisites, native
+   requirements and manifest pointer.
+2. **Execution and findings.** The evaluator MUST retain ordered diagnostics,
+   completed and blocked entrypoints and emitted prerequisite codes. A completed
+   check can report invalid content. A timeout, undefined result or malformed
+   response blocks that entrypoint with an error. Independent checks MUST
+   continue while budget remains.
+3. **Bounded diagnostics.** The evaluator MUST decode OPA output as UTF-8 and
+   replace filesystem paths with captured module identities before truncation.
+   Timeouts and malformed JSON require fixed descriptions to exclude commands
+   and temporary paths. The same rules apply to package binding checks.
 
 ### Policy Execution Limits
 

@@ -1,7 +1,7 @@
 # Corpus Compilation And Validation Criteria
 
-Use the criteria below to distinguish complete projection, validation coverage
-and conformance under the [compilation lifecycle](../../../../product/design/architecture-specification.md#compilation-and-validation-lifecycle),
+These criteria distinguish complete projection, validation coverage and
+conformance under the [compilation lifecycle](../../../../product/design/architecture-specification.md#compilation-and-validation-lifecycle),
 [integrity requirements](../../../../product/design/domain-specification.md#integrity-and-quality)
 and [exchange interfaces](../../../../contracts/continuous-assurance/corpus-interfaces.md).
 Condition IDs support review and test traceability. Diagnostic codes identify
@@ -9,15 +9,15 @@ individual failures.
 
 ## Scope And Responsibility
 
-1. **Fix the scope.** Include selected commits or filesystem captures, corpus
-   files, area releases and members, registry sources, layouts and the running
-   software release. Never narrow scope after an error to report success.
-   Completeness concerns this selection alone.
-2. **Respect capture boundaries.** Even when one entry point coordinates
-   loading, parsing and compilation, graph construction must use supplied
-   facts without acquiring repositories, rereading files or reparsing.
-3. **Qualify provenance.** Retain `source: local-files` on local tooling
-   and filesystem inputs. A version label alone cannot establish
+1. **Scope.** The selection MUST include the selected commits or filesystem
+   captures, corpus files, area releases and members, registry sources, layouts
+   and running software release. The compiler MUST NOT narrow scope after an
+   error to report success. Completeness concerns this selection alone.
+2. **Capture boundaries.** Even when one entry point coordinates loading,
+   parsing and compilation, graph construction must use supplied facts without
+   acquiring repositories, rereading files or reparsing.
+3. **Provenance.** Local tooling and filesystem inputs MUST retain
+   `source: local-files`. A version label alone cannot establish
    [immutable production provenance](../../../../product/design/versioning-specification.md#digests-and-operator-facing-identity).
 
 ## Projection Completeness
