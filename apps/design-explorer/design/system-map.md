@@ -507,50 +507,47 @@ The existing focus, children, and neighbors API operations remain available as
 bounded Graph Access pages. Ordinary expansion uses the discovered inventory;
 only an explicit focus absent from discovery requires a fallback lookup.
 
-The view controller calculates Facet reachability for Selected connections.
-Selected connections reuses one projected edge set for layout, routing, drawing,
-and inspection. A fully collapsed overview defers its layout until the divider or subject navigation reveals it.
-Panel visibility changes and centering an already revealed subject preserve
-the rendered graphs and update only presentation state and viewport geometry.
-Changing the root redraws Selected connections. Toggling a path updates its arrows in place. Inspection updates the outlines and opacity of
-existing boxes and arrows along with the inspector. Full rendering and
-selection updates share one set of selection rules, including the predicate labels on highlighted guided paths.
+1. **Index each inventory once.** Ingestion MUST build complete child and
+   Facet indexes so disclosure, counts and inspector lists avoid repeated
+   scans of unrelated nodes. Determine guided view availability from the
+   captured modeler and Perspective releases. Reuse that decision for controls
+   and selection until the inventory changes.
+2. **Keep the display consistent.** The view controller determines which
+   Facets are reachable. Use one edge set for layout, routing, drawing
+   and inspection in Selected connections. Apply the same
+   selection rules to full rendering and incremental updates, including
+   predicate labels on highlighted guided paths.
+3. **Limit redraws.** Defer layout of a collapsed overview until the divider
+   or subject navigation reveals it. Preserve the graphs when changing panel
+   visibility or centering a visible subject. Change only presentation and
+   viewport geometry. Redraw Selected connections when the root changes.
+   Update path arrows, selection outlines, opacity and the inspector in place
+   for path and inspection changes.
 
-Ingestion MUST build complete child and Facet indexes once, so disclosure,
-counts, and inspector lists do not repeatedly scan unrelated nodes. The browser
-uses the captured modeler and Perspective releases to check which guided views
-are available during ingestion. Controls and selection reuse that result until
-the next inventory update. Qualification
-covers repeated kinds beyond the former display limits, empty kinds, complete
-and partial discovery, required and optional Aspect kinds, direct and derived
-relationships, canonical ownership, article return, keyboard focus, and narrow
-layouts. Browser tests exercise inline Facet reading across the map views,
-including omission of the Relationships section and redundant Aspect-name list
-while retaining Aspect content and ordinary tables.
-Selecting a relationship arrow exposes its supporting claims.
-Domain checks also cover the reading sequence, primary-kind markers and guidance
-independent of inspection and custom filters, customization and reset of one
-step without changing another, saved-step restoration, keyboard navigation,
-empty kinds, partial discovery, and narrow layouts.
-HTTP and browser tests use real compiler and policy fixtures; scene
-tests isolate presentation behavior. The application
-[verification instructions](../AGENTS.md#verification) select the required checks.
+Follow the [verification instructions](../AGENTS.md#verification). Use real
+compiler and policy fixtures for HTTP and browser checks. Isolate presentation
+in scene tests. Exercise keyboard focus and narrow layouts across views.
 
-Facet-focus qualification covers selections at both ends and in intermediate
-Perspectives, independent upstream and downstream paths, excluded reversals,
-direct local neighbors, excluded later local steps, alternate paths, cycles,
-unrelated siblings in collapsed groups, all discovered predicates, and selection
-retention during disclosure. Browser checks also verify replacement of the
-connected set when choosing overview Facets with shared connections, fully visible
-unrelated subjects, mouse and keyboard inspection without changing the connection
-root, original Aspect inspection, and clearing selection without losing
-the current view. Split-view checks compare reached Facets and qualifying claims
-across layouts, exercise independent mouse and keyboard navigation, and verify
-mode resizing, originating-view inspection, explicit subject navigation,
-saved state, and narrow layouts.
-
-Split-view qualification verifies matching Facet paths, exclusion of nonqualifying
-claims, retained arrow meaning and supporting claims, independent viewport and
-disclosure changes, selection from either pane, mode changes, narrow layouts,
-and return-state restoration. Geometry checks include local connections,
-parallel claims, empty bands, and arrows that skip intervening Perspectives.
+1. **Discovery and reading.** Check complete and partial inventories, empty
+   and repeated kinds beyond former display limits, required and optional
+   Aspect kinds, canonical ownership, direct and derived relationships and
+   article return. Inline articles must retain Aspect content and ordinary
+   tables while omitting the Relationships section and duplicate Aspect list.
+   Inspect each arrow's supporting claims and original Aspect endpoints.
+2. **Domain steps.** Verify the reading sequence, primary-kind markers and
+   guidance independently of inspection and custom filters. Customizing or
+   resetting a step must preserve other steps. Check saved-step restoration,
+   keyboard navigation, empty kinds and partial discovery.
+3. **Facet focus.** Start at both ends and intermediate Perspectives. Exercise
+   independent upstream and downstream paths, alternate paths, cycles, all
+   discovered predicates and direct local neighbors. Exclude reversals, later
+   local steps and unrelated siblings in collapsed groups. Preserve selection
+   during disclosure and keep unrelated overview subjects visible. Changing
+   the root must replace the connected set even when connections overlap.
+4. **Split view.** Compare reached Facets, paths, qualifying claims and arrow
+   meaning across layouts. Exclude unrelated claims. Exercise local and
+   parallel connections, empty bands and arrows that skip Perspectives.
+   Navigate each pane independently by mouse and keyboard. Check inspection
+   from either pane without changing the root, explicit subject navigation,
+   independent disclosure and viewport changes, resizing, mode changes and
+   return-state restoration. Clearing inspection must preserve the view.

@@ -30,7 +30,7 @@ For modeling-skill work, follow the
 [worktree development and isolated host-check procedure](docs/modeling-development.md).
 It covers editable source work and isolated host checks. The
 [deployment qualification procedure](docs/modeling-qualification.md) exercises a candidate with
-disposable source fixtures and native hosts. Use [public skill development](docs/skills.md)
+disposable source fixtures and native hosts. Use [plugin development](docs/skills.md)
 for checkout-only installs and bundle validation. Native host checks run locally.
 
 Platform wheels and offline packaging tests require the exact upstream release

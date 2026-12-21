@@ -1,16 +1,23 @@
 # Using Design Graph
 
-Continuous Assurance builds and validates a source-backed model of a software system.
-Use the `ca` CLI to open Design Explorer, connect an assistant to the model over MCP,
-or export the four skills as the **Continuous Assurance MCP** plugin.
+**Design Graph, the Python toolkit and Continuous Assurance MCP are unreleased.**
+For the public **Continuous Assurance** plugin, see
+[Design Proposal and Explore Design](../README.md#install-and-update-the-skills).
+Those two skills work without this toolkit.
+
+Use these guides to test a development build, create a model from source,
+inspect it in Design Explorer or query it through an assistant.
 
 | What you want to do | Where to start |
 | --- | --- |
-| Install the CLI and the four-skill MCP plugin | [Set up a Python environment and install](install-skills.md) |
+| Test the CLI and four MCP skills from a checkout | [Use a separate runtime and assistant profile](modeling-development.md#test-a-build-from-this-worktree) |
+| Use a supplied wheel or portable plugin | [Install the toolkit](install-skills.md#manual-installation) or [load the export](install-skills.md#portable-plugin) |
 | Install and use Design Graph from Windows Command Prompt | [Install a Windows x64 wheel, build a model, and maintain it](windows.md) |
 | Upgrade an installed runtime | [Update the package and its native plugins](install-skills.md#update-an-installation) |
 | Build, resume, maintain, or review a model | [Model a source directory](modeling-skills.md) |
+| Use a shared model | [Associate it with the clone](model-workspace.md#personal-and-shared-models) and [verify an imported model locally](../apps/agent-tools/model-lifecycle-operations.md#verify-an-imported-model-locally) |
 | Browse an existing model | [Open Design Explorer](../apps/design-explorer/operations.md#run-and-configure) and [read the system perspectives](../modelers/compact/reading-a-model.md) |
+| Find the claims behind a connection | [Inspect a relationship in the graph](../apps/design-explorer/operations.md#inspect-a-connection) |
 | Explore the definitions before building a model | [Open Design vocabulary without a model](../apps/design-explorer/operations.md#explore-model-definitions) |
 | Validate the selected model | [Check current files and interpret the result](corpus-integrity.md#validate-current-files) |
 | Connect an assistant to the model | [Configure stdio MCP](../apps/corpus-mcp/stdio-operations.md) and [query the model](../apps/corpus-mcp/operations.md) |
@@ -27,6 +34,9 @@ or export the four skills as the **Continuous Assurance MCP** plugin.
 - [Compile selected model files](corpus-compilation.md) or [inspect validation through Python](corpus-integrity.md#python-interfaces).
 - [Query a captured graph](graph-access.md), follow [corpus lenses](corpus-lenses.md), or run a [stdio investigation example](../apps/corpus-mcp/operations.md#runnable-investigation-example).
 - [Measure preparation stages](corpus-timing.md) or [evaluate modeling runs](../evaluations/README.md).
+
+## Development and release
+
 - For checkout setup, package development, and host qualification, use the [development guide](../DEVELOPMENT.md).
 - [Test a specific release of the skills-only plugin](install-skills-plugin-release.md) in Claude Code or Codex.
 - [Review and publish the skills-only plugin](testing-plugin.md#review-and-publish-a-github-release) from GitHub Actions.

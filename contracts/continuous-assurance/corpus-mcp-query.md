@@ -146,9 +146,11 @@ cannot transfer handles or cursors between connections.
 
 ## Client Requests
 
-Call `open_workspace(source_root)` first and retain the returned workspace and
-snapshot handles. Use `corpus_snapshot(snapshot_id)` to inspect identity, scope,
-and limitations before model-based claims. `graph_query` takes one argument:
+On stdio, call `open_workspace(source_root)` first. Retain `workspace_id` and
+check `status.snapshot_id`. If it is absent, use `corpus_status(workspace_id)`
+to inspect the diagnostics. Otherwise call `corpus_snapshot(snapshot_id)`
+to inspect identity, scope and limitations before making model-based claims.
+Supply a single `request` argument to `graph_query`.
 
 
 ```json
@@ -589,7 +591,7 @@ The MCP adapter uses the error classification and recovery guidance below.
 | `scope-unavailable` | Inspect snapshot availability/status; choose an available scope or ask the operator to resolve preparation. |
 | `content-unavailable` | Choose a supported captured reading operation or focused definition context; arbitrary file reads are not a recovery path. |
 | `response-too-large` | Narrow the context identities or raise `max_response_bytes`, then restart without the old cursor. |
-| `snapshot-mismatch` | Call `corpus_snapshot` and restart the investigation; do not combine old and new answers. |
+| `snapshot-mismatch` | Reopen the intended worktree with `open_workspace`. Restart with the new snapshot ID and keep the earlier answers separate. |
 | `invalid-cursor` | Restore the original request and returned cursor, or restart without a cursor. |
 | `invalid-snapshot`, `query-failed` | Contact the operator with the concise diagnostic; preserve the server log detail separately. |
 

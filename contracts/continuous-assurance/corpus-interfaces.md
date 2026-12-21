@@ -41,23 +41,18 @@ one model root and one source repository. To inspect another model, open it sepa
 
 ## Context Metadata And Execution Records
 
-Within a selected model, `model/corpus-context.yaml` records the modeler and its member Perspectives with their governing versions.
-Validation and review records remain outside `model/` in the locations owned by
-the lifecycle contract. Capturing these records does not establish acceptance.
-
-The [System Model Construction workflow](../../modelers/compact/workflows/system-model-construction/main.md#validation-and-handoff)
-links each group's `construction/<perspective_group>/validation.json` from its
-`handoff.md`. This generated reference locates a full audit report under
-`validation/` according to the [Agent Tools report contract](../agent-tools/design.md#model-lifecycle-and-maintenance).
-The report's `execution.software_release` identifies the execution that produced
-it; reuse retains that original execution evidence. The value comes from the installed
-`continuous-assurance` distribution metadata, whose authored source is
-`[project].version` in [pyproject.toml](../../pyproject.toml). Corpus context and
-Semantic Area manifests contain no software-release field.
-
-Retain the applicable report references, full audit files, and acceptance records
-with the model. A later rebuild records its own execution separately without
-replacing earlier evidence.
+1. **Model identity.** `model/corpus-context.yaml` records the modeler and member
+   Perspectives with their governing versions. Neither corpus context nor
+   Semantic Area manifests carry a software release.
+2. **Lifecycle evidence.** Keep validation, review and acceptance records
+   outside `model/` under the [lifecycle contract](model-lifecycle.md#fixed-owners-and-formats).
+   Each [construction handoff](../../modelers/compact/workflows/system-model-construction/main.md#validation-and-handoff)
+   links to current diagnostics in `validation.yaml` and its group's completion
+   receipt in `state.yaml`. Capturing these records does not establish acceptance.
+3. **Execution provenance.** A validation report's `execution.software_release`
+   identifies the producing installation, from distribution metadata based on
+   `[project].version` in [pyproject.toml](../../pyproject.toml). Reuse preserves
+   that evidence. A later rebuild records its own execution separately.
 
 ## Semantic Area Release Supply
 
@@ -229,38 +224,34 @@ of the producer's evidence, not a new semantic-policy pass or publication accept
 
 ### Build Coordination
 
-The Python `prepare_graph` entry point captures once and delegates to
-`prepare_loaded_graph`. Both return a build-local `GraphPreparation` containing
-the `PreparedCorpus` and `CompilationResult` from the shared compiler.
-Preparation binds parsed facts, declarations, and governing definitions to the
-captured bytes. It neither prepares integrity policies nor invokes OPA, and it
-does not request the shared policy suite. The loader still captures the selected
-area members. Partial or unavailable projections retain their diagnostics;
-compilation completeness establishes neither validation success nor query
-availability. This in-process result is not a qualified `CorpusSnapshot` or a
-serialized exchange.
+1. **Capture once.** For committed selections, read tracked files from a clean
+   checkout at the selected commit. Merge roles for each requested path without
+   rereading it, while checking every package boundary. Include the selected
+   area members. Keep parsed facts, declarations and governing definitions
+   bound to those bytes.
+2. **Prepare the graph.** `prepare_graph` captures inputs and
+   `prepare_loaded_graph` uses an existing capture. Both return a build-local
+   `GraphPreparation` containing `PreparedCorpus` and `CompilationResult`.
+   Both skip the shared policy suite, policy preparation and OPA execution.
+   Preserve diagnostics for partial or unavailable projections. Even complete
+   compilation leaves validation and query availability undetermined. Keep
+   this in-process result distinct from a qualified `CorpusSnapshot` or a
+   serialized exchange.
+3. **Validate a full build.** `build_corpus` requests shared integrity policies
+   before capture. For both new and supplied captures (`build_loaded_sources`),
+   reuse graph preparation, plan policies from the same inputs, validate
+   source and graph, then qualify the snapshot. Source checks independently
+   evaluate the prepared declarations and definitions. Policy configuration
+   can fail after compilation. Preserve full-build results and failure behavior.
+   `validate_corpus` exposes the retained report to CLI and CI callers.
+4. **Check stability before returning.** `prepare_graph` and `build_corpus`
+   perform the final committed-checkout check for their operation. Callers of
+   `prepare_loaded_graph` or `compile_sources` own that check at the end of
+   their larger operation. Callers of the separate current-file interface
+   ensure input stability. These operations leave the checkout unchanged and
+   write no graph artifacts.
 
-`build_corpus` requests the shared integrity policies before capture and delegates
-to `build_loaded_sources`. The latter uses `prepare_loaded_graph`, then prepares
-the policy plan from the same capture before full source and graph validation
-and snapshot qualification. Both paths therefore complete the same preparation
-operation; policy configuration errors can be raised after compilation. Source
-validation reuses the prepared declarations and definitions while executing its
-independent checks. Existing full-build callers retain their result and failure contracts.
-Both capturing entry points perform the final committed-checkout guard before
-returning. A caller using `prepare_loaded_graph` owns that guard after completing
-its larger operation, just as a caller using `compile_sources` does.
-
-Committed selections bind the selected commit; each
-build opens a clean checkout at that commit and reads tracked files from disk.
-Capture merges roles without another read of the same requested path and still
-checks each package boundary. Git checkout guards remain local to that captured
-operation. The separate current-file interface keeps its caller-owned
-stability assumption.
-
-`validate_corpus` exposes the retained validation report to CLI/CI callers. Neither
-entry point writes graph artifacts or changes the corpus checkout. Runtime
-consumers follow the shared
+Runtime consumers follow the shared
 [snapshot replacement requirements](../../src/continuous_assurance/corpus_runtime/design/snapshot-replacement.md)
 when accepting or rejecting a replacement built through these interfaces.
 

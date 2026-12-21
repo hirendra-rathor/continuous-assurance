@@ -1,20 +1,24 @@
-# Develop the public skills
+# Develop the Continuous Assurance plugins
 
-The [Python package](install-skills.md#public-skills) supplies four skills in the **Continuous Assurance MCP** plugin. Their sources under
-`plugins/continuous-assurance-mcp/skills/` are
-`design-graph`, `design-proposal`, `explore-design`, and `trace-modeling`.
-The modeler coordinates graph authoring through the CLI. Proposal and Explore investigate the
-repository’s code, tests, and documentation and consult its registered Design Graph when
-the Continuous Assurance MCP reader is available. Design Proposal shows a six-perspective
-overview followed by one or more collaboration diagrams. Explore Design uses the same
-sequence by default. Trace Modeling explains the execution
-that produced or maintained a graph.
+The public [Continuous Assurance plugin](#public-skills-only-plugin) provides
+Design Proposal and Explore Design. The unreleased **Continuous Assurance MCP**
+plugin adds Design Graph and Trace Modeling.
 
-Build a candidate wheel and use `ca setup --assistant codex` or `claude`
-in a dedicated profile to exercise the complete plugin. Start a new assistant
-session to check the namespaced skills and the stdio connection.
-The [modeling development procedure](modeling-development.md) covers local
-wheel builds and the separate portable export.
+## Continuous Assurance MCP
+
+The [four MCP skills](install-skills.md#continuous-assurance-mcp-skills) live
+under `plugins/continuous-assurance-mcp/skills/`.
+
+1. **Isolate the candidate.** [Build and install a local wheel](modeling-development.md#test-a-build-from-this-worktree)
+   in its own runtime and assistant profile. Use a separate profile for a
+   [portable export](install-skills.md#portable-plugin).
+2. **Check discovery.** Start a fresh session and check the namespaced skills
+   and stdio connection. Design Graph coordinates authoring through the CLI.
+   Trace Modeling explains the run that created or maintained the graph.
+3. **Check the shared skills.** Design Proposal and Explore Design investigate
+   code, tests and documentation and consult the registered graph when available.
+   Design Proposal shows a six-perspective overview followed by collaboration
+   diagrams. Explore Design uses that sequence by default.
 
 ## Public skills-only plugin
 
@@ -42,12 +46,13 @@ prerequisite or defect. They validate skill metadata, UI metadata, permitted fil
 Markdown links and heading anchors. All four skills require `agents/openai.yaml` for Codex UI metadata.
 Both Codex and Claude Code use each skill’s `SKILL.md` instructions.
 
-Installer tests use disposable profiles to check origin conflicts, interrupted native installation, cache updates, disablement and removal. Bundle and wheel tests verify all four public packages, portable and host plugin
-manifests, runtime bindings, and exclusion of private skills. These checks do not execute an
-assistant or establish the semantic quality of instructions. Review behavioral changes against
-realistic requests and the skill's intended use.
-
-The `skills` component owns the standalone consumer and tracing packages and shared installer.
-The `modeling-skills` component also checks the complete release bundle and runtime binding;
-it depends on `skills`. Follow the [delivery checkpoints](../DEVELOPMENT.md#validation-checkpoints)
-before publishing.
+1. **Installation and packaging.** Use disposable profiles to check origin
+   conflicts, interrupted installation, cache updates, disablement and removal.
+   Verify the four MCP skills, portable and native manifests, runtime bindings
+   and exclusion of private skills in the bundle and wheel.
+2. **Instruction quality.** Review changed behavior against realistic requests
+   and the skill's intended use. Package checks do not run an assistant.
+3. **Delivery.** The `skills` component covers the standalone consumer and
+   tracing packages and shared installer. The `modeling-skills` component
+   depends on it and checks the full bundle and runtime binding. Follow the
+   [delivery checkpoints](../DEVELOPMENT.md#validation-checkpoints) before publishing.

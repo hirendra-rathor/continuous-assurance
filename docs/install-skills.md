@@ -1,44 +1,53 @@
 # Install Design Graph
 
-Design Graph ships in the `continuous-assurance` Python package. Install the package to open
-an existing model with `ca browse`. The package also includes four skills for your coding
-agent to create a Design Graph, prepare a design proposal, explore the design, and trace
-the modeling process. Set up the four skills and their MCP server together for Codex or Claude Code.
+**The Python toolkit and Continuous Assurance MCP are unreleased.** To use
+Design Proposal and Explore Design without the toolkit, install the public
+[Continuous Assurance plugin](https://github.com/hirendra-rathor/continuous-assurance#install-and-update-the-skills).
 
-On Windows 11 x64, use the [Command Prompt walkthrough](windows.md) to install a
-wheel with pip, set up either assistant, and build and maintain a model on NTFS.
+Use a separate runtime and assistant profile for testing so you can keep
+the public plugin installed.
+
+1. **Source checkout.** [Test a local build](https://github.com/hirendra-rathor/continuous-assurance/blob/main/docs/modeling-development.md#test-a-build-from-this-worktree)
+   from your worktree, or [install GitHub `main`](#install-on-macos-or-linux).
+2. **Supplied wheel.** Follow [manual installation](#manual-installation) or
+   the [Windows 11 x64 walkthrough](https://github.com/hirendra-rathor/continuous-assurance/blob/main/docs/windows.md)
+   for Command Prompt and NTFS. Use `ca browse` to open an existing model.
+   For assistant access, [set up the four MCP skills](#continuous-assurance-mcp-skills).
+3. **Exported plugin directory.** Follow the [portable plugin procedure](#portable-plugin)
+   to load it with the matching runtime.
 
 ## Install on macOS or Linux
 
-Use a [supported Python](../pyproject.toml) with `venv` and `ensurepip`. On
-Debian or Ubuntu you may need to install `python3-venv`. To install the latest
-compatible stable release from production PyPI, run the following command.
+Use a [supported Python](https://github.com/hirendra-rathor/continuous-assurance/blob/main/pyproject.toml)
+with `venv` and `ensurepip`. On Debian or Ubuntu you may need to install
+`python3-venv`. To build the development revision from GitHub `main`, you
+also need Git and read access to the repository. Choose a dedicated environment.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/hirendra-rathor/continuous-assurance/main/install.sh | sh
-```
-
-The installer creates or reuses `~/.virtualenvs/continuous-assurance`. It runs
-that environment’s pip against `https://pypi.org/simple/` and requires wheels
-for the package and all its dependencies. It checks that `ca --version`
-reports the installed version.
-Run the printed activation command in each terminal where you want to use
-`ca`. You can reuse the environment across repositories.
-
-If no compatible stable release is available, the installer stops. You can
-select a published version with `--version`, including a prerelease such as
-`0.3.0rc1`. To build from GitHub `main` instead, use `--dev` with Git installed
-and read access to the repository. Choose one of these options.
-
-```sh
-# Install a specific version from PyPI.
-curl -fsSL https://raw.githubusercontent.com/hirendra-rathor/continuous-assurance/main/install.sh | sh -s -- --version 0.3.0rc1
-
-# Install the current development revision.
+export CA_RUNTIME="$HOME/envs/ca-dev"
 curl -fsSL https://raw.githubusercontent.com/hirendra-rathor/continuous-assurance/main/install.sh | sh -s -- --dev
 ```
 
-To inspect the script first, replace `| sh` in the first command with
+The installer creates or reuses `CA_RUNTIME`, which defaults to
+`~/.virtualenvs/continuous-assurance` when unset. It checks that
+`ca --version` reports the installed version. Run the printed activation command
+in each terminal where you want to use `ca`. You can reuse the environment
+across repositories.
+
+The following commands require a published package. Without `--dev`, the
+installer uses production PyPI (`https://pypi.org/simple/`) and requires wheels
+for the package and all dependencies. It stops if no compatible stable release
+is available unless you select a published version with `--version`.
+
+```sh
+# Latest compatible stable release.
+curl -fsSL https://raw.githubusercontent.com/hirendra-rathor/continuous-assurance/main/install.sh | sh
+
+# Specific published version, including a prerelease.
+curl -fsSL https://raw.githubusercontent.com/hirendra-rathor/continuous-assurance/main/install.sh | sh -s -- --version 0.3.0rc1
+```
+
+To inspect the script first, replace the pipe and everything after it with
 `-o install.sh`. Read the file, then run `sh install.sh` with your chosen options.
 To select a different destination or Python executable, set `CA_RUNTIME` or
 `CA_PYTHON` on the `sh` command.
@@ -80,23 +89,24 @@ executable discovery, including when the project occupies your home directory.
 
 ## Manual installation
 
-To use your pip configuration, create and activate a virtual environment and
-install a published version by name. Replace `0.3.0rc1` with the version you
-want. For a local wheel, replace the package requirement with the wheel’s path.
+To use your pip configuration, create a dedicated environment and install
+the supplied wheel. Substitute its absolute path in the command below.
+Once a version is published, you can replace the path with a package
+requirement such as `"continuous-assurance==0.3.0rc1"`.
 
 ```sh
-export CA_RUNTIME="${CA_RUNTIME:-$HOME/.virtualenvs/continuous-assurance}"
+export CA_RUNTIME="$HOME/envs/ca-dev"
 python3 -m venv "$CA_RUNTIME"
 . "$CA_RUNTIME/bin/activate"
-python -I -m pip install --only-binary=:all: "continuous-assurance==0.3.0rc1"
+python -I -m pip install --only-binary=:all: /absolute/path/to/package.whl
 ca version
 ```
 
-For development, the equivalent Git requirement is
+The Git requirement for the development build is
 `git+https://github.com/hirendra-rathor/continuous-assurance.git@main`.
-Run `ca version` for the installation report: the package release and source,
-each bundled Semantic Area release, the current Corpus Layout, and the modeler
-revision. The source comes from metadata saved by the installer:
+Run `ca version` to see the package release and source, bundled Semantic Area
+releases, Corpus Layout and modeler revision. The installer records source
+information according to the installation method.
 
 - A package installed by name reports `Package (source not recorded)` because
   that metadata does not identify the original package index.
@@ -115,10 +125,12 @@ or startup check needs only the package release number.
 Continue managing a local wheel installation with pip. After a manual update,
 run `ca setup --refresh` in the activated environment to refresh assistant
 configuration. The package includes OPA for validation. The
-[wheel build guide](../distribution/opa/README.md) lists supported platforms and
+[wheel build guide](https://github.com/hirendra-rathor/continuous-assurance/blob/main/distribution/opa/README.md) lists supported platforms and
 explains how to build from a checkout.
 
-## Public skills
+<a name="public-skills"></a>
+
+## Continuous Assurance MCP skills
 
 The Python package includes four skills, installed together for the selected host:
 
@@ -129,58 +141,57 @@ The Python package includes four skills, installed together for the selected hos
 | `explore-design` | Answer ordinary design, behavior, and change-impact questions. | Repository code, tests, documentation, and the Design Graph when available. |
 | `trace-modeling` | Explain the observed modeling process in an HTML walkthrough. | Modeling execution records. |
 
-From the activated wheel environment, configure the assistant you use. You can configure both:
+1. **Choose the profile before setup.** Put the assistant CLI on your search path.
+   For a separate profile, set `CODEX_HOME` or `CLAUDE_CONFIG_DIR` to a dedicated
+   absolute directory before setup, Doctor and each assistant session. Setup
+   also accepts `--profile-root PATH` for that directory or `--default-profile`
+   to select your ordinary per-user profile.
+2. **Check for conflicts.** If the public **Continuous Assurance** plugin is
+   installed, even disabled, use another profile or uninstall it from the
+   selected profile before setup. Its GitHub marketplace can stay registered.
+   Resolve any local marketplace with the same ID and a different source.
+   On managed devices, the administrator may need to allow the local
+   marketplace and its Python launcher.
+3. **Set up and check the assistant.** Run the matching commands from the
+   activated wheel environment. You can configure both assistants.
 
 | Assistant | Setup | Check the setup |
 | --- | --- | --- |
 | Claude Code | `ca setup --assistant claude` | `ca modeler doctor --assistant claude` |
 | Codex | `ca setup --assistant codex` | `ca modeler doctor --assistant codex` |
 
-Assistant values are case-insensitive in both commands: `Codex` and `CODEX`
-work like `codex`, and `Claude` works like `claude`.
+Both commands accept assistant names in any letter case.
 
-Install the selected assistant’s CLI on your search path before running setup.
-Pip places the local catalog at
-`<venv>/share/continuous-assurance/marketplace/.claude-plugin/marketplace.json`.
-Setup checks its wheel-recorded digest, prepares the plugin beside it, and
-registers that permanent marketplace directory. The four skills and stdio
-server use the environment’s absolute Python path and wheel release. You can
-start the assistant outside the activated environment.
+### Verify the installation
 
-Open the assistant’s plugin manager and look for **Continuous Assurance MCP**
-(`continuous-assurance-mcp@continuous-assurance-toolkit`). You can disable,
-enable or uninstall it there. If the public two-skill **Continuous Assurance**
-edition is already installed in this profile, uninstall it before running setup,
-even if it is disabled. You can keep its GitHub marketplace registered.
-An existing local marketplace with the same ID and a different source requires
-your attention before setup can register this environment. On managed devices,
-the administrator may need to allow this local marketplace and its Python launcher.
+1. **Find the plugin.** Look for **Continuous Assurance MCP**
+   (`continuous-assurance-mcp@continuous-assurance-toolkit`) in the plugin
+   manager. You can enable, disable or uninstall it there. If setup stops,
+   repeat the printed command. Setup checks which operations already completed.
+2. **Check Doctor's results.** Doctor verifies the wheel, bundled modeler,
+   enabled plugin, skill bindings and MCP declaration. Its Git check requires
+   `--no-lazy-fetch` support or a backport of the environment guard. Use
+   `--verbose` for paths or `--format json` for structured results.
+3. **Try the connection.** Start a fresh assistant session and ask Explore
+   Design a question about your project. You can also let the assistant select
+   the skill. No additional instructions in `AGENTS.md` or `CLAUDE.md` are required.
 
-Use `--profile-root PATH` to install in an alternate assistant profile, or
-`--default-profile` to select your ordinary per-user profile. For an alternate
-profile, set `CODEX_HOME` or `CLAUDE_CONFIG_DIR` to the same directory before
-starting that assistant or running Doctor. If setup is interrupted, repeat the
-printed command. It checks which native operations completed before retrying.
-
-Doctor checks the wheel, bundled modeler, enabled plugin, skill bindings, and
-MCP declaration in the installed bundle. Its Git check requires support for
-`--no-lazy-fetch` or a distribution that backports the environment guard.
-Use `--verbose` for paths and `--format json` for structured results.
-Start a fresh assistant session to verify the actual connection.
-Ask `design-graph` to build or maintain a Design Graph, `design-proposal`
-for a proposal, or `trace-modeling` for a modeling walkthrough. Explore Design
-can be selected for ordinary system questions or invoked explicitly. No extra
-`AGENTS.md` or `CLAUDE.md` adoption instruction is required.
+Setup verifies the wheel's catalog at
+`<venv>/share/continuous-assurance/marketplace/.claude-plugin/marketplace.json`
+against its recorded digest and registers the marketplace directory. The
+plugin uses the wheel's absolute Python path and release, so you can start
+the assistant outside the activated environment.
 
 ## Connect your assistant to a model
 
 The assistant launches the registered stdio server when it connects. The server
 starts without a selected project. For a Git source, the assistant calls
-`open_workspace(source_root)` with the worktree root and uses the returned workspace
-and snapshot handles. Any assistant connected to your CA server can read models registered
+`open_workspace(source_root)` with the absolute worktree root. It uses
+`workspace_id` for status and `status.snapshot_id` for queries when the model
+is readable. Any assistant connected to your CA server can read models registered
 in your profile, including from another project. The server verifies the worktree
 and captures its associated model. Design Proposal and Explore Design use source
-evidence when the project has no registration. See the [MCP operating guide](../apps/corpus-mcp/stdio-operations.md).
+evidence when the project has no registration. See the [MCP operating guide](https://github.com/hirendra-rathor/continuous-assurance/blob/main/apps/corpus-mcp/stdio-operations.md).
 
 To browse an existing model directly, run `ca browse` in its source directory.
 
@@ -276,7 +287,7 @@ Cancellation exits with status 130. Other upgrade failures exit nonzero.
 Models completed before private local validation receipts were introduced retain
 their records, but those records alone no longer grant trusted qualification or
 a maintenance baseline. Design Explorer and MCP expose them as author-reported evidence.
-Use [explicit local verification](../apps/agent-tools/model-lifecycle-operations.md#verify-an-imported-model-locally)
+Use [explicit local verification](https://github.com/hirendra-rathor/continuous-assurance/blob/main/apps/agent-tools/model-lifecycle-operations.md#verify-an-imported-model-locally)
 with stable inputs and `--exclusive` to run the current checks without rewriting
 model records. Associate a shared model using `ca associate-model MODEL` from the source worktree. Verification reports whether
 the current records also establish a usable baseline; it cannot qualify another

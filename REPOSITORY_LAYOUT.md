@@ -70,7 +70,7 @@ use. Repository-level routing must allow each package to load on its own.
 | `src/continuous_assurance/yaml_loader.py`, `tools/repository_paths.py` | The shared runtime owns YAML loading. Repository tools own checkout-specific path operations. |
 | `src/continuous_assurance/_tools/` | Runtime prerequisite checks, skill package operations, and shared `visualizers/core/`, `graph/`, and `mermaid/` foundations. Checkout bootstrap and skill command adapters remain under `tools/`. |
 | `apps/design-explorer/` | Design Explorer, packaged as `continuous_assurance_design_explorer`, with Model definitions and a browser over one selected model. |
-| `apps/corpus-mcp/` | Corpus MCP Server, packaged as `corpus_mcp`, serving one retained workspace snapshot over stdio MCP. |
+| `apps/corpus-mcp/` | Corpus MCP Server, packaged as `corpus_mcp`, serving workspace captures over the assistant’s stdio connection. |
 | `product/` | Product philosophy, personas, and requirements for reconstructing a software system's design from source. Domain and architecture specifications are in `product/design/`. |
 | [`tests/`](tests/README.md) | Shared-service and repository tests grouped by test kind. Each application owns its suite under `apps/<application>/tests/`. |
 | `.github/workflows/` | [Linux CI](.github/workflows/ci.yml) validates pull requests and pushes to `main`. [Platform checks](.github/workflows/nightly.yml) run nightly and on demand. Maintainers can [release the skills-only plugin](docs/testing-plugin.md#review-and-publish-a-github-release), [publish reviewed wheels to TestPyPI or PyPI](distribution/testpypi.md), and [qualify published wheels](tools/release_qualification/operations.md#run-the-manual-github-workflow). |

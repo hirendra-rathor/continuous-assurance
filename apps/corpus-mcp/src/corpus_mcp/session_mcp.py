@@ -8,7 +8,7 @@ from mcp.types import CallToolResult, ToolAnnotations
 from continuous_assurance.graph_access import GraphAccessError
 from .mcp import (_ContractMCPServer, _response, _error_response, _graph_response,
                   _read_response, _snapshot_response, _status_response, run_in_threadpool)
-from .mcp_guidance import GRAPH_QUERY_DESCRIPTION
+from .mcp_guidance import SESSION_GRAPH_QUERY_DESCRIPTION
 
 
 def create_session_mcp(sessions):
@@ -71,7 +71,7 @@ def create_session_mcp(sessions):
             return await run_in_threadpool(_snapshot_response, await sessions.select(ctx, snapshot_id=snapshot_id), snapshot_id)
         return await perform(operation)
 
-    @server.tool(annotations=annotations, description=GRAPH_QUERY_DESCRIPTION)
+    @server.tool(annotations=annotations, description=SESSION_GRAPH_QUERY_DESCRIPTION)
     async def graph_query(request: dict, ctx: Context) -> CallToolResult:
         async def operation():
             return await run_in_threadpool(_graph_response, await sessions.select(ctx, snapshot_id=request.get("snapshot_id")), request)

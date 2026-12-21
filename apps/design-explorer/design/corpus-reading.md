@@ -356,40 +356,31 @@ retain readers while their snapshot remains active and retire them with that
 snapshot. A stale browser link returns to the
 active model’s overview with an explanation, where the user can enter its current Perspectives.
 
-`test_corpus_reading.py` uses disposable local model workspaces, the real compiler and
-policies. It checks
-Facet multiplicity, authored order, H6 sections, qualified references, evidence,
-recorded lifecycle admission, retained readers after rejection, current-file
-content, cache reuse, stale snapshots, unsafe navigation, renderer failures,
-and response validation. Controlled concurrency
-tests check responsive status and page reads, shared construction, retirement,
-interrupts, and eviction by recent use. Graph Access integration
-owns document pagination, work limits, and capture fidelity. Browser smoke uses
-the real HTTP server, Chrome, and Mermaid to exercise navigation, tab keyboard
-behavior, fragments, return-to-origin, isolated diagrams, and Reload recovery.
+Verify the following reader behavior using disposable workspaces, the real
+compiler and policies. Graph Access integration owns document pagination,
+work limits and capture fidelity.
 
-`test_connected_views.py` checks all five question results, shared response
-schemas, supporting provenance, generic references, rejected query options,
-continuations, policy isolation, retained connections after rejection, and
-dynamic additions after Reload. Its browser smoke checks saved question URLs, derived-support disclosure,
-source evidence, Aspect navigation, references, pagination with transport retry,
-mobile layout, return-to-origin, and stale-link recovery.
-
-`test_connected_resilience.py` checks unavailable-scope responses using injected
-query availability. It keeps that defensive reader boundary separate from
-recorded lifecycle admission, which requires a complete passing model.
-
-`test_reconciled_connections.py` reuses the compact six-area integration corpus to check
-incoming claims, canonical article and Aspect links, question availability,
-and evidence on each support page. Its browser smoke follows incoming claims
-and opens their supporting Aspects and distinct evidence
-records. These fixtures qualify the application before the Assurance Corpus
-contains the corresponding modeled relationships.
-
-`test_snapshot_qualification.py` verifies local model edits, recorded lifecycle
-admission, and read-only operation. It checks that rejected replacements preserve
-the active source and validation metadata. Browser qualification also preserves
-old reading handles after Reload rejects an invalid context or changed model
-content. A preserved graph with a stale source revision opens with an update
-recommendation and retains the diagnostic reason.
-A recorded pass remains distinguishable from current graph preparation.
+1. **Faithful reading.** Check response schemas, multiple Facets, authored
+   order, H6 sections, typed and qualified references, current file content,
+   evidence, unsafe navigation and renderer failures.
+2. **Connected views.** Exercise every [lens question](../../../contracts/continuous-assurance/lenses.yaml),
+   including availability, authored direction, qualifications, generic references,
+   derived support and provenance. Use the reconciled Compact fixture to follow
+   incoming claims to canonical articles, Aspects and distinct evidence records
+   on each support page. Check rejected options, continuations and policy isolation.
+   Simulate unavailable query scopes separately because recorded admission
+   requires a complete passing model.
+3. **Concurrent reading.** Control page construction, interrupts, eviction and
+   snapshot retirement to verify shared work, cache reuse and responsive
+   status and page reads.
+4. **Reload and recovery.** Exercise local model edits without letting the
+   reader write to the workspace. After a rejected context or model change,
+   preserve active handles, connections, source and validation metadata.
+   A successful Reload exposes newly added connections. For a stale source
+   revision, show the reason and recommend an update. Distinguish a recorded
+   pass from current graph preparation.
+5. **Browser navigation.** Use the HTTP server, Chrome and Mermaid to verify
+   keyboard navigation across tabs, fragments, isolated diagrams, saved
+   question URLs, support and source disclosures, Aspect and reference links,
+   paging retries, mobile layout, return to origin, stale links and Reload
+   recovery.

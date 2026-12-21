@@ -33,7 +33,7 @@ when implementation modules move.
 | Committed membership and historical source inspection | [Source checks](source_boundaries/design.md) |
 | Model workspace preparation | [Preparation design](model_workspace/design.md) |
 | Installed contracts and modeler resources | [Runtime resources](runtime-resources.md) |
-| Modeling skill installation and native plugin export | [Modeling skills](../../docs/modeling-skills.md) |
+| Assistant setup, recovery and portable plugin export | [Catalog, launcher and installation requirements](assistant-setup.md) |
 | Declarative directory and Markdown reading | [Source Layout Reader](source_layouts/design.md) |
 | Markdown syntax and source fidelity | [Syntax adapter](source_markdown/design.md) |
 | Instance Markdown and context | [Markdown convention](../../contracts/continuous-assurance/corpus-markdown-convention.md) |

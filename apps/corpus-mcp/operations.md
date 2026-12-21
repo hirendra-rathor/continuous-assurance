@@ -1,18 +1,21 @@
 # Query The Selected Model
 
-Use the [stdio operating procedure](stdio-operations.md) to connect an assistant
-to one source checkout. Call `corpus_snapshot` first and retain its snapshot ID,
-selection context, recorded validation, preparation provenance, and scope
-availability. `selection_context.repository_ids` supplies graph selectors.
-`corpus_status` reports that same retained basis. After model authoring and
-review, start a new process before beginning a new investigation.
+1. **Open the model.** Follow the [stdio selection procedure](stdio-operations.md#select-and-inspect-a-model).
+   Call `open_workspace` before `corpus_snapshot`. If the workspace has no
+   snapshot ID, use `corpus_status(workspace_id)` to diagnose the problem.
+2. **Keep the evidence together.** Retain the snapshot ID, selection context,
+   recorded validation, preparation provenance and available scope for the
+   investigation. Use `selection_context.repository_ids` for graph selectors.
+3. **Start over after edits or expiration.** Reopen the workspace to capture
+   edits or recover from `snapshot-mismatch`. Restart the investigation with the
+   new snapshot ID. Keep earlier answers separate and discard the old cursors.
 
 ## Discover Records And Follow Their Evidence
 
 `graph_query` returns compact discovery records for `select` and `containment`.
 Use `lookup` for one complete record, or `detail: full` on discovery for bounded
 retrieval of several detailed nodes. Continue with the unchanged request and
-`next_cursor`. A retired snapshot requires restarting the investigation.
+`next_cursor`.
 Record pages include a zero-based `offset`, `returned_count`, and `total_records`.
 The total is null when computation or scope is incomplete, even after the last
 available page. Summary groups can span pages; their support counters describe

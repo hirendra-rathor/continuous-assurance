@@ -77,19 +77,22 @@ The server reserves a slot before starting capture and releases the reservation
 when the worker finishes, including after cancellation. While capture runs, the
 connection can still read and close its other workspaces.
 
-The [stdio lifecycle](stdio-lifecycle.mmd) shows when each check occurs. Real
-transport tests exercise registered opens, authored reading, independent handles,
-and EOF. Shared reader tests cover model validation and filesystem boundaries.
+The [stdio lifecycle](stdio-lifecycle.mmd) shows when each check occurs.
 
 ## Adapter Execution And Projection
 
 The adapter in `mcp._ContractMCPServer` MUST follow the
 [MCP contract and validation boundaries](../../../contracts/continuous-assurance/corpus-mcp-query.md#contract-and-validation-boundaries).
 Its schema preparation, query execution, conversion, validation, and response
-serialization run in a worker thread, outside the event loop. `mcp_contracts`
-publishes schemas, and `mcp_guidance` supplies the live tool description. These
-modules own presentation; they do not acquire snapshots or reinterpret query
-semantics.
+serialization run in a worker thread, outside the event loop. The adapter
+publishes schemas and tool descriptions without acquiring snapshots or
+reinterpreting query semantics.
+
+The `graph_query` description must explain how to get a snapshot using the
+tools available to that client. Stdio clients open the workspace first and
+can inspect status even when the model has no readable snapshot. Clients
+with a preselected workspace can call `corpus_snapshot()` directly. Both
+use the same query, result and recovery guidance.
 
 Successful graph pages receive schema, knowledge, and topology validation in
 `mcp_projection.validate_graph_result` before response construction. The dispatch
@@ -126,7 +129,7 @@ validate the page without resolving another identity or reading a source file.
 
 `SnapshotQueries.query_with_context` acquires one retained access handle and returns
 the core query result together with `GraphAccess.knowledge_context` metadata.
-Both values describe the process-owned snapshot. This internal operation is
+Both values describe the same retained capture. This internal operation is
 transport-neutral: adapters own field selection and representation conversion. `SnapshotQueries.query` remains
 the shared result interface for callers that do not need interpretation metadata.
 
@@ -140,35 +143,39 @@ returning a page. MCP reuses those checks after the ordinary field projection.
 
 ## Verification Without Repeated Compilation
 
-Routine adapter tests use controlled query results for response shaping and
-rejection. Shared runtime tests own admission and preparation rules; compiler
-suites own compiler-rule coverage.
+Use controlled query results for adapter response and rejection tests. Shared
+runtime tests cover admission, preparation and filesystem boundaries. Keep
+compiler rules in the compiler suite.
 
-The stdio process suite MUST use a small model with prior real policy validation.
-Each consuming process MUST prepare exactly once, without running policies or
-reparsing during queries. It MUST qualify startup rejection, protocol-only
-stdout, diagnostic stderr, EOF, same-checkout and different-checkout process
-isolation, and captured content remaining stable until a new process starts.
-
-File evidence qualification MUST reuse that stdio capture for explicit local
-locators, both consumer kinds, original supports, revision qualification, and
-incomplete retrieval. It MUST cover file matches, continuation, work cutoff,
-empty results, and changed-request rejection without another preparation.
-
-The same stdio capture MUST qualify graph meaning and Markdown against direct
-Graph Access: registry context, captured column order, focused knowledge,
-endpoint ownership and direction, summary support, evidence, reports, literal
-search, bounded paths, and continuation after cache eviction. Reading checks
-MUST cover raw text and separate metadata, expected kinds, paged Unicode text,
-and foreign snapshots and cursors. The executable investigation MUST use
-returned identities and unchanged continuation arguments, with its calls and
-answers checked against the advertised schemas. Size comparisons MUST state
-the serialization, count MCP text once, and avoid treating characters or bytes
-as model tokens.
-
-Projection units retain detailed shape and failure cases: nested knowledge,
-declared empty collections, coordinate omission, all definition categories and
-endpoint combinations, absent optional constraints, explicit false values, and
-rejection without partial output. Server qualification MUST also cover import
-boundaries and the CLI. Process and wheel checks run sequentially; wheel checks
-reuse the repository's shared build.
+1. **Discovery.** Check each adapter's startup guidance against its advertised
+   workspace tools and required snapshot arguments.
+2. **Capture lifetime.** The stdio suite MUST use a small model with prior
+   real policy validation. The server MUST prepare each readable capture
+   exactly once and serve queries without rerunning policies or reparsing.
+   Reopening a workspace can capture edits without changing earlier results.
+   Closing one handle leaves other captures readable.
+3. **Process isolation.** The suite MUST qualify startup rejection, protocol-only
+   stdout, diagnostic stderr, EOF and independent captures across processes
+   reading the same or different checkouts.
+4. **File evidence.** The suite MUST reuse one stdio capture for file, graph
+   and Markdown checks. For explicit local locators, cover both consumer
+   kinds, original supports, revision qualification, incomplete retrieval,
+   matches, continuation, work cutoff, empty results and rejection of a
+   changed request without another preparation.
+5. **Graph and Markdown fidelity.** The suite MUST compare results with
+   direct Graph Access for registry context, captured column order, focused
+   knowledge, endpoint ownership and direction, summary support, evidence,
+   reports, literal search, bounded paths and continuation after cache
+   eviction. It MUST check raw text and separate metadata, expected kinds,
+   paged Unicode text, foreign snapshots and foreign cursors.
+6. **Client investigation.** The executable investigation MUST use returned
+   identities and unchanged continuation arguments. Validate its calls and
+   answers against advertised schemas. Size comparisons MUST identify the
+   serialization and count MCP text once. Character and byte counts do not
+   measure model tokens.
+7. **Projection and packaging.** Cover nested knowledge, declared empty
+   collections, coordinate omission, all definition categories and endpoint
+   combinations, absent optional constraints, explicit false values and
+   rejection without partial output. Server qualification MUST also cover
+   import boundaries and the CLI. Run process and wheel checks sequentially,
+   reusing the repository's shared wheel build.

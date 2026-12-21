@@ -52,10 +52,10 @@ The checkout bootstrap admits wheels with the current owned runtime-helper layou
 and bundled OPA resources before changing a runtime or its skills. It rejects an
 unsupported archive before environment creation or replacement. Restore such an
 artifact with its matching checkout; this bootstrap does not promise inspection
-of historical software layouts. The selected wheel declares its four public
+of historical software layouts. The selected wheel declares its four MCP
 skills through `SKILLS` and their resource location through `SKILL_RESOURCE_PATH`.
-The [host installation procedure](../../docs/modeling-skills.md)
-describes toolkit-managed and portable bindings.
+The [assistant setup requirements](assistant-setup.md#catalog-and-launcher)
+distinguish toolkit-managed and portable bindings.
 
 The installed-wheel test verifies the distribution boundary and exercises
 compact-model preparation and every phase's guidance through the installed
