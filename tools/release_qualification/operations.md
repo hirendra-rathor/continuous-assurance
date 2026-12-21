@@ -1,13 +1,16 @@
 # Qualify and archive a published distribution
 
-Prepare the repository development environment using `DEVELOPMENT.md`, under
-“Prepare the environment”. Repository paths in this procedure refer to the driver
-checkout, including when reading its copy in an archived report bundle. The driver
-uses that environment; the application under qualification never does.
-Copy `tools/release_qualification/example-request.yaml` from that checkout to a
-location outside it and select
-the package version, index, and Python minors for the intended release. The
-example version is illustrative and need not exist on either index.
+To check a published build in GitHub Actions, [run the manual workflow](#run-the-manual-github-workflow).
+For local checks, prepare the [development environment](../../DEVELOPMENT.md#prepare-the-environment)
+in the checkout that runs the qualification driver. The driver installs the
+candidate in a separate environment. Repository paths in this guide refer to
+the driver checkout, including in an archived report.
+
+## Plan a local check
+
+Copy `tools/release_qualification/example-request.yaml` outside the checkout
+as `/tmp/qualification.yaml`. Replace the example version with the published
+version and select the index and Python minors to check.
 
 ```sh
 uv run --locked python -m tools.release_qualification plan \
@@ -17,16 +20,18 @@ uv run --locked python -m tools.release_qualification plan \
 Planning is offline and refuses to overwrite its output. Review the printed cases
 and exclusions before preparing matching hosts. With the default five targets and
 Python 3.11–3.15, the native assignments are Linux x64/3.11, Linux ARM64/3.12,
-macOS Intel/3.13, macOS ARM64/3.14, Linux x64/3.15, and Windows x64/3.11. Six additional cases cover
-the macOS and Linux libc minima already advertised by the current wheel tags.
-This striped coverage exercises each selected Python minor and target; it does
-not establish every Python/OS combination.
+macOS Intel/3.13, macOS ARM64/3.14, Linux x64/3.15, and Windows x64/3.11.
+Six additional cases cover the macOS and Linux libc minima advertised by the
+wheel tags. This plan exercises each selected Python minor and target without
+testing every Python and OS combination.
 
 Add `expected_artifacts` entries with `filename` and `sha256` when the publishing
 process supplies them. For upgrade coverage, select a published baseline that
-precedes the candidate in Python version order. For a native-plugin upgrade journey, both releases must supply the local marketplace
-and implement native `ca setup` and `ca modeler doctor --assistant`. Select the
-journey operation below to exercise upgrades.
+precedes the candidate in Python version order. For a native-plugin upgrade
+journey, both releases must supply the local marketplace and implement native
+`ca setup` and `ca modeler doctor --assistant`. Follow the
+[journey instructions](#exercise-documented-installation-and-upgrade-journeys)
+to exercise upgrades.
 
 ## Install one case
 
@@ -207,65 +212,92 @@ selected releases on the stated public indexes.
 
 ## Run the manual GitHub workflow
 
-After publication, copy `RUN_ID/ATTEMPT` from the summary of
-[Build and release the Python package](../../distribution/python-release.md#reuse-a-verified-build).
-If you retried publication or promoted a build from TestPyPI, use the original
-run that built the wheels. In **Actions → [Verify a published Python release](../../.github/workflows/verify-python-release.yml) → Run workflow**,
-select `main` and paste that value into **Original RUN_ID/ATTEMPT**.
-The defaults check PyPI. The equivalent command is
+Use this workflow after publishing the candidate. For a full PyPI check,
+the only value you need to enter is the original build's `RUN_ID/ATTEMPT`.
+
+1. **Find the build.** Open the summary of
+   [Build and release the Python package](../../distribution/python-release.md#reuse-a-verified-build)
+   and copy the run ID and attempt that produced the wheels. If you retried an
+   upload or promoted a build from TestPyPI, use the original pair without
+   the `testpypi:` prefix.
+2. **Select the workflow.** In **Actions**, open
+   [Verify a published Python release](../../.github/workflows/verify-python-release.yml)
+   and choose **Run workflow**. Select `main` and paste the pair into
+   **Original RUN_ID/ATTEMPT** (`build`). The workflow retrieves the version,
+   filenames and SHA-256 hashes from the retained candidate.
+3. **Choose coverage.** Keep the defaults to check PyPI across all five
+   targets and distribute Python 3.11–3.15 across them. Review the
+   [upgrade and scope options](#choose-upgrade-and-platform-coverage), then
+   choose **Run workflow**.
+
+To start the same check from the repository with the GitHub CLI, set
+`build_run_id` and `build_attempt` to the two numbers from the build summary
+and run
 
 ```sh
 gh workflow run verify-python-release.yml --ref main -f build="$build_run_id/$build_attempt"
 ```
 
-The workflow verifies the original build and reads the version, wheel filenames
-and SHA-256 hashes from its retained candidate. GitHub retains the candidate and
-original artifacts for 30 days. If lookup fails, check the build and attempt
-numbers and confirm that **Check and retain the complete candidate** succeeded.
-For an expired build, use the [local procedure](#run-a-complete-local-attempt)
-with the archived inventory.
+### Choose upgrade and platform coverage
 
-Full qualification runs only from `main`. Each selected wheel must match the
-[platform declaration](../../distribution/opa/release.json) on the current
-`main` branch. For example, a `macosx_13_0_arm64` wheel cannot qualify when
-`main` requires `macosx_15_0_arm64`.
+- **Upgrade from a previous release.** Leave `previous_version` blank to use
+  the highest eligible version below the candidate on `previous_index`
+  (PyPI by default). Prereleases count. The index must list a non-yanked
+  wheel that supports the Linux x64 Python 3.11 host and matches a
+  [declared Linux x64 platform tag](../../distribution/opa/release.json).
+  For example, a universal `py3-none-any` wheel can install on the host but
+  cannot establish platform coverage. Set `previous_version` to test a
+  specific eligible version.
+- **First release.** Select `upgrade=first-release` only if no predecessor
+  exists. Leave `previous_version` blank.
+- **Staging rehearsal.** Select `index=testpypi` to check TestPyPI.
+  Public installer checks and any applicable automatic upgrade remain
+  pending until you qualify from PyPI.
+- **Stable release.** Enable `latest_stable` only to check that the unpinned
+  installer selects this stable release.
+- **Selected platforms.** To limit coverage, enter a comma-separated list
+  in `targets`. Put `Linux-x86_64` first so the installation and upgrade
+  journeys run on Python 3.11.
+- **Windows-only rehearsal.** Select `windows_smoke_only` with the same
+  build reference. Only this mode can use another ref containing the
+  workflow. It skips predecessor lookup and produces one Windows x64
+  Python 3.11 smoke result without a release qualification report.
 
-Leave `previous_version` blank to test upgrades from the highest earlier Python
-package version on `previous_index` (default PyPI) with a non-yanked wheel
-compatible with the Linux x64 Python 3.11 journey. This includes prereleases.
-Set `previous_version` to pin another predecessor. If lookup fails or finds no
-eligible wheel, planning stops. Select `upgrade=first-release` only when the
-candidate has no predecessor.
+### Check the run
 
-The default plan distributes Python 3.11–3.15 across the five
-platforms. If selecting fewer targets, put `Linux-x86_64` first so the plan
-can run the installation and upgrade journeys on Linux x64 with Python 3.11.
-Choose `latest_stable` only when the unpinned production installer should
-resolve to the version under review.
+Confirm the candidate version, index and any upgrade baseline in the run
+summary. If planning stops, check the failed step before retrying.
 
-The workflow compares each downloaded wheel with the reviewed hashes before
-installing it. The Intel and Apple silicon runners each run a native
-case and a separate minimum case. Check the observed OS versions in the report.
-For a staging rehearsal, use `index=testpypi`. The public installer and any
-applicable automatic upgrade remain pending until you qualify from PyPI.
+- **Build lookup.** Check the run ID and attempt and confirm that
+  **Check and retain the complete candidate** succeeded. GitHub retains
+  the candidate and original artifacts for 30 days. After expiry, use the
+  [local procedure](#run-a-complete-local-attempt) with the
+  [archived inventory](../../distribution/python-release.md#inspect-or-archive-a-candidate).
+- **Upgrade lookup.** Check `previous_index` and its availability. Retry a
+  temporary failure or specify an eligible `previous_version`. A failed
+  lookup or an empty result does not establish a first release.
+- **Platform mismatch.** Compare the wheel tags with the
+  [platform declarations](../../distribution/opa/release.json) on the
+  current `main` branch. For example, a `macosx_13_0_arm64` wheel cannot
+  qualify when `main` requires `macosx_15_0_arm64`. Choose a matching
+  published build.
 
-Only the Windows smoke test can run from another ref containing the workflow.
-Select `windows_smoke_only` with the same original build reference. This
-rehearsal skips predecessor lookup and produces one Windows
-x64/Python 3.11 smoke result and no release qualification report.
-
-After a full run, review the summary and download `qualification-report-attempt-N`.
-GitHub retains the plan, per-job evidence and report for 30 days. Archive
-the report with the driver revision, run ID, attempt number and operator’s
-scope decision. If the run needs to be repeated, use a new dispatch or
-**Re-run all jobs** so every receipt belongs to the same attempt.
+The driver verifies each downloaded wheel against the build hashes before
+installation. After a full run, download `qualification-report-attempt-N`
+and [review the report](#review-diagnose-and-accept-a-report). For Intel and
+Apple silicon, check the observed OS versions in both the native and minimum
+cases. GitHub retains the plan, job evidence and report for 30 days.
+[Archive the evidence](#archive-the-evidence) with the driver revision,
+verification run ID, attempt and scope decision. For a retry, start a new
+run or choose **Re-run all jobs** so every receipt belongs to one attempt.
 
 ## Run a complete local attempt
 
-For one portable report across local hosts, add the explicit `journeys` selection
-above and create a local execution manifest. Use a clean checkout at the recorded
-driver revision on every participating host. Keep the request and outputs outside
-the checkout:
+For one portable report across local hosts, add the
+[journey selection](#exercise-documented-installation-and-upgrade-journeys)
+to the [local request](#plan-a-local-check) and create an execution manifest.
+Use a clean checkout at the recorded driver revision on every participating
+host. Keep the request and outputs outside the checkout.
 
 ```sh
 test -z "$(git status --porcelain)"

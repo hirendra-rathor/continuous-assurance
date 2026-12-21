@@ -22,40 +22,33 @@ It does not produce a qualification report.
 
 ## Candidate and required environments
 
-Each request identifies one package version and one candidate index. A version range,
-local version, repository URL, or automatic latest selection is invalid. The optional
-upgrade baseline identifies an older version and its own index; retaining it does
-not execute or qualify an upgrade. Source distributions are outside this contract.
-A missing wheel MUST fail without falling back to a source build.
-
-Python coverage lists contiguous CPython minors beginning at 3.11. Native cases
-assign versions cyclically across the selected Linux and macOS targets. Selecting
-Windows adds a native x64 case on 3.11 and preserves those assignments. A
-Windows-only request exercises every selected minor on Windows. The
-operator reviews the selected upper Python bound for each release. The package's
-Requires-Python metadata still determines whether it can install in each case.
-
-The OPA release manifest owns the current wheel platform claims. The planner adds
-one case for each selected target's advertised macOS, glibc, or musl minimum, using
-that target's first assigned Python minor. For macOS 11 and later, wheel tags
-identify a major release series. A macOS compatibility case MUST run on that
-major release and record the full OS version. A later major release cannot
-establish minimum coverage. Linux compatibility cases MUST match the libc
-family, major and minor version and record the full observed version. Native cases
-record the actual host without claiming minimum compatibility. Unrecognized wheel
-tag families fail planning until their compatibility check is defined.
-
-Omitted targets select Windows x64 and the four Linux/macOS targets. Explicit
-subsets retain exclusions and qualify only that selected scope.
-A requested target without wheel support stays in the plan and cannot
-install successfully.
-
-Publisher filenames and SHA-256 values, when supplied, are the complete allowed
-artifact set for the candidate. Every filename must identify that package/version.
-An acquired wheel MUST match one entry. Without this input, the driver records an
-observed hash without claiming comparison with publishing evidence. The
-hosted execution adapter derives the version and digests from the original build
-for every hosted qualification dispatch.
+1. **Candidate identity.** The planner MUST require one public package version
+   and one index. It MUST reject ranges, local versions, repository URLs and
+   automatic selection of the latest candidate. An upgrade baseline identifies
+   an earlier version and its index. Recording a baseline alone establishes no
+   upgrade coverage.
+2. **Wheel identity.** The driver MUST fail if a required wheel is missing.
+   It MUST NOT fall back to a source build. When the request includes publisher
+   evidence, every filename must identify the candidate package and version.
+   The driver MUST match each acquired wheel to a listed filename and SHA-256
+   digest. Without that evidence, it records only the observed digest.
+3. **Target selection.** By default the planner MUST include Linux and macOS on
+   both supported architectures and Windows x64. For a subset, it MUST retain
+   exclusions and limit qualification to the selected targets. A target without
+   wheel support remains required and cannot pass installation.
+4. **Python coverage.** The operator reviews the upper Python bound for each
+   release. The planner MUST distribute contiguous CPython minors starting at
+   3.11 cyclically across the selected Linux and macOS targets. Adding Windows
+   x64 adds a 3.11 case without changing those assignments. A Windows-only
+   request covers every selected minor. Each installation remains subject to
+   the wheel's `Requires-Python` constraint.
+5. **Minimum environments.** For each macOS, glibc or musl minimum in the
+   [platform declarations](../../distribution/opa/release.json), the planner
+   MUST add a case on the selected target's first assigned Python minor. An
+   unrecognized tag family MUST stop planning. For macOS 11 and later the
+   driver MUST match the advertised major release. For Linux it MUST match
+   the libc family, major and minor version. Each case records the full observed
+   version. A native case alone cannot establish minimum compatibility.
 
 ## Plan and evidence identity
 
@@ -319,68 +312,67 @@ of every export remains in evidence for preservation comparisons.
 
 ## Hosted execution adapter
 
-The operator identifies the original release workflow run and attempt. The
-plan job reads GitHub's run, job and artifact records using the same lookup as
-publication retries. `tools/qualification_inputs.py` applies the publication
-checks to the retained candidate using the build commit's declarations as data.
-This preserves the original version and builder digests even after the checkout
-advances. The current driver still checks the platform tags for every selected
-target before starting the matrix. The plan retains the candidate inventory
-alongside the resolved request. Qualification receipts always belong to the
-new verification attempt.
+The [hosted workflow](hosted.mmd) uses two distinct attempts. The original
+build establishes which wheels to check. The verification attempt establishes
+what happened when the driver installed and exercised those wheels.
 
-For `previous-release`, a blank baseline selects the greatest earlier version
-with a non-yanked wheel compatible with the planning host, which matches the
-Linux x64 Python 3.11 journey. The selected version and index become explicit
-in the request before planning. An unsuccessful lookup MUST stop planning.
-An explicit predecessor, first release or Windows rehearsal needs no lookup.
-
-`hosted.py` places each shared plan case on a configured runner or records an
-explicit blocker. It MUST retain the plan unchanged. Native Linux x64 and ARM64
-use Ubuntu 24.04. Each macOS architecture runs separate native and minimum
-cases on its pinned runner. The adapter MUST block the minimum case if the
-runner label does not identify the wheel's required major release and architecture.
-Linux minimum-libc cases use digest-pinned PyPA manylinux2014 or musllinux 1.2
-images on matching architectures. A missing runner or image cannot remove a
-requirement. Windows x64 uses `windows-2025` for the published `win_amd64` wheel.
-Reference journeys run independently on native Linux x64/Python 3.11.
-
-A manual Windows-only rehearsal uses the same placement, candidate verification
-and installed smoke checks. It retains a case result and command evidence. A complete report requires the full selected plan and its retained evidence.
-
-The execution manifest binds the complete plan, placements and blockers to one
-driver commit, GitHub run ID and attempt number. Its digest detects disagreement;
-it does not authenticate hostile evidence. Consumers MUST regenerate placements
-and compare the full manifest. `hosted_cli.py` invokes the shared smoke or journey
-operation and wraps its unmodified result in a job receipt. Startup errors retain
-a diagnostic when possible; a process killed before publication leaves a missing
-receipt. Neither condition establishes success.
-
-A journey job with all runnable routes passed and only declared public routes
-pending exits successfully as an execution. Its receipt remains incomplete, so
-the completion evaluator reports incomplete coverage without misclassifying an
-unavailable public route as a failed command. Failed, blocked or running routes
-and startup diagnostics still fail the job.
-
-`completion.py` requires successful planning and qualification job conclusions,
-one receipt for every runnable job, and no blocked plan cases. It rechecks smoke
-shape, host and artifact identity, and delegates journey interpretation to the
-shared journey evaluator. Missing, running or pending evidence remains incomplete;
-failed evidence or unsuccessful Actions jobs fail the attempt. Invalid manifests,
-foreign receipts and duplicates fail fast before dependent aggregation. Independent
-job failures, missing receipts and unavailable cases are retained together.
-
-Completion describes execution of the selected scope and always reports
-`release_qualified: false`. The report layer combines this decision with file
-validation to qualify the selected distribution scope; publication authorization
-remains with the operator. A fresh dispatch or complete rerun MUST create a new manifest and fresh
-candidate environments. Partial reruns cannot reuse the earlier attempt's plan
-or receipts. The [hosted execution diagram](hosted.mmd) shows the job and evidence
-boundaries. The workflow MUST run only through manual dispatch, keep independent
-cases running after a sibling fails, bound job duration and parallelism, and
-attempt evidence upload and report generation after failures. If prerequisites
-prevent a report, the finish job retains available planning inputs and job
-conclusions with an explicit failure summary.
+1. **Build identity.** The planning job MUST verify the operator's build run
+   and attempt against GitHub's run, job and artifact records using the same
+   checks as publication retries. It MUST use the build commit's declarations
+   to verify the retained wheels and derive the candidate version, filenames
+   and SHA-256 digests. The job MUST retain the inventory with the resolved
+   request. Before scheduling jobs, the driver MUST stop if any selected
+   target lacks a wheel matching its current platform declaration.
+2. **Upgrade baseline.** For `previous-release`, the planner MUST use the
+   explicit predecessor if supplied. Otherwise it MUST select the highest
+   earlier version on the selected predecessor index, including prereleases,
+   with a non-yanked wheel that satisfies both the Linux x64 Python 3.11 host
+   and the current Linux x64 platform declaration. The same platform constraint
+   applies during acquisition and evidence review. The planner MUST record
+   the version and index in the request. A failed lookup or an empty selection
+   MUST stop planning. Only an explicit `first-release` selection exempts a
+   full run from upgrade checks.
+3. **Dispatch scope.** Operators MUST start verification manually. Full
+   qualification runs only from `main`. A Windows-only rehearsal MAY use
+   another ref. It uses the same build verification, placement and installed
+   smoke checks, skips predecessor lookup and retains one case result with
+   command evidence. It cannot produce a release qualification report.
+4. **Runner placement.** The adapter MUST preserve the shared plan and record
+   a blocker for every unavailable runner or image. Native Linux x64 and ARM64
+   use Ubuntu 24.04. Minimum-libc cases use digest-pinned PyPA manylinux2014
+   or musllinux 1.2 images on matching architectures. Reference journeys run
+   independently on native Linux x64 with Python 3.11. Each macOS architecture
+   runs separate native and minimum cases on its pinned runner. The adapter
+   MUST block the minimum case unless the label identifies the required major
+   release and architecture. Windows x64 uses `windows-2025` for `win_amd64`.
+5. **Attempt identity.** For each full dispatch or complete rerun, the driver
+   MUST create fresh candidate environments and a new execution manifest
+   binding the plan, placements and blockers to the driver commit, GitHub run
+   ID and attempt. Consumers MUST regenerate placements and compare the full
+   manifest. Its digest detects disagreement without authenticating evidence.
+   Partial reruns MUST NOT reuse an earlier attempt's plan or receipts.
+6. **Job evidence.** The workflow MUST bound job duration and parallelism
+   and continue independent cases after a failure. Each job MUST retain the
+   shared smoke or journey result unchanged in its receipt. A startup failure
+   requires a diagnostic when possible. A process killed before writing its
+   receipt leaves missing evidence. Neither outcome establishes success.
+7. **Pending journeys.** When all runnable routes pass and only public routes
+   remain pending, the journey job succeeds but its receipt MUST remain
+   incomplete. Failed, blocked or running routes and startup diagnostics
+   MUST fail the job.
+8. **Completion.** The evaluator MUST require successful planning and
+   qualification jobs, one receipt per runnable job and no blocked cases.
+   It MUST reject invalid manifests, foreign receipts and duplicates before
+   aggregation, recheck smoke results, hosts and wheel identity, and apply the
+   shared journey rules. It MUST retain independent failures, missing receipts
+   and blocked cases together. Failed checks or jobs fail the attempt. Missing,
+   running or pending evidence alone leaves it incomplete.
+9. **Reporting.** Completion MUST retain `release_qualified: false`. Only the
+   [reporter](#qualification-reports) can qualify the selected scope after
+   validating retained files. Publication remains the operator's decision.
+   The workflow MUST attempt evidence upload and reporting even after failures.
+   If it cannot generate a report, the finish job MUST retain available planning
+   inputs and job conclusions with an explicit failure summary.
 
 ## Verification boundaries
 
