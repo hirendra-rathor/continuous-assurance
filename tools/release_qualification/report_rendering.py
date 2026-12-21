@@ -64,7 +64,12 @@ def markdown(report, files):
         expected = row["expected"]
         observed = row.get("result", {}).get("environment")
         observed_text = environment_text(observed) if observed else "See route stages" if row["operation"] == "journey" and "result" in row else "Unavailable"
-        required = f"{expected['target']}, Python {expected['python']}, {expected['environment']} {expected.get('minimum', '')}"
+        environment = expected["environment"]
+        if environment == "macos":
+            environment = f"macOS {expected['minimum'].split('.')[0]}.x"
+        elif "minimum" in expected:
+            environment += " " + expected["minimum"]
+        required = f"{expected['target']}, Python {expected['python']}, {environment}"
         lines.append(f"| {cell(row['id'])} | {cell(required)} | {cell(observed_text)} | {row['outcome']} | "
                      + ", ".join(link(path, "receipt") for path in row["evidence"]) + " |")
     lines += ["", "## Artifact identity", "", "| Role / wheel | Index | SHA-256 | Publisher comparison | Observations |",

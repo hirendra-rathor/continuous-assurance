@@ -1,4 +1,4 @@
-name: Platform wheels
+name: Build and test Python wheels (reusable)
 
 'on':
   workflow_call:

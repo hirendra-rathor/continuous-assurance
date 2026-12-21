@@ -1,4 +1,4 @@
-name: Nightly platform checks
+name: Test platforms and dependencies nightly
 
 'on':
   schedule:
@@ -11,8 +11,8 @@ permissions:
 
 jobs:
   wheels:
-    name: Platform wheels
-    uses: ./.github/workflows/platform-wheels.yml
+    name: Build and test Python wheels
+    uses: ./.github/workflows/build-and-test-wheels.yml
     with:
       linux_only: false
 

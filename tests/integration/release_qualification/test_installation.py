@@ -415,30 +415,42 @@ def test_sandbox_refuses_checkout_and_unbounded_commands(tmp_path):
         Sandbox(tmp_path, 0)
 
 
-@pytest.mark.parametrize(
-    "family,version,system",
-    [("glibc", "2.17", "Linux"), ("musl", "1.2", "Linux"), ("macos", "13.0", "Darwin")],
-)
-def test_minimum_environment_requires_the_advertised_minor(family, version, system):
+@pytest.mark.parametrize("observed,accepted", [
+    ("15.0", True), ("15.0.1", True), ("15.8.3", True),
+    ("14.7.1", False), ("26.0", False), ("", False), ("15.bad", False),
+])
+def test_mac_minimum_requires_the_advertised_major_release(observed, accepted):
+    case = {"python": "3.14", "target": "Darwin-arm64", "environment": "macos", "minimum": "15.0"}
+    host = {"implementation": "CPython", "python": "3.14.0", "system": "Darwin",
+            "architecture": "arm64", "os_version": observed}
+    if accepted:
+        check_host(case, host)
+    else:
+        with pytest.raises(QualificationError, match="compatibility-mismatch"):
+            check_host(case, host)
+
+
+@pytest.mark.parametrize("family,version,newer", [("glibc", "2.17", "2.18"), ("musl", "1.2", "1.3")])
+def test_minimum_libc_requires_the_advertised_minor(family, version, newer):
     case = {
         "python": "3.11",
-        "target": system + "-x86_64",
+        "target": "Linux-x86_64",
         "environment": family,
         "minimum": version,
     }
     host = {
         "implementation": "CPython",
         "python": "3.11.9",
-        "system": system,
+        "system": "Linux",
         "architecture": "x86_64",
         "libc_name": family,
         "libc_version": version + ".1",
         "os_version": version + ".1",
     }
     check_host(case, host)
-    for key in ["os_version"] if family == "macos" else ["libc_name", "libc_version"]:
+    for key, value in (("libc_name", "unknown"), ("libc_version", newer)):
         broken = deepcopy(host)
-        broken[key] = "99.0"
+        broken[key] = value
         with pytest.raises(QualificationError, match="compatibility-mismatch"):
             check_host(case, broken)
 

@@ -26,7 +26,7 @@ from . import wheel_artifacts
 
 
 ROOT = Path(__file__).resolve().parents[1]
-WORKFLOW = ".github/workflows/publish-testpypi.yml"
+WORKFLOW = ".github/workflows/release-python-package.yml"
 REPOSITORY = "hirendra-rathor/continuous-assurance"
 INDEX_HOSTS = {"testpypi": "test.pypi.org", "pypi": "pypi.org"}
 SEMVER_NUMBER = r"(?:0|[1-9][0-9]*)"
@@ -84,18 +84,26 @@ def source_identity(revision, run_id, attempt):
             "revision": revision, "run_id": run_id, "run_attempt": attempt}
 
 
-def check_run(run, run_id, attempt, main_comparison):
+def check_run(run, run_id, attempt, main_comparison, job_pages):
+    """A failed upload can follow a fully verified candidate in the same run."""
     expected = {
-        "id": run_id, "run_attempt": attempt, "path": WORKFLOW,
+        "id": run_id, "run_attempt": attempt,
         "event": "workflow_dispatch", "head_branch": "main",
-        "status": "completed", "conclusion": "success",
+        "status": "completed",
     }
     if (
         any(run.get(key) != value for key, value in expected.items())
+        or run.get("path") not in {WORKFLOW, WORKFLOW + "@main", WORKFLOW + "@refs/heads/main"}
         or run.get("repository", {}).get("full_name") != REPOSITORY
     ):
-        raise ValueError("build-run: require a successful manual main build from this workflow and attempt")
+        raise ValueError("build-run: require a completed manual main run of this workflow and attempt")
     source = source_identity(run["head_sha"], run_id, attempt)
+    candidates = [job for page in job_pages for job in page["jobs"]
+                  if job["name"] == "Check and retain the complete candidate"]
+    if len(candidates) != 1 or any(candidates[0].get(key) != value for key, value in {
+        "run_id": run_id, "head_sha": source["revision"], "status": "completed", "conclusion": "success",
+    }.items()):
+        raise ValueError("candidate-job: require one successful candidate job in the selected attempt")
     if (
         main_comparison.get("status") not in {"identical", "ahead"}
         or main_comparison.get("base_commit", {}).get("sha") != source["revision"]
@@ -174,14 +182,15 @@ def summary(record, missing=None, *, index="testpypi", verified_testpypi=False):
         f"## Release candidate for {record['package']} {record['version']}", "",
         f"Source revision: `{source['revision']}`.",
         f"Build: https://github.com/{source['repository']}/actions/runs/{source['run_id']}/attempts/{source['run_attempt']}.",
-        f"Candidate artifact: `testpypi-candidate-{source['run_id']}-{source['run_attempt']}`.", "",
+        f"Candidate artifact: `python-release-candidate-{source['run_id']}-{source['run_attempt']}`.", "",
+        f"To reuse these wheels, enter `{source['run_id']}/{source['run_attempt']}` in the optional build field.", "",
         "| Filename | SHA-256 |", "| --- | --- |",
     ]
     lines.extend(f"| `{item['filename']}` | `{item['sha256']}` |" for item in record["expected_artifacts"])
     lines.extend(["", "Download the candidate artifact for wheels, candidate.json, and expected-artifacts.yaml."])
     if missing is not None:
         total = len(record["expected_artifacts"])
-        lines.extend(["", f"**Destination** `{index}` already has {total - len(missing)} of the {total} reviewed wheels."])
+        lines.extend(["", f"**Destination** `{index}` already has {total - len(missing)} of the {total} verified wheels."])
         if verified_testpypi:
             lines.append("All reviewed filenames and SHA-256 hashes matched the release on TestPyPI.")
         if missing:
@@ -202,6 +211,7 @@ def main(argv=None, *, root=ROOT):
                         help="Require the complete reviewed release on TestPyPI before publishing to PyPI")
     parser.add_argument("--revision")
     parser.add_argument("--run-metadata", type=Path)
+    parser.add_argument("--jobs", type=Path)
     parser.add_argument("--main-comparison", type=Path)
     parser.add_argument("--output", type=Path)
     args = parser.parse_args(argv)
@@ -216,10 +226,17 @@ def main(argv=None, *, root=ROOT):
             source = source_identity(args.revision, args.run_id, args.attempt)
             record = write_candidate(args.candidate, source, originals, root)
         else:
-            if not args.run_metadata or not args.main_comparison or not args.output:
-                parser.error("prepare requires --run-metadata, --main-comparison, and --output")
-            source = check_run(json.loads(args.run_metadata.read_text()), args.run_id, args.attempt,
-                               json.loads(args.main_comparison.read_text()))
+            retained = (args.run_metadata, args.main_comparison, args.jobs)
+            if not args.output:
+                parser.error("prepare requires --output")
+            if args.revision and not any(retained) and not args.verify_testpypi:
+                # The workflow permits this path only after its own candidate job succeeds.
+                source = source_identity(args.revision, args.run_id, args.attempt)
+            elif not args.revision and all(retained):
+                source = check_run(json.loads(args.run_metadata.read_text()), args.run_id, args.attempt,
+                                   json.loads(args.main_comparison.read_text()), json.loads(args.jobs.read_text()))
+            else:
+                parser.error("prepare requires either the current --revision or a retained run, comparison and jobs")
             record = verify_candidate(args.candidate, source, originals, root)
             if args.verify_testpypi:
                 staged = published_release(record["version"], index="testpypi")

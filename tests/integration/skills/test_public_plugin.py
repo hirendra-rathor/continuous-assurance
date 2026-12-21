@@ -36,7 +36,7 @@ ICON = ".claude-plugin/icon.png"
 
 @pytest.fixture
 def checkout(tmp_path):
-    inputs = run_git(ROOT, "ls-files", "-z", "--", ".gitattributes", ".github/workflows/release-plugin.yml",
+    inputs = run_git(ROOT, "ls-files", "-z", "--", ".gitattributes", ".github/workflows/release-skills-plugin.yml",
                      "LICENSE", "Makefile", "docs/install-skills-plugin-release.md",
                      "scripts/build_plugin.py", str(CATALOG), str(PACKAGE))
     for name in filter(None, inputs.split("\0")):
@@ -315,7 +315,7 @@ def test_shared_png_outside_claude_icon_guidance_stops_the_build(checkout, fault
 
 
 def verification_step_name(artifact_id):
-    workflow = yaml.safe_load((ROOT / ".github/workflows/release-plugin.yml").read_text())
+    workflow = yaml.safe_load((ROOT / ".github/workflows/release-skills-plugin.yml").read_text())
     verify = next(step for step in workflow["jobs"]["build"]["steps"] if step.get("id") == "verify")
     return verify["name"].replace("${{ steps.upload.outputs.artifact-id }}", str(artifact_id))
 
@@ -330,7 +330,7 @@ def publication(checkout, monkeypatch):
     version = json.loads((checkout / PACKAGE / "plugin.json").read_bytes())["version"]
     tag = f"skills-plugin-v{version}"
     repository = "hirendra-rathor/continuous-assurance"
-    run = {"id": 123, "run_attempt": 2, "path": ".github/workflows/release-plugin.yml@main",
+    run = {"id": 123, "run_attempt": 2, "path": ".github/workflows/release-skills-plugin.yml@main",
            "display_title": "Skills-only plugin build", "event": "workflow_dispatch", "head_branch": "main",
            "status": "completed", "conclusion": "success", "head_sha": revision,
            "repository": {"full_name": repository}}
@@ -553,7 +553,7 @@ def test_workflow_permission_failure_precedes_release_writes(checkout, publicati
             publish_plugin.main()
         publication.interrupt_after = None
         monkeypatch.setenv("GITHUB_RUN_ATTEMPT", "2")
-    workflow = checkout / ".github/workflows/release-plugin.yml"
+    workflow = checkout / ".github/workflows/release-skills-plugin.yml"
     if change == "modify":
         workflow.write_text(workflow.read_text() + "\n# Updated on main\n")
     else:
@@ -576,7 +576,7 @@ def test_new_workflow_only_on_main_allows_releasing_the_reviewed_commit(checkout
 
 def test_matching_published_release_remains_readable_after_a_workflow_edit(checkout, publication, monkeypatch):
     publish_plugin.main()
-    workflow = checkout / ".github/workflows/release-plugin.yml"
+    workflow = checkout / ".github/workflows/release-skills-plugin.yml"
     workflow.write_text(workflow.read_text() + "\n# Updated on main\n")
     run_git(checkout, "commit", "-am", "Modify workflow after publication")
     monkeypatch.setenv("GITHUB_RUN_ATTEMPT", "2")
@@ -614,7 +614,7 @@ def test_installation_guide_for_builds_reviewed_before_the_move(tmp_path, monkey
 
 
 @pytest.mark.parametrize("field,value", [
-    ("id", 124), ("run_attempt", 1), ("path", ".github/workflows/publish-testpypi.yml"),
+    ("id", 124), ("run_attempt", 1), ("path", ".github/workflows/release-python-package.yml"),
     ("display_title", "Skills-only plugin publish"), ("event", "pull_request"), ("head_branch", "feature"),
     ("status", "in_progress"), ("conclusion", "failure"), ("repository", {"full_name": "another/repo"}),
     ("head_sha", "main"),

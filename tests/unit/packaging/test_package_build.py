@@ -225,7 +225,8 @@ def test_offline_opa_build_requires_verified_local_bytes(opa_wheel, tmp_path, mo
 
 @pytest.mark.parametrize("name,key,tag", [
     ("Linux-arm64", "Linux-aarch64", "manylinux_2_17_aarch64.musllinux_1_2_aarch64"),
-    ("Darwin-x86_64", "Darwin-x86_64", "macosx_13_0_x86_64"),
+    ("Darwin-x86_64", "Darwin-x86_64", "macosx_15_0_x86_64"),
+    ("Darwin-arm64", "Darwin-arm64", "macosx_15_0_arm64"),
     ("Windows-AMD64", "Windows-x86_64", "win_amd64"),
 ])
 def test_prepared_cross_target_asset_is_private_executable_with_target_tag(opa_wheel, tmp_path, monkeypatch, name, key, tag):

@@ -695,7 +695,8 @@ components:
     sources:
     - tools/verify_windows_wheel.py
     - tools/windows_workflow/**
-    - tools/testpypi.py
+    - tools/python_release.py
+    - tools/verify_python_release.py
     - tools/wheel_artifacts.py
     - distribution/build-constraints.txt
     - distribution/macos-intel-build.txt
@@ -735,10 +736,11 @@ components:
       - tests/unit/packaging/test_package_build.py
       - tests/unit/packaging/test_windows_workflow.py
       component:
-      - tests/component/packaging/test_testpypi.py
+      - tests/component/packaging/test_python_release.py
       integration:
       - tests/integration/packaging/test_cli_upgrade.py
       - tests/integration/packaging/test_corpus_mcp_boundaries.py
+      - tests/integration/packaging/test_published_release.py
       - tests/integration/packaging/test_shell_installer.py
       - tests/integration/packaging/test_tooling_release.py
       e2e:
@@ -832,7 +834,7 @@ wheel_inputs:
 - tools/package_backend.py
 - tools/opa_wheel.py
 - tools/wheel_artifacts.py
-- tools/testpypi.py
+- tools/python_release.py
 - tools/runtime_install.py
 - tools/verify_windows_wheel.py
 - tools/windows_workflow/**
@@ -846,7 +848,7 @@ documentation:
 - DEVELOPMENT.md
 - tests/README.md
 - REPOSITORY_LAYOUT.md
-- distribution/testpypi.md
+- distribution/python-release.md
 - guidance/*.md
 - guidance/*.mmd
 - docs/*.md

@@ -38,4 +38,5 @@ provides Design Proposal and Explore Design without the toolkit.
 - For checkout setup, package development, and host qualification, use the [development guide](../DEVELOPMENT.md).
 - [Test a specific release of the skills-only plugin](install-skills-plugin-release.md) in Claude Code or Codex.
 - [Review and publish the skills-only plugin](testing-plugin.md#review-and-publish-a-github-release) from GitHub Actions.
+- [Build and release the Python package](../distribution/python-release.md) from GitHub Actions.
 - [Qualify a published distribution and archive its evidence](../tools/release_qualification/operations.md) with an explicitly invoked release check.

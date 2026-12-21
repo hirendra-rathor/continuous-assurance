@@ -20,6 +20,7 @@ the public plugin installed.
 
 ## Install on macOS or Linux
 
+On Intel and Apple silicon Macs, use macOS 15 or later.
 Use a [supported Python](https://github.com/hirendra-rathor/continuous-assurance/blob/main/pyproject.toml)
 with `venv` and `ensurepip`. On Debian or Ubuntu you may need to install
 `python3-venv`. Choose a dedicated environment and one installation source.

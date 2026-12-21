@@ -14,7 +14,7 @@ import shutil
 import pytest
 
 from tools.release_qualification.contracts import QualificationError, write_document
-from tools.release_qualification.hosted import make_execution
+from tools.release_qualification.hosted import RUNNERS, make_execution
 from tools.release_qualification.report_cli import generate_report
 from tools.release_qualification.report_rendering import exit_status
 from tools.release_qualification.reporting import assemble_report
@@ -175,12 +175,34 @@ def test_actions_conclusions_are_preserved_and_cannot_create_success(retained, j
     assert result["outcome"] == ("failed" if jobs else "invalid")
 
 
-def test_missing_jobs_and_hosts_remain_incomplete(retained, tmp_path):
+def test_default_scope_qualifies_only_with_both_mac_minimum_receipts(tmp_path):
+    manifest = execution(index="pypi", version="1.2.3")
+    root = tmp_path / "evidence"
+    receipts = materialize(root, manifest)
+    bundle = tmp_path / "report"
+    result = generate_report(manifest["plan"], manifest, root, bundle, jobs=SUCCESS, **IDENTITY)
+    assert result["outcome"] == "complete" and result["evidence_valid"] and result["release_qualified"]
+    assert not result["completion"]["exclusions"]
+    rows = [line for line in (bundle / "report.md").read_text().splitlines() if "macOS 15.x" in line]
+    assert len(rows) == 2 and all("OS release 15.8.3" in row for row in rows)
+    for index, receipt in enumerate(receipts):
+        if receipt["result"]["case"]["environment"] != "macos":
+            continue
+        evidence = root / str(index)
+        withheld = evidence.rename(tmp_path / "withheld")
+        result = report(manifest, root)
+        assert result["outcome"] == "incomplete" and not result["release_qualified"]
+        assert result["completion"]["missing"] == [receipt["job_id"]]
+        withheld.rename(evidence)
+
+
+def test_missing_jobs_and_hosts_remain_incomplete(retained, tmp_path, monkeypatch):
     manifest, root = retained
     shutil.rmtree(root / "3")
     result = report(manifest, root)
     assert result["outcome"] == "incomplete" and exit_status(result) == 1
     assert result["cases"][-1]["outcome"] == "missing"
+    monkeypatch.delitem(RUNNERS, "Darwin-arm64")
     broad = execution(index="pypi", version="1.2.3")
     materialize(tmp_path / "broad", broad)
     result = report(broad, tmp_path / "broad")
