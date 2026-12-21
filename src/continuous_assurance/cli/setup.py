@@ -1,14 +1,42 @@
 """Install the Continuous Assurance MCP plugin in Claude Code or Codex."""
 
+from contextlib import contextmanager
 import json
 from pathlib import Path
 import sys
+from threading import Event, Thread
+from time import monotonic
 
 from ..assistant_config import profile
 from ..assistant_setup import install, refresh, repair_command
 from ..shell_commands import shell_command
 from .presentation import (ASSISTANTS, ArgumentParser, failure, output_options,
                            paragraph, render_refresh, status_rows)
+
+
+def report_wait(done, start):
+    while not done.wait(30):
+        elapsed = int(monotonic() - start)
+        print(f"Setup is still running ({elapsed} seconds elapsed).", file=sys.stderr, flush=True)
+
+
+@contextmanager
+def setup_progress(output_format):
+    if output_format == "json":
+        yield None
+        return
+
+    def report(assistant, action):
+        print(f"{action} in {ASSISTANTS[assistant]}...", file=sys.stderr, flush=True)
+
+    done = Event()
+    reporter = Thread(target=report_wait, args=(done, monotonic()), daemon=True)
+    reporter.start()
+    try:
+        yield report
+    finally:
+        done.set()
+        reporter.join()
 
 
 def main(argv=None):
@@ -28,12 +56,13 @@ def main(argv=None):
         parser.error(f"{option} requires --assistant")
     selected = None
     try:
-        if options.refresh:
-            result = refresh()
-        else:
-            selected = profile(options.assistant, options.profile_root,
-                               default_profile=options.default_profile)
-            result = install(options.assistant, selection=selected)
+        with setup_progress(options.format) as progress:
+            if options.refresh:
+                result = refresh(progress=progress)
+            else:
+                selected = profile(options.assistant, options.profile_root,
+                                   default_profile=options.default_profile)
+                result = install(options.assistant, selection=selected, progress=progress)
     except (OSError, ValueError, ImportError) as exc:
         retry = repair_command(selected) if selected is not None else (
             shell_command([sys.executable, "-I", "-m", "continuous_assurance", "setup", "--refresh"])

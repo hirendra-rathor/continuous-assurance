@@ -75,9 +75,14 @@ def active_path(selected, market, installed, reported=None):
     raise InstallationError(f"setup.path: Unexpected installed path for {PLUGIN_ID}: {path}")
 
 
-def reconcile(selected, wheel, market, records, *, refreshing):
+def reconcile(selected, wheel, market, records, *, refreshing, progress=None):
+    def report(action):
+        if progress is not None:
+            progress(selected.assistant, action)
+
     previous = next((entry for entry in records if matches(entry, selected)), {})
     manager = PluginManager(selected)
+    report("Checking installed plugins")
     installed = None if refreshing else manager.installed()
     registered = manager.registered(market, refreshing=refreshing)
     if refreshing:
@@ -106,11 +111,14 @@ def reconcile(selected, wheel, market, records, *, refreshing):
             # the manager again, including a completed add with a lost reply.
             remember(records, selected, {**previous, **entry, "pending": True})
             if not registered:
+                report("Registering the Continuous Assurance marketplace")
                 manager.register(market)
                 if not manager.registered(market):
                     raise InstallationError(f"setup.host: {MARKETPLACE} was not registered from {market}.")
             if needs_install:
+                report("Updating Continuous Assurance MCP" if installed else "Installing Continuous Assurance MCP")
                 cache = manager.install(updating=installed is not None)
+                report("Verifying the installed plugin")
                 installed = manager.installed()
                 if installed is None:
                     raise InstallationError(f"setup.host: The assistant did not install {PLUGIN_ID}.")
@@ -127,16 +135,16 @@ def reconcile(selected, wheel, market, records, *, refreshing):
             "skills": list(SKILLS), "changed": changed}
 
 
-def install(assistant, *, profile_root=None, selection=None):
+def install(assistant, *, profile_root=None, selection=None, progress=None):
     wheel = selected_wheel()
     market = marketplace_root()
     selected = selection or profile(assistant, profile_root)
     trusted_directory(selected.root, create=True)
     with locked([registry_path().parent / "setup.lock", selected.root / ".continuous-assurance/setup.lock"]):
-        return reconcile(selected, wheel, market, registry(registry_path()), refreshing=False)
+        return reconcile(selected, wheel, market, registry(registry_path()), refreshing=False, progress=progress)
 
 
-def refresh():
+def refresh(*, progress=None):
     results, forgotten, failures = [], [], []
     with locked([registry_path().parent / "setup.lock"]):
         records = registry(registry_path())
@@ -151,7 +159,7 @@ def refresh():
                     forgotten.append({**selected.record(), "reason": "assistant profile removed"})
                     continue
                 with locked([selected.root / ".continuous-assurance/setup.lock"]):
-                    result = reconcile(selected, wheel, market, records, refreshing=True)
+                    result = reconcile(selected, wheel, market, records, refreshing=True, progress=progress)
                 (forgotten if result["status"] == "forgotten" else results).append(result)
             except (OSError, ValueError, ImportError) as exc:
                 failures.append({**selected.record(), "diagnostic": str(exc), "repair": repair_command(selected)})
