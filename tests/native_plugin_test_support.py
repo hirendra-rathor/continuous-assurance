@@ -1,7 +1,7 @@
 """Substitute Claude Code and Codex plugin CLIs for offline installer and wheel tests.
 
 Each process uses the selected temporary profile, copies Codex's installed cache
-and exposes the native JSON shapes. Real-host qualification covers actual discovery.
+and filters inventory by marketplace. Real-host qualification covers actual discovery.
 """
 
 import json
@@ -42,9 +42,15 @@ def main(host, *argv):
         rows = ([{"name": key, "source": "directory", "path": value} for key, value in markets.items()]
                 if host == "claude" else {"marketplaces": [{"name": k, "root": v, "marketplaceSource": {
                     "sourceType": "local", "source": v}} for k, v in markets.items()]})
-    elif args == ["list", "--json"]:
-        rows = [dict(row, id=key, scope="user") for key, row in installed.items()] if host == "claude" else {
-            "installed": [dict(row, pluginId=key, installed=True) for key, row in installed.items()]}
+    elif args[0] == "list":
+        if host == "claude":
+            assert args == ["list", "--json"]
+            rows = [dict(row, id=key, scope="user") for key, row in installed.items()]
+        else:
+            assert args[:2] == ["list", "--marketplace"] and args[3:] == ["--json"], args
+            assert args[2] in ("continuous-assurance-plugins", "continuous-assurance-toolkit")
+            rows = {"installed": [dict(row, pluginId=key, installed=True)
+                                  for key, row in installed.items() if key.partition("@")[2] == args[2]]}
     else:
         state["calls"].append(args)
         save_state(root, state)

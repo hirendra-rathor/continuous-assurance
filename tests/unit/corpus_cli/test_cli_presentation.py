@@ -4,6 +4,7 @@ Setup and Doctor results are substituted; installed profiles and structured resu
 are exercised by the modeling-skills integration and runtime installation suites.
 """
 
+from io import StringIO
 import json
 import re
 from types import SimpleNamespace
@@ -65,13 +66,42 @@ def test_invalid_choices_suggest_but_never_execute(arguments, suggestion, capsys
 def test_setup_normalizes_assistant_before_selecting_and_installing(monkeypatch, capsys, value, expected):
     selected = []
     monkeypatch.setattr(setup, "profile", lambda assistant, root, **options: selected.append(assistant))
-    def install(assistant, *, selection):
+    def install(assistant, *, selection, progress):
+        assert progress is None
         selected.append(assistant)
         return {"outcome": "ready", "assistant": assistant}
     monkeypatch.setattr(setup, "install", install)
     assert main(["setup", "--assistant", value, "--format", "json"]) == 0
     assert selected == [expected, expected]
-    assert json.loads(capsys.readouterr().out)["assistant"] == expected
+    output = capsys.readouterr()
+    assert json.loads(output.out)["assistant"] == expected
+    assert not output.err
+
+
+def test_setup_reports_elapsed_time_until_completion(monkeypatch, capsys):
+    waits = iter([False, False, True])
+    times = iter([40, 70])
+    monkeypatch.setattr(setup, "monotonic", lambda: next(times))
+
+    def wait(seconds):
+        assert seconds == 30
+        return next(waits)
+
+    setup.report_wait(SimpleNamespace(wait=wait), start=10)
+    output = capsys.readouterr()
+    assert not output.out
+    assert output.err.splitlines() == ["Setup is still running (30 seconds elapsed).",
+                                      "Setup is still running (60 seconds elapsed)."]
+
+
+def test_setup_elapsed_time_tolerates_a_closed_progress_stream(monkeypatch, capsys):
+    waits = iter([False, True])
+    closed = StringIO()
+    closed.close()
+    with monkeypatch.context() as patch:
+        patch.setattr(setup.sys, "stderr", closed)
+        setup.report_wait(SimpleNamespace(wait=lambda seconds: next(waits)), start=0)
+    assert not capsys.readouterr().out
 
 
 def test_command_prompt_quotes_operators_spaces_and_trailing_backslashes(monkeypatch):

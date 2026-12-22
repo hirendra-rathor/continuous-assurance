@@ -33,6 +33,14 @@ requires the user to uninstall that edition before retrying. A registered
 public marketplace alone is compatible. If the local marketplace ID already
 points elsewhere, setup reports the source for the user to inspect.
 
+An unfiltered Codex plugin listing can download the entire remote catalog.
+Setup, refresh and Doctor therefore ask Codex for installed plugins only in
+`continuous-assurance-plugins` and `continuous-assurance-toolkit`. If either
+query fails, the operation reports the failure without requesting the global
+inventory. To detect a skills-only installation from a renamed marketplace,
+the toolkit checks for both a cached version and a matching plugin entry in
+the selected profile’s `config.toml`. A leftover cache alone is insufficient.
+
 Under the runtime and profile locks, setup publishes the bound source and its
 content digest together using the runtime’s recovery journal. A pre-existing
 plugin directory without a toolkit ownership record requires inspection. Before

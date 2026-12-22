@@ -10,6 +10,7 @@ import hashlib
 import json
 import os
 from pathlib import Path, PureWindowsPath
+import subprocess
 from types import SimpleNamespace
 import sys
 
@@ -66,6 +67,10 @@ def test_disabled_public_plugin_blocks_setup_and_doctor_but_catalog_alone_is_all
     state["markets"][public_catalog] = "/public"
     state["installed"][f"continuous-assurance@{public_catalog}"] = {"enabled": False}
     native.save_state(selected.root, state)
+    if host == "codex" and public_catalog == "directory":
+        (selected.root / "plugins/cache/directory/continuous-assurance/1").mkdir(parents=True)
+        settings = selected.root / "config.toml"
+        settings.write_text('[plugins."continuous-assurance@directory"]\nenabled = false\n')
     with pytest.raises(InstallationError, match="setup.edition:.*Uninstall"):
         setup.install(host)
     with pytest.raises(InstallationError, match="setup.edition:"):
@@ -73,7 +78,157 @@ def test_disabled_public_plugin_blocks_setup_and_doctor_but_catalog_alone_is_all
     assert not native.fixture_state(selected.root)["calls"] and not plugin_source(installation).exists()
     state["installed"].clear()
     native.save_state(selected.root, state)
+    if host == "codex" and public_catalog == "directory":
+        settings.write_text("")  # A leftover cache alone is not an installation.
     assert setup.install(host)["status"] == "enabled"
+
+
+@pytest.mark.parametrize("settings,diagnostic", [
+    (None, None),
+    ('[plugins."another@directory"]\nenabled = true', None),
+    ('plugins = []', "setup.host: Invalid plugin settings"),
+    ('[plugins', "setup.host: Cannot read Codex plugin settings"),
+])
+def test_codex_requires_registration_to_treat_a_custom_cache_as_installed(installation, settings, diagnostic):
+    selected = config.profile("codex")
+    (selected.root / "plugins/cache/directory/continuous-assurance/1").mkdir(parents=True)
+    if settings is not None:
+        (selected.root / "config.toml").write_text(settings)
+    if diagnostic:
+        with pytest.raises(InstallationError, match=diagnostic):
+            setup.install("codex")
+        assert not plugin_source(installation).exists()
+    else:
+        assert config.PluginManager(selected).installed() is None
+
+
+def test_codex_scopes_every_inventory_read_to_the_two_distribution_marketplaces(installation, monkeypatch):
+    queries = []
+    run = config.PluginManager.run
+
+    def observe(manager, *args, **kwargs):
+        if args[0] == "list":
+            queries.append(args)
+        return run(manager, *args, **kwargs)
+
+    monkeypatch.setattr(config.PluginManager, "run", observe)
+    pair = [("list", "--marketplace", "continuous-assurance-plugins"),
+            ("list", "--marketplace", "continuous-assurance-toolkit")]
+    active = setup.install("codex")["installed_path"]
+    assert queries == pair * 2  # Before registration and after install.
+    queries.clear()
+    assert setup.checked_plugin("codex") == Path(active)
+    assert queries == pair
+    queries.clear()
+    assert setup.refresh()["outcome"] == "ready"
+    assert queries == pair
+
+
+@pytest.mark.parametrize("invalid", [[], {}, {"installed": "unknown"}, {"installed": [{}]}])
+def test_codex_requires_a_valid_inventory_from_each_marketplace(installation, monkeypatch, invalid):
+    def inventory(manager, *args, **kwargs):
+        return {"installed": []} if args[-1] == "continuous-assurance-plugins" else invalid
+
+    monkeypatch.setattr(config.PluginManager, "run", inventory)
+    with pytest.raises(InstallationError, match="setup.host: .*([Ii]nventory|qualified ID)"):
+        setup.install("codex")
+    assert not plugin_source(installation).exists() and not setup.registry_path().exists()
+
+
+def test_setup_reports_stages_to_stderr_and_keeps_json_quiet(installation, capsys):
+    assert main(["setup", "--assistant", "codex"]) == 0
+    output = capsys.readouterr()
+    assert output.err.splitlines() == [
+        "Checking installed plugins in Codex...",
+        "Registering the Continuous Assurance marketplace in Codex...",
+        "Installing Continuous Assurance MCP in Codex...",
+        "Verifying the installed plugin in Codex...",
+    ]
+    assert output.out.startswith("Setup complete for Codex.")
+    assert main(["setup", "--refresh", "--format", "json"]) == 0
+    output = capsys.readouterr()
+    assert not output.err and json.loads(output.out)["outcome"] == "ready"
+
+
+@pytest.mark.parametrize("refresh", [False, True])
+def test_broken_progress_after_native_install_preserves_verification_and_completion(
+        installation, monkeypatch, capsys, refresh):
+    if refresh:
+        active = Path(setup.install("codex")["installed_path"])
+        (active / "skills/design-graph/SKILL.md").write_text("stale")
+    writes = []
+
+    def write(message):
+        if message.startswith("Verifying the installed plugin"):
+            writes.append(message)
+            raise BrokenPipeError("progress reader closed")
+
+    args = ["--refresh"] if refresh else ["--assistant", "codex"]
+    with monkeypatch.context() as patch:
+        patch.setattr(sys, "stderr", SimpleNamespace(write=write, flush=lambda: None))
+        result = main(["setup", *args])
+    assert len(writes) == 1 and result == 0
+    assert ("REFRESHED" if refresh else "Setup complete for Codex") in capsys.readouterr().out
+    record, = setup.registry(setup.registry_path())
+    assert not record["pending"] and Path(record["installed_path"]) == setup.checked_plugin("codex")
+
+
+def test_closed_stderr_pipe_does_not_change_the_exit_status_at_python_shutdown():
+    reader, writer = os.pipe()
+    os.close(reader)
+    with os.fdopen(writer, "wb") as pipe:
+        result = subprocess.run(
+            [sys.executable, "-c", "from continuous_assurance.cli.setup import setup_progress\n"
+             "with setup_progress('text') as report:\n"
+             "    report('codex', 'Checking installed plugins')\n"
+             "print('completed')"],
+            stdout=subprocess.PIPE, stderr=pipe, text=True, timeout=10)
+    assert result.stdout == "completed\n"
+    assert result.returncode == 0
+
+
+@pytest.mark.parametrize("host,variable,folder", [
+    ("codex", "CODEX_HOME", ".codex"), ("claude", "CLAUDE_CONFIG_DIR", ".claude"),
+])
+@pytest.mark.parametrize("default", [True, False])
+def test_timeout_identifies_the_child_profile_despite_an_exported_override(
+        installation, monkeypatch, tmp_path, capsys, host, variable, folder, default):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
+    inherited = tmp_path / "ignored profile"
+    monkeypatch.setenv(variable, str(inherited))
+    expected = tmp_path / folder if default else tmp_path / "custom profile"
+    options = ["--default-profile"] if default else ["--profile-root", str(expected)]
+
+    def timeout(command, **kwargs):
+        assert kwargs["env"].get(variable) == (None if default else str(expected))
+        raise subprocess.TimeoutExpired(command, kwargs["timeout"])
+
+    monkeypatch.setattr(config.subprocess, "run", timeout)
+    assert main(["setup", "--assistant", host, *options]) == 2
+    diagnostic = capsys.readouterr().err.split("After resolving")[0]
+    assert f"setup.host: {host} timed out after 120 seconds" in diagnostic
+    assert str(inherited) not in diagnostic and str(expected) in diagnostic
+    setting = f"{variable} was unset" if default else f"{variable} was set to {expected}"
+    assert setting in diagnostic
+
+
+@pytest.mark.parametrize("market", ["continuous-assurance-plugins", "continuous-assurance-toolkit"])
+def test_codex_timeout_names_the_scoped_command_and_stops_before_publication(installation, monkeypatch, market):
+    calls = []
+
+    def inventory(command, **kwargs):
+        args = command[command.index("plugin"):]
+        calls.append(args)
+        if market in args:
+            raise subprocess.TimeoutExpired(command, kwargs["timeout"])
+        return subprocess.CompletedProcess(command, 0, '{"installed": []}')
+
+    monkeypatch.setattr(config.subprocess, "run", inventory)
+    with pytest.raises(InstallationError, match=f"setup.host: codex timed out after 120 seconds .*plugin list --marketplace {market} --json"):
+        setup.install("codex")
+    assert calls[-1] == ["plugin", "list", "--marketplace", market, "--json"]
+    assert not plugin_source(installation).exists() and not setup.registry_path().exists()
 
 
 @pytest.mark.parametrize("row,diagnostic", [

@@ -173,7 +173,13 @@ The Python package includes four skills, installed together for the selected hos
 | Claude Code | `ca setup --assistant claude` | `ca modeler doctor --assistant claude` |
 | Codex | `ca setup --assistant codex` | `ca modeler doctor --assistant codex` |
 
-Both commands accept assistant names in any letter case.
+Both commands accept assistant names in any letter case. In text mode,
+setup reports each step and prints the elapsed time every 30 seconds while
+it runs. If the assistant times out, the error identifies the native command
+and the profile it used. To reproduce a lookup, set or unset `CODEX_HOME`
+or `CLAUDE_CONFIG_DIR` as shown in the error before running that command.
+Retry setup after resolving the problem. Use `--format json` to suppress
+progress messages in scripts.
 
 ### Verify the installation
 
