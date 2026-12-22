@@ -2,34 +2,51 @@
 
 [![Validation on main](https://github.com/hirendra-rathor/continuous-assurance/actions/workflows/validate-changes.yml/badge.svg?branch=main&event=push)](https://github.com/hirendra-rathor/continuous-assurance/actions/workflows/validate-changes.yml?query=branch%3Amain+event%3Apush)
 
-Continuous Assurance is a toolkit for teams that design, build, and deploy software with coding assistants. With every change, your team decides what people should be able to rely on and what evidence would give you confidence that the software behaves as intended. The two skills in this repository help you work through those questions with a coding assistant.
+Continuous Assurance helps you understand how software works and plan changes with a coding assistant. Use **Design Graph** to trace a requirement to the components that implement it and the tests that verify it.
 
 To build a system model or explore a Design Graph, start with the [toolkit documentation](docs/README.md).
 
 ## Contents
 
-1. **[Design Proposal and Explore Design skills](#1-design-proposal-and-explore-design-skills)**
-2. **[See the skills in action](#2-see-the-skills-in-action)**
-3. **[Install and update the skills](#3-install-and-update-the-skills)**
-   - [3.1. Using your coding assistant](#31-using-your-coding-assistant)
-   - [3.2. Using the command line](#32-using-the-command-line)
-4. **[Using the skills](#4-using-the-skills)**
-5. **[Try the skills on different codebases](#5-try-the-skills-on-different-codebases)**
-6. **[Understand the design method](#6-understand-the-design-method)**
+1. **[Design Graph](#1-design-graph)**
+2. **[Design Proposal and Explore Design skills](#2-design-proposal-and-explore-design-skills)**
+3. **[See the skills in action](#3-see-the-skills-in-action)**
+4. **[Install and update the skills](#4-install-and-update-the-skills)**
+   - [4.1. Using your coding assistant](#41-using-your-coding-assistant)
+   - [4.2. Using the command line](#42-using-the-command-line)
+5. **[Using the skills](#5-using-the-skills)**
+6. **[Try the skills on different codebases](#6-try-the-skills-on-different-codebases)**
+7. **[Understand the design method](#7-understand-the-design-method)**
 
 [Privacy and support](#privacy-and-support) · [License](#license)
 
+## 1. Design Graph
+
+Your coding assistant uses the **Design Graph** skill to build and maintain a graph from your repository’s code, tests, and documentation. The **Trace Modeling** skill shows you how the assistant built it.
+
+You can explore the graph visually in **Design Explorer**. Your assistant can query it through the **Model Context Protocol (MCP) server**.
+
+In this [Flask](https://github.com/pallets/flask) example, Design Explorer highlights who depends on an HTTP request receiving a response. The **Evidence** panel points to the lines in `app.py` that handle requests and exceptions.
+
+[![Flask domain graph linking the application author and the web requester to the same HTTP response goal. Open the full-size screenshot.](assets/design-graph-domain.png)](assets/design-graph-domain.png?raw=true)
+
+[Get started with Design Graph](docs/README.md) · [Build and maintain a graph](docs/modeling-skills.md) · [Explore a connection](apps/design-explorer/operations.md#inspect-a-connection)
+
 <a name="design-proposal-and-explore-design-skills"></a>
+<a name="1-design-proposal-and-explore-design-skills"></a>
 
-## 1. Design Proposal and Explore Design skills
+## 2. Design Proposal and Explore Design skills
 
-**Design Proposal** helps you decide how a system should change before implementation. Its overview diagram starts with the outcome a user needs and shows which domain rules and capabilities the change affects. It connects those capabilities to the parts of the architecture responsible for them, shows how those responsibilities would change, and identifies a check that would distinguish the proposed behavior from what happens today. One or more collaboration diagrams follow a scenario through the components, showing what they exchange and which component makes each decision. You can question a tradeoff or revise the design before asking the assistant to implement it.
+**Design Proposal** helps you decide how a system should change before implementation. Its overview is a design graph that connects the user’s goal to the affected rules, components, interfaces, and data. It identifies a test that would distinguish the proposed behavior from today’s. Collaboration diagrams show how the components would work together.
 
-**Explore Design** helps you understand how a system works today. Ask what a caller sees when an operation fails or who depends on a particular rule. The assistant traces the behavior through the code, tests, and documentation. It cites the evidence for its answer and points out which questions remain open. By default, its answer includes a six-perspective overview followed by one or more diagrams showing how the parts collaborate.
+**Explore Design** explains how a system works today. Ask what a caller sees when an operation fails or who depends on a particular rule. By default, the assistant draws a design graph for that behavior and shows how the components interact. It cites the evidence and identifies open questions.
+
+Both skills can draw these diagrams directly from your repository. With the **Continuous Assurance MCP** plugin, they also consult an existing design graph when available and check it against the current code.
 
 <a name="see-the-skills-in-action"></a>
+<a name="2-see-the-skills-in-action"></a>
 
-## 2. See the skills in action
+## 3. See the skills in action
 
 See how **Explore Design** explains [why a line counter ignores piped input](plugins/continuous-assurance/skills/explore-design/references/diagram-examples.md), or follow the **Design Proposal** example below.
 
@@ -58,7 +75,7 @@ Give me a design proposal.
 
 #### Design overview
 
-Claude Code’s high-level design traces Reading Shelf’s domain requirements through the proposed architecture to the tests that would verify the application’s behavior.
+Claude Code’s design graph for Reading Shelf connects the reader’s goals to the proposed architecture and the tests that would verify the application’s behavior.
 
 ![Reading Shelf design overview connecting the reader’s goals to the proposed link rule, API, SQLite table, and tests.](assets/reading-shelf/milestone-1/overview.svg)
 
@@ -69,14 +86,16 @@ For the detailed design, Claude Code showed how the library page calls the Flask
 ![Reading Shelf collaboration diagram showing how the browser, Flask API, and SQLite store save and retrieve the Focaccia note and reading status across a restart.](assets/reading-shelf/milestone-1/collaboration.svg)
 
 <a name="install-and-update-the-skills"></a>
+<a name="3-install-and-update-the-skills"></a>
 
-## 3. Install and update the skills
+## 4. Install and update the skills
 
-There are two ways to install the skills. You can paste a prompt into your coding assistant or run a command in a terminal. Use only one method for each assistant so you don’t install the skills twice.
+These instructions install **Design Proposal** and **Explore Design** without the Design Graph toolkit. Choose one method per assistant. To build and query graphs with your assistant, follow the [Continuous Assurance MCP installation guide](docs/install-skills.md) instead.
 
 <a name="using-your-coding-assistant"></a>
+<a name="31-using-your-coding-assistant"></a>
 
-### 3.1. Using your coding assistant
+### 4.1. Using your coding assistant
 
 Paste this prompt into a local Codex or Claude Code session to install both skills for all your projects. You can paste it again to update them.
 
@@ -106,8 +125,9 @@ Verify the installation and tell me how to use the skills.
 ```
 
 <a name="using-the-command-line"></a>
+<a name="32-using-the-command-line"></a>
 
-### 3.2. Using the command line
+### 4.2. Using the command line
 
 The **Continuous Assurance** plugin includes both skills. Run the command for your assistant in a terminal to install the plugin from this repository’s `main` branch. Run it again to update the plugin.
 
@@ -127,8 +147,9 @@ codex plugin marketplace add hirendra-rathor/continuous-assurance && codex plugi
 
 <a name="using-the-skills"></a>
 <a name="33-using-the-skills"></a>
+<a name="4-using-the-skills"></a>
 
-## 4. Using the skills
+## 5. Using the skills
 
 Start a new session in your project. If you installed or updated the plugin in Claude Code, you can also run `/reload-plugins` in your current session.
 
@@ -144,10 +165,11 @@ Type `/` in Claude Code or `$` in Codex to search for a skill.
 
 <a name="try-the-skills-on-different-codebases"></a>
 <a name="4-try-the-skills-on-different-codebases"></a>
+<a name="5-try-the-skills-on-different-codebases"></a>
 
-## 5. Try the skills on different codebases
+## 6. Try the skills on different codebases
 
-Once you’ve [installed the skills](#3-install-and-update-the-skills), you can try them on any of these projects.
+Once you’ve [installed the skills](#4-install-and-update-the-skills), you can try them on any of these projects.
 
 | Repository | Description | Walkthrough |
 | --- | --- | --- |
@@ -157,17 +179,18 @@ Once you’ve [installed the skills](#3-install-and-update-the-skills), you can 
 
 <a name="understand-the-design-method"></a>
 <a name="5-understand-the-design-method"></a>
+<a name="6-understand-the-design-method"></a>
 
-## 6. Understand the design method
+## 7. Understand the design method
 
-Both skills use the six perspectives shown below. They give developers, architects, and reviewers a shared vocabulary for following a user’s requirement through the system to a test that checks it. To better understand the design methodology, read [Enforcing Design Methodology with Coding Assistants](https://hirendra-rathor.github.io/articles/enforcing-design-methodology-with-coding-assistants/).
+Design Graph and both skills use the same six perspectives. They give developers, architects, and reviewers a shared vocabulary for following a user’s requirement through the system to a test that checks it. To better understand the design methodology, read [Enforcing Design Methodology with Coding Assistants](https://hirendra-rathor.github.io/articles/enforcing-design-methodology-with-coding-assistants/).
 
 ![Six perspectives for planning and review, from the intentions and rules behind a capability to the components, interfaces, and state that support it and the tests that verify it.](assets/design-methodology.svg)
 
 ## Privacy and support
 
-For help, [open a GitHub issue](https://github.com/hirendra-rathor/continuous-assurance/issues). The [privacy policy](plugins/continuous-assurance/PRIVACY.md) explains how your project files and support requests are handled.
+For help, [open a GitHub issue](https://github.com/hirendra-rathor/continuous-assurance/issues). The [privacy policy for the standalone skills](plugins/continuous-assurance/PRIVACY.md) explains how your project files and support requests are handled.
 
 ## License
 
-The skills are distributed under the [MIT License](LICENSE).
+Continuous Assurance is distributed under the [MIT License](LICENSE).
