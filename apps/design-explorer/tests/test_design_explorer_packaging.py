@@ -89,8 +89,12 @@ def test_wheel_serves_assets_and_corpus_without_checkout_application(tmp_path, w
         project_license, = (n for n in names if n.endswith(".dist-info/licenses/LICENSE"))
         assert archive.read(project_license) == (REPO_ROOT / "LICENSE").read_bytes()
         metadata = message_from_bytes(archive.read(next(name for name in names if name.endswith(".dist-info/METADATA"))))
-        source = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text())["project"]["urls"]["Source"]
+        project = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text())["project"]
+        source = project["urls"]["Source"]
         assert metadata.get_all("Project-URL") == [f"Source, {source}"]
+        assert metadata["Description-Content-Type"].split(";")[0] == "text/markdown"
+        description = (REPO_ROOT / project["readme"]).read_text(encoding="utf-8")
+        assert metadata.get_payload(decode=True).decode("utf-8").strip() == description.strip()
         assert "corpus-mcp" not in metadata.get_all("Provides-Extra", [])
         requirements = [Requirement(item) for item in metadata.get_all("Requires-Dist")]
         for dependency in ("mcp", "anyio"):
@@ -175,7 +179,7 @@ from types import SimpleNamespace
 from urllib.request import urlopen
 from unittest.mock import patch
 
-installed, tooling, corpus = sys.argv[1:]
+installed, tooling, corpus, expected_summary = sys.argv[1:]
 sys.path.insert(0, installed)
 import tools
 assert tools.EXTERNAL_PACKAGE == "unrelated-distribution"
@@ -203,7 +207,7 @@ from continuous_assurance.yaml_loader import load_yaml
 
 distribution = importlib.metadata.distribution("continuous-assurance")
 assert distribution.metadata["Maintainer"] == "Hirendra Rathor"
-assert "Design Graph" in distribution.metadata["Summary"]
+assert distribution.metadata["Summary"] == expected_summary, distribution.metadata["Summary"]
 assert Path(distribution.locate_file("")).resolve() == Path(installed).resolve()
 assert software_release() == distribution.version
 
@@ -429,6 +433,7 @@ assert not any(name.startswith("tools.") for name in sys.modules)
             str(installed),
             str(tooling),
             str(corpus),
+            project["description"],
         ],
         cwd=tmp_path,
         capture_output=True,
