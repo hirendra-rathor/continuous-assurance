@@ -19,7 +19,7 @@ decoding, compilation, integrity validation, snapshot retention, and graph queri
 | Change a query | [graph_access](graph_access/) queries one snapshot. [corpus_lenses](corpus_lenses/) binds reviewed questions to those queries. Design Explorer and Corpus MCP present the answers. |
 
 Use the documented Python entry points in [compilation and recorded reading](../../docs/api/read-and-compile-system-models.md),
-[validation](../../docs/user/validate-a-system-model.md), [graph queries](../../docs/api/query-a-design-graph.md)
+[validation](../../docs/api/read-and-compile-system-models.md#validate-a-selection), [graph queries](../../docs/api/query-a-design-graph.md)
 and [lenses](../../docs/api/predefined-graph-queries.md). These imports are supported for callers
 when implementation modules move.
 

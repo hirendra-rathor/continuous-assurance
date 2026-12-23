@@ -24,27 +24,29 @@ Use the selected package's
 its conditional routes. The package and group selectors cannot be combined with
 `--input`.
 
-1. **Before layout or input preparation.** Supply the package root and group
-   directly.
+1. **Select a Compact group.** Supply the selected package root and group
+   directly. This works before preparation and throughout construction.
+   Use the ready result’s `modeler_root` once available. Change the stage
+   from `preparation` to `discovery` or `authoring` as the workflow advances.
 
    ```sh
    "$CA_PYTHON" -I -m continuous_assurance modeler construction guidance --modeler-root /absolute/package \
      --group state-and-subsystem --stage preparation --list --max-bytes 128000
    ```
 
-2. **Once an invocation exists.** Use `--input /absolute/input.yaml` instead of the
-   package/group selectors, except for final review of historical or relocated
-   inputs as described below. The input can be stored outside the future corpus
-   root. Construction selects the input's group. Reconciliation input without a
-   group uses its selected Perspective IDs and their context-declared areas.
-   Omitting the IDs selects all declared Perspectives. Compact reconciliation uses
-   each selected group's retained input. The workflow still checks constructed scope
-   and source basis before model work.
+2. **Use a compatible input when available.** For construction, an existing
+   `--input /absolute/input.yaml` can supply `modeler_root` and
+   `perspective_group`. The Compact invocation checklist alone lacks these
+   selectors. The file can live outside the future model directory. For
+   reconciliation, a compatible input without a group needs an existing
+   `corpus.root`. Its selected Perspective IDs determine the areas from the
+   context. Omitting the IDs selects all declared Perspectives. The workflow
+   still checks constructed scope and source basis before model work.
 
-3. **Final review of historical or relocated inputs.** Final review can examine
-   retained inputs whose package path no longer selects the prepared installation.
-   Use the approved review invocation's `modeler_root` and derive each selected
-   group from its retained records.
+3. **Select each group for final review.** Follow the
+   [Compact review workflow](../../modelers/compact/workflows/system-model-review/main.md#required-reading-and-input).
+   Use the approved package root and each selected group from the candidate
+   context. Never use retained input packets to select review resources.
 
    ```sh
    "$CA_PYTHON" -I -m continuous_assurance modeler construction guidance --modeler-root /absolute/package \
@@ -75,7 +77,8 @@ section.
    phase content is needed.
 
    ```sh
-   "$CA_PYTHON" -I -m continuous_assurance modeler construction guidance --input /absolute/input.yaml \
+   "$CA_PYTHON" -I -m continuous_assurance modeler construction guidance \
+     --modeler-root /absolute/package --group state-and-subsystem \
      --stage authoring --resource /absolute/package/semantic-areas/area/representation-profile/main.md \
      --max-bytes 128000
    ```

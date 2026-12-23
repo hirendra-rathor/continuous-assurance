@@ -6,6 +6,11 @@ Python version, for example `0.3.0rc1` for `0.3.0-rc.1`. Before the first upload
 or after changing the workflow filename, check the
 [publisher registrations and environments](#configure-publishing-and-production-approval).
 
+Check the [package description](python-package-description.md) before building.
+PyPI and TestPyPI display this Markdown from the distribution metadata. Keep
+links absolute so they work on both indexes. The [documentation index](../docs/README.md)
+provides the full set of tasks.
+
 ## Run a release
 
 Open **Actions → [Build and release the Python package](../.github/workflows/release-python-package.yml) → Run workflow**

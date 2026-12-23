@@ -18,10 +18,10 @@ def add_command(commands) -> None:
     parser = commands.add_parser(
         "check",
         allow_abbrev=False,
-        help="Check committed corpus Markdown for syntax and declaration shape.",
+        help="Check the syntax and declarations in committed system model files.",
         epilog="Operating guide: docs/user/check-system-model-files.md",
         description=(
-            "Check Markdown from local Git commits without changing the corpus. "
+            "Check committed system model files without changing the corpus. "
             "The corpus checkout must stay clean. Tooling, schemas and Semantic Areas use the current "
             "local resource files, including uncommitted edits. "
             "This command does not establish graph integrity."

@@ -1,7 +1,7 @@
 [project]
 name = "continuous-assurance"
 version = "0.3.0-rc.3"
-description = "Build, explore, and validate source-backed software design graphs with Design Graph."
+description = "Build a system model from a software repository and trace design decisions to code and tests."
 maintainers = [{ name = "Hirendra Rathor" }]
 readme = "distribution/python-package-description.md"
 license-files = ["LICENSE", "distribution/opa/OPA-LICENSE.txt", "distribution/opa/THIRD-PARTY-NOTICES.txt"]

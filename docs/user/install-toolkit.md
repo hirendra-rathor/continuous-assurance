@@ -1,346 +1,235 @@
-# Install Design Graph
+# Install the Continuous Assurance toolkit
 
-Use this guide for the Python toolkit and **Continuous Assurance MCP**.
-For Design Proposal and Explore Design without the toolkit, install the public
-[Continuous Assurance plugin](https://github.com/hirendra-rathor/continuous-assurance#install-and-update-the-skills).
+Choose an installation based on the task.
 
-Use a separate runtime and assistant profile for testing so you can keep
-the public plugin installed.
+- **Browse a system model.** Install the Python toolkit on [macOS or Linux](#install-on-macos-or-linux)
+  or [Windows 11 x64](https://github.com/hirendra-rathor/continuous-assurance/blob/main/docs/user/install-toolkit-on-windows.md).
+  Design Explorer works without an assistant.
+- **Build or update a Design Graph.** Install the toolkit, then
+  [connect Codex or Claude Code](#continuous-assurance-mcp-skills).
+  The package includes the Continuous Assurance MCP plugin.
+- **Use Design Proposal and Explore Design on their own.** [Install the standalone skills or plugin](https://github.com/hirendra-rathor/continuous-assurance#install-and-update-the-skills).
+  These work without the toolkit. Keep the standalone plugin and the MCP plugin
+  in separate assistant profiles, even if one is disabled.
 
-1. **Published release.** On macOS or Linux, [install from PyPI](#install-from-pypi)
-   to get the latest compatible stable release or select a published version.
-2. **Source checkout.** [Test a local build](https://github.com/hirendra-rathor/continuous-assurance/blob/main/docs/maintainers/test-local-builds.md#test-a-build-from-this-worktree)
-   from your worktree, or [install GitHub `main`](#install-from-github).
-3. **Supplied wheel.** Follow [manual installation](#manual-installation) or
-   the [Windows 11 x64 walkthrough](https://github.com/hirendra-rathor/continuous-assurance/blob/main/docs/user/install-toolkit-on-windows.md)
-   for Command Prompt and NTFS. Use `ca browse` to open an existing model.
-   For assistant access, [set up the four MCP skills](#continuous-assurance-mcp-skills).
-4. **Exported plugin directory.** Follow the [portable plugin procedure](#portable-plugin)
-   to load it with the matching runtime.
+For a supplied wheel, an exported plugin or a development build, see
+[other installation sources](#other-installation-sources).
 
 ## Install on macOS or Linux
 
-On Intel and Apple silicon Macs, use macOS 15 or later.
-Use a [supported Python](https://github.com/hirendra-rathor/continuous-assurance/blob/main/pyproject.toml)
-with `venv` and `ensurepip`. On Debian or Ubuntu you may need to install
-`python3-venv`. Choose a dedicated environment and one installation source.
-
-The installer creates or reuses `CA_RUNTIME`, which defaults to
-`~/.virtualenvs/continuous-assurance` when unset. It checks that
-`ca --version` reports the installed version. Run the printed activation command
-in each terminal where you want to use `ca`. You can reuse the environment
-across repositories.
+Use Python 3.11 or later with `venv` and `ensurepip`. Debian and Ubuntu may
+require `python3-venv`. Intel and Apple silicon Macs require macOS 15 or later.
+Use a dedicated environment outside the project. The wheel includes OPA for validation.
 
 ### Install from PyPI
 
-Check the [Python and runtime requirements](#install-on-macos-or-linux)
-and choose one command for a published release. Without `--dev`, the
-installer uses production PyPI (`https://pypi.org/simple/`) and requires wheels
-for the package and all dependencies. It stops if no compatible stable release
-is available unless you select a published version with `--version`.
+1. **Choose a release.** Check [published versions](https://pypi.org/project/continuous-assurance/#history).
+   This example selects the `0.3.0rc3` prerelease. To inspect the installer first,
+   replace the pipe and the rest of the command with `-o install.sh`, read the
+   file and run `sh install.sh --version 0.3.0rc3`.
+
+   ```sh
+   curl -fsSL https://raw.githubusercontent.com/hirendra-rathor/continuous-assurance/main/install.sh | sh -s -- --version 0.3.0rc3
+   ```
+
+   Use `| sh` alone when a compatible stable release is available. The default
+   installer requires wheels for the toolkit and its dependencies on production
+   PyPI. It ignores pip configuration files and `PIP_*` variables, including
+   proxy, certificate and index settings. For custom settings, use
+   [manual installation](#manual-installation).
+
+2. **Activate the environment.** Run the activation command printed by the
+   installer in each terminal that needs `ca`. The default is shown below.
+   Set `CA_RUNTIME` or `CA_PYTHON` before installation to choose another
+   destination or interpreter.
+
+   ```sh
+   . "${CA_RUNTIME:-$HOME/.virtualenvs/continuous-assurance}/bin/activate"
+   ca version
+   ```
+
+3. **Check the release.** Compare the package version with the chosen release.
+   `ca version` also lists the modeler revision, layout, Semantic Area releases
+   and recorded installation source. A package installed by name can report
+   `Package (source not recorded)` because pip does not record the index.
+   Use `ca --version` for just the release number.
+
+### Open an existing system model
+
+From the source worktree, [associate a shared model](https://github.com/hirendra-rathor/continuous-assurance/blob/main/docs/user/manage-system-model-workspaces.md)
+if necessary. Run `ca browse` to open Design Explorer and check **Graph details**
+for the source revision. Press Ctrl+C in the terminal to stop the server.
+See [Design Explorer operations](https://github.com/hirendra-rathor/continuous-assurance/blob/main/apps/design-explorer/operations.md)
+for diagrams and reload failures.
+
+## Continuous Assurance MCP skills
+
+Connect an assistant only when it needs access to the toolkit. **Any assistant
+connected to the Continuous Assurance MCP server can read the system models
+registered in the profile**, including from another project.
+
+| Skill | When to use it |
+| --- | --- |
+| `design-graph` | Build, reconcile, maintain or independently review a system model. |
+| `explore-design` | Investigate behavior and change impact using the graph and source evidence. |
+| `design-proposal` | Prepare or revise a proposed change against the design, implementation and tests. |
+| `trace-modeling` | Explain a modeling run in an HTML walkthrough using its execution records. |
+
+1. **Choose the profile.** Put the assistant CLI on `PATH`. For a separate
+   profile, export `CODEX_HOME` or `CLAUDE_CONFIG_DIR` with a dedicated absolute
+   path before setup, Doctor and every assistant session. Setup also accepts
+   `--profile-root PATH` or `--default-profile` for the ordinary user profile.
+2. **Resolve conflicts.** If **Continuous Assurance** is installed, even disabled,
+   use another profile or uninstall that plugin first. Its GitHub marketplace
+   can remain registered. Resolve a local marketplace with the same ID and a
+   different source. Managed devices may need administrator approval for the
+   local marketplace and Python launcher.
+3. **Install and check the plugin.** Run the matching pair of commands from the
+   activated environment. Both assistants can use the same runtime.
+
+| Assistant | Setup | Check |
+| --- | --- | --- |
+| Codex | `ca setup --assistant codex` | `ca modeler doctor --assistant codex` |
+| Claude Code | `ca setup --assistant claude` | `ca modeler doctor --assistant claude` |
+
+### Verify the installation
+
+- **Check the registration.** Look for **Continuous Assurance MCP**
+  (`continuous-assurance-mcp@continuous-assurance-toolkit`) in the plugin manager.
+  It controls enablement and removal. The registered launcher uses the runtime’s
+  absolute Python path, so assistant sessions need no shell activation.
+- **Read Doctor’s results.** Check the wheel, modeler, Git, enabled plugin,
+  skill bindings and MCP declaration. Git needs `--no-lazy-fetch` support or a
+  backport of the environment guard. Use `--verbose` for paths or `--format json`
+   for structured results. Setup also accepts `--format json` to suppress
+   progress messages in scripts.
+- **Test a live connection.** Start a fresh session in the source worktree.
+  With a registered model, ask the assistant to use the Continuous Assurance MCP
+  server to identify the registered model, report its source commit when
+  available and cite the evidence for a graph claim. Explore Design
+  and Design Proposal can also answer from source alone, so a general answer
+  cannot confirm a connection. No project instruction file is required.
+
+For a new repository, [build a Design Graph](https://github.com/hirendra-rathor/continuous-assurance/blob/main/docs/user/build-and-maintain-a-design-graph.md).
+For connection problems, [inspect the stdio session](https://github.com/hirendra-rathor/continuous-assurance/blob/main/apps/corpus-mcp/stdio-operations.md).
+
+## Update an installation
+
+Run `ca version` to check the installation source. A Git installation can
+report a repository and commit. A wheel or archive reports its location.
+`pip install .` reports a local directory even inside a Git checkout.
+Editable installations are labeled. The command omits URL credentials,
+queries and fragments. Unreadable metadata leaves the source unknown.
+
+Finish modeling and close assistant sessions, servers and other commands using
+the environment. Activate it and run `ca upgrade --check`. The preview reports
+package and dependency changes without changing packages or profiles. Use
+pip 23 or later for reports. If pip is missing, run
+`python -m ensurepip --default-pip` before previewing.
+
+| Installation or goal | Command |
+| --- | --- |
+| Follow the installed source, including a recognized Git installation on `main` | `ca upgrade` |
+| Select a published version, downgrade or switch from Git to a release | `ca upgrade --version VERSION` |
+| Switch to the current GitHub `main` revision | `ca upgrade --dev` |
+| Replace a local wheel | Repeat [manual installation](#manual-installation), then run `ca setup --refresh`. |
+
+- **Preview the selected source.** Add `--check` to any upgrade command.
+  Upgrades use the interpreter’s [pip configuration](https://pip.pypa.io/en/stable/topics/configuration/),
+  including `PIP_INDEX_URL`. Configure private mirrors again if installation
+  used a one-time `--index-url`. There is no fallback index. Relative paths
+  resolve from the current directory. Keep `python -m pip config debug` output
+  private because it may contain credentials.
+- **Apply the change.** Run the chosen command without `--check`. Release
+  upgrades require a resolvable compatible wheel even at the installed version.
+  The default keeps a newer package but may upgrade dependencies. A development
+  upgrade builds the verified Git commit outside the checkout and replaces the
+  package even at the same version. Use absolute paths for build dependencies.
+- **Check each profile.** A successful upgrade checks the CLI and refreshes
+  registered profiles, preserving disabled or uninstalled plugins. After
+  enabling a previously disabled Codex plugin, run `ca setup --refresh`.
+  Removing the local marketplace or transferring it to another runtime ends
+  refreshes from the previous environment. Re-export [portable plugins](#portable-plugin)
+  separately. Run Doctor and start a fresh session after changes.
+- **Check earlier system models.** An upgrade preserves layout and area
+  selections. Earlier validation records without private receipts remain
+  author-reported. [Verify the model locally](https://github.com/hirendra-rathor/continuous-assurance/blob/main/docs/user/manage-system-model-workspaces.md#verify-a-shared-system-model)
+  before relying on a maintenance baseline.
+
+## Other installation sources
+
+### Manual installation
+
+For a supplied wheel, substitute the absolute path below. For a private package
+index, replace the path with a requirement such as `"continuous-assurance==0.3.0rc3"`.
 
 ```sh
-# Latest compatible stable release.
-curl -fsSL https://raw.githubusercontent.com/hirendra-rathor/continuous-assurance/main/install.sh | sh
-
-# Specific published version, including a prerelease.
-curl -fsSL https://raw.githubusercontent.com/hirendra-rathor/continuous-assurance/main/install.sh | sh -s -- --version 0.3.0rc1
-```
-
-### Install from GitHub
-
-To build the development revision from GitHub `main`, follow the
-[Python and runtime requirements](#install-on-macos-or-linux). You also
-need Git and read access to the repository.
-
-```sh
-export CA_RUNTIME="$HOME/envs/ca-dev"
-curl -fsSL https://raw.githubusercontent.com/hirendra-rathor/continuous-assurance/main/install.sh | sh -s -- --dev
-```
-
-### Installer options and recovery
-
-To inspect the script first, replace the pipe and everything after it with
-`-o install.sh`. Read the file, then run `sh install.sh` with your chosen options.
-To select a different destination or Python executable, set `CA_RUNTIME` or
-`CA_PYTHON` on the `sh` command.
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/hirendra-rathor/continuous-assurance/main/install.sh | CA_RUNTIME="$HOME/envs/ca" sh
-```
-
-Finish Design Graph tasks and close assistant sessions and other `ca` commands
-before reinstalling. Each invocation selects the source for that environment.
-Use `--dev` to switch to GitHub and rerun without `--dev` to return to PyPI.
-A development install reports the repository and commit and replaces the code
-even if the package version is unchanged. If an installed PyPI release is newer
-than the latest stable release, use `--version` to request a downgrade.
-Pip keeps dependencies that still meet the selected package’s requirements.
-
-The installer ignores pip configuration files and `PIP_*` variables, including
-additional indexes, local wheel directories, and pip-specific proxy and
-certificate settings. For a private index or custom network settings, use
-[manual installation](#manual-installation).
-
-If installation fails, check the reported error or use `--verbose` for pip
-output. The installer creates the activation scripts before preparing pip.
-If `ensurepip` or a package download fails, correct the problem and rerun the
-installer with the same destination. If the selected package is already
-installed but `ca` cannot start, the installer reinstalls that package.
-
-The installer preserves an existing environment that lacks `bin/activate`.
-Restore the activation script or select another `CA_RUNTIME`. Also choose
-another destination if the directory is occupied by something other than a
-virtual environment or contains an editable Continuous Assurance installation.
-
-Development installation and upgrade exclude Git under the current directory.
-Doctor applies the same rule when it needs an installed `uv` to check an
-incomplete environment. If you run from the filesystem root or your home
-directory, this can exclude installed tools. Retry from an empty directory that
-does not contain those tools. This keeps files in the modeled project out of
-executable discovery, including when the project occupies your home directory.
-
-## Manual installation
-
-To use your pip configuration, create a dedicated environment and install
-the supplied wheel. Substitute its absolute path in the command below.
-Once a version is published, you can replace the path with a package
-requirement such as `"continuous-assurance==0.3.0rc1"`.
-
-```sh
-export CA_RUNTIME="$HOME/envs/ca-dev"
+export CA_RUNTIME="$HOME/envs/ca"
 python3 -m venv "$CA_RUNTIME"
 . "$CA_RUNTIME/bin/activate"
 python -I -m pip install --only-binary=:all: /absolute/path/to/package.whl
 ca version
 ```
 
-The Git requirement for the development build is
+Use pip to manage wheels installed by path. `ca upgrade` refuses local wheels,
+directories, editable installations, unknown origins and system Python.
+See the [wheel build guide](https://github.com/hirendra-rathor/continuous-assurance/blob/main/distribution/opa/README.md) for supported platforms.
+
+### Install from GitHub
+
+Use Git and repository access to install the development revision from
 `git+https://github.com/hirendra-rathor/continuous-assurance.git@main`.
-Run `ca version` to see the package release and source, bundled Semantic Area
-releases, Corpus Layout and modeler revision. The installer records source
-information according to the installation method.
-
-- A package installed by name reports `Package (source not recorded)` because
-  that metadata does not identify the original package index.
-- A direct GitHub Git installation reports `GitHub`, its repository URL, and
-  the recorded Git commit when available. Other Git hosts retain their own URL.
-- `pip install .` reports `Local directory` and the recorded source path, even
-  when that directory is a Git checkout. Editable installations are labeled.
-- A wheel or source archive installed by path or URL reports that location.
-
-Missing details are not reconstructed from a current checkout; unreadable or
-invalid origin metadata is reported as unknown while the versions remain
-available. Source URLs omit credentials, query parameters, and fragments.
-The command works outside a model workspace. Use `ca --version` when a script
-or startup check needs only the package release number.
-
-Continue managing a local wheel installation with pip. After a manual update,
-run `ca setup --refresh` in the activated environment to refresh assistant
-configuration. The package includes OPA for validation. The
-[wheel build guide](https://github.com/hirendra-rathor/continuous-assurance/blob/main/distribution/opa/README.md) lists supported platforms and
-explains how to build from a checkout.
-
-<a name="public-skills"></a>
-
-## Continuous Assurance MCP skills
-
-The Python package includes four skills, installed together for the selected host:
-
-| Skill | Purpose | Inputs |
-| --- | --- | --- |
-| `design-graph` | Create, reconcile, maintain, or independently review a Design Graph. | Source and model files through the installed CLI. |
-| `design-proposal` | Prepare and revise a change proposal for approval. | The requested change, governing design, implementation, tests, and the Design Graph when available. |
-| `explore-design` | Answer ordinary design, behavior, and change-impact questions. | Repository code, tests, documentation, and the Design Graph when available. |
-| `trace-modeling` | Explain the observed modeling process in an HTML walkthrough. | Modeling execution records. |
-
-1. **Choose the profile before setup.** Put the assistant CLI on your search path.
-   For a separate profile, set `CODEX_HOME` or `CLAUDE_CONFIG_DIR` to a dedicated
-   absolute directory before setup, Doctor and each assistant session. Setup
-   also accepts `--profile-root PATH` for that directory or `--default-profile`
-   to select your ordinary per-user profile.
-2. **Check for conflicts.** If the public **Continuous Assurance** plugin is
-   installed, even disabled, use another profile or uninstall it from the
-   selected profile before setup. Its GitHub marketplace can stay registered.
-   Resolve any local marketplace with the same ID and a different source.
-   On managed devices, the administrator may need to allow the local
-   marketplace and its Python launcher.
-3. **Set up and check the assistant.** Run the matching commands from the
-   activated wheel environment. You can configure both assistants.
-
-| Assistant | Setup | Check the setup |
-| --- | --- | --- |
-| Claude Code | `ca setup --assistant claude` | `ca modeler doctor --assistant claude` |
-| Codex | `ca setup --assistant codex` | `ca modeler doctor --assistant codex` |
-
-Both commands accept assistant names in any letter case. In text mode,
-setup reports each step and prints the elapsed time every 30 seconds while
-it runs. If the assistant times out, the error identifies the native command
-and the profile it used. To reproduce a lookup, set or unset `CODEX_HOME`
-or `CLAUDE_CONFIG_DIR` as shown in the error before running that command.
-Retry setup after resolving the problem. Use `--format json` to suppress
-progress messages in scripts.
-
-### Verify the installation
-
-1. **Find the plugin.** Look for **Continuous Assurance MCP**
-   (`continuous-assurance-mcp@continuous-assurance-toolkit`) in the plugin
-   manager. You can enable, disable or uninstall it there. If setup stops,
-   repeat the printed command. Setup checks which operations already completed.
-2. **Check Doctor's results.** Doctor verifies the wheel, bundled modeler,
-   enabled plugin, skill bindings and MCP declaration. Its Git check requires
-   `--no-lazy-fetch` support or a backport of the environment guard. Use
-   `--verbose` for paths or `--format json` for structured results.
-3. **Try the connection.** Start a fresh assistant session and ask Explore
-   Design a question about your project. You can also let the assistant select
-   the skill. No additional instructions in `AGENTS.md` or `CLAUDE.md` are required.
-
-Setup verifies the wheel's catalog at
-`<venv>/share/continuous-assurance/marketplace/.claude-plugin/marketplace.json`
-against its recorded digest and registers the marketplace directory. The
-plugin uses the wheel's absolute Python path and release, so you can start
-the assistant outside the activated environment.
-
-## Connect your assistant to a model
-
-The assistant launches the registered stdio server when it connects. The server
-starts without a selected project. For a Git source, the assistant calls
-`open_workspace(source_root)` with the absolute worktree root. It uses
-`workspace_id` for status and `status.snapshot_id` for queries when the model
-is readable. Any assistant connected to your CA server can read models registered
-in your profile, including from another project. The server verifies the worktree
-and captures its associated model. Design Proposal and Explore Design use source
-evidence when the project has no registration. See the [MCP operating guide](https://github.com/hirendra-rathor/continuous-assurance/blob/main/apps/corpus-mcp/stdio-operations.md).
-
-To browse an existing model directly, run `ca browse` in its source directory.
-
-## Update an installation
-
-Activate the environment that owns `ca`. For the default shell installation,
-run the following commands to preview the update.
+For unpublished local edits, [test a worktree build](https://github.com/hirendra-rathor/continuous-assurance/blob/main/docs/maintainers/test-local-builds.md#test-a-build-from-this-worktree).
 
 ```sh
-. "${CA_RUNTIME:-$HOME/.virtualenvs/continuous-assurance}/bin/activate"
-ca upgrade --check
+export CA_RUNTIME="$HOME/envs/ca-dev"
+curl -fsSL https://raw.githubusercontent.com/hirendra-rathor/continuous-assurance/main/install.sh | sh -s -- --dev
+. "$CA_RUNTIME/bin/activate"
+ca version
 ```
 
-The preview uses pip’s dry run to report the toolkit version separately from
-any dependency changes. It leaves packages and assistant profiles unchanged.
-If pip is missing, run `python -m ensurepip --default-pip` first.
-Use pip 23 or later for
-[installation reports](https://pip.pypa.io/en/stable/reference/installation-report/).
+Check the recorded repository and commit. Rerunning the installer selects
+the source again. Omit `--dev` to return to PyPI and specify `--version` for
+a downgrade. The installer retains compatible dependencies.
 
-For a package installed by name, both preview and upgrade use the running
-interpreter’s [pip configuration](https://pip.pypa.io/en/stable/topics/configuration/).
-This includes user settings, the environment’s `pip.conf` (`pip.ini` on Windows),
-and environment variables such as `PIP_INDEX_URL`. If you use a private mirror,
-configure it there before running either command. Pip does not save a one-off
-`--index-url` from installation. CA cannot infer that URL and adds no fallback
-index. Pip resolves relative paths to local wheels, constraints and certificates
-from the directory where you run `ca`. Run `python -m pip config debug` locally
-to inspect settings. Keep its output private because it may contain credentials.
+### Portable plugin
 
-Pip looks for compatible wheels and upgrades dependencies eagerly, so a
-dependency can change even when the toolkit version stays the same. The
-default upgrade preserves a newer installed version. When switching from Git
-to a release, pip checks the release wheel’s requirements even if both builds
-have the same version.
-
-Before applying a release, CA checks that pip can find a compatible toolkit
-wheel and resolve its dependencies. A matching installed version alone does
-not confirm that the source is available. If either check fails, correct the
-source, access settings or requested version and retry.
-
-Finish Design Graph tasks and close assistant sessions and other commands using
-this environment before applying changes. Choose the command for your source.
-You can add `--check` to any of these commands to preview the selection.
-
-| Command | Selection |
-| --- | --- |
-| `ca upgrade` | Follow the installed source. A package installation uses pip’s configured sources. A recognized Git installation follows the repository’s `main` branch. |
-| `ca upgrade --version VERSION` | Select a published version, including an older release or a return from Git to a package installation. |
-| `ca upgrade --dev` | Install the current development revision from GitHub in this environment. Requires Git and repository access. |
-
-Development upgrades verify the repository’s advertised `main` commit before
-running pip. Both package replacement and dependency reconciliation use that
-commit even if the branch moves. Pip runs the build code and replaces the
-package even at the same version. Git operations run outside the checkout so
-local repository settings cannot redirect the source. Use absolute paths for
-local build dependencies. The command reports the installed commit.
-
-An upgrade can bootstrap missing pip. CA refuses system Python, editable
-installations, unknown origins and local wheels or directories. Update an
-editable checkout through its development workflow. For a local wheel, use the
-[manual installation procedure](#manual-installation) and run `ca setup --refresh`.
-
-After pip succeeds, CA checks that the installed command starts and reports the
-installed version. It refreshes recorded assistant profiles even when pip had
-nothing to install. It publishes the current wheel’s plugin at the same catalog
-path, runs Claude Code’s native update when needed, and replaces stale enabled
-Codex caches through native plugin add. It preserves disablement and uninstall
-choices. After enabling a previously disabled Codex plugin, run
-`ca setup --refresh` to load any deferred update. Removing the local marketplace
-retires that profile from refresh. Registering the catalog from a different toolkit
-environment also retires the previous runtime’s record once it verifies the new owner.
-
-A failed profile update reports its reason and a retry command for that
-interpreter and profile. Other profiles still receive their updates. Correct
-the cause and run the printed command or `ca setup --refresh`. The Python
-package has already been updated. Start a fresh assistant session when the
-package or loaded plugin changed, including after a same-version development
-upgrade.
-
-Use `ca upgrade --verbose` for installer details. A failed pip command prints
-the main errors and the path to a diagnostic log. CA omits URLs from pip output
-and logs. If installation started, the environment may be partially updated.
-Resolve the reported problem, then run the printed repair commands in order
-(in PowerShell on Windows), stopping if a command fails. They use the same
-interpreter, retain an explicit release version or the selected Git commit, and
-refresh assistant profiles. Keep the same working directory and pip settings
-in the repair shell. For a development upgrade, the printed commands use a
-private temporary script to run pip with the selected Git installation outside
-the checkout. Keep that script until the repair succeeds.
-A cancelled assistant refresh needs only the printed setup command.
-Cancellation exits with status 130. Other upgrade failures exit nonzero.
-
-Models completed before private local validation receipts were introduced retain
-their records, but those records alone no longer grant trusted qualification or
-a maintenance baseline. Design Explorer and MCP expose them as author-reported evidence.
-Use [explicit local verification](https://github.com/hirendra-rathor/continuous-assurance/blob/main/apps/agent-tools/model-lifecycle-operations.md#verify-an-imported-model-locally)
-with stable inputs and `--exclusive` to run the current checks without rewriting
-model records. Associate a shared model using `ca associate-model MODEL` from the source worktree. Verification reports whether
-the current records also establish a usable baseline; it cannot qualify another
-source revision or incomplete baseline coverage.
-
-After updating the runtime, re-export any portable plugins and check them with
-`ca modeler doctor --plugin-root /absolute/path/to/plugin` so their release bindings
-match the installed runtime.
-
-If the environment's base Python was removed, both `ca` and the environment's
-interpreter can stop starting. The installer preserves that environment and
-reports the unusable interpreter. Restore the base Python, or move the old
-environment aside and rerun the installer with the same `CA_RUNTIME` and a
-supported `CA_PYTHON` to recreate it. Reinstall any other packages you need in
-the replacement environment and run setup again for each assistant profile.
-
-## Portable plugin
-
-Export **Continuous Assurance MCP**, which bundles the four skills and the MCP server launcher, to a new directory.
+Export the four skills and MCP launcher to a new directory, or use the supplied
+export. The plugin contains no Python runtime or project paths.
 
 ```sh
 ca skills export-plugin --output /absolute/path/to/continuous-assurance-mcp
+ca modeler doctor --plugin-root /absolute/path/to/continuous-assurance-mcp
 ```
 
-The plugin contains portable and Codex/Claude discovery manifests, MCP
-configuration, and a release binding for every skill. It contains no Python
-runtime or project paths. Its MCP command uses `ca` on the assistant's `PATH` and
-checks that the runtime release matches the plugin. Supply the matching runtime
-on that path and use its absolute interpreter for modeling operations.
+Put the matching release of `ca` on the assistant’s `PATH` and supply its absolute
+Python interpreter for modeling. Load the directory through the assistant’s
+plugin manager in a separate profile from a managed installation. Start a fresh
+session and select `$continuous-assurance-mcp:design-graph` in Codex or
+`/continuous-assurance-mcp:design-graph` in Claude Code.
 
-Load the directory through the assistant's plugin mechanism, start a fresh
-session, and run `ca modeler doctor --plugin-root /absolute/path/to/continuous-assurance-mcp`
-from that runtime. To invoke a plugin skill explicitly, use its namespace, for
-example `$continuous-assurance-mcp:design-graph` in Codex or
-`/continuous-assurance-mcp:design-graph` in Claude Code. Use a separate profile when testing an export alongside a toolkit-managed installation.
-After a runtime upgrade, export the plugin again from the matching release;
-profile refresh does not rewrite independently distributed plugins.
+## Recover an installation
+
+- **Installer stopped.** Correct the reported problem and rerun with the same
+  destination after a failed `ensurepip` or download. Add `--verbose` for pip
+  details. If the installed command cannot start, the installer can reinstall
+  the package. Choose another destination for a non-environment or editable
+  installation. Restore a missing `bin/activate` or choose a fresh environment.
+- **Base Python disappeared.** Restore it, or move the old environment aside
+  and recreate it with the same `CA_RUNTIME` and a supported `CA_PYTHON`.
+  Reinstall other required packages and set up each profile again.
+- **Git or uv unavailable.** Development installation and upgrade exclude Git
+  under the current directory. Doctor excludes local uv when checking an
+  incomplete environment. Retry from an empty directory outside the tools’
+  installation paths, especially after running from home or the filesystem root.
+- **Setup or refresh failed.** Match the profile environment in the error,
+  correct the cause and repeat the printed command. Setup checks completed
+  steps. A failed refresh leaves the updated package in place and other
+  profiles can still update. Retry only setup or `ca setup --refresh`.
+- **Upgrade stopped during pip installation.** The environment may be partially
+  updated. Inspect the reported log. Use `ca upgrade --verbose` for installer
+  detail. Upgrade logs and pip output omit URLs. Keep the working directory, pip settings
+  and any temporary development repair script. Run the printed commands in
+  order (PowerShell on Windows), stopping on failure. They retain the selected
+  interpreter and version or commit. Cancellation returns `130`. Other failures
+  return a nonzero status.

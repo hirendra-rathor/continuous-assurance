@@ -310,8 +310,11 @@ maintenance. Change construction inventory through `inventory-refresh`.
    finished groups and handoffs, even after a hard stop. Re-examine retained edits
    following the last saved action.
 
-2. **Changed source or validation resources.** A recorded source change during
-   incomplete work requires deletion and new construction. Changes to captured
+2. **Changed source or validation resources.** If the source changed during
+   unfinished construction, preserve the partial model and records for inspection.
+   To rebuild in place, the operator must first decide to remove that model.
+   For an [independent fresh build](../../contracts/continuous-assurance/model-lifecycle.md#rebuild-and-version-selection),
+   use a second source clone with its own model association. Changes to captured
    validation resources require explicit update/rebuild. A software-release label or
    unrelated command change alone does not require reconstruction.
 

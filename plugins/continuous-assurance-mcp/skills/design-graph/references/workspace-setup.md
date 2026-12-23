@@ -1,10 +1,10 @@
 # Workspace Setup
 
-Use the runtime selected by the installed skill. Read
-`docs/user/manage-system-model-workspaces.md` and `modelers/shared/prepared-model-inputs.md` from its
-resource root. They own preparation arguments, source checks, and ready-result
-semantics. This procedure supplies operator inputs and prepares the workspace
-before the worker applies those checks.
+Use the runtime selected by the installed skill. From its resource root, read
+“Prepare a workspace directly” and “Interpret the result” in
+`docs/user/manage-system-model-workspaces.md` for preparation arguments, scope
+and the ready result. Read `modelers/shared/prepared-model-inputs.md` for the
+source checks the worker applies to the prepared workspace.
 
 ## Inspect The Selection
 
@@ -29,7 +29,8 @@ before the worker applies those checks.
    model authorizes personal creation with the combined first-group entry below.
    For a request to associate an existing shared model, invoke
    `ca associate-model MODEL` from the source clone. Creation or association
-   makes the model readable to any assistant connected to the user’s CA server.
+   makes the system model readable to any assistant connected to the
+   Continuous Assurance MCP server for that profile.
    Relay an unusable selection to the user. For a source outside Git, carry the
    explicitly supplied model directory into each operation.
 
@@ -80,7 +81,7 @@ before the worker applies those checks.
 2. **Recording source coverage.** Record whole-repository coverage with
    `--source-scope .`. For focused work, pass `--scope-file` with the agreed
    responsibilities and literal directory or file paths, including tests where
-   they live elsewhere. Use the format in `docs/user/manage-system-model-workspaces.md`. Keep this
+   they live elsewhere. Use “Select source coverage” in the workspace guide. Keep this
    invocation file outside the source and model. An established `.` or directory
    binding keeps its original meaning and inventory policy. Existing models grow
    through maintenance.

@@ -1,14 +1,22 @@
-# Develop And Verify Modeling Skills
+# Test a local build
 
-Use one Git worktree and one Python environment per concurrent task. The runtime,
-modeler resources, skill instructions, and writable model must belong to that
-task's selected context. A shared uv download cache is safe; a shared virtual
-environment or writable model is not the development boundary.
+Choose the environment that exercises the change. Use a separate worktree,
+Python environment and writable system model for each concurrent task. A
+shared uv download cache is safe. Two linked source worktrees normally
+select the same model, so use standalone fixtures for independent writes.
 
-## Work In Source
+| What changed | Where to test |
+| --- | --- |
+| Python code, workflows or guidance | [Editable checkout](#work-in-source) |
+| Packaged resources, launchers or plugin bindings | [Isolated wheel installation](#test-a-build-from-this-worktree) |
+| Native discovery or skill invocation | [Disposable host profiles](#check-native-discovery) |
+| A deployment candidate needs end-to-end modeling evidence | [System modeling qualification](qualify-system-modeling.md) |
+| A published Python release needs verification | [Release qualification](../../tools/release_qualification/operations.md) |
+
+## Work in source
 
 Prepare each worktree through the [development guide](../../DEVELOPMENT.md).
-To make the environment selection explicit:
+Select the worktree explicitly when several checkouts are active.
 
 ```sh
 CA_WORKTREE=/absolute/task-worktree
@@ -16,18 +24,17 @@ UV_PROJECT_ENVIRONMENT="$CA_WORKTREE/.venv" uv sync --project "$CA_WORKTREE" --l
 "$CA_WORKTREE/.venv/bin/python" -m continuous_assurance resources
 ```
 
-The returned directory must be that worktree. The editable installation refers
-to its canonical resource files. Changes to Python, workflows, and guidance are
-available without rebuilding or installing a wheel. Repeat `uv sync` when
-dependencies or packaging metadata change; start a fresh process when imported
-Python modules or the host's skill catalog need reloading.
+Confirm that `resources` prints the selected worktree. Python, workflows and
+guidance use the checkout directly. Repeat `uv sync` after dependency or
+packaging metadata changes. Start a fresh process to reload imported modules
+or a host skill catalog.
 
-## Test A Build From This Worktree
+## Test a build from this worktree
 
 Both Make installation targets default to replacing the package in
 `~/.virtualenvs/continuous-assurance` and installing Continuous Assurance MCP
-through Codex. Use a dedicated runtime and profile to test an unreleased build
-without disturbing your usual installation.
+through Codex. Choose a dedicated runtime and profile to test an unreleased build
+without disturbing the usual installation.
 
 1. **Choose the test environment.** In a separate shell, substitute absolute
    paths reserved for this test. Keep the runtime separate from the worktree's
@@ -56,10 +63,12 @@ without disturbing your usual installation.
    Python for a new runtime and `WHEEL_DIR` for build output (default `dist/`).
 3. **Verify the binding.** Run
    `"$CA_RUNTIME/bin/ca" modeler doctor --assistant "$CA_ASSISTANT" --verbose`.
-   In the reported plugin directory, check that `skills/design-graph/runtime.json`
+   Under the reported `Skills` directory, check that `design-graph/runtime.json`
    names the test interpreter. Launch the assistant from the modeled repository
    with the same profile variables. After changing a skill or its runtime
    resources, reinstall and start a fresh session.
+
+### Restore or repair the test runtime
 
 Both Make targets install a local wheel. `ca upgrade` refuses that installation
 even with `--dev`. Keep the runtime idle and choose the build to restore.
@@ -76,75 +85,57 @@ If an update fails after installation starts, the runtime may already contain
 the new build. Correct the reported cause and rerun the target with the same
 wheel and settings. If only assistant setup failed, run the updated runtime’s
 `ca setup --assistant codex` or `ca setup --assistant claude` with the same profile.
-Setup reads the assistant’s current installation state before retrying an interrupted command.
 
-Keep each task's model storage independent as well. Linking both worktrees to
-the same writable corpus model would defeat isolation even with separate Python
-environments. A dedicated corpus worktree and selected model directory provide
-that separation through ordinary Git and workspace preparation.
+## Check native discovery
 
-Host behavior still matters. Claude documents shared project configuration
-between worktrees, and Claude Desktop can read skills from the main checkout.
-Use the CLI from the intended worktree, or explicitly load a plugin directory
-with the selected runtime. Do not assume a Desktop worktree is an independent
-skill profile. See [Claude worktree sharing](https://code.claude.com/docs/en/worktrees#what-worktrees-share-with-the-main-checkout).
+Claude project configuration can be shared across worktrees. Claude Desktop
+can also load skills from the main checkout. Use the CLI from the intended
+worktree or explicitly load an export. See
+[Claude worktree sharing](https://code.claude.com/docs/en/worktrees#what-worktrees-share-with-the-main-checkout).
 
-## Keep Automated Checks At The Owned Boundary
+Native checks are optional local acceptance procedures. Offline installer
+tests substitute plugin-manager commands. The Windows platform-wheel workflow
+checks pinned native assistants in disposable profiles.
 
-Run the repository's required validation checkpoints. The packaging suite
-builds a wheel, unpacks its install layout away from the checkout, verifies the
-compact-only resource supply, and exercises preparation and phase guidance.
-Skill distribution tests install into temporary project directories, check
-the installed runtime binding, release mismatch behavior, and replacement
-recovery, while preserving neighboring files.
-Neither suite changes the user's installed skills.
-
-Keep existing component tests responsible for model semantics, preparation
-preservation, validation, and record behavior. Do not add tests of native UI
-behavior, uv's editable-install mechanism, or source-directory arrangement
-solely to confirm development setup. Build and inspect a wheel when changing
-its distribution boundary; ordinary Python and workflow development does not
-require wheel installation first.
-
-## Perform Host Checks Locally
-
-Codex and Claude integration checks are optional local acceptance procedures.
-The manual checks below run outside pytest. Offline installer tests substitute the two plugin-manager commands. The Windows
-platform-wheel workflow also checks pinned native assistants in disposable profiles.
-
-When host discovery or invocation needs verification:
-
-1. Create a fresh temporary directory for each host process or parallel worker,
+1. **Separate the fixtures.** Create a fresh temporary directory for each host process or parallel worker,
    with its own standalone Git repository, assistant profile, and writable model
    fixture. Do not use a linked worktree for this fixture, because a host may
    inherit configuration from its main checkout.
-2. Build the wheel and install it into a temporary virtual environment for a
-   release check. Run its `ca setup --assistant codex` or `claude` after selecting the disposable
-   profile below. For a separate portable test, load an export in another profile.
-3. Give only the child process a temporary home and configuration directories.
+2. **Isolate the child process.** Give only the child process a temporary home and configuration directories.
    For Codex, isolate `CODEX_HOME`, `CODEX_SQLITE_HOME`, and the home used for
    `.agents/skills` discovery. For Claude, isolate `CLAUDE_CONFIG_DIR` and its
    home. Use session-local `--plugin-dir` only when checking a portable export. Also isolate
    XDG state/cache directories and remove inherited paths that redirect state.
    Do not mutate the parent shell's home, copy a personal profile, or install
    skills into the developer's normal directories.
-4. Check discovery and the selected runtime path before any modeling operation.
+3. **Install the candidate.** Build the wheel and install it into a temporary
+   virtual environment. From the isolated child, run its `ca setup --assistant codex`
+   or `ca setup --assistant claude`. Test portable exports in another profile.
+4. **Verify discovery.** Check discovery and the selected runtime path before any modeling operation.
    Codex's app-server `skills/list` can report the loaded skill paths without a
-   model call. Claude's `plugin validate` checks the exported manifest; a native
+   model call. Claude’s `plugin validate` checks the exported manifest. A native
    inventory command such as
    `claude --bare --plugin-dir /absolute/plugin plugin details continuous-assurance-mcp`
    checks discovery without model credentials. These checks do not establish
    semantic modeling quality.
-5. Launch a model-backed invocation only when explicitly performing that local
+5. **Bound live work.** Invoke a language model only when explicitly performing that local
    check with deliberately provisioned credentials. Bind one small prepared
    fixture and operation, a timeout, and an output budget. Do not rely on
    credentials inherited from a personal session or make this step a CI test.
-6. Close the child processes before removing their temporary directories.
+6. **Retain the evidence.** Close the child processes before removing their temporary directories.
    Retain only the bounded evidence needed to diagnose a failure. Assert that
    the discovered skill and runtime paths belong to that fixture or selected
-   worktree, rather than accepting success from an unrelated installed copy.
+   worktree.
 
-Temporary directories isolate files; explicit child configuration isolates host
-state. Neither isolates an external corpus or backend automatically. Give every
-live invocation its own writable inputs and limit any backend access to the
-deliberately provisioned test resources.
+Limit external backend access to the test resources. A temporary home cannot
+isolate a shared backend.
+
+## Check distribution changes
+
+Run the required [validation checkpoints](../../DEVELOPMENT.md#validation-checkpoints).
+Packaging tests unpack a wheel outside the checkout, check Compact resources,
+and exercise preparation and phase guidance. Skill distribution tests cover
+runtime binding, release mismatches and replacement recovery while preserving
+neighboring files. Keep model semantics, preparation, validation and record
+checks in the owning components. Native UI behavior, uv internals and directory
+layout alone do not require new development setup tests.

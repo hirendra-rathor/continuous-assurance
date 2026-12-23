@@ -1,95 +1,67 @@
-# Corpus Authoring Checks
+# Check individual system model files
 
-Use `ca check` to check the structure and typed references of committed Markdown in a selected
-corpus. Activate the [installed environment](install-toolkit.md) and supply the corpus checkout,
-its declared source repository identity, and the context path relative to its root.
+Use `ca check` for a quick check of the structure and typed references in
+committed Markdown. For uncommitted drafts, run [`ca validate-model`](validate-a-system-model.md#validate-current-files).
+For policy evaluation and graph integrity at a commit, use
+[`ca validate`](validate-a-system-model.md#validate-a-committed-corpus).
+
+## Select committed files
+
+1. **Check the entire checkout.** Activate the [installed environment](install-toolkit.md).
+   Use the Git repository containing the model files. Check out the intended
+   commit and confirm `git status --short` is empty. Staged, unstaged or
+   untracked changes anywhere in the checkout can prevent a check.
+2. **Identify the model.** Supply its declared repository ID and the context
+   path relative to the checkout root. The default is `corpus-context.yaml`.
+   A prepared workspace normally uses `model/corpus-context.yaml`. Its directory
+   is the base for `corpus:/` links.
+3. **Include the referenced files.** Replace these example paths with the
+   selected Markdown file and the files that declare its targets. Repeat
+   `--file` as needed. Omit all `--file` options to check every Markdown member
+   admitted by the declared layout.
 
 ```sh
-ca check --corpus-root /path/to/corpus --repository-id repo:example \
-  --context model/corpus-context.yaml --revision HEAD
+ca check --corpus-root /path/to/corpus --revision HEAD \
+  --repository-id repo:example --context model/corpus-context.yaml \
+  --file model/architecture/decision/queue-capacity.md \
+  --file model/architecture/subsystem/queue.md
 ```
 
-Use `ca check --help` for file selection. For current working files, use
-[`ca validate-model`](validate-a-system-model.md#validate-current-files).
+## Interpret a partial report
 
-## Select Corpus Inputs
+**A successful file check reports `outcome: incomplete` and `coverage: partial`.**
+Even when every file is selected, the command omits area policies, compilation
+and graph integrity checks. The complete source phase has not run, so
+`phases` is empty.
 
-Use `--context PATH` to select the model’s `corpus-context.yaml`. The default is
-`corpus-context.yaml` at the repository root. Its directory is the base for
-`corpus:/` links. The captured metadata selects the Corpus Layout through
-`layout_version`; the current layout uses `<area>/<facet-kind>/<subject>.md`.
-The metadata and Markdown are read from the same selected commit.
+| Exit status | Result and next step |
+| --- | --- |
+| `0` | No errors in the requested checks. Run full validation before relying on graph conformance. |
+| `1` | Input or authoring error. Inspect the diagnostic location, correct the selection or commit the fix and retry. |
+| `2` | Check stderr for invalid usage, unavailable Git, unusable schemas or a changed checkout. Correct the cause before retrying. |
 
-The default document selection contains the Markdown members admitted by that
-layout. If the checker cannot read a valid context, it reports the error and does not discover model files. Use repeated `--file` arguments to
-restrict the selection to admitted members; paths are relative to the corpus
-repository root. Facet paths use lowercase slugs. With the current layout,
-`documents` must be empty and supporting material belongs outside the model root.
-Workspace consumers capture that material separately for reading.
+Add `--format json` for the [coverage and outcome fields](../../contracts/continuous-assurance/corpus-interfaces.md#coverage-and-outcome).
+Inspect `scope.files` for resolved files and `scope.perspectives` for the
+Perspectives in the usable context. Diagnostics name unresolved selections
+and include the file, line, column and JSON Pointer when available.
+[Terminal reports](validate-a-system-model.md#interpret-a-full-validation-result)
+escape control characters. JSON preserves original diagnostic values.
 
-Include referenced Facet files in the selection so the checker can resolve their
-declarations. The command resolves
-local refs to the checked-out Git commit and reads tracked files from disk.
-Commit a draft before checking: staged, unstaged, or untracked changes reject the
-operation. A final Git status and commit check detects persistent changes during
-checking. The command emits `corpus.source-changed` on stderr, returns status 2,
-and emits no accepted report for that failure. Transient changes restored before
-completion are outside this guarantee. Use `validate-model` for uncommitted work.
+## Resolve selection problems
 
-Discovery checks each resolved document once when symlinks refer to the same
-file. Repeated explicit selections produce a diagnostic naming both requested
-paths and their shared resolved file.
-
-## Select Semantic Areas
-
-The prepared context selects the modeler by its declared identity and revision. The installed
-package supplies its areas. To select a different installation of the matching package, use
-`--modeler-root /path/to/package`.
-
-The engine discovers every immediate package directory, reads its
-`manifest.yaml`, and derives its identity, release, and `layout_version`.
-Directory names do not select identities. Root files and hidden directories
-are ignored; package directories must not be symlinks. The loader captures
-manifest-bound models, profiles, templates, and policies within their package
-boundaries and validates the dependency ranges and DAG across the whole set.
-Callers do not enumerate areas or assemble dependency combinations.
-Multiple selected contexts must use the same layout and, when packaged, the
-same modeler identity and revision. Run different packages separately.
-
-Each corpus Perspective's sole `version` must match its governing area in this
-set. Missing areas and incompatible releases produce diagnostics; the engine
-does not search for another set or replace a release. Bounded contract examples
-remain fixtures and are never substituted for an unavailable area.
-
-Area inputs use `repo:semantic-areas` with `source: local-files` and paths
-relative to the supplied directory. No Git metadata or deployment record is
-required for area files. Packaged contexts also retain their modeler reference
-and manifest under `repo:modeler`. The schemas and shared policy library remain
-under `repo:tooling`, while committed corpus records retain their commit IDs. Keep
-local inputs unchanged during capture and invoke a new command after editing
-them. The structural authoring command does not evaluate area policies; use
-integrated validation for that check.
-
-## Interpret Results
-
-Text output distinguishes local tooling resources from selected corpus commit
-IDs. Diagnostics include the file, line, column, and JSON Pointer when available.
-`--format json` emits canonical `ValidationResult` JSON. Exit status `0` means the
-requested authoring checks completed without errors; `1` means input or authoring
-errors; `2` means invalid command usage, unavailable Git execution, or unusable
-governing schemas, reported on stderr. Text reports and operational errors follow
-the shared [terminal presentation rules](validate-a-system-model.md#validate-current-files);
-JSON preserves the diagnostic values.
-
-Every report has `coverage: partial`. An error-free report has
-`outcome: incomplete`; a report containing errors has `outcome: fail`. `phases`
-is empty because the complete source phase also includes Semantic Area policies.
-Compilation, graph integrity, and publication qualification remain separate
-responsibilities. `scope.files` records resolved corpus files; diagnostics name
-selections that could not be resolved. `scope.perspectives` lists the Perspectives
-supplied by usable selected context.
-
-In a source checkout, the [package guide](../../src/continuous_assurance/README.md)
-describes the reusable interfaces and their component and verification diagrams. The
-[exchange contract](../../contracts/continuous-assurance/corpus-interfaces.md)
-defines the JSON payloads.
+- **No files discovered.** Correct an unreadable or invalid context first.
+  Check `layout_version` and use lowercase slugs under
+  `<area>/<facet-kind>/<subject>.md`. The current layout requires an empty
+  `documents` list. Keep supporting material outside the model root.
+- **Missing or duplicate declarations.** Include the referenced Facets.
+  Discovery checks a resolved file once. If two explicit paths lead to the
+  same file, keep just one.
+- **Unavailable area or release.** Check the modeler identity and revision
+  and each Perspective’s `version`. Select another matching installation
+  with `--modeler-root /path/to/package`. Run different layouts or packages
+  separately. The checker uses the package’s declared areas and local resources.
+  Keep them stable and start a new command after editing them.
+- **`corpus.source-changed`.** The checker reads tracked files from disk and
+  rechecks the commit and Git status at completion. A persistent change
+  invalidates the report. Changes reversed between checks can escape detection.
+  Restore a stable checkout and rerun.

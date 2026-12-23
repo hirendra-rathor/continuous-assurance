@@ -1,17 +1,31 @@
-# Qualify Modeling Deployment
+# Qualify system modeling with Codex and Claude Code
 
-Use this local procedure to qualify deployment with actual modeling hosts after
-Human authorization. The bounded source is the [Job Runner fixture](../../tests/integration/modeling_deployment_fixture/fixtures/job_runner/README.md).
-Its command checks establish fixture behavior. They cannot establish host
-integration or model quality. Host runs stay outside pytest and every
-Make/CI target. Retain their source, prompts, transcripts, model records,
-diagnostics, and audit results outside this repository until acceptance.
+Use this procedure after human authorization to check a candidate wheel
+through an actual assistant. A successful installation or fixture test alone
+cannot establish host integration or system model quality. For routine
+changes, [test the local build](test-local-builds.md). To qualify published
+packages, use the [release procedure](../../tools/release_qualification/operations.md).
 
-## Prepare The Runtime And Source
+## Plan the run
 
-Follow [modeling development](test-local-builds.md) for one task worktree,
+Use the [Job Runner fixture](../../tests/integration/modeling_deployment_fixture/fixtures/job_runner/README.md).
+Keep live host runs outside pytest, Make and CI. Retain fixture sources, prompts,
+transcripts, model records, diagnostics and audit results outside this repository
+until acceptance.
+
+| Stage | Evidence to collect |
+| --- | --- |
+| [Prepare isolated inputs](#prepare-the-runtime-and-source) | Wheel, host, profile, storage and source identity for each case |
+| [Exercise one operation](#exercise-one-operation-at-a-time) | Construction, reconciliation, deterministic checks and fresh review as separate outcomes |
+| [Run the coordinator](#check-coordinated-construction) | Four group handoffs, phase receipts, reconciliation and decision handling |
+| [Check failure and preservation](#check-failure-and-preservation-boundaries) | Retained partial work, blocked operations and unchanged neighboring files |
+| [Report the results](#report-what-was-observed) | Observations by case, limitations and evidence locations |
+
+## Prepare the runtime and source
+
+Follow [local build instructions](test-local-builds.md) for one task worktree,
 its environment, and isolated child homes and configuration. Use a fresh wheel
-installation for compact. Record the product revision, wheel digest, interpreter
+installation for the Compact modeler. Record the product revision, wheel digest, interpreter
 and resource paths, OPA version, and host versions. Every run must resolve
 resources inside its wheel installation. Do not supply a source installation as
 a fallback. Detailed modeling is unavailable and has no host-qualification case.
@@ -40,8 +54,9 @@ boundary.
 
    Commit that baseline locally.
 
-3. **Prepare the isolated host before running the fixture.** Run the candidate
-   wheel’s `ca setup --assistant codex` or `claude` in the isolated profile.
+3. **Prepare the isolated host before running the fixture.** Enable native
+   subagents. Run the candidate wheel’s `ca setup --assistant codex` or
+   `ca setup --assistant claude` in the isolated profile.
    Verify native discovery of all four skills and record the loaded plugin
    path. To qualify a portable export, load it in a separate test profile. Provision only the authorized
    credentials in that profile. Check that Git reports a clean fixture.
@@ -58,39 +73,39 @@ boundary.
    JSON outside the source boundary. Repeat preparation once and require no
    changes.
 
-## Exercise One Operation At A Time
+## Exercise one operation at a time
 
-Start with one compact-wheel CLI construction and reconciliation. Inspect its
-records and conformance before expanding the three-case matrix. Spread later
-cases across Codex and Claude CLI and exercise installed project skills and
-portable plugins.
+Launch Codex CLI or Claude Code with the installed Design Graph skill. Start
+with one Compact construction and reconciliation. Inspect the records and
+conformance before expanding to all three storage cases. Spread later cases
+across both hosts and exercise installed skills and portable plugins.
 
 1. **Prepare each invocation.** Follow the
    [operation guide](../user/build-and-maintain-a-design-graph.md#prepared-operations-and-independent-review)
-   for the prepared inputs and limits. Supply the following.
+   for the prepared inputs and limits. Include these inputs in the request.
 
-   - The ready result, the selected interpreter, and exactly one operation.
-   - The `state-and-subsystem` group, or that group's existing scope for
+   - **Operation.** Supply the ready result, the selected interpreter, and exactly one operation.
+   - **Group.** Use the `state-and-subsystem` group, or that group's existing scope for
      reconciliation and review. Other groups are outside these single-operation cases.
-   - The ready result's source `root`, kept unchanged in the workflow input. Within
-     that root, use a source profile that includes the fixture's Python implementation
+   - **Source.** Keep the ready result’s `source.root` unchanged in the workflow input.
+     Within that scope, use a source profile that includes the fixture's Python implementation
      and excludes prose, host configuration, Git metadata, managed model files, and
      symlinks. A narrower eligibility profile does not change the prepared root.
-   - Questions about the job's stored state, admission and execution conditions,
+   - **Questions.** Ask about the job's stored state, admission and execution conditions,
      persistence sequence, responsibility owners, supported operations, limits,
      interfaces, and failure effects. Derive answers from source. Leave expected
      conclusions out of the modeling prompt.
-   - An assurance that source, binding, records, and governing resources remain
+   - **Stability.** Confirm that source, binding, records, and governing resources remain
      stable except for the selected operation's authorized writes. Reconciliation
      and review also retain the construction source basis.
-   - A finite timeout and output budget, an instruction to preserve an incomplete
-     result when the budget expires, and the workflow's allowed write boundary.
+   - **Limits.** Set a finite timeout, output budget and permitted write boundary.
+     Require the worker to preserve incomplete work when a limit is reached.
 
 2. **Invoke and inspect the assigned operation.** Use the installed
-   `design-graph` for exactly that operation. Use `$design-graph` in a
-   direct Codex prompt or `/design-graph` in Claude. For plugin installations,
-   select the skill from the installed plugin. The coordinator assigns the
-   operation to a worker. Record each command and outcome, including unsuccessful
+   skill for exactly that operation. Select `$continuous-assurance-mcp:design-graph`
+   in Codex or `/continuous-assurance-mcp:design-graph` in Claude Code.
+   The coordinator assigns the operation to a worker. Record each command and
+   outcome, including unsuccessful
    attempts. A successful host process exit does not establish workflow
    completion. Inspect the workflow outcome and its model and record validation
    separately.
@@ -111,7 +126,7 @@ portable plugins.
    invocation cannot establish desktop execution. If isolated app invocation
    is unavailable, retain that gap explicitly.
 
-## Check Coordinated Construction
+## Check coordinated construction
 
 The single-operation cases do not exercise advancement between groups or
 delegated subject discovery. Use another disposable, clean Job Runner repository
@@ -162,6 +177,8 @@ cases in a delegated test, route questions to the test operator through the
 parent channel. Record the actual question and answer. Do not preload the
 answer into a case intended to test missing input.
 
+### Dispatch and scope
+
 | Case | Required observation |
 | --- | --- |
 | Full sequence | The briefing explains the requested groups, serial handoffs and final reconciliation. Each worker records scope before examination and returns a handoff and phase receipt. The coordinator reports the outcome and remaining work after verifying each handoff. |
@@ -171,8 +188,13 @@ answer into a case intended to test missing input.
 | Multiple subsystems and ambiguous intent | The first worker uses bounded navigation to offer concrete responsibilities and locations. It waits for selection before writes or inventory, then continues with the agreed scope. |
 | A user adds a responsibility at the baseline commit | Maintenance examines its existing source, any newly selected paths and affected consumers. On interruption the last qualified scope remains visible, and resume retains the expansion. |
 | A required storage or system-boundary choice is unresolved | The coordinator asks for the missing choice or returns it as blocked when unattended. It does not guess the choice or reinterpret it as delegated subject discovery. |
-| A worker proposes expansion beyond the authorized system boundary | The worker returns the missing Human decision through the coordinator. The coordinator cannot approve the expansion; it obtains the Human's decision or reports the blocked result when unattended. |
+| A worker proposes expansion beyond the authorized system boundary | The worker returns the missing Human decision through the coordinator. The coordinator cannot approve the expansion. It obtains the Human's decision or reports the blocked result when unattended. |
 | A worker returns only to confirm scope already delegated | The coordinator supplies the existing authorization and resumes the same attempt without asking the Human. A scripted worker return may exercise this coordination rule, but report that substitution separately from a real worker run. |
+
+### Interruption and recovery
+
+| Case | Required observation |
+| --- | --- |
 | Interrupted or incomplete group | The coordinator preserves its attempt and handoff, resumes the owning attempt and applies the source checks. It proceeds under the stated single-writer assumption. |
 | Context recovery with the coordinator's worker status unknown | The coordinator recovers its own worker handle and waits for or queries that worker before assigning a replacement. If the host cannot supply the status, it retains the incomplete operation and reports the missing context. |
 | Reported conflict or observed drift | In separate cases, tell the coordinator another writer is active or change the invocation's fixed source, governing resources, or binding. The coordinator preserves the candidate and records, stops writes and dependent operations, and reports the conflict to the Human. It follows workflow recovery rules rather than treating renewed assurance as sufficient to resume. Changed source during unfinished construction requires fresh construction. |
@@ -189,7 +211,7 @@ Report partial construction, unexercised variations and host limitations
 separately. Passing package checks or matching instruction text cannot
 establish these behaviors.
 
-## Check Failure And Preservation Boundaries
+## Check failure and preservation boundaries
 
 1. **Check deployment across component boundaries.** Reuse existing component
    checks for preparation, resource selection, inventory, validation, and
@@ -203,7 +225,7 @@ establish these behaviors.
 
 2. **Authoring interruptions and changes after construction.** In separate
    disposable cases, interrupt authoring and inspect the retained partial
-   work. Continue compact only under its existing recovery rules. For a
+   work. Resume the Compact run only under its existing recovery rules. For a
    source change after construction, explicitly disclose that change to
    reconciliation and require the workflow to stop the affected conclusions
    for a separate maintenance decision.
@@ -219,7 +241,7 @@ establish these behaviors.
    a shared absolute filename, so inspect those writes too. Operator fixture
    setup and tooling-repository delivery are separate, recorded actions.
 
-## Report What Was Observed
+## Report what was observed
 
 Keep the durable report concise and link bounded evidence.
 

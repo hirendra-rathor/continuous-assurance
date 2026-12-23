@@ -1,72 +1,84 @@
-# Querying Corpus Lenses
+# Run predefined Design Graph queries
 
-`continuous_assurance.corpus_lenses` answers reviewed conversational questions
-through Graph Access. Design Explorer consumes the results and owns presentation;
-the same service is usable without an HTTP server or browser. First construct
-Graph Access with the [query guide](query-a-design-graph.md), choose a discovered
-`focus_identity`, and retain the same `tooling_root` used for that snapshot.
+A **lens** is a predefined question about a particular part of a system model.
+For example, “What tests target this?” follows explicit claims about the
+intended targets of tests. The answer identifies tests to inspect. It cannot
+establish that they ran, passed or checked the intended behavior.
+
+Design Explorer uses the same Python service. To ask a question without a
+browser or HTTP server, keep `graph`, `tooling_root` and a `focus_identity` from
+[querying the graph](query-a-design-graph.md). The focus can be a Perspective,
+Facet or Aspect in that snapshot.
+
+| Question | Lens ID | What to inspect |
+| --- | --- | --- |
+| What does this depend on? | `what-does-this-depend-on` | Outgoing structural dependencies |
+| What depends on this? | `what-depends-on-this` | Incoming structural dependencies |
+| How is this realized? | `how-is-this-realized` | Stated subsystem contributions to a required capability |
+| What tests target this? | `what-verifies-this` | Claims about intended test targets |
+| What could be affected if this changes? | `what-could-be-affected` | Incoming dependencies that merit review, without predicting a failure |
+
+## Discover and run a query
 
 ```python
-from continuous_assurance.corpus_lenses import LensService, LensQuery
+from dataclasses import replace
+from continuous_assurance.corpus_lenses import LensQuery, LensService
 
 lenses = LensService(graph, tooling_root=tooling_root)
-result = lenses.evaluate(LensQuery(
-    graph.snapshot_id, focus_identity, "what-verifies-this",
-))
-payload = result.to_payload()
+for item in lenses.catalog(focus_identity):
+    print(item.lens.id, item.state, item.scope_complete)
+
+request = LensQuery(graph.snapshot_id, focus_identity, "what-verifies-this")
+while True:
+    result = lenses.evaluate(request)
+    print(result.state, result.scope_complete, result.graph.records)
+    if result.next_cursor is None:
+        break
+    request = replace(request, cursor=result.next_cursor)
 ```
 
-The [policy](../../contracts/continuous-assurance/lenses.yaml) binds each question
-to registered predicates, a direction, and permitted connection categories.
-It contains no Perspective, Facet, Aspect, or semantic-kind inventory. The
-service discovers the focus's owned units and uses the captured predicate
-endpoint constraints to determine applicability. New corpus units therefore
-participate after a new snapshot is loaded without application configuration.
-A new predicate requires an explicit reviewed binding before it answers a
-conversational question. Predicate names and prose do not imply a binding.
+`catalog` probes the first page of each question, including reasons for omission.
+Use `scope_complete` to distinguish missing coverage from records still to page
+through. Keep the focus, snapshot, lens definition, aggregation and bounds fixed
+across pages. Use `result.to_payload()` for the exchange representation.
 
-`catalog(focus_identity)` evaluates the first page of each question. It returns
-omission reasons as well as matching questions. `matched` means the page has
-support; `empty` means an eligible, supported query exhausted its scope without
-matches. `unsupported` means no bound predicate is registered; `inapplicable`
-means the registered predicates cannot apply to the focus or its descendants.
-`incomplete` means no support was returned but the computation could not
-establish an exhaustive answer. Matching answers may also be incomplete.
-Unavailable explicit focuses retain Graph Access's `scope-unavailable` error.
-Missing support never establishes absence of a relationship in the system.
-`missing_predicates` reports absent bindings only for captured Semantic Areas
-and universal predicates. Areas outside the snapshot's selected contracts do
-not produce missing notices. An incomplete registry cannot establish absence
-and leaves this list empty while propagating incomplete coverage.
-`LensEvaluation.scope_complete` distinguishes exhausted query scope from
-unreturned record pages. Catalog consumers can use it to qualify a question
-without treating their one-record probe as missing graph coverage. Both
-`catalog(..., max_work=...)` and individual queries accept an explicit work bound.
+## Interpret the answer
 
-Results retain authored endpoints, context, conditions, evidence, source
-locations, and capture provenance. Incoming navigation does not invert a claim.
-`aggregate=True` delegates to Graph Access's Facet summaries. Derived records
-retain their supporting relationships; whole-Facet claims remain authored.
-References remain available through ordinary Graph Access connection queries
-and cannot satisfy a lens rule.
+| State | Meaning |
+| --- | --- |
+| `matched` | Support was found. Check whether the search covered the full scope. |
+| `empty` | The supported question exhausted its eligible scope without finding a match. |
+| `unsupported` | No predicate bound to the question is registered. |
+| `inapplicable` | Registered predicates cannot apply to the focus or its descendants. |
+| `incomplete` | The search found no support and could not establish an exhaustive result. |
 
-Each service captures policy and registry definitions once. Schema validation
-and duplicate-identity validation fail fast before policy use. A query's
-`max_work` applies to each constituent graph query; policy size is bounded by
-the schema. Registry capture inspects at most 50,000 records. Incomplete
-discovery propagates into the result instead of treating undiscovered kinds as
-absent. `limit` and `support_limit` bound result pages; a continuation binds the
-focus, snapshot, complete lens definition, aggregation, and bounds. Follow
-`next_cursor` with the unchanged `LensQuery`. No cursor or derived answer is
-published in the corpus.
+Missing support cannot establish absence in the system. Inspect authored
+endpoints, conditions, context, evidence, source locations and provenance.
+Incoming navigation preserves the direction of each claim. With `aggregate=True`,
+derived Facet summaries retain the supporting records. Whole-Facet claims
+remain authored. Ordinary content references are available through
+[connection queries](query-a-design-graph.md#follow-connections) and cannot
+satisfy a lens.
 
-If the policy cannot load, correct the reported policy or installation problem
-and create a new service. A changed policy requires new queries without old
-continuations. For an unavailable focus, inspect snapshot availability and choose
-an available identity or prepare a new snapshot after correcting the corpus.
-A rejected cursor requires the original query or a new query without that cursor.
+## Diagnose gaps
+
+- **Check applicability.** The [question policy](../../contracts/continuous-assurance/lenses.yaml)
+  binds predicates, direction and categories. Endpoint constraints and the
+  focus’s owned units determine applicability. New units participate in a new
+  snapshot. A new predicate needs an explicit reviewed binding.
+- **Check registry coverage.** `missing_predicates` covers universal predicates
+  and the Semantic Areas in the snapshot. Discovery inspects at most 50,000
+  registry records. An incomplete registry leaves the list empty and signals
+  incomplete coverage.
+- **Check the bounds.** `limit` bounds records and `support_limit` nested
+  supports. Set `max_work` on a catalog call or request to bound each underlying
+  graph query. A rejected cursor requires the original request or a fresh query.
+- **Reload the relevant inputs.** For `scope-unavailable`, check the selected
+  identity and snapshot. Correct the model and prepare a new snapshot if needed.
+  A service captures the policy and registry once. For a changed, invalid or
+  duplicate policy definition, correct the installation, create a new service
+  and discard old cursors.
 
 The [lens exchange](../../contracts/continuous-assurance/corpus-interfaces.md#corpus-lens-exchange)
-defines question meaning, applicability, and failure codes. The
-[component view](../../src/continuous_assurance/corpus_lenses/design.mmd) depicts the
-current Graph Access boundary under that exchange.
+defines errors and applicability. The [component diagram](../../src/continuous_assurance/corpus_lenses/design.mmd)
+shows how the service uses Graph Access. Queries leave the model unchanged.

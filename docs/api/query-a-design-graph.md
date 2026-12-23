@@ -1,299 +1,213 @@
-# Querying A Captured Corpus
+# Query a Design Graph with Python
 
-`continuous_assurance.graph_access` provides the shared in-process query service
-for Design Explorer and other consumers. Construct `GraphAccess` once for a retained
-`CorpusSnapshot`, then send `GraphQuery` requests. The service holds an indexed
-projection of the captured graph; each answer contains detached records that a
-consumer may render without gaining access to the mutable index.
+Suppose a service rejects requests when a queue fills. Find the decision
+that explains the limit, inspect the conditions and follow the evidence.
+This example uses one system model throughout. Substitute a phrase,
+Perspective or file path from the model under investigation.
 
-Prepare the [repository environment](../../DEVELOPMENT.md#prepare-the-environment)
-and a `SourceSelection` and `tooling_root` using the
-[compilation guide](read-and-compile-system-models.md). Replace the illustrative identities
-below with identities declared by that selected corpus. If `build.snapshot` is
-null, inspect the build report and resolve its unavailable prerequisites before
-constructing Graph Access.
+## Start with a snapshot
 
-```python
-from continuous_assurance.corpus_snapshots import build_corpus
-from continuous_assurance.graph_access import GraphAccess, GraphQuery, GraphSelection
+[Read a registered model or build a snapshot](read-and-compile-system-models.md)
+to obtain `graph` and `tooling_root`. Reuse the same `GraphAccess` instance
+throughout the investigation. It reads the retained snapshot, including
+captured files, even if the checkout changes. Prepare a new snapshot to
+query newer content.
 
-build = build_corpus(selection, tooling_root=tooling_root)
-if build.snapshot is not None:
-    graph = GraphAccess(build.snapshot, tooling_root=tooling_root)
-    answer = graph.query(GraphQuery(
-        snapshot_id=graph.snapshot_id,
-        operation="select",
-        selection=GraphSelection(
-            system="model:system",
-            area="area:architecture",
-            node_kind="facet",
-        ),
-    ))
-    payload = answer.to_payload()
-```
+- **Check the scope.** Retain `graph.describe()` with the results. It identifies
+  the snapshot, build, corpus revisions, tooling, Semantic Area releases and
+  Perspective availability. The snapshot ID, model commit and source revision
+  cited by an author have different meanings. Keep all three when citing evidence.
+- **Keep the report.** Answers carry the snapshot ID, scope and limits. The
+  build and validation reports retain complete input bindings and execution
+  evidence. Edits to returned records leave the retained graph unchanged.
+- **For an MCP client**, [open the workspace](../../apps/corpus-mcp/stdio-operations.md#select-and-inspect-a-model)
+  and use `status.snapshot_id` with `corpus_snapshot`. For compact records,
+  citations and Markdown tools, see the [MCP investigation example](../../apps/corpus-mcp/operations.md#runnable-investigation-example)
+  and [server exchange](../../contracts/continuous-assurance/corpus-mcp.md).
 
-The shared builder owns capture, compilation, validation, and qualification.
-`GraphAccess` accepts the immutable `CorpusSnapshot` from that build result,
-builds indices, and retains the snapshot. Import a serialized build through
-`CorpusBuildResult.from_payload` before constructing query access; that boundary
-checks its schemas, captured bytes, locations, and association with the report.
-`GraphAccess` loads the installed query schema at construction. Queries read only
-the retained data, including explanations and supporting file bytes. Editing a
-corpus file, committing a new revision, or mutating a previous answer cannot
-change that instance's answers.
+## Find a decision and inspect its evidence
 
-Read `graph.describe()` once for snapshot and build identities, captured corpus
-revisions, local tooling provenance, selected Semantic Area releases, and
-available or unavailable Perspectives. Retain that description during an
-investigation. Graph and lens answers carry the snapshot ID and answer-specific
-scope and limits; they do not carry the snapshot's captured file inventory.
-Build and validation reports retain the complete input bindings and execution
-evidence. A captured corpus commit is distinct from a Source Reference's declared
-evidence revision, which remains available through lookup. Snapshot IDs identify runtime captures; they do not replace source commit provenance.
-For stdio MCP, [open the workspace](../../apps/corpus-mcp/stdio-operations.md#select-and-inspect-a-model)
-and pass the returned `status.snapshot_id` to `corpus_snapshot` to retrieve the
-description and workspace qualification. Only the adapter with a preselected
-workspace accepts `corpus_snapshot()` without an ID. MCP projects query
-results into compact records under the
-[server exchange](../../contracts/continuous-assurance/corpus-mcp.md), without
-adding a captured file inventory.
-
-Discovery (`select` and `containment`) returns navigation records with identity,
-classification, ownership, labels, authored headings, and source locations.
-Listing Aspects does not retrieve their structured content. Use `lookup` for a
-complete selected node or claim, or `detail="full"` on a selection or containment
-query when a view needs several detailed nodes. Full retrieval retains the same
-record and work bounds and supports pagination; changing `detail` requires a
-new query without an old cursor. Registry queries also accept `detail`, as
-described below. Other operations reject it.
-
-## Finding Model Evidence For A Source File
-
-Use a modeled Repository identity and an exact repository-relative source path:
+The following examples share the same Python session. Use one helper to
+retrieve all available pages. Keep the request unchanged except for its cursor.
 
 ```python
 from dataclasses import replace
+from continuous_assurance.graph_access import GraphQuery, GraphSelection
+
+def pages(request):
+    while True:
+        page = graph.query(request)
+        if page.diagnostics:
+            print("Diagnostics", page.diagnostics)
+        yield page
+        if page.next_cursor is None:
+            if not page.complete:
+                print("Incomplete", page.limit_reasons, page.unavailable_perspectives)
+            break
+        request = replace(request, cursor=page.next_cursor)
+
+search = GraphQuery(
+    graph.snapshot_id, "search", text="bounded queue",
+    selection=GraphSelection(node_kind="aspect"), limit=20, excerpt_limit=160,
+)
+matches = [record for page in pages(search) for record in page.records]
+for match in matches:
+    print(match["identity"], match["label"], match["excerpt"])
+```
+
+An **Aspect** describes one part of a subject. Its **Facet** is the document
+that groups the subject’s Aspects. Review the excerpts before choosing a
+match. The example uses the first match. If there are none, check scope
+and [adjust the search](#refine-a-search) before proceeding.
+
+```python
+if not matches:
+    raise SystemExit("Choose a phrase from an available Perspective.")
+focus_identity = matches[0]["identity"]
+context = GraphQuery(
+    graph.snapshot_id, "context", identities=(focus_identity,),
+    include_provenance=True, max_response_bytes=65536,
+)
+for page in pages(context):
+    print(page.nodes[focus_identity])
+    print(page.records, page.predicates, page.evidence)
+```
+
+Read the selected content, the direction and conditions on each connection,
+and the Source References in `evidence`. Check cited source against the
+revision the claim names. To ask a question such as “What tests target this?”,
+use the same `focus_identity` with a [predefined query](predefined-graph-queries.md).
+
+## Choose the next operation
+
+| Goal | Operation and selection |
+| --- | --- |
+| Find available subjects | `select` with a `GraphSelection`, such as `GraphSelection(area="area:architecture", node_kind="facet")` |
+| List children | `containment` with a discovered parent identity |
+| Read a complete node or claim | `lookup` with the identity |
+| Read complete focused knowledge and its direct support | `context` with 1–20 Aspect IDs or 1–20 Relationship Claim IDs |
+| Trace a file to the claims that cite it | [`file-evidence`](#find-evidence-for-a-source-file) |
+| Read the original document or a section | [`markdown`](#read-authored-markdown) |
+| Inspect related subjects or summarize their connections | [`connections` or `summaries`](#follow-connections) |
+| Understand a declared term | [`registry`](#look-up-a-definition) |
+| Count occurrences or find gaps | [`report`](#measure-connections-and-gaps) |
+| Retrieve source locations, bytes or syntax facts | [`provenance`, `content` or `document`](#inspect-captured-files) |
+
+`select` and `containment` return identities, labels, classification, ownership,
+headings and locations. Request `detail="full"` for structured content across
+multiple nodes. Only these operations and `registry` accept `detail`. A concrete
+selection can supply the focus when `identity` is omitted.
+
+### Check completeness before drawing conclusions
+
+- **Inspect every page.** Keep `diagnostics`, `complete`, `truncated`,
+  `limit_reasons`, `unavailable_perspectives` and `next_cursor`. Diagnostics
+  can occur even on complete results. The last available page can be incomplete.
+  A missing match means little until the selected scope is exhausted.
+- **Separate page size from work.** `limit` caps returned records. Other
+  page limits cap supports, bytes or characters. A cursor continues the
+  original bounded computation. It cannot raise `max_work` or path depth.
+  Both `has_more` and `truncated` can be true. For a work cutoff, narrow the
+  selection or raise the bound and start without a cursor.
+- **Handle unavailable scope.** An explicit unavailable Perspective raises
+  `GraphAccessError` with code `scope-unavailable`. Broad queries can omit
+  unavailable Perspectives and report their IDs. Missing or ambiguous endpoints
+  affect completeness when relevant to the selection. Independently available
+  Perspectives can remain readable during partial compilation.
+- **Interpret a context page.** Aspect context includes both directions,
+  authored claims and typed references by default. Each page repeats the
+  selected nodes and necessary endpoints with definitions and evidence.
+  Facet endpoints include their Aspects. Claim selection returns only those
+  claims and rejects connection filters. Context stops at direct support.
+- **Handle large responses.** Context `limit` counts connections, with a
+  default of 50 and maximum of 200. Assembly counts toward `max_work` on
+  every page. For `response-too-large`, reduce the selected identities or
+  raise `max_response_bytes` and restart. Complete content and the supporting
+  records for at least one connection must fit with the JSON envelope.
+
+## Refine a search
+
+- **Choose the fields.** Search matches a literal substring after NFC
+  normalization, case folding and whitespace collapse. It checks title,
+  heading and prepared Markdown in order. Change precedence with
+  `search_fields=("heading", "title")`. Fields are searched separately.
+  Regular expressions and unrelated captured files are outside this search.
+- **Select a declared field.** Combine `search_fields=({"content_field": "failures"},)`
+  with an `aspect_kind` from the registry. Check `field_types` (`fields` in MCP)
+  for valid top-level names. Search includes the raw body and nested sections,
+  excluding its heading and sibling fields. Missing optional fields contribute
+  no text. Unknown names are rejected.
+- **Interpret the excerpt.** Use 1–512 code points with non-whitespace content
+  for `text`. `excerpt_limit` defaults to 400 and accepts 1–2,000 original code
+  points. The excerpt begins at the match and may cut it short. `excerpt_offset`
+  counts original code points within the field, including leading blank lines
+  after a named field’s heading. `excerpt_complete` covers the entire field.
+- **Compare counts.** Results use canonical identity order. A Facet and its
+  Aspects can each match. `total_records` counts nodes, `total_facets` counts
+  distinct Facets and `facet_id` identifies the Facet or owner. Other kinds
+  have no Facet ID. Incomplete scope or computation leaves both totals null.
+- **Reduce work.** A concrete identity or area narrows the candidate set.
+  Kind-only searches can scan every node. Rejected candidates and each
+  inspected chunk of up to 4,096 characters count toward `max_work`.
+  See [lexical discovery](../../contracts/continuous-assurance/corpus-interfaces.md#lexical-discovery).
+
+## Find evidence for a source file
+
+Use an exact, case-sensitive repository-relative path and the modeled source
+repository ID. The file itself can be absent from disk.
+
+```python
 from continuous_assurance.graph_access import EvidenceFileSelection
 
 request = GraphQuery(
-    graph.snapshot_id,
-    "file-evidence",
-    source_files=(EvidenceFileSelection("repo:queue-source", "src/worker.py"),),
+    graph.snapshot_id, "file-evidence",
+    source_files=(EvidenceFileSelection("repo:corpus", "src/worker.py"),),
     selection=GraphSelection(perspective="perspective:architecture"),
-    limit=50,
 )
-page = graph.query(request)
-while True:
+for page in pages(request):
     for match in page.records:
         print(match["consumer_id"], match["evidence_pointer"], match["source_reference"])
-    if page.next_cursor is None:
-        break
-    page = graph.query(replace(request, cursor=page.next_cursor))
 ```
 
-Each match preserves an authored Aspect grounding edge or a Relationship Claim
-and its evidence-list position. Use `lookup` or `context` on the returned
-consumer identity to read the modeled meaning before assessing impact. The
-response's `source_files` retains the requested files even when no matches exist.
-Paths preserve case and Unicode; ranges in the Source Reference remain evidence
-details and do not restrict file matching.
+- **Follow the consumer.** Use `lookup` or `context` with `consumer_id`.
+  Each match preserves a grounding edge or claim and its evidence position.
+  `source_files` retains the request even without matches. Paths preserve
+  Unicode. Source line ranges do not restrict file matching.
+- **Check the revision separately.** A full commit ID in `EvidenceFileSelection.revision`
+  is reported as `unverified`. It neither filters nor verifies candidates.
+  Omission gives `not-requested`.
+- **Inspect gaps.** Lookup handles explicit `local-files` references. Relevant
+  URI references can produce unsupported-evidence diagnostics. Exact bindings
+  precede unresolved locators. Diagnostics retain 20 examples and omitted
+  counts. Narrow the search for more detail. Even a complete empty answer
+  establishes only the absence of matching authored uses in the snapshot.
+  See the [file lookup contract](../../contracts/continuous-assurance/corpus-interfaces.md#file-evidence-lookup).
 
-Lookup supports explicit `local-files` Source References. URI references yield
-unsupported-evidence diagnostics when they could affect the answer. It uses only
-the retained snapshot, so source files need not exist on disk. Supplying an
-optional full commit ID in `EvidenceFileSelection.revision` records the intended
-source revision with status `unverified`; it does not filter candidates or prove
-that the model describes those bytes. Without a revision the status is
-`not-requested`.
-
-Retain all pages and inspect `complete`, `truncated`, unavailable Perspectives,
-and diagnostics. A final page can remain incomplete after a work cutoff or an
-unresolved evidence use. Even a complete empty result establishes only that the
-selected snapshot has no matching authored evidence use; it does not establish
-absence of semantic impact. Exact file bindings are inspected before unresolved
-locators. Lookup diagnostics retain 20 located examples and counts of omitted
-problems; narrow the selection when those counts are nonzero.
-The [file lookup contract](../../contracts/continuous-assurance/corpus-interfaces.md#file-evidence-lookup)
-defines request bounds, ordering, and diagnostic meanings.
-
-## Discovering Knowledge By Text
-
-Use `search` when a scenario phrase is known but its corpus identity is not:
+## Read authored Markdown
 
 ```python
-request = GraphQuery(
-    graph.snapshot_id,
-    "search",
-    text="queued batch",
-    selection=GraphSelection(node_kind="aspect"),
-    limit=20,
-    excerpt_limit=160,
-)
-page = graph.query(request)
+request = GraphQuery(graph.snapshot_id, "markdown", identity=focus_identity)
+authored_markdown = "".join(page.records[0]["text"] for page in pages(request))
+print(authored_markdown)
 ```
 
-Search returns one `match` per node in canonical identity order. Each record
-identifies its node, readable label, selected available Perspectives, source
-location, matched field, and original excerpt. Follow its identity with lookup,
-graph navigation, or Facet/Aspect Markdown reading. A Facet and its Aspects may
-each match because they are independently addressable. `total_records` counts
-these matching nodes; `total_facets` counts their distinct Facets. A match's
-`facet_id` is its own Facet identity, its owning Facet for an Aspect, or null for
-other kinds. Those other kinds do not contribute to the Facet count. Totals
-describe all pages of the bounded search and are both null while computation or
-scope remains incomplete, including on the last page.
+A Facet returns the entire captured file. An Aspect returns its level-two
+heading, nested sections and local evidence up to the next level-two heading
+or end of file. Neighboring Aspects and a following Relationships section
+remain separate. Links, spacing, line endings, code blocks and Mermaid are
+preserved.
 
-The Corpus MCP Server accepts the same search through MCP `graph_query`.
-MCP preserves the match and completion fields and adds a repository/path
-`citation` from the core location, omitting its parser span. Its
-`nodes` dictionary is empty because matches carry their own identities and labels.
+Use `location` for citations and `offset` and `total_characters` for position.
+`markdown_limit` defaults to 200,000 Unicode code points and accepts 1–1,000,000.
+A block or CRLF pair can cross pages. Join the text without separators.
+MCP clients can call `read_facet` or `read_aspect` for the same text.
 
-Matching uses NFC, case folding, and whitespace collapse before literal
-substring comparison. The default order is title, heading, then prepared Markdown.
-Set `search_fields=("heading", "title")` to change the inspected fields and their
-precedence. The response echoes the effective list. For a declared field, use
-`search_fields=({"content_field": "failures"},)` together with an
-`aspect_kind` selection obtained from the registry. The core registry's
-`field_types` inventory (`fields` in MCP) supplies valid top-level names. Search
-includes that field's raw body and nested sections, excluding its heading and sibling fields. An absent optional
-field contributes no text; an undeclared name is rejected. Search does not join
-fields, interpret regex, or search unrelated captured files.
-The [shared exchange](../../contracts/continuous-assurance/corpus-interfaces.md#lexical-discovery)
-defines normalization, original-text mapping, and failure behavior.
+## Follow connections
 
-`text` accepts 1–512 code points with non-whitespace content. `excerpt_limit`
-defaults to 400 and accepts 1–2,000 original code points. An excerpt begins at
-the match; a short limit may show only part of the phrase. It contains no
-inserted ellipsis or paraphrase. `excerpt_offset` counts original Unicode code
-points within the searched field. For named content fields, the body begins
-after the heading's line ending and retains leading blank lines.
-`excerpt_complete` is true only for the entire matched field, so read the owning
-knowledge before interpreting qualifications.
-
-`max_work` charges each candidate, including filtered candidates, and every
-inspected chunk of at most 4,096 original code points. Concrete Aspect, Facet,
-Perspective, system, area, or repository selectors use indexed membership to
-narrow the candidate inventory; kind-only and unrestricted queries scan all
-nodes. Remaining filters still charge rejected candidates. `limit` bounds page size.
-Continue with the unchanged request and returned cursor; pages expose the same
-bounded computation, including after cache eviction. `truncated` with
-`max-work` means the computation stopped. Narrow the selection or increase the
-supported work bound and start without a cursor to inspect more text. Empty
-results retain availability and computation limits and do not establish that
-the corpus contains no relevant knowledge.
-
-## Reading Authored Markdown
-
-Use the `markdown` operation with a discovered Facet or Aspect identity. A Facet
-returns its complete captured file; an Aspect returns its H2 and all nested
-content up to the next document-level H2 or EOF. Its local evidence is included;
-a following Relationships section and neighboring Aspects remain separate.
-Links, whitespace, line endings, code blocks, and Mermaid source are unchanged.
-Preparation retains these extents separately from declaration locations, so
-queries do not parse Markdown or read the checkout.
+To inspect references and claims pointing to a queue subsystem, substitute
+the actual subsystem identity and Perspective IDs.
 
 ```python
-from dataclasses import replace
-
-request = GraphQuery(
-    graph.snapshot_id,
-    "markdown",
-    identity="perspective:architecture:decision/queue-capacity:choice",
-)
-chunks = []
-while True:
-    page = graph.query(request)
-    chunks.append(page.records[0]["text"])
-    if page.next_cursor is None:
-        break
-    request = replace(request, cursor=page.next_cursor)
-authored_markdown = "".join(chunks)
-```
-
-The default `markdown_limit` of 200,000 Unicode code points fits ordinary corpus
-documents, including Facets larger than the 65,536-byte `content` default.
-The shared query accepts limits from 1 to 1,000,000. Every page is valid Unicode,
-though a Markdown block or CRLF pair can cross pages. Concatenate only `text`
-without adding separators. `offset` and `total_characters` locate each chunk
-within the selected extent; `location` identifies that extent for citation.
-An incomplete page has `complete: false` and `next_cursor`. Keep the identity,
-snapshot, operation, selection, and bounds unchanged when continuing.
-
-The Corpus MCP Server exposes this query through the generic MCP `graph_query`.
-For readable MCP output, use `read_facet(snapshot_id, facet_id, cursor?)` or
-`read_aspect(snapshot_id, aspect_id, cursor?)`. They check the expected identity
-kind and return unchanged authored Markdown in `content[0].text`.
-`content[1].text` contains labeled snapshot, identity, and continuation metadata;
-`structuredContent` includes the same Markdown in `text` alongside those metadata fields.
-The tools use the shared default page size. They add no graph relationships and
-do not expand links. Direct Graph Access retains captured-byte `content`
-reads and syntax-fact `document` reads. MCP accepts `content` with semantic focus
-and rejects `document` and file-path selection.
-
-## Reading Connections And Explanations
-
-`registry` returns captured definitions, including predicates without instances.
-Use `registry_category="predicate"` for their authored meanings and directed
-endpoint constraints. Add `registry_id` to retrieve one known definition, or
-`selection=GraphSelection(area="area:architecture")` to discover definitions
-owned by that captured area. The area filter excludes universal definitions;
-registry queries accept no other selection axis or corpus `identity`.
-Discovery uses the common record and work bounds. Registry records preserve
-the compiler's `registryRecord` exchange and do not establish corpus availability.
-
-For more context, request `detail="full"` with both `registry_category` and
-`registry_id`. Read `records[0]["context"]["text"]` and follow `next_cursor`
-without changing the request. The context contains the retained defining section
-or declaration, with Unicode offsets and the same `markdown_limit` as Markdown
-reads. An unknown ID, incompatible category or area, and missing retained context
-produce distinct errors; none returns an invented explanation or reads live
-files. Conversational policy belongs in the separate
-[corpus lens service](predefined-graph-queries.md).
-
-Select a concrete identity for lookup, containment, connections, connection-based
-reports, paths, content, or provenance. A concrete selection can supply the focus
-when `identity` is omitted. Connections from a Perspective or Facet include
-connections incident on its owned descendants; path traversal starts at the
-selected node itself.
-
-Use `context` when an investigation needs complete focused knowledge and its
-direct support together. Select 1–20 discovered Aspects, or 1–20 Relationship
-Claims, through `identities`:
-
-```python
-request = GraphQuery(
-    graph.snapshot_id,
-    "context",
-    identities=("perspective:architecture:decision/queue-capacity:choice",),
-    include_provenance=True,
-    max_response_bytes=65536,
-)
-page = graph.query(request)
-```
-
-Aspect context defaults to both directions and authored claims plus typed content
-references. Its `nodes` dictionary includes complete selected and endpoint
-content; `predicates` and `evidence` contain the distinct supporting definitions
-and full Source References. Selecting claims returns only those claims and
-rejects connection filters. An actual Facet endpoint includes its owned Aspects.
-Context does not follow further relationships from endpoints or slice authored
-fields. Use `read_aspect` or `read_facet` in MCP for unchanged captured Markdown.
-
-Follow the ordinary cursor loop below, preserving all request options. Each
-context page repeats any selected content and support needed to interpret it.
-`limit` counts connections, `max_work` also charges support assembly, and
-`max_response_bytes` bounds serialized JSON including its envelope. A
-`response-too-large` rejection means the complete selected content or one
-connection with its support cannot fit; narrow the IDs or raise the bound and
-restart. Work or availability gaps remain visible in the completion metadata.
-Each page replays the bounded context computation. When consuming the complete
-result, keep `limit=50` or increase it up to 200 to reduce repeated assembly and
-shared content; a smaller limit reduces returned connections without reducing
-that computation. The byte bound still applies to each page.
-
-```python
-from dataclasses import replace
-
 request = GraphQuery(
     graph.snapshot_id,
     "connections",
@@ -304,86 +218,58 @@ request = GraphQuery(
     categories=("relationship-claim", "content-reference"),
     limit=20,
 )
-page = graph.query(request)
-while page.next_cursor is not None:
-    # Retain earlier records when accumulating a view across pages.
-    request = replace(request, cursor=page.next_cursor)
-    page = graph.query(request)
+for page in pages(request):
+    print(page.connection_scope, page.records)
 ```
 
-This request selects incoming connections whose stored source and target both
-belong to the Architecture Perspective. Use different Perspective IDs to select
-cross-Perspective connections, or omit either selector to leave that endpoint
-unrestricted. These filters apply to `connections` and to `report` with
-`report_kind="connections"` or `report_kind="unconnected-facets"`. They combine
-with the focus, category, and predicate filters before measurement or pagination.
-A nonempty predicate filter excludes content references because they have no
-predicate.
-Incoming traversal does not swap the selectors. To inspect the reverse authored
-pair, swap their values and choose the corresponding focus.
+- **Keep the authored direction.** Incoming traversal leaves source and
+  target selectors in their stored order. Swap the selectors and adjust the
+  focus for the opposite pair. Omit either selector to leave that endpoint
+  unrestricted. The same filters apply to connection and unconnected-Facet
+  reports before measurement and pagination.
+- **Read the category.** A `relationship-claim` carries identity, predicate,
+  conditions, optional context, evidence and location. A `content-reference`
+  carries a pointer, location and excerpt. Filtering by predicate excludes
+  content references. Structural connections retain their predicate and origin.
+- **Name endpoints.** The page’s `nodes` dictionary includes endpoint labels,
+  classification, locations and owning Facets. Follow an Aspect’s `owner`
+  for the Facet label. A missing label falls back to the canonical ID.
+  Paths, dependencies, claim lookup and summary supports use the same dictionary.
+- **Check the focus.** Perspective and Facet connections include descendants.
+  Path traversal starts at the selected node. Reachability and path order
+  cannot establish execution order. For `dependencies` include `structural` in
+  `categories` and omit `predicates` or include `depends-on`.
+- **Accumulate summaries.** `summaries` groups Aspect connections by owning
+  Facets. Records marked `derived` retain `supports`. Authored whole-Facet claims
+  remain `relationship-claim`. Combine support chunks for the same Facet pair,
+  category and predicate using `support_offset` and `total_supports`.
+  `support_limit` caps nested supports across a page (default 200, maximum
+  2,000). Check completeness before treating counts as exhaustive.
 
-For a `connections` query, read `page.connection_scope` for the resolved focus and
-effective filters, even when no records match. An empty page establishes no
-matching connections only when `complete` is true. An unavailable selected Perspective is an error;
-uncertain membership or a work limit leaves an incomplete result with an unknown
-total. Continue with unchanged selectors and the returned cursor. Pagination
-does not extend the original work budget, including work spent on rejected
-candidates.
+## Look up a definition
 
-Every connection retains its stored source and target. Incoming traversal never
-creates an inverse claim. A `relationship-claim` includes the authored identity,
-predicate, conditions, optional context, evidence, and location. A
-`content-reference` includes its content pointer, location, and captured source
-excerpt as `context`; it has no invented predicate or claim identity. Structural
-connections retain their compiler-defined predicate and origin.
+Use `registry_category="predicate"` with `registry` to inspect meanings and
+endpoint constraints even without instances. Add `registry_id` for one
+definition. The only selection axis is `area`, which excludes universal
+definitions. Omit the corpus `identity`. A registered definition alone
+establishes no available content.
 
-The result's `nodes` dictionary supplies compact metadata for every returned
-endpoint and the owning Facets of Aspect endpoints. Use `nodes[identity].label`
-for an endpoint name, and an Aspect's `owner` to find its Facet's label. Entries
-retain classification and source locations; labels fall back to the canonical
-ID when no heading or string title exists. Paths, dependency edges, claim
-lookup, and rollup supports use the same dictionary. Only the current page's
-endpoints and necessary owners are resolved from the retained index. Discovery,
-node lookup, registry, content, provenance, and report results carry `nodes: {}`
-without performing that resolution. Graph reachability and the order of a
-returned path do not establish temporal execution order.
-For `dependencies`, include `structural` in `categories` and leave `predicates`
-empty or include `depends-on`. Incompatible filters raise `invalid-query`.
+For the defining section, supply both category and ID with `detail="full"`.
+Read `page.records[0]["context"]["text"]` across pages using the Markdown
+limits. Check for distinct errors for an unknown ID, mismatched category
+or area, and unavailable retained context.
 
-`summaries` groups Aspect connections by their containing Facets and retains the
-underlying records in `supports`. Those records use `category: derived`.
-Authored whole-Facet claims remain `relationship-claim` records. Summary counts
-describe the returned bounded support set; check completeness before treating a
-count as exhaustive.
-`support_limit` caps nested supports across a page (default 200, maximum 2,000).
-A large summary continues through `next_cursor`; its `support_offset` and
-`total_supports` identify the chunk within the bounded group. Accumulate
-supports for the same Facet pair, connection category, and predicate. The
-top-level `limit` still caps the number of records on the page.
+## Measure connections and gaps
 
-`content` with a node or claim identity returns the bytes of its captured source
-span. With `source=FileSelection(...)`, it returns a captured file and requires
-an available Perspective selection. A semantic file must belong to that
-Perspective's validation closure, even if it was also selected as supporting
-content. Files captured solely as `supporting` may be opened in any available
-Perspective; they do not establish semantic scope. Identity-based content reads
-also cover Semantic Area manifests directly from their retained bytes.
-Content records use base64, byte offsets, and a total byte count, so binary files
-and UTF-8 characters split across pages survive concatenation. `provenance`
-returns the identity's location and evidence references without opening content.
-
-## Reporting Inventories And Missing Connections
-
-Use `operation="report"` with a required `report_kind` to measure retained graph
-facts before retrieving their supporting records:
+Use `operation="report"` with a required `report_kind`.
 
 | `report_kind` | Request and result |
 | --- | --- |
 | `kinds` | Supply ordinary node `selection`, without `identity`, to count populated node, Facet, and Aspect kinds. Use `registry` to discover definitions without instances. |
 | `connections` | Supply the same focus and filters as a connection query. Counts distinguish occurrences, directed Aspect pairs, and directed owning-Facet pairs, with exclusions for endpoints that cannot participate in each pair measure. |
-| `unconnected-facets` | Focus on a Perspective or Facet to find Facets with zero matches across the combined connection filters. Several categories form one union; query them separately to measure absence in each category. |
+| `unconnected-facets` | Focus on a Perspective or Facet to find Facets with zero matches across the combined connection filters. Several categories form one union. Query them separately to measure absence in each category. |
 
-For example, count connections within the Architecture Perspective:
+Count connections within the Architecture Perspective using both categories.
 
 ```python
 request = GraphQuery(
@@ -396,81 +282,43 @@ request = GraphQuery(
     direction="outgoing",
     categories=("relationship-claim", "content-reference"),
 )
-page = graph.query(request)
+for page in pages(request):
+    print(page.report_scope, page.denominators, page.measurement_complete, page.records)
 ```
 
-Retain `page.report_scope`, `page.selection`, and `page.denominators` with the
-rows. Repeated pointers or claims can increase occurrences without adding a
-distinct pair. Kind families can overlap; adding their counts does not yield a
-total population. The [report contract](../../contracts/continuous-assurance/corpus-interfaces.md#inventory-and-connection-reports)
-defines the counting units and denominators.
+- **Keep the denominator.** Save `page.selection` and `page.report_scope`
+  with each result. Repeated claims can increase occurrences without adding
+  pairs. Kind families can overlap. See the [report contract](../../contracts/continuous-assurance/corpus-interfaces.md#inventory-and-connection-reports).
+- **Check measurement separately.** `measurement_complete` can be true while
+  records remain on later pages. An incomplete measurement returns lower
+  bounds, null denominators and `total_records`, and suppresses all absence
+  rows. Narrow the scope or increase `max_work` and start a new query.
+- **Check the underlying records.** Use `connections` with the same filters,
+  dropping the report kind and cursor. Use `select` for kind counts and
+  `markdown` for a reported `facet_id`. Measured absence alone cannot establish
+  that a connection should exist.
 
-Follow the earlier cursor loop to collect every page, preserving the mode and
-filters. `page.measurement_complete` describes the measurement across all pages,
-so it can be true while `page.complete` is false and another page remains.
-If measurement is incomplete, count rows are lower bounds, denominators and
-`total_records` are null, and no absence rows are returned. Completeness applies
-to the whole report: a relevant scope or identity gap suppresses every absence
-row, including Facets whose own connections were fully inspected. Narrow the
-focus or endpoint filters to isolate the population of interest; for a work
-cutoff, narrow the query or increase `max_work` and restart without a cursor.
+## Inspect captured files
 
-Retrieve supports with `connections` under the same filters, removing
-`report_kind` and any report cursor. For instances behind kind counts, use
-`select` with the same selection. Follow an absent `facet_id` through `markdown`
-or MCP `read_facet` to inspect authored applicability, exclusions, or outstanding
-work. Counts and measured absence do not decide whether a relationship should
-exist or assign a disposition from prose.
+- **Locations and evidence.** `provenance` returns a location and evidence
+  references without reading content. Uncited Source References remain
+  accessible through their declared Perspectives.
+- **Bytes.** `content` returns the source span of a node or claim, including
+  retained Semantic Area manifests. For a captured file use `source=FileSelection(...)`
+  with an available Perspective. A semantic file must belong to its validation
+  closure. A file captured only as supporting material is readable in any
+  available Perspective. Decode each base64 chunk and join bytes before
+  interpreting UTF-8. The default page holds 65,536 bytes.
+- **Syntax.** `document` returns Markdown heading, link and code facts in authored
+  order with IDs, heading ancestry and spans. It accepts a node or captured
+  file with the same availability checks. `content-unavailable` can indicate
+  missing normalized Markdown for a readable binary file.
+- **Links.** Explicit `corpus:` links carry `target_identity` for unambiguous
+  available targets. Root-relative addresses use the declaring system context.
+  Ordinary relative links retain their authored targets. Neither creates
+  a typed reference or claim.
 
-## Handling Availability And Bounds
-
-Use `document` with a node identity or a captured file selection to retrieve
-heading, link, and code facts for its Markdown file. Each `document-fact` record
-retains the normalized fact's ID, heading ancestry, and source span. This gives
-readers an outline and ordinary navigation targets without another semantic
-parser. Facts remain in authored order across pages; `limit` bounds returned
-facts and `max_work` bounds inspected syntax facts. Read the matching text through
-`content`. Missing normalized Markdown returns `content-unavailable`, including
-binary files whose bytes remain readable. File selections obey the same
-Perspective availability and capture-role checks as content reads.
-
-An explicit `corpus:` link also carries `target_identity` when its canonical
-destination is available and unambiguous. Root-relative addresses resolve within
-the declaring system context. Ordinary relative links retain only their authored
-target; neither resolution creates a Content Reference or Relationship Claim.
-
-`GraphAccessError.code` distinguishes rejected queries from successful empty
-answers. A request naming an unavailable Perspective fails with
-`scope-unavailable`. An unrestricted selection or reverse-impact traversal may
-reach unavailable Perspectives; it omits their records and reports their IDs
-and diagnostics. Independently validated scopes remain queryable when the
-whole compilation is partial. Snapshot consistency validation does not certify
-publication or rerun semantic policies.
-Uncited Source References remain accessible through Perspectives declared in
-their captured context. Missing or ambiguous endpoints and nodes with no
-derivable scope produce explanatory diagnostics and make a result incomplete
-when they can participate in the requested selection. An unowned repository
-does not affect an Aspect selection or a selection of one known Perspective;
-it remains disclosed by broad repository or unrestricted selections.
-Omitted Perspective availability evidence never grants browsing access.
-
-Check `complete`, `truncated`, `limit_reasons`, `unavailable_perspectives`, and
-`next_cursor` together. Pagination limits emitted records, nested supports,
-content bytes, or Markdown code points;
-traversal limits bound inspected candidates and path depth. A final page is
-complete only when the bounded search exhausted its candidates and encountered
-no unavailable scopes. Accumulating earlier pages remains the caller's job.
-`has_more` and `truncated` can both be true; consuming the last available page
-of that computation still leaves `complete: false` and `total_records: null`.
-Retain diagnostics even on complete results: available Perspectives can carry
-validation findings that do not make the query incomplete.
-Completed graph computations are reused within a bounded instance cache.
-Eviction can require recomputation, but a continuation still addresses the
-same result with the same work bound. Content pages read retained byte ranges.
-To explore beyond a traversal limit, narrow the query or raise a bound within
-the contract's ceilings, then start a new query.
-
-The [exchange contract](../../contracts/continuous-assurance/corpus-interfaces.md#graph-query-exchange)
-defines operation semantics, limits, ordering, and error codes. The
-[design index](../../src/continuous_assurance/graph_access/design/index.md) connects
-the implementation and verification views.
+The [graph exchange](../../contracts/continuous-assurance/corpus-interfaces.md#graph-query-exchange)
+defines operation semantics, limits, ordering and errors. See the
+[component design](../../src/continuous_assurance/graph_access/design/index.md)
+for the implementation behind the API.
