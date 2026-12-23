@@ -17,8 +17,7 @@ To build a system model or explore a Design Graph, start with the [toolkit docum
    - [4.3. Install the standalone plugin from the command line](#using-the-command-line)
    - [4.4. Install the standalone skills with a coding assistant](#using-your-coding-assistant)
 5. **[Using the skills](#using-the-skills)**
-6. **[Try the skills on different codebases](#try-the-skills-on-different-codebases)**
-7. **[Understand the design method](#understand-the-design-method)**
+6. **[Understand the design method](#understand-the-design-method)**
 
 [Privacy and support](#privacy-and-support) · [License](#license)
 
@@ -195,9 +194,7 @@ If several skills share a short name, use the plugin prefix to tell them apart. 
 | Design Graph | `/design-graph` | `$design-graph` | Build a design graph for this repository. If one already exists, update it to the current commit. |
 | Trace Modeling | `/trace-modeling` | `$trace-modeling` | Show me the steps you took to understand the system’s design when you built the graph. |
 
-<a name="try-the-skills-on-different-codebases"></a>
-
-## 6. Try the skills on different codebases
+### Try the skills on different codebases
 
 Once you’ve [installed the toolkit or standalone skills](#install-and-update-the-skills), you can try them on any of these projects.
 
@@ -209,7 +206,7 @@ Once you’ve [installed the toolkit or standalone skills](#install-and-update-t
 
 <a name="understand-the-design-method"></a>
 
-## 7. Understand the design method
+## 6. Understand the design method
 
 Design Graph, Design Proposal, and Explore Design use the same six perspectives. They give developers, architects, and reviewers a shared vocabulary for following a user’s requirement through the system to a test that checks it. To better understand the design methodology, read [Enforcing Design Methodology with Coding Assistants](https://hirendra-rathor.github.io/articles/enforcing-design-methodology-with-coding-assistants/).
 
