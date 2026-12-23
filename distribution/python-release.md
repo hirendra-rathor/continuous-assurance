@@ -6,10 +6,10 @@ Python version, for example `0.3.0rc1` for `0.3.0-rc.1`. Before the first upload
 or after changing the workflow filename, check the
 [publisher registrations and environments](#configure-publishing-and-production-approval).
 
-Check the [package description](python-package-description.md) before building.
-PyPI and TestPyPI display this Markdown from the distribution metadata. Keep
-links absolute so they work on both indexes. The [documentation index](../docs/README.md)
-provides the full set of tasks.
+PyPI and TestPyPI display the [package description](python-package-description.md)
+embedded in the distribution. Before building, check that it introduces
+the toolkit and links to the [documentation index](../docs/README.md).
+Use absolute links so they resolve on both package indexes.
 
 ## Run a release
 

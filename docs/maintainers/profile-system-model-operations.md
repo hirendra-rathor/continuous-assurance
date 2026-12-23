@@ -1,23 +1,27 @@
 # Profile system model operations
 
-Use the timing driver to locate a slow step in capture, compilation,
-validation or graph preparation for a source clone’s registered system model.
-It reads current files and runs production authoring policies without changing
-model files or validation records. Design Explorer and MCP normally read
-recorded qualification, so these timings include work those readers skip.
+The timing driver measures how long it takes to read, compile and validate a
+registered system model and prepare its Design Graph. It reads the current
+files and runs the production authoring policies without changing the model
+or its validation records.
+
+Design Explorer and the MCP server normally reuse recorded validation.
+The driver includes work those readers can skip, so its total time measures
+more than the cost of opening an existing graph.
 
 ## Measure a batch
 
-1. **Match the installation.** Use a [prepared development checkout](../../DEVELOPMENT.md#prepare-the-environment)
-   on macOS or Linux. The installed package supplies executable code and
-   `--tooling-root` supplies schemas and resources. Check the package path,
-   software and OPA versions in the environment record. Use `--modeler-root`
-   for a different installation of the declared package. A missing or
-   mismatched package stops the run.
-2. **Stabilize the inputs.** Keep the model, binding and resources unchanged.
-   No publication, catalog or recorded qualification is needed. Run the driver
-   in its own process without another alarm handler. Keep evidence outside
-   repositories in private scratch storage.
+1. **Identify the code and resources.** Run the driver in a [prepared
+   development checkout](../../DEVELOPMENT.md#prepare-the-environment) on
+   macOS or Linux. The installed package supplies the code. The directory
+   specified by `--tooling-root` supplies schemas and resources. Use
+   `--modeler-root` for another installation of the declared modeler.
+   A missing or mismatched package stops the run.
+2. **Start the driver.** Keep the model, source binding and resources
+   unchanged. The model needs no publication, catalog or recorded
+   qualification. The driver uses an alarm for deadlines, so run it in
+   its own process without another alarm handler. Choose private output
+   storage outside any repository.
 
    ```sh
    uv run --locked python -m tools.corpus_timing \
@@ -26,9 +30,11 @@ recorded qualification, so these timings include work those readers skip.
      --opa /path/to/opa --output /tmp/corpus-timing.jsonl
    ```
 
-3. **Enter a batch on standard input.** This example allows 20 seconds per
-   stage and 120 seconds overall. The batch stops at the first error or deadline.
-   A stage never starts missing prerequisites automatically.
+3. **Submit a batch.** First confirm the package path, software version
+   and OPA version in the environment record. Enter the stages on standard
+   input in dependency order. The driver does not run missing prerequisites
+   automatically. This batch allows 20 seconds per stage and 120 seconds
+   overall. The first error or deadline ends the batch.
 
    ```text
    batch 20 120 workspace capture parse policies prepare compile
@@ -36,9 +42,10 @@ recorded qualification, so these timings include work those readers skip.
 
 ## Interpret measurements
 
-- **Read the summary first.** The driver flushes JSONL records at each start,
-  finish, error and result summary. A completed stage can have blocked checks
-  or diagnostics. Inspect them before interpreting a result as a pass.
+The driver writes a JSONL record at each start, finish, error and result
+summary, flushing each record immediately. Begin with the summary. A stage
+can finish with blocked checks or diagnostics, so completion alone does
+not establish a pass.
 - **Compare elapsed time.** `seconds` measures wall time. A stage includes its
   policy bundles, each of which includes its OPA process. Use `parent` to
   avoid adding nested times. Process time includes startup, input transfer,
@@ -54,9 +61,10 @@ recorded qualification, so these timings include work those readers skip.
 
 ## Investigate a slow stage
 
-Each replacement, even a failed or interrupted one, invalidates dependent
-results. Unrelated prerequisites remain available. For example, `run prepare 35`
-retries preparation without repeating capture and parsing.
+Rerunning a stage invalidates its dependent results, even if the new run
+fails or stops early. Earlier prerequisites remain available. For example,
+`run prepare 35` retries preparation with a 35-second deadline while reusing
+the captured files and parsed content.
 
 - **Profile Python.** Enter `profile prepare 10 /tmp/prepare.pstats`. The profile
   and text table survive timeout. Use them to locate expensive work. Keep
@@ -88,7 +96,10 @@ run access 20
 quit
 ```
 
-`graph` measures Python checks and all eligible graph policies within its
-deadline. `availability` covers extra evaluations after a global failure.
-`snapshot` reuses the upstream evidence for production qualification.
-`access` builds Graph Access and binds workspace metadata.
+The `graph` stage measures the Python checks and all eligible graph policies
+within its deadline. If a global check fails, `availability` measures the
+extra evaluations needed to determine which Perspectives remain usable.
+
+The `snapshot` stage reuses the preceding evidence for production
+qualification. Finally, `access` builds Graph Access and associates the
+workspace metadata with it.

@@ -1,80 +1,100 @@
-# Read Modeling Guidance
+# Read modeling guidance
 
-Use the absolute `CA_PYTHON` interpreter selected by the modeling skill or
-[operator setup](../../docs/user/build-and-maintain-a-design-graph.md). The commands do not depend on
-the caller's working directory.
+The compact modeler defines the instructions for each stage of system
+modeling. The `ca modeler construction guidance` command lists the resources
+that apply to a stage and retrieves their text from the selected installation.
+The workflow determines whether an operation may start or resume.
 
-Guidance requires the compact package, which uses `bounded-survey`. Detailed
-investigation modes are unavailable. Resources from a selected package cannot fall
-back to another installation.
-
-Before dispatch, configure the harness's output and history retention limits to
-accommodate reader responses. Return one bounded result per enclosing response, with
-enough capacity for the command and wrapper output. Bytes and tokens are different
-units. If transport truncates a result, retrieve the unavailable content with a
-smaller page size. A page boundary does not narrow the reading obligation.
-
-This procedure does not authorize an invocation or resumption excluded by the
-workflow.
+Set `CA_PYTHON` to the absolute path of the interpreter selected by the
+modeling skill or [operator setup](../../docs/user/build-and-maintain-a-design-graph.md).
+The commands work from any directory. This release supports the compact
+modeler’s `bounded-survey` method. Detailed investigation modes are unavailable.
+If the selected package lacks a resource, resolve the problem in that
+installation. Do not substitute resources from another installation.
 
 ## Select the phase and its inputs
 
-Use the selected package's
-`workflows/system-model-construction/guidance-bundles.yaml` to choose the phase and
-its conditional routes. The package and group selectors cannot be combined with
-`--input`.
+The [phase manifest](../../modelers/compact/workflows/system-model-construction/guidance-bundles.yaml)
+in the selected modeler package defines the stages and the conditions for
+additional reading. The workflow determines which of the following inputs
+to use. Supply either `--modeler-root` and `--group` together or `--input` alone.
 
-1. **Select a Compact group.** Supply the selected package root and group
-   directly. This works before preparation and throughout construction.
-   Use the ready result’s `modeler_root` once available. Change the stage
-   from `preparation` to `discovery` or `authoring` as the workflow advances.
+### Construction
 
-   ```sh
-   "$CA_PYTHON" -I -m continuous_assurance modeler construction guidance --modeler-root /absolute/package \
-     --group state-and-subsystem --stage preparation --list --max-bytes 128000
-   ```
+The compact modeler organizes construction into
+[Perspective groups](../../modelers/compact/workflows/system-model-construction/main.md#perspective-groups).
+Each group covers one or more related views of the system. Select the group
+assigned to the current operation.
 
-2. **Use a compatible input when available.** For construction, an existing
-   `--input /absolute/input.yaml` can supply `modeler_root` and
-   `perspective_group`. The Compact invocation checklist alone lacks these
-   selectors. The file can live outside the future model directory. For
-   reconciliation, a compatible input without a group needs an existing
-   `corpus.root`. Its selected Perspective IDs determine the areas from the
-   context. Omitting the IDs selects all declared Perspectives. The workflow
-   still checks constructed scope and source basis before model work.
+Before workspace preparation, use the root of the selected package. The
+following command lists the preparation instructions for the State and
+Subsystem group.
 
-3. **Select each group for final review.** Follow the
-   [Compact review workflow](../../modelers/compact/workflows/system-model-review/main.md#required-reading-and-input).
-   Use the approved package root and each selected group from the candidate
-   context. Never use retained input packets to select review resources.
+```sh
+"$CA_PYTHON" -I -m continuous_assurance modeler construction guidance --modeler-root /absolute/package \
+  --group state-and-subsystem --stage preparation --list --max-bytes 128000
+```
 
-   ```sh
-   "$CA_PYTHON" -I -m continuous_assurance modeler construction guidance --modeler-root /absolute/package \
-     --group state-and-subsystem --stage final-review --list --max-bytes 128000
-   ```
+After preparation, use `modeler_root` from the ready result. Keep the same
+group and change `--stage` to `discovery` or `authoring` as work advances.
 
-   Match the returned modeler identity and revision and area identities and releases
-   to the candidate before using the guidance. Bind the selected installation's contents in the review basis. A
-   matching package label alone does not establish that binding. This selection
-   preserves the original inputs and does not change their source or corpus evidence. A
-   missing or incompatible package requires operator resolution. Do not fall back to
-   another modeler or an earlier review phase.
+### Construction or reconciliation with an existing input file
+
+For construction, `--input /absolute/input.yaml` can replace both selectors
+when the file supplies `modeler_root` and `perspective_group`. The
+[invocation checklist](../../modelers/compact/methodology/input.template.yaml)
+for the compact modeler records the requested operation but omits both
+fields. Use the two selectors above when working from that checklist.
+A compatible input file can reside outside the future model directory.
+
+For reconciliation, an input without a group requires an existing
+`corpus.root`. The command uses the selected Perspective IDs to look up
+the corresponding areas in the model context. Omitting the IDs selects
+all declared Perspectives. The workflow still checks the scope of completed
+construction and the source used for it before work begins.
+
+### Final review
+
+The [system model review workflow](../../modelers/compact/workflows/system-model-review/main.md#required-reading-and-input)
+requires the approved package root and the groups selected from the candidate
+model’s context. Request guidance separately for each group. Never use retained
+input packets to select review resources.
+
+```sh
+"$CA_PYTHON" -I -m continuous_assurance modeler construction guidance --modeler-root /absolute/package \
+  --group state-and-subsystem --stage final-review --list --max-bytes 128000
+```
+
+Before using the instructions, compare the modeler identity and revision
+and each area’s identity and release with the candidate. A package label
+alone cannot identify the contents reviewed. Record which installed
+contents the review used, preserving the original inputs and their source
+and corpus evidence. If the package is missing or incompatible, stop for
+operator resolution. Do not switch modelers or use an earlier review phase.
 
 ## Read the required resources
 
-The selected workflow and its explicitly required dependencies define the
-instruction read boundary. Follow conditional references when their conditions
-apply. Navigation links to indexes, parents, design documents, or other workflows do
-not add reading obligations. A required reference to a section requires only that
-section.
+The selected workflow determines what the receiving agent must read.
+A reference to a section requires only that section. Links to indexes,
+parent documents, designs or other workflows add no reading requirement
+unless the workflow explicitly requires them.
 
-1. **Choose which resources to request.** `--list` returns paths
-   in `entries[].path`, plus area bindings and conditional routes. Follow its
-   top-level `next_cursor` until `complete` is true. Compare these requirements with
-   the content available in the receiving agent's context. Request only unavailable
-   resources by repeating `--resource` with listed absolute paths. If nothing is
-   missing, no text request is needed. Omit `--list` and `--resource` only when all
-   phase content is needed.
+Before dispatch, configure the harness to return and retain one complete
+command result per response, including wrapper output. The command limits
+serialized UTF-8 bytes, while a host may limit tokens. If the host truncates
+a result, request the missing content with a smaller page size. The reading
+requirement extends across all pages.
+
+1. **List the resources.** With `--list`, the command returns paths in
+   `entries[].path`, area bindings and conditional routes. Continue with
+   the top-level `next_cursor` until `complete` is true. The receiving agent
+   compares the list with instructions available in its own context.
+   Another agent’s reading cannot supply missing context.
+
+2. **Request missing text.** Repeat `--resource` for each missing absolute path
+   from the list. Replace the example path below with one listed for the
+   selected stage. If all required text is available, skip this request.
+   Omit both `--list` and `--resource` only to retrieve the entire stage.
 
    ```sh
    "$CA_PYTHON" -I -m continuous_assurance modeler construction guidance \
@@ -83,37 +103,31 @@ section.
      --max-bytes 128000
    ```
 
-   Replace the example resource with a path returned by that phase's selection. An
-   unlisted request, missing required resource, invalid binding, or unsafe path fails
-   explicitly. Correct the selection or supply before retrying.
+   The command checks each path against its prepared tooling or area root.
+   A common parent directory serves only as the file reader’s root. If the
+   command reports an unlisted path, missing resource, invalid binding or
+   unsafe path, correct the selection or installation before retrying.
 
-2. **Read the returned text.** The response identifies the selected areas and
-   contains one ordinary file-reader result in `reading`. Read its verbatim
-   `segments[].text` and continue with `--cursor <reading.next_cursor>` using the
-   same selectors, stage, and resource subset until `reading.complete` is true. The
-   byte limit includes the bundle metadata and nested reader result. Set it
-   explicitly, up to 128,000 serialized UTF-8 bytes. Omitting it retains the
-   24,000-byte default. A common filesystem ancestor serves only as the reader's
-   root. Every selected path is first checked within its prepared tooling or area
-   root. No generated guidance file or continuation state is written to disk.
+3. **Read every page.** The response identifies the selected areas and
+   contains one file-reader result in `reading`. Read the verbatim
+   `segments[].text` and continue with `--cursor <reading.next_cursor>` until
+   `reading.complete` is true. Retain the selectors, stage and resource subset.
+   The byte limit covers the metadata and nested result. It defaults to
+   24,000 bytes and accepts up to 128,000. The command writes neither a
+   guidance file nor continuation state to disk.
 
-3. **Instruction reuse and recovery.** Read required instructions once and reuse
-   their content while it is available. The receiving agent judges its own context.
-   Another agent's reads do not satisfy that requirement. Do not create a context
-   ledger or poll instruction files or scope changes. After an interruption, recover
-   the selected workflow and work state, then request only unavailable required
-   content for the next decision.
+4. **Check conditional requirements.** A complete response covers only the
+   resources requested. The phase manifest determines which methods,
+   templates, endpoint definitions and diagnostic references apply to
+   `--stage discovery` and `--stage authoring`. For the compact modeler,
+   Facet templates are conditional. Use `ca modeler files read` for the
+   additional material required at each stage. When the tool
+   is unavailable or unnecessary, read the resources or required sections
+   directly from their declared paths.
 
-   Instruction reuse does not preserve validation or review when their checked inputs
-   change. Apply the selected workflow's revalidation rules.
-
-4. **Conditional resources and bounded sections.** Read conditional methods,
-   templates, consumed endpoint definitions, or diagnostic references through
-   `files read` when the manifest's condition applies. A complete response
-   establishes delivery of the requested resources. It does not establish that every
-   conditional obligation was met. Existing `discovery` and `authoring` commands
-   remain supported. Their resources follow the phase manifest. Facet templates are
-   conditional in the compact package.
-
-   Conditional resources and bounded sections can also be read directly from their
-   declared paths when the tool is unavailable or unnecessary.
+After an interruption, recover the workflow and work state. Reuse instructions
+still available in the receiving agent’s context and request only the missing
+material needed for the next decision. Do not create a reading ledger or
+poll instruction files or scope changes. If checked inputs have changed,
+apply the workflow’s revalidation rules before relying on prior validation
+or review.

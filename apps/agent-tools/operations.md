@@ -1,12 +1,14 @@
 # Using Agent Tools
 
-Activate the [installed environment](../../docs/user/install-toolkit.md) and use `ca modeler --help`
-to list the operation families. The examples use the `ca` from that environment. A modeling
-worker uses its bound interpreter for the same commands. Choose the intended roots before
-invoking an operation and keep the model exclusive to its writer.
+Agent Tools provides commands for inspecting a system model, examining
+source changes and managing modeling work. The examples use `ca` from the
+[installed environment](../../docs/user/install-toolkit.md). A modeling worker
+runs the same commands through its assigned Python interpreter.
 
-Use the [lifecycle operations](model-lifecycle-operations.md) for source inventory, checkpoints,
-validation, completion, and resumption.
+Run `ca modeler --help` to list the available operations. Before starting an
+operation, confirm the source and model directories and allow only one writer
+per model. The [lifecycle operations](model-lifecycle-operations.md) cover
+inventory, checkpoints, validation, completion and resumption.
 
 ## Inspect a selected model
 
@@ -200,14 +202,18 @@ shows when to select endpoint, history, or baseline evidence.
 
 ## Select the modeler
 
-The prepared `model/corpus-context.yaml` declares the selected modeler package and area
-releases. Compact uses the groups `state-and-subsystem`, `architecture`,
-`domain`, and `verification`; it derives bounded-survey discovery
-from those package definitions. Guidance is available before group records
-exist. The model lifecycle creates each fixed record lazily
-under its owning attempt and enforces prerequisites and completion separately.
-An explicit supplied package must agree with the prepared model's reference.
-This release supplies the Compact modeler.
+Workspace preparation records the modeler package and Semantic Area releases
+in `model/corpus-context.yaml`. An explicitly supplied package must match that
+selection.
+
+This release includes the compact modeler. It constructs four Perspective groups
+in order, starting with `state-and-subsystem` and continuing through
+`architecture`, `domain` and `verification`. The modeler derives its `bounded-survey` discovery
+instructions from these group definitions.
+
+Workers can read guidance before any group records exist. The lifecycle
+commands check prerequisites and completion separately and create each
+record when the responsible operation first needs it.
 
 ## Read construction guidance by stage
 

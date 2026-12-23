@@ -133,8 +133,10 @@ instructions for its operation.
    boundary and eligibility rules. A worker's derived scope or completed handoff
    does not require another user approval.
 
-   Adapt this wording to the actual groups and scope. For full Compact
-   construction, you might say, “I’ll start with State and Subsystem to identify
+   Adapt the briefing to the selected groups and scope. A full run with the
+   compact modeler might begin as follows.
+
+   “I’ll start with State and Subsystem to identify
    state, components and interfaces. Architecture connects those pieces. Domain
    explains the outcomes and rules they support. Verification links tests to
    their intended subjects. Each group has a fresh worker and uses the findings

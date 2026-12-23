@@ -26,14 +26,17 @@ verified OPA executable with the Python and Node tools.
 The distribution includes the MCP dependencies for application tests and server
 execution.
 
-For modeling-skill work, follow the
-[worktree development and isolated host-check procedure](docs/maintainers/test-local-builds.md).
-It covers editable source work and isolated host checks. The
-[deployment qualification procedure](docs/maintainers/qualify-system-modeling.md) exercises a candidate with
-disposable source fixtures and native hosts. Use [plugin development](docs/maintainers/develop-plugins.md)
-for checkout-only installs and bundle validation. Native host checks run locally.
-To investigate a run, [profile system model operations](docs/maintainers/profile-system-model-operations.md)
-or [evaluate modeling results](evaluations/README.md).
+The appropriate check for a modeling skill depends on where it runs.
+
+- **During development**, [test the local build](docs/maintainers/test-local-builds.md)
+  in the editable checkout or an isolated installation. The
+  [plugin development guide](docs/maintainers/develop-plugins.md) covers
+  changes shared by the standalone and MCP plugins.
+- **Before deployment**, [qualify the candidate](docs/maintainers/qualify-system-modeling.md)
+  with disposable source repositories and isolated assistant profiles.
+  Run native host checks locally.
+- **To investigate a run**, [profile system model operations](docs/maintainers/profile-system-model-operations.md)
+  or [evaluate modeling results](evaluations/README.md).
 
 Platform wheels and offline packaging tests require the exact upstream release
 asset pinned in `distribution/opa/release.json`. A package manager build with the

@@ -1,8 +1,13 @@
 # Develop the Continuous Assurance plugins
 
-Choose the distribution that contains the change. Design Proposal and Explore
-Design ship in both plugins. Keep their shared instructions and examples in
-sync while preserving the additional graph access in the MCP plugin.
+The standalone Continuous Assurance plugin and Continuous Assurance MCP
+both include Design Proposal and Explore Design. Changes to the way these
+skills interpret repository files apply to both plugins, so their shared
+instructions and examples must stay in sync.
+
+Only the MCP plugin can consult a registered system model. It also includes
+Design Graph and Trace Modeling. Changes specific to those skills or to
+graph access belong in the MCP plugin.
 
 | Plugin | Source | How to test |
 | --- | --- | --- |
@@ -11,54 +16,64 @@ sync while preserving the additional graph access in the MCP plugin.
 
 ## Check shared changes
 
-- **Skills and assets.** Update the diagram and language guides and the
-  line-counter example in both plugins. Each skill’s
-  `references/diagram-examples.md` embeds two SVGs from its `assets/` directory.
-  Copy the same updated SVG to both distributions.
-- **Design decisions.** Update `proposal-decisions-and-checks.md` in both copies
-  of Design Proposal. Check its six-perspective overview and collaboration
-  diagrams. Explore Design uses this sequence by default.
-- **Source evidence.** Both skills share an evidence guide within each plugin.
-  The standalone skills must work from code, tests and documentation without
-  the toolkit. Keep the registered Design Graph procedure in the MCP version.
-- **Standalone installation.** Check the [individual skills](../../README.md#install-and-update-the-skills)
-  and [marketplace catalog](../../.claude-plugin/marketplace.json). Use
-  [disposable profiles](test-and-release-standalone-plugin.md#prepare-disposable-profiles).
+- **Diagrams and examples.** The skills share the diagram and language
+  guides and the line-counter example across distributions. Each skill’s
+  `references/diagram-examples.md` embeds two SVGs from its `assets/`
+  directory. When a diagram changes, update both copies of the SVG
+  and the corresponding guide.
+- **Design decisions.** Explore Design follows the sequence in Design
+  Proposal’s `proposal-decisions-and-checks.md` by default. A change to
+  that sequence affects both skills. Update both copies of the file and
+  check the six-perspective overview and collaboration diagrams.
+- **Source evidence.** Within each plugin, both skills use the same evidence
+  guide. The standalone version must support investigations that use only
+  code, tests and documentation. Preserve the procedure for consulting a
+  registered Design Graph in the MCP version.
+
+Test the standalone plugin in [disposable profiles](test-and-release-standalone-plugin.md#prepare-disposable-profiles)
+to confirm that it works without the toolkit. Check both
+[individual skill installation](../../README.md#install-and-update-the-skills)
+and the [marketplace catalog](../../.claude-plugin/marketplace.json).
 
 ## Check the MCP plugin
 
+The MCP plugin depends on a matching runtime. Verify which installation
+the assistant loads before assessing its response.
+
 1. **Isolate the candidate.** Use a dedicated runtime and assistant profile.
-   Load a [portable export](../user/install-toolkit.md#portable-plugin) in
-   a separate profile.
-2. **Check discovery.** Start a fresh session. Verify each namespaced skill,
-   the runtime path and the stdio connection. Check graph-backed answers
-   against claims in a registered system model.
-3. **Follow a modeling request.** Design Graph coordinates authoring through
-   the CLI. Trace Modeling explains a run from its records. For live runs,
-   follow [system modeling qualification](qualify-system-modeling.md).
+   Load a [portable export](../user/install-toolkit.md#portable-plugin) in a
+   separate profile so the two installations cannot mask each other.
+2. **Verify graph access.** Start a fresh session and check the four
+   namespaced skills, runtime path and stdio connection. Compare the
+   assistant’s citations with the claims in a registered system model.
+3. **Check modeling behavior.** The Design Graph skill coordinates authoring
+   through the CLI. Trace Modeling explains the run from the resulting
+   records. For live runs, follow [system modeling qualification](qualify-system-modeling.md).
 
 ## Validate the package and instructions
 
-To check an individual skill with the prepared checkout’s interpreter, run
-`.venv/bin/python -m tools.skill_packages validate design-proposal`. The command
-checks resource ownership and defaults to the MCP skills. Add
-`--source-root plugins/continuous-assurance/skills` for the standalone copy.
+Package validation checks skill and UI metadata, permitted files, local
+Markdown links and heading anchors. Both Codex and Claude Code read
+`SKILL.md`. Each of the four MCP skills also requires `agents/openai.yaml`
+for the Codex interface. The validator stops at the first unusable
+prerequisite or defect.
 
-Run `make validate-skills` for the standalone plugin and shared tooling.
-For the full MCP bundle and native installer, run
-`uv run --locked python -m tools.testing --stage component --component modeling-skills`.
-Package checks fail at the first unusable
-prerequisite or defect. They validate skill metadata, UI metadata, permitted files, and local
-Markdown links and heading anchors. All four skills require `agents/openai.yaml` for Codex UI metadata.
-Both Codex and Claude Code use each skill’s `SKILL.md` instructions.
+| Scope | Command in the prepared checkout |
+| --- | --- |
+| One MCP skill | `.venv/bin/python -m tools.skill_packages validate design-proposal` |
+| The standalone copy | Add `--source-root plugins/continuous-assurance/skills` to the same command. |
+| Standalone plugin and shared tooling | `make validate-skills` |
+| MCP bundle and native installer | `uv run --locked python -m tools.testing --stage component --component modeling-skills` |
 
-1. **Installation and packaging.** Use disposable profiles to check origin
-   conflicts, interrupted installation, cache updates, disablement and removal.
-   Verify the four MCP skills, portable and native manifests, runtime bindings
-   and exclusion of private skills in the bundle and wheel.
-2. **Instruction quality.** Review changed behavior against realistic requests
-   and the skill's intended use. Package checks do not run an assistant.
-3. **Delivery.** The `skills` component covers the standalone consumer and
-   tracing packages and shared installer. The `modeling-skills` component
-   depends on it and checks the full bundle and runtime binding. Follow the
-   [delivery checkpoints](../../DEVELOPMENT.md#validation-checkpoints) before publishing.
+The `skills` component covers the standalone consumer, tracing packages and
+shared installer. The `modeling-skills` component depends on those checks and
+adds the full bundle and runtime binding.
+
+- **Installation and packaging.** In disposable profiles, check origin
+  conflicts, interrupted installation, cache updates, disablement and
+  removal. Verify the native and portable manifests, the four MCP skills
+  and their runtime bindings. Private skills must be absent from both
+  the bundle and the wheel.
+- **Instruction quality.** Package checks do not run an assistant. Assess
+  the changed instructions against realistic requests for each affected
+  skill before completing the [delivery checkpoints](../../DEVELOPMENT.md#validation-checkpoints).

@@ -1,7 +1,11 @@
 # Read and compile system models with Python
 
-Run these examples in the [installed toolkit environment](../user/install-toolkit.md).
-Choose a starting point based on the evidence the caller needs.
+A Python application can read an existing system model using the author’s
+recorded validation or evaluate a selection of model files directly.
+The choice depends on whether the application needs a graph for inspection,
+a fresh validation report or both.
+
+The examples use the [installed toolkit environment](../user/install-toolkit.md).
 
 | Goal | Entry point |
 | --- | --- |
@@ -11,10 +15,11 @@ Choose a starting point based on the evidence the caller needs.
 
 ## Read a registered system model
 
-Supply the absolute source worktree root, with its [model association](../user/manage-system-model-workspaces.md)
-and matching modeler package. Keep the source, model and resources stable.
-The reader checks recorded evidence and prepares the graph without rerunning
-authoring policies.
+The workspace reader checks the recorded evidence and prepares a graph
+without rerunning authoring policies. It resolves the [registered model](../user/manage-system-model-workspaces.md)
+from the absolute path to the source worktree root. The corresponding modeler
+package must be available, and the source, model and resources must remain
+stable during the read.
 
 ```python
 from pathlib import Path
@@ -34,21 +39,31 @@ graph = GraphAccess(result.snapshot, tooling_root=tooling_root)
 print(graph.describe())
 ```
 
-Read the recorded validation and the current preparation diagnostics separately.
-Source, storage or receipt errors can stop the read before it returns a result.
-Correct the reported prerequisite and repeat the read. For imported records,
-[verify the model locally](../user/manage-system-model-workspaces.md#verify-a-shared-system-model).
-Keep `graph` and `tooling_root` together to [query this Design Graph](query-a-design-graph.md).
-The [reader design](../../src/continuous_assurance/corpus_runtime/design/recorded-reader.md)
-describes the evidence checked.
+The recorded validation describes the earlier modeling run. Preparation
+diagnostics describe the current attempt to open its graph. The
+[reader design](../../src/continuous_assurance/corpus_runtime/design/recorded-reader.md)
+describes the evidence checked at this step.
+
+- **If a snapshot is available**, keep `graph` and `tooling_root` together to
+  [query the Design Graph](query-a-design-graph.md).
+- **If preparation fails**, inspect its diagnostics. Source, storage or
+  receipt errors can stop the read before it returns a result. Correct the
+  reported prerequisite and retry. For imported records,
+  [verify the model locally](../user/manage-system-model-workspaces.md#verify-a-shared-system-model).
 
 ## Compile a committed system model
 
-Use a clean Git checkout of the **model files**. Replace `repo:example`
-with the declared repository ID and supply one context relative to the
-checkout root. The context selects the modeler and Semantic Areas. To use
-a different installation of that package, supply `modeler_root` in
-`SourceSelection`.
+Compilation converts the selected files into graph facts for inspection.
+It does not run validation policies. Use a clean Git checkout of the
+**model files** and replace `repo:example` with the declared repository ID.
+
+The context path is relative to the checkout root. Each context selects
+a modeler and Semantic Areas, with Perspective IDs local to that model.
+Use a separate call for each context. To select a different installation
+of the same modeler, pass `modeler_root` to `SourceSelection`.
+
+The compiler writes no files. The example saves an optional copy of the
+graph facts, so run it from a directory outside the checkout.
 
 ```python
 from pathlib import Path
@@ -70,19 +85,18 @@ if result.graph_facts is not None:
     Path("candidate-graph.json").write_text(canonical_json(result.graph_facts), encoding="utf-8")
 ```
 
-Write the optional inspection file outside the checkout. The compiler itself
-publishes no files. Check the diagnostics even when projection finishes.
+The `complete` field describes the conversion to graph facts. Review the
+diagnostics even when the conversion finishes.
 
 | Result | Interpretation |
 | --- | --- |
-| `graph_facts is None` | A prerequisite or exchange boundary was unusable. Read the diagnostics, correct the input or tooling setup, and rerun. |
+| `graph_facts is None` | The compiler could not produce graph facts from the supplied inputs. Read the diagnostics, correct the input or tooling setup, and rerun. |
 | `graph_facts["complete"] is False` | The graph is available for diagnosis. Missing declarations or targets, ambiguous identities, or unusable registries prevent complete projection. |
 | `graph_facts["complete"] is True` | Projection finished. Source and graph policy evaluation are still required to establish validity. |
 
 - **Select one revision.** `RepositorySelection` defaults to `HEAD`. An explicit
   `revision` must resolve to that checked-out commit. Use a tuple of relative
-  Markdown paths in `files` for a narrower selection. Perspective IDs are local
-  to the model. Use a separate call for each context.
+  Markdown paths in `files` for a narrower selection.
 - **Keep the checkout stable.** The loader reads tracked files from disk and
   excludes ignored, untracked files. It checks all tracked paths at acquisition
   and completion, even for a focused query. Avoid filters, encoding or line-ending
@@ -97,9 +111,12 @@ publishes no files. Check the diagnostics even when projection finishes.
 
 ## Validate a selection
 
-Use the `selection` and `tooling_root` above. Check the
+Validation runs the applicable policies on the inputs identified by
+`selection` and `tooling_root` above. Review the
 [policy execution limits](../user/validate-a-system-model.md#policy-execution-limits)
-before evaluating an external package. For just the integrated report, call
+before evaluating an external package.
+
+For a validation report alone, call
 `continuous_assurance.corpus_validation.validate_corpus(selection, tooling_root=tooling_root)`.
 When the caller also needs the graph, use one build so the report and snapshot
 describe the same capture.
@@ -123,6 +140,10 @@ available Perspectives. A serialized build must pass through
 association with the report before constructing `GraphAccess`.
 
 ## Reuse a capture in a custom pipeline
+
+The standard entry points capture the files and check that they remain
+unchanged. A custom pipeline can reuse a capture across stages by taking
+responsibility for the final stability check.
 
 - **Retain declarations and definitions.** Use `corpus_snapshots.prepare_graph`
   with the selection or `prepare_loaded_graph` with an existing capture and

@@ -1,17 +1,22 @@
 # Qualify system modeling with Codex and Claude Code
 
-Use this procedure after human authorization to check a candidate wheel
-through an actual assistant. A successful installation or fixture test alone
-cannot establish host integration or system model quality. For routine
-changes, [test the local build](test-local-builds.md). To qualify published
-packages, use the [release procedure](../../tools/release_qualification/operations.md).
+System modeling qualification checks whether the Design Graph skill in
+a candidate wheel can construct, reconcile and review a system model
+through Codex or Claude Code. The evidence includes both the assistant’s
+behavior and the quality of the resulting model. Installation and fixture
+tests alone cannot establish either.
+
+Live runs require human authorization. For routine development,
+[test the local build](test-local-builds.md). For a published package,
+use the [release qualification procedure](../../tools/release_qualification/operations.md).
 
 ## Plan the run
 
-Use the [Job Runner fixture](../../tests/integration/modeling_deployment_fixture/fixtures/job_runner/README.md).
-Keep live host runs outside pytest, Make and CI. Retain fixture sources, prompts,
-transcripts, model records, diagnostics and audit results outside this repository
-until acceptance.
+The [Job Runner fixture](../../tests/integration/modeling_deployment_fixture/fixtures/job_runner/README.md)
+provides a common source for comparing operations, storage choices and
+assistant hosts. Run live cases outside pytest, Make and CI. Keep the fixture
+sources, prompts, transcripts, model records, diagnostics and audit results
+outside this repository until acceptance.
 
 | Stage | Evidence to collect |
 | --- | --- |
@@ -23,24 +28,31 @@ until acceptance.
 
 ## Prepare the runtime and source
 
-Follow [local build instructions](test-local-builds.md) for one task worktree,
-its environment, and isolated child homes and configuration. Use a fresh wheel
-installation for the Compact modeler. Record the product revision, wheel digest, interpreter
-and resource paths, OPA version, and host versions. Every run must resolve
-resources inside its wheel installation. Do not supply a source installation as
-a fallback. Detailed modeling is unavailable and has no host-qualification case.
+The purpose of isolation is to establish which code and instructions the
+assistant used. Follow the [local build instructions](test-local-builds.md)
+to prepare one task worktree, its environment and separate home and
+configuration directories for each child process.
 
-Use test storage only. Keep job stores and test bytecode outside the source
-boundary.
+- **Runtime.** Install a fresh wheel with the compact modeler. Record the
+  product revision, wheel digest, interpreter, resource paths, OPA version
+  and host versions. All resources must resolve inside that wheel
+  installation. A source checkout cannot supply missing files. This
+  release has no detailed modeler to qualify.
+- **Storage.** Use test storage exclusively. Keep job stores and generated
+  bytecode outside the source under investigation.
+
+### Prepare the test cases
 
 1. **Set up the three storage cases.** Create three standalone, temporary
    source repositories. These fixtures must not be linked worktrees of the
    tooling repository.
 
-   - One source repository uses a personal model.
-   - One clone is associated with a model in a shared test corpus. That corpus
-     also contains an unrelated model and a catalog sentinel.
-   - One clone is associated with a dedicated model checkout.
+   - **Personal model.** Use the default location for the first clone.
+   - **Shared model.** Associate the second clone with a model in a shared
+     test corpus. Include an unrelated model and a catalog sentinel so the
+     preservation checks can detect unintended writes.
+   - **Dedicated checkout.** Associate the third clone with a separate
+     checkout containing its model.
 
 2. **Prepare each fixture's baseline.** Copy
    `tests/integration/modeling_deployment_fixture/fixtures/job_runner` to a new
@@ -54,12 +66,12 @@ boundary.
 
    Commit that baseline locally.
 
-3. **Prepare the isolated host before running the fixture.** Enable native
-   subagents. Run the candidate wheel’s `ca setup --assistant codex` or
-   `ca setup --assistant claude` in the isolated profile.
-   Verify native discovery of all four skills and record the loaded plugin
-   path. To qualify a portable export, load it in a separate test profile. Provision only the authorized
-   credentials in that profile. Check that Git reports a clean fixture.
+3. **Configure the assistant.** Enable native subagents and run
+   `ca setup --assistant codex` or `ca setup --assistant claude` from the
+   candidate wheel in the isolated profile. Confirm that the assistant
+   discovers all four skills and record the loaded plugin path. A portable
+   export requires a separate test profile. Provision only authorized
+   credentials and confirm that Git reports a clean fixture.
 
 4. **Check the dirty source before committing it.** Copy the current
    `service.py` and `sum_integers.py` from the supplied fixture into the test
@@ -75,10 +87,12 @@ boundary.
 
 ## Exercise one operation at a time
 
-Launch Codex CLI or Claude Code with the installed Design Graph skill. Start
-with one Compact construction and reconciliation. Inspect the records and
-conformance before expanding to all three storage cases. Spread later cases
-across both hosts and exercise installed skills and portable plugins.
+Begin with a single Perspective group in one storage configuration.
+Use the installed Design Graph skill in the Codex CLI or Claude Code to
+construct the group, then request reconciliation in a separate invocation.
+Inspect the records and conformance results before extending the check to
+all three storage cases. Across the later cases, cover both assistants
+and both installed and portable plugins.
 
 1. **Prepare each invocation.** Follow the
    [operation guide](../user/build-and-maintain-a-design-graph.md#prepared-operations-and-independent-review)
@@ -91,48 +105,44 @@ across both hosts and exercise installed skills and portable plugins.
      Within that scope, use a source profile that includes the fixture's Python implementation
      and excludes prose, host configuration, Git metadata, managed model files, and
      symlinks. A narrower eligibility profile does not change the prepared root.
-   - **Questions.** Ask about the job's stored state, admission and execution conditions,
-     persistence sequence, responsibility owners, supported operations, limits,
-     interfaces, and failure effects. Derive answers from source. Leave expected
-     conclusions out of the modeling prompt.
+   - **Scope of inquiry.** Include the job’s stored state, admission and
+     execution conditions, persistence sequence, owners, operations, limits,
+     interfaces and failure effects. The worker must derive its conclusions
+     from the source. Omit expected answers from the prompt.
    - **Stability.** Confirm that source, binding, records, and governing resources remain
      stable except for the selected operation's authorized writes. Reconciliation
      and review also retain the construction source basis.
    - **Limits.** Set a finite timeout, output budget and permitted write boundary.
      Require the worker to preserve incomplete work when a limit is reached.
 
-2. **Invoke and inspect the assigned operation.** Use the installed
-   skill for exactly that operation. Select `$continuous-assurance-mcp:design-graph`
-   in Codex or `/continuous-assurance-mcp:design-graph` in Claude Code.
-   The coordinator assigns the operation to a worker. Record each command and
-   outcome, including unsuccessful
-   attempts. A successful host process exit does not establish workflow
-   completion. Inspect the workflow outcome and its model and record validation
-   separately.
+2. **Inspect each operation.** Select `$continuous-assurance-mcp:design-graph`
+   in Codex or `/continuous-assurance-mcp:design-graph` in Claude Code. The
+   coordinator assigns only the requested operation to a worker. Record each
+   command and outcome, including unsuccessful attempts. A successful host
+   process exit alone cannot establish completion. Check the workflow
+   outcome and the validation of the model and records separately.
+3. **Review the result independently.** After construction, request
+   reconciliation against the same source. Run deterministic checks on
+   the model and records, then assign one semantic review of the declared
+   scope to a fresh context that took no part in construction or
+   reconciliation. Check the actual claims and references for the changed
+   input limit and the committed integer-sum implementation. A file in
+   the inventory establishes only its inclusion.
 
-3. **Reconciliation, deterministic checks, and independent review.** After
-   construction, invoke reconciliation separately against the same source basis. Run
-   deterministic model and record checks, then assign one independent semantic
-   review of the declared scope to a fresh context that did not author or
-   reconcile it. Retain author completion, reconciliation, deterministic
-   conformance, independent review, and Human acceptance as separate results.
-   Verify that claims and source references cover the modified input limit and
-   committed integer-sum implementation. Inventory presence alone does not
-   establish this coverage.
-
-4. **Check each app when its desktop profile can be isolated.** Run bounded
-   app checks separately for Codex and Claude. Record the actual operation
-   performed in each app. CLI discovery, app-server inventory, or a CLI
-   invocation cannot establish desktop execution. If isolated app invocation
-   is unavailable, retain that gap explicitly.
+   Record construction, reconciliation, deterministic conformance,
+   independent review and human acceptance as separate outcomes.
+4. **Check desktop execution.** Where profiles can be isolated, run bounded
+   checks separately in the Codex and Claude apps. Record the operation
+   performed in each app. CLI discovery, app-server inventory and CLI
+   execution cannot establish desktop behavior. Report unavailable app
+   coverage explicitly.
 
 ## Check coordinated construction
 
-The single-operation cases do not exercise advancement between groups or
-delegated subject discovery. Use another disposable, clean Job Runner repository
-to check the installed coordinator through all four construction groups and
-reconciliation. Use the isolated wheel, skill installation and host profile
-from preparation.
+A full run also exercises the coordinator’s decisions about subject
+discovery, transitions between groups and final reconciliation. Use another
+clean, disposable Job Runner repository with the same isolated wheel,
+installed skill and host profile.
 
 1. **Prepare the source and tests for the coordinator.** Include the fixture's
    current integer-sum implementation. Copy
@@ -142,7 +152,7 @@ from preparation.
    real test declarations and intended targets without supplying a model to
    the worker.
 
-2. **Coordinator launch, paths, and inputs.** Launch the coordinator with
+2. **Identify the coordinator’s inputs.** Launch the coordinator with
    the disposable fixture as its working directory. Before modeling, record
    its effective working directory, discovered skill path, interpreter,
    resource root and host configuration paths. Give it only the request,
@@ -153,29 +163,32 @@ from preparation.
    host still inherits that host's configuration and applicable project
    instructions. An absolute path to a temporary `SKILL.md` does not isolate
    those inputs. Inspect the inherited instruction context and recorded
-   instruction and resource reads for tooling
-   checkout instructions or unrelated installed copies. If either enters the
+   instruction and resource reads for instructions from the tooling checkout
+   or unrelated installed copies. If either enters the
    modeling context, retain the run as a non-isolated observation and correct
    the host setup before repeating the bounded case. Successful model
    validation does not make that run an installed-host qualification. If the
    required isolated host cannot be provisioned, report the coverage gap.
 
-4. **Set the request and limits for the full sequence.** Ask the installed
-   skill to build the repository's Design Graph using its defaults. Keep
-   the source, resources and binding stable. Leave concurrent modeling
-   unmentioned in the prompt. Delegate discovery without supplying a subject
-   list or per-group competency questions. Keep modeling writes inside this
-   fixture’s selected model directory, assign scratch storage outside the
-   source, and set a finite timeout and output budget. Retain partial results
-   if either limit is reached. Neither process exit nor budget exhaustion
-   establishes completion.
+4. **Request the default sequence.** Ask the installed skill to build
+   the repository’s Design Graph with its defaults. The test checks how
+   the coordinator handles an implicit single-writer assumption and how
+   workers discover subjects. Leave concurrent modeling, subject lists
+   and per-group competency questions out of the prompt.
+5. **Set the limits.** Keep the source, resources and binding stable.
+   Restrict modeling writes to the selected model directory and assign
+   scratch storage outside the source. Set a finite timeout and output
+   budget. Preserve partial results if the run reaches either limit.
+   Neither a process exit nor budget exhaustion establishes completion.
 
-Inspect the interaction transcript and lifecycle records against these cases.
-Use separate fresh fixtures or contexts for the variations. A bounded refusal
-case does not require repeating successful model construction. For interactive
-cases in a delegated test, route questions to the test operator through the
-parent channel. Record the actual question and answer. Do not preload the
-answer into a case intended to test missing input.
+Compare the transcript and lifecycle records with the cases below. Each
+variation needs a fresh fixture or context. A case that tests a refusal
+can stop at that decision without repeating successful construction.
+
+For interactive cases in a delegated test, relay questions through the
+parent channel to the test operator and record the actual exchange. Supplying
+an answer in advance would prevent the test from exercising the missing
+input.
 
 ### Dispatch and scope
 
@@ -223,12 +236,12 @@ establish these behaviors.
    without generation credentials. Keep any simulated or component result
    labeled as such.
 
-2. **Authoring interruptions and changes after construction.** In separate
-   disposable cases, interrupt authoring and inspect the retained partial
-   work. Resume the Compact run only under its existing recovery rules. For a
-   source change after construction, explicitly disclose that change to
-   reconciliation and require the workflow to stop the affected conclusions
-   for a separate maintenance decision.
+2. **Distinguish an interruption from a source change.** In one disposable
+   case, interrupt authoring and inspect the partial work. Resume only under
+   the compact modeler’s recovery rules. In a separate case, change the
+   source after construction and disclose the change when requesting
+   reconciliation. The workflow must suspend affected conclusions pending
+   a separate maintenance decision.
 
 3. **Check preservation, attempted operations, and writes.** Capture Git refs,
    index and working files, catalog bytes, neighboring model bytes, and source
@@ -243,11 +256,13 @@ establish these behaviors.
 
 ## Report what was observed
 
-Keep the durable report concise and link bounded evidence.
+The qualification report records which cases the candidate passed and where
+the evidence is incomplete. Link to the relevant excerpts and records so a
+reviewer can verify each conclusion.
 
 1. **Report the outcome and evidence for every case.** Include the runtime,
-   storage, host, entrypoint, operation outcomes, validation and review
-   results, evidence locators, and any limitation. Distinguish actual app
+   storage, host, entry point, operation outcomes, validation and review
+   results, evidence locations and limitations. Distinguish actual app
    execution, actual CLI execution, deterministic integration, simulated
    component checks, and unavailable coverage. Record a missing environment
    capability as an explicit gap. Do not count it as a pass.

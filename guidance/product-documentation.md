@@ -153,15 +153,27 @@ by operator objective, so neither Humans nor agents must guess a service's
 directory. An index entry contains the task, any necessary applicability note,
 and a link; it MUST NOT copy the procedure or its behavioral rules.
 
-Introduce a **system model** by its full name in each independent entry point,
-including page titles or navigation labels that readers encounter on their own.
-Once the subject is clear, use *model* until another meaning, such as a language
-model, could cause confusion. Keep command names, flags, paths and field names
-literal. Distinguish the description of the system from its Design Graph.
+Open an operating guide with the task it supports and the outcome a reader
+can expect. Explain how the parts of the task relate before giving individual
+instructions. Place examples after the operation they illustrate. Reserve
+questions for actual interface labels, sample requests or other material
+where the reader needs the wording.
 
-Use direct instructions for actions and name the actor when describing a result.
-Prefer a short **bold lead** for each step or choice when it helps readers scan
-a list. Follow it with the condition, action or expected result. Avoid repeated
+Name the **Continuous Assurance Toolkit** in full where the product could
+be confused with a plugin or the practice of continuous assurance. Preserve
+the names of the standalone **Continuous Assurance** plugin and **Continuous
+Assurance MCP**. Use *the toolkit* once the subject is clear.
+
+Introduce a **system model** by its full name at each independent entry
+point. Use *model* thereafter until another meaning, such as a language
+model, could cause confusion. Distinguish the model from its Design Graph
+and from the modeler that constructs it. Use *compact modeler* for the
+software and *Perspective group* for the unit of construction. Keep command
+names, flags, paths and field names literal.
+
+Use connected prose for explanations and direct instructions for actions.
+A short **bold lead** can help readers locate a step or choice. Keep its
+conditions, rationale and expected outcome together. Avoid repeated
 second-person phrasing when the subject is already clear.
 
 A procedure MUST establish its prerequisites, actions, expected observations,

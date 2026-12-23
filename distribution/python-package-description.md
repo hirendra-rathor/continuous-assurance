@@ -1,20 +1,22 @@
-# Continuous Assurance
+# Continuous Assurance Toolkit
 
-Which part of a service decides whether to retry a failed request? Which tests
-exercise that decision? Continuous Assurance helps developers and reviewers
-trace questions like these from requirements to code and tests.
+The Continuous Assurance Toolkit helps developers and reviewers trace software
+requirements to the components that implement them and the tests intended to
+verify them.
 
-The toolkit builds a **system model** from a software repository. A Design Graph
-connects the requirements, components, interfaces, state and tests described in
-the model. Follow a connection to inspect the evidence behind it.
+The toolkit builds a **system model** from a source repository. The Design
+Graph shows how requirements, components, interfaces, state and tests relate
+to one another. A reviewer can compare a claim in the graph with the source
+code or test it cites.
 
-- **Explore an existing graph.** Open a personal or shared model in Design Explorer
-  with `ca browse`. The browser works without a coding assistant.
-- **Build and update a graph.** Connect Codex or Claude Code through the
-  Continuous Assurance MCP plugin. Ask the Design Graph skill to model a
-  repository or update the model after a commit.
-- **Check a model.** Run `ca validate-model` to find problems in the model files
-  and their relationships. Review the cited evidence to judge accuracy.
+- **Explore a system model.** Run `ca browse` to open a personal or shared
+  model in Design Explorer. The browser works without a coding assistant.
+- **Build or update a model.** The Continuous Assurance MCP plugin provides
+  the Design Graph skill for Codex and Claude Code. The skill can build a
+  model from a repository or update it after a commit.
+- **Validate the model.** Run `ca validate-model` to check the model files and
+  their relationships. Assessing the accuracy of a claim requires reviewing
+  its supporting evidence.
 
 ## Get started
 

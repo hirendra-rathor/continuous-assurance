@@ -1,8 +1,10 @@
-# Using Continuous Assurance
+# Continuous Assurance Toolkit
 
-A **system model** describes how a software system works and records the
-evidence behind that description. The **Design Graph** connects the model’s
-requirements, components, interfaces, state and tests.
+The Continuous Assurance Toolkit helps developers and reviewers trace
+requirements to code and tests. A **system model** describes how the software
+works and records the evidence for that description. Its **Design Graph**
+shows the relationships among requirements, components, interfaces, state
+and tests.
 
 ## Get started
 
@@ -10,23 +12,24 @@ requirements, components, interfaces, state and tests.
   [associate the model with a clone](user/manage-system-model-workspaces.md)
   and [open Design Explorer](../apps/design-explorer/operations.md#run-and-configure).
   This route works without a coding assistant.
-- **Build a Design Graph.** [Install the toolkit and MCP plugin](user/install-toolkit.md)
-  on macOS or Linux, or follow the [Windows 11 x64 guide](user/install-toolkit-on-windows.md).
-  Then [build a graph and inspect the first connection](user/build-and-maintain-a-design-graph.md).
-- **Use the standalone skills.** For Design Proposal and Explore Design without
-  the toolkit, [install the skills or the standalone plugin](../README.md#install-and-update-the-skills).
+- **Build a Design Graph.** To create a model from a source repository,
+  install the toolkit and MCP plugin on [macOS or Linux](user/install-toolkit.md)
+  or [Windows 11 x64](user/install-toolkit-on-windows.md). Then
+  [build the graph and check a claim against the source](user/build-and-maintain-a-design-graph.md).
+- **Use the standalone skills.** Design Proposal and Explore Design can work
+  directly from repository files. [Install the skills or the standalone plugin](../README.md#install-and-update-the-skills).
   To reproduce an earlier release, [install the plugin by tag](user/install-standalone-plugin-by-tag.md).
 
 ## Work with a system model
 
-- **Understand the design.** [Explore the vocabulary](../apps/design-explorer/operations.md#explore-model-definitions),
+- **Read the graph.** [Explore the vocabulary](../apps/design-explorer/operations.md#explore-model-definitions),
   [read the system perspectives](../modelers/compact/reading-a-model.md)
   or [inspect the evidence for a connection](../apps/design-explorer/operations.md#inspect-a-connection).
-- **Ask an assistant.** [Check the MCP connection](../apps/corpus-mcp/stdio-operations.md)
+- **Use an assistant.** [Check the MCP connection](../apps/corpus-mcp/stdio-operations.md)
   and [investigate a design question](../apps/corpus-mcp/operations.md#runnable-investigation-example).
-- **Keep a graph current.** [Resume, update or review a model](user/build-and-maintain-a-design-graph.md)
+- **Maintain a system model.** [Resume, update or review a model](user/build-and-maintain-a-design-graph.md)
   or [manage workspaces and source scope](user/manage-system-model-workspaces.md).
-- **Check the results.** [Validate a system model](user/validate-a-system-model.md),
+- **Check model files.** [Validate a system model](user/validate-a-system-model.md),
   [check individual files](user/check-system-model-files.md) or
   [recover from a failed reload](../apps/design-explorer/operations.md#reload-and-recover).
 - **Update an installation.** [Upgrade the runtime and refresh assistant profiles](user/install-toolkit.md#update-an-installation).

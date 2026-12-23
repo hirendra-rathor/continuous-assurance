@@ -1,18 +1,21 @@
 # Install the standalone Continuous Assurance plugin by tag
 
-Use a Git tag to reproduce a release of Design Proposal and Explore Design.
-For everyday use, [install from `main`](../../README.md#install-and-update-the-skills).
-For Design Graph or Trace Modeling, [install Continuous Assurance MCP](install-toolkit.md)
+A Git tag identifies a specific release of the standalone plugin, which
+includes Design Proposal and Explore Design. For the latest instructions
+and skills, [install from `main`](../../README.md#install-and-update-the-skills).
+Design Graph and Trace Modeling require the [Continuous Assurance MCP plugin](install-toolkit.md)
 in a separate profile.
 
-1. **Find the tag.** Copy `skills-plugin-v<version>` from the
+1. **Select the release.** Copy `skills-plugin-v<version>` from the
    [GitHub release](https://github.com/hirendra-rathor/continuous-assurance/releases).
-   Other tags need the [marketplace catalog](../../.claude-plugin/marketplace.json).
-2. **Check the active profile.** If the marketplace is already registered for
-   `main` or a different tag, [remove that registration](#change-the-installed-version)
-   first. Claude Code can also uninstall plugins from that marketplace.
-3. **Install the selected release.** Replace `TAG_NAME` with the full tag in
-   the command for the selected assistant.
+   Other tags work only if they contain the [marketplace catalog](../../.claude-plugin/marketplace.json).
+2. **Check the active profile.** An existing registration for `main` or
+   another tag points the assistant to a different version.
+   [Remove that registration](#change-the-installed-version) before
+   continuing. In Claude Code this can also uninstall other plugins from
+   the same marketplace.
+3. **Install the plugin.** Replace `TAG_NAME` with the full tag in the
+   command for [Claude Code](#claude-code) or [Codex](#codex).
 
 ## Claude Code
 
@@ -31,8 +34,8 @@ codex plugin marketplace add hirendra-rathor/continuous-assurance --ref TAG_NAME
 ## Check the installation
 
 Start a new project session and [look for both skills](../../README.md#using-the-skills).
-The plugin entries have the `continuous-assurance:` prefix. If the expected
-version is missing, check the selected profile and marketplace registration.
+Both entries should have the `continuous-assurance:` prefix. If either skill
+is missing or the version differs, check the profile and marketplace registration.
 
 ## Change the installed version
 

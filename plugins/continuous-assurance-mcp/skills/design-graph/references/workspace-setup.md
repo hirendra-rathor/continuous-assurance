@@ -1,10 +1,14 @@
 # Workspace Setup
 
-Use the runtime selected by the installed skill. From its resource root, read
-“Prepare a workspace directly” and “Interpret the result” in
-`docs/user/manage-system-model-workspaces.md` for preparation arguments, scope
-and the ready result. Read `modelers/shared/prepared-model-inputs.md` for the
-source checks the worker applies to the prepared workspace.
+The installed Design Graph skill selects the runtime that prepares the
+system model workspace. Use the following instructions from that runtime’s
+resource root.
+
+- **Coordinator.** Read “Prepare a workspace directly” and “Interpret the
+  result” in `docs/user/manage-system-model-workspaces.md` to select the
+  preparation arguments, set the scope and interpret the returned paths.
+- **Source checks.** Read `modelers/shared/prepared-model-inputs.md` to
+  identify the checks the worker must apply to the prepared workspace.
 
 ## Inspect The Selection
 
@@ -63,12 +67,12 @@ source checks the worker applies to the prepared workspace.
 1. For a new local model, use the following defaults unless the user supplies
    alternatives.
 
-   - **Modeler.** Use the runtime's available `compact` package.
+   - **Modeler.** Use the compact modeler (`compact`) bundled with the runtime.
    - **Source repository.** Use the repository ID in the existing source binding. For a new
      model, derive `repo:<slug>` from the source directory name unless the user supplies an ID.
      Each model has its own perspective and evidence addresses. Moving or renaming a checkout
      leaves those addresses unchanged.
-   - **Source profile.** Use the Compact method's source eligibility matrix in
+   - **Source profile.** Use the compact modeler’s source eligibility matrix in
      `modelers/compact/methodology/main.md#source-eligibility-and-coverage-evidence`
      under the selected runtime resource root. Delegate explicit file-role
      classification and each group's effective selection to the worker under
@@ -81,8 +85,8 @@ source checks the worker applies to the prepared workspace.
 2. **Recording source coverage.** Record whole-repository coverage with
    `--source-scope .`. For focused work, pass `--scope-file` with the agreed
    responsibilities and literal directory or file paths, including tests where
-   they live elsewhere. Use “Select source coverage” in the workspace guide. Keep this
-   invocation file outside the source and model. An established `.` or directory
+   they live elsewhere. Follow “Select source coverage” in the workspace
+   guide and keep the scope file outside the source and model. An established `.` or directory
    binding keeps its original meaning and inventory policy. Existing models grow
    through maintenance.
 
@@ -139,8 +143,9 @@ Git needs access to its explicit model destination without a clone registry.
    explicitly supplied model directory. Keep the recorded identities and
    modeler.
 
-Pass the ready paths, explicit model selection, source profile, requested scope
-and stable-input assurance to each worker.
+Give each worker the paths from the ready result, the selected model, the
+source profile and the requested scope. Include the assurance that the
+source, resources and model binding will remain stable.
 
 The Python lifecycle observes Git at the operation's boundaries. Maintenance
 uses the selected clean target (default HEAD) and its verified Git baseline. An

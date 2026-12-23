@@ -1,26 +1,31 @@
 # Manage system model workspaces
 
-A Git clone has one active system model. Linked worktrees share that selection,
-but each operation reads source from the calling worktree. The first build
-normally creates a personal model under `~/.continuous-assurance/models/`.
-Removing a worktree leaves the model in place.
+A workspace associates a source directory with a **system model**. The first
+build in a Git clone normally creates a personal model under
+`~/.continuous-assurance/models/`. Teams that maintain a shared model can
+associate the clone with an existing model directory instead.
 
-**Check access before registering a model.** Any assistant connected to the
-Continuous Assurance MCP server can read the models registered in the profile,
-including from another project. Keep the source and model in separate
-directories. Allow only one writer to a model at a time.
+- **Worktrees share a selection.** A clone can have one active model.
+  Each operation reads source from the calling worktree. Removing a
+  worktree leaves the model in place.
+- **Registration grants access across projects.** Any assistant connected
+  to the Continuous Assurance MCP server can read the models registered in
+  the profile. Confirm that this access is appropriate before registration.
+- **Writers share the same files.** Keep the source and model in separate
+  directories and allow only one writer per model at a time.
 
 ## Personal and shared models
 
 1. **Locate the active model.** Activate the [installed environment](install-toolkit.md)
-   and run `ca modeler workspace locate` at the source worktree root. Check the
-   reported worktree, model root and clone ID. On a fresh clone,
-   `corpus.workspace-unassociated` means no model is selected yet. Continue
-   below for a shared model or [request a first build](build-and-maintain-a-design-graph.md)
-   for a personal model.
-2. **Select an existing team model.** Obtain the shared checkout from the team.
-   From the source worktree, substitute the directory that contains `model/`.
-   Association changes the active selection for the whole clone.
+   and run `ca modeler workspace locate` at the source worktree root.
+   The result identifies the worktree, model directory and clone ID.
+   On a fresh clone, `corpus.workspace-unassociated` means no model is
+   selected yet. To create a personal model, [request a first build](build-and-maintain-a-design-graph.md).
+   For a team model, continue with association.
+2. **Associate the team model.** Obtain the shared checkout from the team.
+   From the source worktree, replace the example path with the directory
+   containing `model/`. The CLI checks the model and declared repository
+   before changing the active selection for the entire clone.
 
    ```sh
    ca associate-model /path/to/assurance-models/models/example
@@ -28,19 +33,22 @@ directories. Allow only one writer to a model at a time.
    ca browse
    ```
 
-3. **Confirm the selection.** The CLI checks the model and declared repository
-   before changing the selection. Compare the location and source revision
-   with the intended checkout. If the directory is unavailable, restore it
-   or explicitly associate the correct model. The team manages updates and
-   publication of the shared checkout.
+3. **Confirm the selection.** Compare the reported location and source
+   revision with the intended checkout. If the model directory is unavailable,
+   restore it or explicitly associate the correct model. The team remains
+   responsible for updating and publishing the shared checkout.
 
 ## Verify a shared system model
 
-Browsing can show the author’s validation result. Association, browsing and
-`ca validate-model` leave private verification receipts unchanged. To establish
-local evidence, use the recorded source revision in the worktree that will
-perform maintenance. Keep the model and checkout stable and exclude other
-writers. Review [policy execution limits](validate-a-system-model.md#policy-execution-limits)
+Design Explorer can display the author’s validation result as soon as the
+model is associated. Maintenance requires additional evidence that the
+recorded baseline is valid in the current worktree. Association, browsing
+and `ca validate-model` leave the private receipts for that evidence unchanged.
+
+Check out the recorded source revision in the worktree intended for
+maintenance. Before verifying the baseline, exclude other writers and keep
+the checkout and model stable. The `--exclusive` flag declares that condition
+without acquiring a lock. Review the [policy execution limits](validate-a-system-model.md#policy-execution-limits)
 before checking supplied packages.
 
 ```sh
@@ -48,41 +56,55 @@ ca validate-model --format json
 ca modeler lifecycle verify-local --source-root "$PWD" --exclusive
 ```
 
-- **Check the baseline.** Verification reruns checks and writes private receipts
-  without changing the model records. `baseline_verified: true` confirms a usable
-  baseline here. `--exclusive` declares that other writers are excluded. It
-  acquires no lock.
-- **Advance in the same worktree.** Receipts identify the checked worktree
-  and model paths. After verification, select the clean target commit in
-  that worktree. A different worktree or copy needs its own verification.
-- **Resolve a missing baseline.** For `false`, check the source revision,
-  completion of construction and reconciliation, and required records.
-  [Follow the verification diagnostics](../../apps/agent-tools/model-lifecycle-operations.md#verify-an-imported-model-locally)
-  before maintenance. Verification cannot establish authorship or semantic accuracy.
+The `verify-local` command reruns the checks and writes private receipts
+without changing the model records. The receipts identify the worktree
+and model paths, so another worktree or copy requires its own verification.
+
+- **`baseline_verified: true`.** The recorded baseline supports maintenance
+  here. Select the clean target commit in this same worktree.
+- **`baseline_verified: false`.** Check the source revision, required records and
+  completion of construction and reconciliation. Resolve the
+  [verification diagnostics](../../apps/agent-tools/model-lifecycle-operations.md#verify-an-imported-model-locally)
+  before attempting maintenance.
+
+Local verification establishes neither authorship nor the accuracy of the
+model’s claims.
 
 ## Prepare a workspace directly
 
-The Design Graph skill normally handles preparation. Use the CLI for CI,
-a specific storage location or a single prepared operation. Preparation uses
-read-only Git queries and runs no modeling agent.
+The Design Graph skill normally prepares the workspace. Direct preparation
+is useful in CI, for a specific storage location or for a single modeling
+operation. The command reads Git metadata without changing Git state and
+does not launch an agent.
 
 1. **Select the source.** Set `SOURCE_DIR` to an absolute directory. For Git,
-   use the worktree root. Select a subdirectory through scope. A nested source
-   directory is rejected before registration. Outside Git, supply both
-   `--source-directory` and `--model-directory` for each workspace operation.
-2. **Choose the destination.** Omit `--model-directory` for the registered or
-   default personal model. For a new team model, supply an explicit destination
-   whose parent already exists. Changing an active selection requires explicit
-   reassociation. Keep source and scope outside the model, exclude Git metadata,
-   and keep resolved setup paths inside the model.
-3. **Select the modeler.** `ca resources` locates the bundled Compact modeler
-   and contracts. Use `--modeler-root` for another trusted installation with
-   the recorded identity and revision. This release has no Detailed package.
-   Check the [policy execution limits](validate-a-system-model.md#policy-execution-limits)
-   before selecting an external package.
-4. **Identify the repository.** Replace `repo:example` with the source repository
-   ID used for evidence. The repository title names the system unless
-   `--system-title` overrides it. Perspective IDs are local to this model.
+   use the worktree root and narrow the scope to select a subdirectory.
+   The CLI rejects a nested source directory before registration. Outside
+   Git, supply both `--source-directory` and `--model-directory` on each call.
+2. **Choose the destination.** Without `--model-directory`, preparation uses
+   the registered model or the default personal location. For a new team
+   model, supply a destination whose parent already exists. Changing the
+   active model requires explicit reassociation. Keep the source and scope
+   file outside the model. Setup paths must resolve inside the model and
+   exclude Git metadata.
+3. **Select the modeler.** This release provides the compact modeler
+   (`--modeler compact`). A detailed modeler is unavailable. Run `ca resources`
+   to locate the bundled package and contracts. To use another trusted
+   installation, check the [policy execution limits](validate-a-system-model.md#policy-execution-limits)
+   and supply `--modeler-root`. The package must match the recorded identity
+   and revision.
+4. **Identify the repository.** Replace `repo:example` with the source
+   repository ID used in evidence. By default, the repository title becomes
+   the system title. Supply `--system-title` to override it. Perspective IDs
+   are local to this model.
+
+For a Git worktree, preparation records the branch or detached HEAD, the
+available commit and the state of working files. Use `--accept-dirty` only
+after informed consent to the [reconstruction requirement](build-and-maintain-a-design-graph.md#build-the-first-graph).
+A directory outside Git needs no branch.
+
+The following command selects the entire repository. For a narrower scope,
+[select the source coverage](#select-source-coverage) before running it.
 
 ```sh
 ca modeler workspace prepare \
@@ -91,11 +113,6 @@ ca modeler workspace prepare \
   --modeler compact \
   --repository-id repo:example
 ```
-
-Preparation records the Git branch or detached HEAD, available commit and
-working-file state. Pass `--accept-dirty` only after informed consent to the
-[reconstruction requirement](build-and-maintain-a-design-graph.md#build-the-first-graph).
-A directory outside Git needs no branch.
 
 ### Select source coverage
 
@@ -126,8 +143,8 @@ areas:
 
 Read the [preparation result](../../contracts/continuous-assurance/schemas/workspace-preparation.schema.yaml)
 on standard output. A ready workspace has `model/corpus-context.yaml` for
-identities, layout and modeler selection, and `model/source.yaml` for the
-repository, scope and accepted working files.
+Perspective identities, layout and modeler selection, and `model/source.yaml`
+for the repository, scope and accepted working files.
 
 | Field | Meaning |
 | --- | --- |
@@ -137,12 +154,13 @@ repository, scope and accepted working files.
 | `modeler`, `modeler_root`, `area_root` | Selected package identity, revision, and resource paths. |
 | `created` | Setup entries added during this invocation, or `[]` when nothing changed. |
 
-New workspaces use the installed default layout. A repeated request preserves
-the existing layout, titles, model data and binding across branch changes.
-A supplied repository locator, identities and revision must agree with the
-recorded selection. Correct conflicts explicitly. Keep source, binding and
-resources stable for the operation. Run preparation again after a change.
-The returned paths describe this invocation only.
+The returned paths apply to this invocation. A new workspace uses the
+installed default layout. Repeating preparation preserves the layout, titles,
+model data and source binding across branch changes. Any supplied repository
+locator, identities and revision must agree with that selection.
+
+Keep the source, binding and resources stable throughout the operation.
+If an input changes, resolve any conflicts and repeat preparation.
 
 | Exit status | Next step |
 | --- | --- |

@@ -1,8 +1,11 @@
 # Validate a system model
 
-Choose the files to check. The source repository contains the software being
-modeled. The *corpus* is the collection of model files being checked. A team
-may keep them in a separate Git repository.
+Validation checks whether the files in a system model conform to the
+applicable rules. Those files form the *corpus* and may reside in a
+different repository from the software they describe.
+
+The choice of command depends on the revision under review and the
+coverage required.
 
 | Task | Command | What a successful check establishes |
 | --- | --- | --- |
@@ -12,25 +15,27 @@ may keep them in a separate Git repository.
 
 ## Validate current files
 
-Activate the [installed environment](install-toolkit.md). Keep files stable
-during the check. For a supplied modeler or Semantic Area package, first
-review the [policy execution limits](#policy-execution-limits).
+In the [installed environment](install-toolkit.md), run the following
+command from the root of the source worktree. It checks the active model
+on disk, including uncommitted changes. Keep the files stable during the
+check. For a supplied modeler or Semantic Area package, first review the
+[policy execution limits](#policy-execution-limits).
 
 ```sh
 ca validate-model
 ```
 
-- **From the source worktree**, the command uses the registered model and its
-  declared repository and modeler. From another directory, add
+- **Registered model.** The command uses the repository and modeler
+  declared by the registered model. From another directory, add
   `--source-root /path/to/source`. For a source outside Git, also supply
   `--model-directory /path/to/model`.
-- **For an explicit model directory**, use `ca validate-model --corpus-root /path/to/model --repository-id repo:example`.
-  Substitute the repository identity declared by the model. The filesystem
-  selection includes untracked and ignored files. The default context is
+- **Explicit model directory.** Run `ca validate-model --corpus-root /path/to/model --repository-id repo:example`
+  with the repository ID declared by the model. The filesystem selection
+  includes untracked and ignored files. The default context path is
   `model/corpus-context.yaml`.
-- **For a machine-readable report**, add `--format json`. Check for both
-  `outcome: pass` and `coverage: complete`. Read the captured source,
-  modeler and area selections before applying a result to other work.
+- **Machine-readable report.** Add `--format json` and check for both
+  `outcome: pass` and `coverage: complete`. The recorded source, modeler
+  and area selections identify the inputs covered by that result.
 
 ## Interpret a full validation result
 
@@ -40,11 +45,11 @@ ca validate-model
 | `1` | Inspect the diagnostics, completed checks and blocked checks. Correct the reported model or selection and repeat validation. |
 | `2` | No accepted report was produced. Check stderr for usage, installation, filesystem, evaluator or inconsistent capture errors. Standard output is empty. |
 
-A pass establishes conformance for the captured inputs. Use
-[local verification](manage-system-model-workspaces.md#verify-a-shared-system-model)
-to confirm an imported maintenance baseline and
-[independent review](build-and-maintain-a-design-graph.md#prepared-operations-and-independent-review)
-to assess meaning and evidence. The operator decides publication.
+A pass establishes conformance for the captured inputs. An imported model
+also needs [local verification](manage-system-model-workspaces.md#verify-a-shared-system-model)
+before its baseline can support maintenance. An [independent review](build-and-maintain-a-design-graph.md#prepared-operations-and-independent-review)
+assesses whether the evidence supports the claims. The operator decides
+whether to publish the model.
 
 Terminal reports from all three commands escape control characters, embedded
 newlines and bidirectional formatting so source text cannot forge report lines.
@@ -78,10 +83,14 @@ ca validate --corpus-root /path/to/corpus --revision HEAD \
 
 Validation runs Rego policies supplied by the selected modeler or Semantic
 Area, including packages selected with `--modeler-root` or `--area-root`.
-On macOS, use trusted policies. Time, output and file limits apply, but a
-policy can exhaust memory before termination. When a hard memory bound is
-required, use Linux. Its address-space limit bounds virtual memory and does
-not guarantee an equivalent policy heap. See the
+
+- **On macOS**, use trusted policies. A policy can exhaust memory before
+  the evaluator reaches its time, output or file limits.
+- **On Linux**, the evaluator also limits virtual address space. Use Linux
+  when a hard memory bound is required. The address-space limit does not
+  guarantee an equivalent amount of heap space for a policy.
+
+See the
 [policy execution contract](https://github.com/hirendra-rathor/continuous-assurance/blob/main/src/continuous_assurance/contract_validation/design.md#policy-execution-limits)
 for blocked checks.
 

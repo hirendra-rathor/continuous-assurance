@@ -1,34 +1,42 @@
 # Query a Design Graph with Python
 
-Suppose a service rejects requests when a queue fills. Find the decision
-that explains the limit, inspect the conditions and follow the evidence.
-This example uses one system model throughout. Substitute a phrase,
-Perspective or file path from the model under investigation.
+The Python `GraphAccess` API lets an application trace a design decision
+from a system model to its supporting evidence. A search identifies where
+the model describes the decision. A context query retrieves that description
+together with related claims and their source references.
 
 ## Start with a snapshot
 
 [Read a registered model or build a snapshot](read-and-compile-system-models.md)
-to obtain `graph` and `tooling_root`. Reuse the same `GraphAccess` instance
-throughout the investigation. It reads the retained snapshot, including
-captured files, even if the checkout changes. Prepare a new snapshot to
-query newer content.
+to obtain `graph` and `tooling_root`. Each `GraphAccess` instance reads a fixed
+snapshot, including the files captured for it. Reuse that instance to keep
+the investigation consistent across queries, even if the checkout changes.
+Prepare a new snapshot to examine a later revision.
 
-- **Check the scope.** Retain `graph.describe()` with the results. It identifies
+- **Identify the scope.** Save `graph.describe()` with the results. It lists
   the snapshot, build, corpus revisions, tooling, Semantic Area releases and
-  Perspective availability. The snapshot ID, model commit and source revision
-  cited by an author have different meanings. Keep all three when citing evidence.
-- **Keep the report.** Answers carry the snapshot ID, scope and limits. The
-  build and validation reports retain complete input bindings and execution
-  evidence. Edits to returned records leave the retained graph unchanged.
-- **For an MCP client**, [open the workspace](../../apps/corpus-mcp/stdio-operations.md#select-and-inspect-a-model)
-  and use `status.snapshot_id` with `corpus_snapshot`. For compact records,
-  citations and Markdown tools, see the [MCP investigation example](../../apps/corpus-mcp/operations.md#runnable-investigation-example)
-  and [server exchange](../../contracts/continuous-assurance/corpus-mcp.md).
+  available Perspectives. When citing evidence, distinguish the snapshot
+  ID from the model commit and the source revision cited by the author.
+  Retain all three.
+- **Retain the reports.** Each answer identifies its snapshot, scope and
+  limits. The build and validation reports record the full inputs and
+  execution evidence. Editing a returned record leaves the snapshot unchanged.
+- **For MCP clients.** [Open the workspace](../../apps/corpus-mcp/stdio-operations.md#select-and-inspect-a-model)
+  and supply `status.snapshot_id` to `corpus_snapshot`. The
+  [MCP investigation example](../../apps/corpus-mcp/operations.md#runnable-investigation-example)
+  and [server exchange](../../contracts/continuous-assurance/corpus-mcp.md)
+  cover abbreviated records, citations and Markdown tools.
 
 ## Find a decision and inspect its evidence
 
-The following examples share the same Python session. Use one helper to
-retrieve all available pages. Keep the request unchanged except for its cursor.
+The examples use one Python session to examine the decision to limit
+[queue capacity](../../contracts/continuous-assurance/examples/corpus/model/architecture/decision/queue-capacity.md).
+The first query searches for `bounded queue`. For a different system model,
+substitute a phrase, Perspective and file path from that model.
+
+A query may return several pages. The `pages` helper retrieves each available
+page by changing only the cursor. It reports diagnostics and identifies
+results that remain incomplete after the last page.
 
 ```python
 from dataclasses import replace
@@ -55,10 +63,14 @@ for match in matches:
     print(match["identity"], match["label"], match["excerpt"])
 ```
 
-An **Aspect** describes one part of a subject. Its **Facet** is the document
-that groups the subject’s Aspects. Review the excerpts before choosing a
-match. The example uses the first match. If there are none, check scope
-and [adjust the search](#refine-a-search) before proceeding.
+The search returns **Aspects**, each of which describes one part of a
+subject. The document that groups a subject’s Aspects is its **Facet**.
+Review the excerpts to identify the Aspect that describes the queue limit.
+If the search returns no matches, check the scope and
+[refine the search](#refine-a-search).
+
+The next query uses the first match as its focus. Substitute the identity
+of another match if its excerpt better describes the decision.
 
 ```python
 if not matches:
@@ -73,10 +85,13 @@ for page in pages(context):
     print(page.records, page.predicates, page.evidence)
 ```
 
-Read the selected content, the direction and conditions on each connection,
-and the Source References in `evidence`. Check cited source against the
-revision the claim names. To ask a question such as “What tests target this?”,
-use the same `focus_identity` with a [predefined query](predefined-graph-queries.md).
+The selected node describes the decision. Read each connection in the
+direction recorded by the author and check any conditions on the claim.
+The Source References in `evidence` identify where to compare the claim
+with the code at the cited revision.
+
+To identify tests intended to exercise the same behavior, pass
+`focus_identity` to a [predefined query](predefined-graph-queries.md).
 
 ## Choose the next operation
 
@@ -100,30 +115,43 @@ selection can supply the focus when `identity` is omitted.
 
 ### Check completeness before drawing conclusions
 
-- **Inspect every page.** Keep `diagnostics`, `complete`, `truncated`,
-  `limit_reasons`, `unavailable_perspectives` and `next_cursor`. Diagnostics
-  can occur even on complete results. The last available page can be incomplete.
-  A missing match means little until the selected scope is exhausted.
-- **Separate page size from work.** `limit` caps returned records. Other
-  page limits cap supports, bytes or characters. A cursor continues the
-  original bounded computation. It cannot raise `max_work` or path depth.
-  Both `has_more` and `truncated` can be true. For a work cutoff, narrow the
-  selection or raise the bound and start without a cursor.
-- **Handle unavailable scope.** An explicit unavailable Perspective raises
-  `GraphAccessError` with code `scope-unavailable`. Broad queries can omit
-  unavailable Perspectives and report their IDs. Missing or ambiguous endpoints
-  affect completeness when relevant to the selection. Independently available
-  Perspectives can remain readable during partial compilation.
-- **Interpret a context page.** Aspect context includes both directions,
-  authored claims and typed references by default. Each page repeats the
-  selected nodes and necessary endpoints with definitions and evidence.
-  Facet endpoints include their Aspects. Claim selection returns only those
-  claims and rejects connection filters. Context stops at direct support.
-- **Handle large responses.** Context `limit` counts connections, with a
-  default of 50 and maximum of 200. Assembly counts toward `max_work` on
-  every page. For `response-too-large`, reduce the selected identities or
-  raise `max_response_bytes` and restart. Complete content and the supporting
-  records for at least one connection must fit with the JSON envelope.
+An empty page can reflect a search limit or an unavailable Perspective.
+Check both the scope and the work completed before concluding that the
+snapshot contains no matching records.
+
+- **Inspect every page.** Retain `diagnostics`, `complete`, `truncated`,
+  `limit_reasons`, `unavailable_perspectives` and `next_cursor`.
+  A complete result can include diagnostics. Conversely, the absence
+  of a next cursor alone does not establish completeness.
+
+- **Distinguish page limits from query limits.** The `limit` parameter caps
+  the records on a page. Other page limits cap supporting records, bytes
+  or characters. A cursor continues the original query with the same
+  `max_work` and path depth. If the query exhausts its budget, `has_more`
+  and `truncated` can both be true. Narrow the selection or raise the bound
+  and restart without a cursor.
+- **Check Perspective availability.** An explicit request for an unavailable
+  Perspective raises `GraphAccessError` with code `scope-unavailable`. A broad
+  query can omit unavailable Perspectives and report their IDs. Other
+  Perspectives can remain readable after partial compilation. A missing or
+  ambiguous endpoint affects completeness only when relevant to the selection.
+
+### Interpret a context query
+
+Context covers the selected content and its direct support. Each page
+repeats the selected nodes and required endpoints with their definitions
+and evidence. A Facet endpoint includes its Aspects.
+
+- **Aspect selection.** By default, the result includes authored claims and
+  typed references in both directions.
+- **Claim selection.** The result contains only the selected claims.
+  A claim selection rejects connection filters.
+- **Handle large responses.** For context queries, `limit` counts connections
+  and defaults to 50, with a maximum of 200. Assembling each page consumes
+  part of `max_work`. A response must fit the JSON envelope, the full content
+  and the supporting records for at least one connection. For
+  `response-too-large`, select fewer identities or raise `max_response_bytes`
+  and restart.
 
 ## Refine a search
 
@@ -153,8 +181,10 @@ selection can supply the focus when `identity` is omitted.
 
 ## Find evidence for a source file
 
-Use an exact, case-sensitive repository-relative path and the modeled source
-repository ID. The file itself can be absent from disk.
+A `file-evidence` query identifies claims that cite a particular source file.
+It searches references captured in the snapshot, so the file can be absent
+from disk. Supply the modeled source repository ID and the case-sensitive
+path relative to that repository.
 
 ```python
 from continuous_assurance.graph_access import EvidenceFileSelection
@@ -169,21 +199,27 @@ for page in pages(request):
         print(match["consumer_id"], match["evidence_pointer"], match["source_reference"])
 ```
 
-- **Follow the consumer.** Use `lookup` or `context` with `consumer_id`.
-  Each match preserves a grounding edge or claim and its evidence position.
-  `source_files` retains the request even without matches. Paths preserve
-  Unicode. Source line ranges do not restrict file matching.
+- **Identify the citing claim.** Pass `consumer_id` to `lookup` or `context`.
+  Each match preserves the grounding edge or claim and the position of
+  the evidence within it. The result retains the requested `source_files`
+  even if none match. Paths preserve Unicode, and matching covers the
+  entire file regardless of cited line ranges.
 - **Check the revision separately.** A full commit ID in `EvidenceFileSelection.revision`
   is reported as `unverified`. It neither filters nor verifies candidates.
   Omission gives `not-requested`.
-- **Inspect gaps.** Lookup handles explicit `local-files` references. Relevant
-  URI references can produce unsupported-evidence diagnostics. Exact bindings
-  precede unresolved locators. Diagnostics retain 20 examples and omitted
-  counts. Narrow the search for more detail. Even a complete empty answer
-  establishes only the absence of matching authored uses in the snapshot.
+- **Inspect gaps.** The lookup resolves explicit `local-files` references
+  first and reports unresolved locations afterward. Relevant URI references
+  can produce unsupported-evidence diagnostics. These retain 20 examples and
+  a count of omissions, so narrow the search for more detail. A complete
+  empty result establishes only that the snapshot contains no matching
+  authored references.
   See the [file lookup contract](../../contracts/continuous-assurance/corpus-interfaces.md#file-evidence-lookup).
 
 ## Read authored Markdown
+
+The `markdown` operation retrieves the captured wording of a Facet or Aspect.
+It can show context omitted from a search excerpt without reading a newer
+version of the file from the checkout.
 
 ```python
 request = GraphQuery(graph.snapshot_id, "markdown", identity=focus_identity)
@@ -204,8 +240,10 @@ MCP clients can call `read_facet` or `read_aspect` for the same text.
 
 ## Follow connections
 
-To inspect references and claims pointing to a queue subsystem, substitute
-the actual subsystem identity and Perspective IDs.
+The `connections` operation retrieves references and claims involving a
+selected subject. The following query finds incoming connections to the
+queue subsystem. Substitute the subsystem identity and Perspective IDs
+from the current snapshot.
 
 ```python
 request = GraphQuery(
@@ -248,11 +286,11 @@ for page in pages(request):
 
 ## Look up a definition
 
-Use `registry_category="predicate"` with `registry` to inspect meanings and
-endpoint constraints even without instances. Add `registry_id` for one
-definition. The only selection axis is `area`, which excludes universal
-definitions. Omit the corpus `identity`. A registered definition alone
-establishes no available content.
+The `registry` operation returns definitions even when the model contains
+no instances. Set `registry_category="predicate"` to inspect meanings and
+endpoint constraints. Supply `registry_id` for a single definition and omit
+the corpus `identity`. The only supported selection filter is `area`, which
+excludes universal definitions.
 
 For the defining section, supply both category and ID with `detail="full"`.
 Read `page.records[0]["context"]["text"]` across pages using the Markdown
@@ -261,7 +299,8 @@ or area, and unavailable retained context.
 
 ## Measure connections and gaps
 
-Use `operation="report"` with a required `report_kind`.
+Set `operation="report"` to measure a selection. The required `report_kind`
+specifies what to count and which filters apply.
 
 | `report_kind` | Request and result |
 | --- | --- |

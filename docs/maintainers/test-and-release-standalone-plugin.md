@@ -1,21 +1,25 @@
 # Test and release the standalone Continuous Assurance plugin
 
-This release ships Design Proposal and Explore Design. Use Git, Make and
-Python 3 to build the ZIP. Test it with the Codex CLI and Claude Code in
-disposable profiles. Local checks require no language model credentials.
-For Continuous Assurance MCP, [test a local wheel](test-local-builds.md).
+The standalone Continuous Assurance plugin distributes Design Proposal
+and Explore Design as a single ZIP. The release process uses the same
+archive for marketplace testing, review and publication. The
+[Continuous Assurance MCP plugin](test-local-builds.md) ships with the
+toolkit and follows the wheel installation procedure.
+
+Building the ZIP requires Git, Make and Python 3. The local checks use
+the Codex CLI and Claude Code in disposable profiles and require no language
+model credentials.
 
 ## Prepare the release inputs
 
 - **Match the manifests.** Update the version in `.claude-plugin/plugin.json`
   and `plugin.json` under `plugins/continuous-assurance/` for a changed release.
   The build checks shared metadata.
-- **Check the listing.** Edit `extensions["com.openai"].interface` in
-  `plugin.json`. Both `logo` and `composerIcon` and Claude’s `icon` use
+- **Check the listing.** OpenAI listing metadata lives in
+  `extensions["com.openai"].interface` in `plugin.json`. Its `logo` and
+  `composerIcon` fields and Claude’s `icon` field use
   [the same PNG](../../plugins/continuous-assurance/.claude-plugin/icon.png)
-  at `./.claude-plugin/icon.png`. After merge, check both listings’ GitHub
-  Issues and [privacy](../../plugins/continuous-assurance/PRIVACY.md) links
-  as a signed-out visitor before submission.
+  at `./.claude-plugin/icon.png`.
 - **Check the unpacked instructions.** Keep both assistants’ commands in the
   [plugin README](../../plugins/continuous-assurance/README.md#get-started)
   and [repository README](../../README.md#using-the-command-line) in sync.
@@ -24,14 +28,17 @@ For Continuous Assurance MCP, [test a local wheel](test-local-builds.md).
 
 ## Build from a worktree
 
-Commit the packaging inputs locally or use a clean detached checkout. From
-the repository root, run `make plugin`. Correct any reported pending changes
-to the inputs. A successful build validates the [catalog](../../.claude-plugin/marketplace.json)
+The build uses tracked files at a specific commit. Commit the packaging
+inputs locally or use a clean detached checkout, then run `make plugin`
+from the repository root. If the build reports pending changes to those
+inputs, resolve them before retrying.
+
+A successful build validates the [catalog](../../.claude-plugin/marketplace.json)
 and prints the source commit, SHA-256 checksum and marketplace path.
 
 - **Archive.** `dist/continuous-assurance-plugin-<version>.zip` contains the two
   manifests, shared icon, privacy policy, README, license and both complete
-  skills with SVG examples. The build uses tracked files.
+  skills with SVG examples.
 - **Local marketplace.** `dist/marketplace/` contains the catalog and plugin
   extracted from the verified ZIP. Use it to test the archive.
 
@@ -62,7 +69,12 @@ ca_codex plugin add "$ca_id"
 ca_codex plugin list --marketplace continuous-assurance-plugins --json
 ```
 
-The first list should offer `continuous-assurance` from the local marketplace. The last list should show the same plugin ID with `installed` and `enabled` both set to `true`. To inspect the skills interactively, start `ca_codex` in that project and open the skill picker with `$`. Look for **Design Proposal** (`continuous-assurance:design-proposal`) and **Explore Design** (`continuous-assurance:explore-design`).
+- **Marketplace listing.** The first list should offer `continuous-assurance`
+  from the local marketplace. The last list should show the same plugin ID
+  with `installed` and `enabled` both set to `true`.
+- **Skill discovery.** Start `ca_codex` in that project and open the skill
+  picker with `$`. Look for **Design Proposal** (`continuous-assurance:design-proposal`)
+  and **Explore Design** (`continuous-assurance:explore-design`).
 
 ### Claude Code
 
@@ -74,9 +86,18 @@ ca_claude plugin install "$ca_id"
 ca_claude plugin details continuous-assurance
 ```
 
-Both validations should pass, and the directory check should recognize the shared icon. In the component inventory, expect **two skills**, `design-proposal` and `explore-design`, and **zero MCP servers**. In an interactive `ca_claude` session, typing `/continuous-assurance:` shows the plugin's skills.
+- **Package contents.** Both validations should pass, and the directory
+  check should recognize the shared icon. The component inventory should
+  show the two skills, `design-proposal` and `explore-design`, and zero
+  MCP servers.
+- **Skill discovery.** In an interactive `ca_claude` session, typing
+  `/continuous-assurance:` should display both skills.
 
-For another revision, repeat the trial with fresh profiles so each client reads the selected plugin files. After closing the clients, discard the temporary directory printed by `echo "$ca_trial"`.
+### Finish the local checks
+
+After closing both clients, discard the temporary directory identified by
+`echo "$ca_trial"`. Use fresh profiles for each revision so that both clients
+read the selected plugin files.
 
 ## Review and publish a GitHub Release
 
@@ -111,9 +132,11 @@ release the skills-only plugin → Run workflow**.
    attempt. The publisher retrieves and verifies its artifact, attaches the
    unchanged ZIP and tags the reviewed commit as `skills-plugin-v<version>`.
    Check the release notes for the [tagged installation guide](../user/install-standalone-plugin-by-tag.md).
-5. **Submit separately if required.** Use the unchanged ZIP for the OpenAI
-   directory. For Anthropic, select the repository and set **Plugin path**
-   to `plugins/continuous-assurance`.
+5. **Check the public listings before submission.** After merge, check each
+   listing’s GitHub Issues and [privacy](../../plugins/continuous-assurance/PRIVACY.md)
+   links as a signed-out visitor. If a separate submission is required, use
+   the unchanged ZIP for the OpenAI directory. For Anthropic, select the
+   repository and set **Plugin path** to `plugins/continuous-assurance`.
 
 ## Recover a download or publication
 
