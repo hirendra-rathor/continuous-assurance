@@ -2,7 +2,7 @@
 
 [![Validation on main](https://github.com/hirendra-rathor/continuous-assurance/actions/workflows/validate-changes.yml/badge.svg?branch=main&event=push)](https://github.com/hirendra-rathor/continuous-assurance/actions/workflows/validate-changes.yml?query=branch%3Amain+event%3Apush)
 
-Continuous Assurance helps you understand how software works and plan changes with a coding assistant. Use **Design Graph** to trace a requirement to the components that implement it and the tests that verify it.
+Continuous Assurance is a toolkit for teams that design, build, and deploy software with coding assistants. It lets you create and maintain a **Design Graph** that connects domain requirements to a system’s architecture, components, and tests. With the included skills, your coding assistant can propose a design in graph form and refine it with you before implementation.
 
 To build a system model or explore a Design Graph, start with the [toolkit documentation](docs/README.md).
 
@@ -22,11 +22,11 @@ To build a system model or explore a Design Graph, start with the [toolkit docum
 
 ## 1. Design Graph
 
-Your coding assistant uses the **Design Graph** skill to build and maintain a graph from your repository’s code, tests, and documentation. The **Trace Modeling** skill shows you how the assistant built it.
+The coding assistant uses the **Design Graph** skill to build and maintain a graph from your repository’s code, tests, and documentation.
 
-You can explore the graph visually in **Design Explorer**. Your assistant can query it through the **Model Context Protocol (MCP) server**.
+The graph can be explored visually in **Design Explorer**. The assistant can query it through the MCP server included in the toolkit.
 
-In this [Flask](https://github.com/pallets/flask) example, Design Explorer highlights who depends on an HTTP request receiving a response. The **Evidence** panel points to the lines in `app.py` that handle requests and exceptions.
+[Flask](https://github.com/pallets/flask) is an open-source Python framework for building applications that handle web requests. The design graph below shows the domain participants and what each needs from Flask. Both deterministic and agentic applications can efficiently query individual facets of the graph to help teams refine the system’s design.
 
 [![Flask domain graph linking the application author and the web requester to the same HTTP response goal. Open the full-size screenshot.](assets/design-graph-domain.png)](assets/design-graph-domain.png?raw=true)
 
@@ -37,7 +37,7 @@ In this [Flask](https://github.com/pallets/flask) example, Design Explorer highl
 
 ## 2. Design Proposal and Explore Design skills
 
-**Design Proposal** helps you decide how a system should change before implementation. Its overview is a design graph that connects the user’s goal to the affected rules, components, interfaces, and data. It identifies a test that would distinguish the proposed behavior from today’s. Collaboration diagrams show how the components would work together.
+**Design Proposal** helps you decide how a system should change before implementation. Its overview is a design graph that connects the user’s goals to the rules, components, interfaces, and system state affected by the change. The assistant proposes tests and links them to the domain requirements and design elements they cover. Reviewers can then assess whether the tests are sufficient. Collaboration diagrams show how the components would work together.
 
 **Explore Design** explains how a system works today. Ask what a caller sees when an operation fails or who depends on a particular rule. By default, the assistant draws a design graph for that behavior and shows how the components interact. It cites the evidence and identifies open questions.
 
@@ -189,8 +189,8 @@ Design Graph and both skills use the same six perspectives. They give developers
 
 ## Privacy and support
 
-For help, [open a GitHub issue](https://github.com/hirendra-rathor/continuous-assurance/issues). The [privacy policy for the standalone skills](plugins/continuous-assurance/PRIVACY.md) explains how your project files and support requests are handled.
+For help, [open a GitHub issue](https://github.com/hirendra-rathor/continuous-assurance/issues). The [privacy policy](plugins/continuous-assurance/PRIVACY.md) explains how your project files and support requests are handled.
 
 ## License
 
-Continuous Assurance is distributed under the [MIT License](LICENSE).
+The Continuous Assurance toolkit is distributed under the [MIT License](LICENSE).
