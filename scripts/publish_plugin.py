@@ -122,7 +122,7 @@ def check_workflow_files(revision):
 
 def installation_guide(revision):
     # The reviewed build can predate the move out of the README, even when main has advanced.
-    guide = "docs/install-skills-plugin-release.md"
+    guide = "docs/user/install-standalone-plugin-by-tag.md"
     if subprocess.check_output(["git", "ls-tree", "--name-only", revision, "--", guide]):
         return guide
     readme = subprocess.check_output(["git", "show", f"{revision}:README.md"])

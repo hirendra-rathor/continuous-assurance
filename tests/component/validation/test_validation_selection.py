@@ -158,8 +158,8 @@ def test_test_module_imports_are_reachable_through_declared_consumers():
     'plugins/continuous-assurance-mcp/skills/explore-design/SKILL.md',
     'guidance/software-system-language.md',
     'guidance/using-system-models.md',
-    'docs/install-skills-plugin-release.md',
-    'docs/skills.md',
+    'docs/user/install-standalone-plugin-by-tag.md',
+    'docs/maintainers/develop-plugins.md',
     'tests/integration/skills/test_skill_installation.py',
 ])
 def test_public_skill_consumers_select_package_and_bundle_checks_without_full_fallback(path, monkeypatch):
@@ -200,7 +200,7 @@ def test_shared_skill_installer_selects_both_families_and_wheel_checks(monkeypat
     'plugins/continuous-assurance-mcp/skills/design-graph/references/workspace-setup.md',
     'plugins/continuous-assurance-mcp/skills/design-graph/references/operation.md',
     'plugins/continuous-assurance-mcp/skills/design-graph/agents/openai.yaml',
-    'docs/modeling-development.md',
+    'docs/maintainers/test-local-builds.md',
     'src/continuous_assurance/runtime-resources.md',
 ])
 def test_modeling_bundle_selects_distribution_and_wheel_checks(path, monkeypatch):
@@ -523,6 +523,8 @@ def test_only_a_verified_development_ruff_bump_selects_just_lint(git_inventory, 
 
 @pytest.mark.parametrize('paths,mode,wheels', [
     (['README.md'], 'documentation', 'none'),
+    (['docs/README.md'], 'documentation', 'none'),
+    (['distribution/python-package-description.md'], 'software', 'linux'),
     (['README.md', 'src/continuous_assurance/json_values.py'], 'software', 'linux'),
     (['contracts/continuous-assurance/vocabularies/corpus-diagnostics.yaml'], 'software', 'linux'),
     (['src/continuous_assurance/json_values.py', 'src/continuous_assurance/windows_files.py'], 'software', 'linux'),
@@ -542,7 +544,7 @@ def test_only_a_verified_development_ruff_bump_selects_just_lint(git_inventory, 
     (['tools/corpus_timing/report.py'], 'software', 'none'),
     (['tools/release_qualification/plan.py'], 'software', 'none'),
     (['evaluations/system-model/result.json'], 'software', 'none'),
-    (['docs/corpus-compilation.md'], 'software', 'none'),
+    (['docs/api/read-and-compile-system-models.md'], 'software', 'none'),
     (['VERSIONS.md'], 'software', 'none'),
     (['tests/component/packaging/test_python_release.py', 'src/continuous_assurance/json_values.py'], 'software', 'linux'),
     (['tools/release_qualification/plan.py', 'install.sh'], 'software', 'linux'),

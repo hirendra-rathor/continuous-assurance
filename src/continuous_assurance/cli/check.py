@@ -19,7 +19,7 @@ def add_command(commands) -> None:
         "check",
         allow_abbrev=False,
         help="Check committed corpus Markdown for syntax and declaration shape.",
-        epilog="Operating guide: docs/authoring-checks.md",
+        epilog="Operating guide: docs/user/check-system-model-files.md",
         description=(
             "Check Markdown from local Git commits without changing the corpus. "
             "The corpus checkout must stay clean. Tooling, schemas and Semantic Areas use the current "

@@ -11,4 +11,4 @@ answers and which tests establish the boundary.
 These diagrams depict the current implementation under the
 [component requirements](main.md) and
 [query exchange](../../../../contracts/continuous-assurance/corpus-interfaces.md#graph-query-exchange).
-The [operating guide](../../../../docs/graph-access.md) shows consumer calls.
+The [operating guide](../../../../docs/api/query-a-design-graph.md) shows consumer calls.

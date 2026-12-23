@@ -1,7 +1,7 @@
 # Corpus Authoring Checks
 
 Use `ca check` to check the structure and typed references of committed Markdown in a selected
-corpus. Activate the [installed environment](install-skills.md) and supply the corpus checkout,
+corpus. Activate the [installed environment](install-toolkit.md) and supply the corpus checkout,
 its declared source repository identity, and the context path relative to its root.
 
 ```sh
@@ -10,7 +10,7 @@ ca check --corpus-root /path/to/corpus --repository-id repo:example \
 ```
 
 Use `ca check --help` for file selection. For current working files, use
-[`ca validate-model`](corpus-integrity.md#validate-current-files).
+[`ca validate-model`](validate-a-system-model.md#validate-current-files).
 
 ## Select Corpus Inputs
 
@@ -78,7 +78,7 @@ IDs. Diagnostics include the file, line, column, and JSON Pointer when available
 requested authoring checks completed without errors; `1` means input or authoring
 errors; `2` means invalid command usage, unavailable Git execution, or unusable
 governing schemas, reported on stderr. Text reports and operational errors follow
-the shared [terminal presentation rules](corpus-integrity.md#validate-current-files);
+the shared [terminal presentation rules](validate-a-system-model.md#validate-current-files);
 JSON preserves the diagnostic values.
 
 Every report has `coverage: partial`. An error-free report has
@@ -89,7 +89,7 @@ responsibilities. `scope.files` records resolved corpus files; diagnostics name
 selections that could not be resolved. `scope.perspectives` lists the Perspectives
 supplied by usable selected context.
 
-In a source checkout, the [package guide](../src/continuous_assurance/README.md)
+In a source checkout, the [package guide](../../src/continuous_assurance/README.md)
 describes the reusable interfaces and their component and verification diagrams. The
-[exchange contract](../contracts/continuous-assurance/corpus-interfaces.md)
+[exchange contract](../../contracts/continuous-assurance/corpus-interfaces.md)
 defines the JSON payloads.

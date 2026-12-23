@@ -58,7 +58,7 @@ where available. `SchemaConfigurationError` indicates unusable governing schemas
 `ToolingConfigurationError` indicates that Git could not be executed.
 The package returns no validation pass and publishes no files or corpus changes.
 The JSON file in the example is a local inspection artifact. The
-[integrity guide](corpus-integrity.md) describes the `validate` command and
+[integrity guide](../user/validate-a-system-model.md) describes the `validate` command and
 `validate_corpus` API, which evaluate source and graph policies with compilation
 over one captured selection and retain the resulting execution evidence.
 
@@ -67,7 +67,7 @@ To retain prepared declarations and definitions alongside the graph, use
 `prepare_loaded_graph(loaded, tooling_root=...)` with an existing capture. These
 operations return `GraphPreparation` without policy evaluation and require
 available tooling; see the
-[Python interface and failure contracts](corpus-integrity.md#python-interfaces).
+[Python interface and failure contracts](../user/validate-a-system-model.md#python-interfaces).
 
 For direct control of the loader and front end, pass
 `compilation_selection(selection)` to `load_sources`, run `parse_sources`, then
@@ -105,5 +105,5 @@ The result distinguishes recorded validation from the current preparation. When 
 returns diagnostics, inspect them before constructing Graph Access. A source, storage, or
 receipt error can reject the read before a result is returned. Correct the reported prerequisite
 and repeat the read. The
-[reader design](../src/continuous_assurance/corpus_runtime/design/recorded-reader.md) describes
+[reader design](../../src/continuous_assurance/corpus_runtime/design/recorded-reader.md) describes
 the evidence checked by the runtime.

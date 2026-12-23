@@ -145,7 +145,7 @@ ca browse
 Progress should report `complete` and give the commit printed by Git as the
 baseline. Validation should report `pass` with `complete` coverage. Browse opens
 the model in your default browser. For diagrams, follow the
-[Mermaid CLI setup for Design Explorer](../apps/design-explorer/operations.md#render-diagrams).
+[Mermaid CLI setup for Design Explorer](../../apps/design-explorer/operations.md#render-diagrams).
 Press Ctrl+C in Command Prompt to stop the server. To query the model through
 your assistant, ask it to use the Continuous Assurance MCP server to explain
 how this project greets the user. If prompted, grant access to the source worktree
@@ -188,7 +188,7 @@ maintenance here. If it is false, inspect the reported source and lifecycle
 conditions. A different revision or incomplete reconciliation can prevent
 baseline verification. You can inspect this clone’s active model with
 `ca modeler workspace locate`. See the
-[lifecycle operations](../apps/agent-tools/model-lifecycle-operations.md#verify-an-imported-model-locally).
+[lifecycle operations](../../apps/agent-tools/model-lifecycle-operations.md#verify-an-imported-model-locally).
 
 ## Upgrade and recover
 
@@ -222,7 +222,7 @@ set "PIP_CONFIG_FILE=NUL"
 
 For a package installed by name, use `ca upgrade --check` to preview changes
 and `ca upgrade` to apply them. Use `--version VERSION` to select a release.
-Both commands use [pip’s configured package sources](install-skills.md#update-an-installation).
+Both commands use [pip’s configured package sources](install-toolkit.md#update-an-installation).
 If you set `PIP_CONFIG_FILE=NUL` for a manual installation, open a new Command
 Prompt and reactivate the environment so pip can read its `pip.ini` again.
 

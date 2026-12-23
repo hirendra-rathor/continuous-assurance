@@ -3,7 +3,7 @@
 `continuous_assurance.corpus_lenses` answers reviewed conversational questions
 through Graph Access. Design Explorer consumes the results and owns presentation;
 the same service is usable without an HTTP server or browser. First construct
-Graph Access with the [query guide](graph-access.md), choose a discovered
+Graph Access with the [query guide](query-a-design-graph.md), choose a discovered
 `focus_identity`, and retain the same `tooling_root` used for that snapshot.
 
 ```python
@@ -16,7 +16,7 @@ result = lenses.evaluate(LensQuery(
 payload = result.to_payload()
 ```
 
-The [policy](../contracts/continuous-assurance/lenses.yaml) binds each question
+The [policy](../../contracts/continuous-assurance/lenses.yaml) binds each question
 to registered predicates, a direction, and permitted connection categories.
 It contains no Perspective, Facet, Aspect, or semantic-kind inventory. The
 service discovers the focus's owned units and uses the captured predicate
@@ -66,7 +66,7 @@ continuations. For an unavailable focus, inspect snapshot availability and choos
 an available identity or prepare a new snapshot after correcting the corpus.
 A rejected cursor requires the original query or a new query without that cursor.
 
-The [lens exchange](../contracts/continuous-assurance/corpus-interfaces.md#corpus-lens-exchange)
+The [lens exchange](../../contracts/continuous-assurance/corpus-interfaces.md#corpus-lens-exchange)
 defines question meaning, applicability, and failure codes. The
-[component view](../src/continuous_assurance/corpus_lenses/design.mmd) depicts the
+[component view](../../src/continuous_assurance/corpus_lenses/design.mmd) depicts the
 current Graph Access boundary under that exchange.

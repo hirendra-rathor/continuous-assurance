@@ -1,6 +1,6 @@
 # Connect an Assistant to Assurance Models
 
-Follow the [MCP setup and verification steps](../../docs/install-skills.md#continuous-assurance-mcp-skills)
+Follow the [MCP setup and verification steps](../../docs/user/install-toolkit.md#continuous-assurance-mcp-skills)
 for Continuous Assurance MCP. Use the same assistant profile for setup, Doctor
 and the new session. The assistant starts the stdio server without a project
 path. Closing the connection releases all its captures. No background service

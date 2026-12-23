@@ -2,7 +2,7 @@
 
 Construction, reconciliation, review, and maintenance operate on one selected
 compact model at the model root returned by CA. The operator first completes
-[workspace preparation](../../docs/model-workspace.md). Its ready result supplies
+[workspace preparation](../../docs/user/manage-system-model-workspaces.md). Its ready result supplies
 canonical transient locations. Setup readiness does not establish conformance or
 semantic completion. Apply [Model Lifecycle](model-lifecycle.md) before model
 writes and use the selected operation's semantic workflow afterward.

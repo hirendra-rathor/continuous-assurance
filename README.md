@@ -4,6 +4,8 @@
 
 Continuous Assurance is a toolkit for teams that design, build, and deploy software with coding assistants. With every change, your team decides what people should be able to rely on and what evidence would give you confidence that the software behaves as intended. The two skills in this repository help you work through those questions with a coding assistant.
 
+To build a system model or explore a Design Graph, start with the [toolkit documentation](docs/README.md).
+
 ## Contents
 
 1. **[Design Proposal and Explore Design skills](#1-design-proposal-and-explore-design-skills)**

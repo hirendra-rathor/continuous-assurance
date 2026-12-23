@@ -1,6 +1,6 @@
 # Using Agent Tools
 
-Activate the [installed environment](../../docs/install-skills.md) and use `ca modeler --help`
+Activate the [installed environment](../../docs/user/install-toolkit.md) and use `ca modeler --help`
 to list the operation families. The examples use the `ca` from that environment. A modeling
 worker uses its bound interpreter for the same commands. Choose the intended roots before
 invoking an operation and keep the model exclusive to its writer.

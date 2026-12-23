@@ -1,7 +1,7 @@
 # Qualify Modeling Deployment
 
 Use this local procedure to qualify deployment with actual modeling hosts after
-Human authorization. The bounded source is the [Job Runner fixture](../tests/integration/modeling_deployment_fixture/fixtures/job_runner/README.md).
+Human authorization. The bounded source is the [Job Runner fixture](../../tests/integration/modeling_deployment_fixture/fixtures/job_runner/README.md).
 Its command checks establish fixture behavior. They cannot establish host
 integration or model quality. Host runs stay outside pytest and every
 Make/CI target. Retain their source, prompts, transcripts, model records,
@@ -9,7 +9,7 @@ diagnostics, and audit results outside this repository until acceptance.
 
 ## Prepare The Runtime And Source
 
-Follow [modeling development](modeling-development.md) for one task worktree,
+Follow [modeling development](test-local-builds.md) for one task worktree,
 its environment, and isolated child homes and configuration. Use a fresh wheel
 installation for compact. Record the product revision, wheel digest, interpreter
 and resource paths, OPA version, and host versions. Every run must resolve
@@ -53,7 +53,7 @@ boundary.
    or dispatching a worker. Commit both files, confirm the checkout is clean,
    and record the new full commit for the successful runs.
 
-5. **Prepare each binding and verify reuse.** Follow [workspace preparation](model-workspace.md)
+5. **Prepare each binding and verify reuse.** Follow [workspace preparation](../user/manage-system-model-workspaces.md)
    with explicit case-specific identities and `--source-scope .`. Save the ready
    JSON outside the source boundary. Repeat preparation once and require no
    changes.
@@ -66,7 +66,7 @@ cases across Codex and Claude CLI and exercise installed project skills and
 portable plugins.
 
 1. **Prepare each invocation.** Follow the
-   [operation guide](modeling-skills.md#prepared-operations-and-independent-review)
+   [operation guide](../user/build-and-maintain-a-design-graph.md#prepared-operations-and-independent-review)
    for the prepared inputs and limits. Supply the following.
 
    - The ready result, the selected interpreter, and exactly one operation.

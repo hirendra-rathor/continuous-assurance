@@ -2,7 +2,7 @@
 
 ## Validate current files
 
-Activate the [installed environment](install-skills.md) and run the check from the modeled source directory.
+Activate the [installed environment](install-toolkit.md) and run the check from the modeled source directory.
 
 ```sh
 ca validate-model
@@ -15,7 +15,7 @@ integrity using the installed evaluator. Keep the files stable during capture.
 
 | Exit status | What to do |
 | --- | --- |
-| `0` | The selected inputs passed all applicable checks. To retain qualification for a modeling attempt, record it through the [lifecycle operations](../apps/agent-tools/model-lifecycle-operations.md#author-and-validate). |
+| `0` | The selected inputs passed all applicable checks. To retain qualification for a modeling attempt, record it through the [lifecycle operations](../../apps/agent-tools/model-lifecycle-operations.md#author-and-validate). |
 | `1` | Read the diagnostics and coverage. Correct the reported model or selection and run the check again. |
 | `2` | Check the command arguments, installation, filesystem access, and evaluator diagnostic on stderr. |
 
@@ -67,7 +67,7 @@ Committed validation checks the revision, membership and cleanliness during acqu
 completion. If the selected commit or files change, the command reports `corpus.source-changed`
 and returns exit status 2. For CI, save the JSON outside the selected corpus tree, preserve the
 command's exit status, and retain failure diagnostics. Use
-[authoring checks](authoring-checks.md) for a bounded check of individual committed files.
+[authoring checks](check-system-model-files.md) for a bounded check of individual committed files.
 
 ## Policy execution limits
 
@@ -80,7 +80,7 @@ on macOS, or use Linux when validation requires a hard memory bound.
 
 On Linux, the evaluator applies a hard address-space limit; this bounds virtual
 memory rather than promising that much usable policy heap. The
-[policy execution contract](../src/continuous_assurance/contract_validation/design.md#policy-execution-limits)
+[policy execution contract](../../src/continuous_assurance/contract_validation/design.md#policy-execution-limits)
 defines the limits and how exhausted checks are reported as blocked.
 
 ## Maintenance and area upgrades
@@ -88,7 +88,7 @@ defines the limits and how exhausted checks are reported as blocked.
 Validate changed and retained content together. The validator checks references across the
 selected scope. When an area release changes, examine the affected Perspectives and dependent
 knowledge, including files whose bytes did not change. The
-[area upgrade rules](../product/design/versioning-specification.md#partial-maintenance-and-area-upgrades)
+[area upgrade rules](../../product/design/versioning-specification.md#partial-maintenance-and-area-upgrades)
 define the review scope.
 
 ## Python interfaces
@@ -98,7 +98,7 @@ the integrated report. Use `continuous_assurance.corpus_snapshots.build_corpus` 
 also needs the captured graph and content. For compilation without policy evaluation, use
 `corpus_snapshots.prepare_graph` and inspect compilation completeness and diagnostics.
 
-The [compilation guide](corpus-compilation.md) shows how to construct a selection and read its
+The [compilation guide](../api/read-and-compile-system-models.md) shows how to construct a selection and read its
 result. The
-[exchange contract](../contracts/continuous-assurance/corpus-interfaces.md#policy-inputs-and-validation-results)
+[exchange contract](../../contracts/continuous-assurance/corpus-interfaces.md#policy-inputs-and-validation-results)
 defines scope, evidence, and diagnostics.

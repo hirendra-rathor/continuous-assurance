@@ -6,9 +6,9 @@ for Design Explorer and other consumers. Construct `GraphAccess` once for a reta
 projection of the captured graph; each answer contains detached records that a
 consumer may render without gaining access to the mutable index.
 
-Prepare the [repository environment](../DEVELOPMENT.md#prepare-the-environment)
+Prepare the [repository environment](../../DEVELOPMENT.md#prepare-the-environment)
 and a `SourceSelection` and `tooling_root` using the
-[compilation guide](corpus-compilation.md). Replace the illustrative identities
+[compilation guide](read-and-compile-system-models.md). Replace the illustrative identities
 below with identities declared by that selected corpus. If `build.snapshot` is
 null, inspect the build report and resolve its unavailable prerequisites before
 constructing Graph Access.
@@ -50,12 +50,12 @@ scope and limits; they do not carry the snapshot's captured file inventory.
 Build and validation reports retain the complete input bindings and execution
 evidence. A captured corpus commit is distinct from a Source Reference's declared
 evidence revision, which remains available through lookup. Snapshot IDs identify runtime captures; they do not replace source commit provenance.
-For stdio MCP, [open the workspace](../apps/corpus-mcp/stdio-operations.md#select-and-inspect-a-model)
+For stdio MCP, [open the workspace](../../apps/corpus-mcp/stdio-operations.md#select-and-inspect-a-model)
 and pass the returned `status.snapshot_id` to `corpus_snapshot` to retrieve the
 description and workspace qualification. Only the adapter with a preselected
 workspace accepts `corpus_snapshot()` without an ID. MCP projects query
 results into compact records under the
-[server exchange](../contracts/continuous-assurance/corpus-mcp.md), without
+[server exchange](../../contracts/continuous-assurance/corpus-mcp.md), without
 adding a captured file inventory.
 
 Discovery (`select` and `containment`) returns navigation records with identity,
@@ -113,7 +113,7 @@ selected snapshot has no matching authored evidence use; it does not establish
 absence of semantic impact. Exact file bindings are inspected before unresolved
 locators. Lookup diagnostics retain 20 located examples and counts of omitted
 problems; narrow the selection when those counts are nonzero.
-The [file lookup contract](../contracts/continuous-assurance/corpus-interfaces.md#file-evidence-lookup)
+The [file lookup contract](../../contracts/continuous-assurance/corpus-interfaces.md#file-evidence-lookup)
 defines request bounds, ordering, and diagnostic meanings.
 
 ## Discovering Knowledge By Text
@@ -158,7 +158,7 @@ precedence. The response echoes the effective list. For a declared field, use
 includes that field's raw body and nested sections, excluding its heading and sibling fields. An absent optional
 field contributes no text; an undeclared name is rejected. Search does not join
 fields, interpret regex, or search unrelated captured files.
-The [shared exchange](../contracts/continuous-assurance/corpus-interfaces.md#lexical-discovery)
+The [shared exchange](../../contracts/continuous-assurance/corpus-interfaces.md#lexical-discovery)
 defines normalization, original-text mapping, and failure behavior.
 
 `text` accepts 1–512 code points with non-whitespace content. `excerpt_limit`
@@ -248,7 +248,7 @@ or declaration, with Unicode offsets and the same `markdown_limit` as Markdown
 reads. An unknown ID, incompatible category or area, and missing retained context
 produce distinct errors; none returns an invented explanation or reads live
 files. Conversational policy belongs in the separate
-[corpus lens service](corpus-lenses.md).
+[corpus lens service](predefined-graph-queries.md).
 
 Select a concrete identity for lookup, containment, connections, connection-based
 reports, paths, content, or provenance. A concrete selection can supply the focus
@@ -402,7 +402,7 @@ page = graph.query(request)
 Retain `page.report_scope`, `page.selection`, and `page.denominators` with the
 rows. Repeated pointers or claims can increase occurrences without adding a
 distinct pair. Kind families can overlap; adding their counts does not yield a
-total population. The [report contract](../contracts/continuous-assurance/corpus-interfaces.md#inventory-and-connection-reports)
+total population. The [report contract](../../contracts/continuous-assurance/corpus-interfaces.md#inventory-and-connection-reports)
 defines the counting units and denominators.
 
 Follow the earlier cursor loop to collect every page, preserving the mode and
@@ -470,7 +470,7 @@ same result with the same work bound. Content pages read retained byte ranges.
 To explore beyond a traversal limit, narrow the query or raise a bound within
 the contract's ceilings, then start a new query.
 
-The [exchange contract](../contracts/continuous-assurance/corpus-interfaces.md#graph-query-exchange)
+The [exchange contract](../../contracts/continuous-assurance/corpus-interfaces.md#graph-query-exchange)
 defines operation semantics, limits, ordering, and error codes. The
-[design index](../src/continuous_assurance/graph_access/design/index.md) connects
+[design index](../../src/continuous_assurance/graph_access/design/index.md) connects
 the implementation and verification views.

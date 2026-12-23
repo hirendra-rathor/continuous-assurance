@@ -7,7 +7,7 @@ environment or writable model is not the development boundary.
 
 ## Work In Source
 
-Prepare each worktree through the [development guide](../DEVELOPMENT.md).
+Prepare each worktree through the [development guide](../../DEVELOPMENT.md).
 To make the environment selection explicit:
 
 ```sh
@@ -68,7 +68,7 @@ even with `--dev`. Keep the runtime idle and choose the build to restore.
    The bootstrap checks compatibility before changing the runtime or skills.
    Use the matching checkout for an unsupported runtime-helper layout.
 2. **GitHub main.** Keep the same `CA_RUNTIME` and profile variables.
-   Run the [installer with `--dev`](install-skills.md#install-from-github)
+   Run the [installer with `--dev`](../user/install-toolkit.md#install-from-github)
    without copying the example runtime path. After it succeeds, run
    `"$CA_RUNTIME/bin/ca" setup --refresh` and repeat the binding check.
 

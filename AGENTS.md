@@ -153,8 +153,8 @@ reviewer can identify its coverage without reading the test bodies.
 ## Routing
 
 - For the public skills-only plugin in `plugins/continuous-assurance/`, use `README.md` and
-  `docs/testing-plugin.md`. For the four skills in
-  `plugins/continuous-assurance-mcp/skills/`, use `docs/skills.md`.
+  `docs/maintainers/test-and-release-standalone-plugin.md`. For the four skills in
+  `plugins/continuous-assurance-mcp/skills/`, use `docs/maintainers/develop-plugins.md`.
 - For reusable artifact and Workflow representation Contracts under
   `contracts/`, use `contracts/AGENTS.md`.
 - For reusable Semantic Area definitions, representation profiles, and local

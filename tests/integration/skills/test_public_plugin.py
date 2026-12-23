@@ -37,7 +37,7 @@ ICON = ".claude-plugin/icon.png"
 @pytest.fixture
 def checkout(tmp_path):
     inputs = run_git(ROOT, "ls-files", "-z", "--", ".gitattributes", ".github/workflows/release-skills-plugin.yml",
-                     "LICENSE", "Makefile", "docs/install-skills-plugin-release.md",
+                     "LICENSE", "Makefile", "docs/user/install-standalone-plugin-by-tag.md",
                      "scripts/build_plugin.py", str(CATALOG), str(PACKAGE))
     for name in filter(None, inputs.split("\0")):
         destination = tmp_path / name
@@ -592,7 +592,7 @@ def test_publish_reuses_an_annotated_tag_at_the_build_commit(checkout, publicati
     publish_plugin.main()
     assert publication.writes == ["draft", "upload", "publish"]
     assert run_git(checkout, "rev-parse", publication.tag) == tag_object
-    guide = "docs/install-skills-plugin-release.md"
+    guide = "docs/user/install-standalone-plugin-by-tag.md"
     repository = publication.run["repository"]["full_name"]
     link = f"https://github.com/{repository}/blob/{publication.tag}/{guide}"
     assert f"[Install from this tag]({link})" in publication.releases[0]["body"]

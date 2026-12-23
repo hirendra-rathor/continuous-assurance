@@ -6,12 +6,12 @@ plugin adds Design Graph and Trace Modeling.
 
 ## Continuous Assurance MCP
 
-The [four MCP skills](install-skills.md#continuous-assurance-mcp-skills) live
+The [four MCP skills](../user/install-toolkit.md#continuous-assurance-mcp-skills) live
 under `plugins/continuous-assurance-mcp/skills/`.
 
-1. **Isolate the candidate.** [Build and install a local wheel](modeling-development.md#test-a-build-from-this-worktree)
+1. **Isolate the candidate.** [Build and install a local wheel](test-local-builds.md#test-a-build-from-this-worktree)
    in its own runtime and assistant profile. Use a separate profile for a
-   [portable export](install-skills.md#portable-plugin).
+   [portable export](../user/install-toolkit.md#portable-plugin).
 2. **Check discovery.** Start a fresh session and check the namespaced skills
    and stdio connection. Design Graph coordinates authoring through the CLI.
    Trace Modeling explains the run that created or maintained the graph.
@@ -23,8 +23,8 @@ under `plugins/continuous-assurance-mcp/skills/`.
 ## Public skills-only plugin
 
 The skills-only **Continuous Assurance** plugin packages Design Proposal and Explore Design
-from `plugins/continuous-assurance/skills/`. Users can [install both skills](../README.md#install-and-update-the-skills)
-through their coding assistant or install the plugin from the [public marketplace](../.claude-plugin/marketplace.json).
+from `plugins/continuous-assurance/skills/`. Users can [install both skills](../../README.md#install-and-update-the-skills)
+through their coding assistant or install the plugin from the [public marketplace](../../.claude-plugin/marketplace.json).
 They work without the Python toolkit. Keep the diagram and language guides and each
 skill’s line-counter example in sync across both plugins. The example in
 `references/diagram-examples.md` embeds the two SVGs in that skill’s `assets/`
@@ -32,7 +32,7 @@ folder. When a diagram changes, update both plugins with the same SVG.
 
 Update `proposal-decisions-and-checks.md` in both copies of Design Proposal. Within each plugin,
 the two skills share a source evidence guide. The MCP version includes the registered Design Graph procedure.
-Use the [plugin testing guide](testing-plugin.md) to check installation or build the plugin ZIP.
+Use the [plugin testing guide](test-and-release-standalone-plugin.md) to check installation or build the plugin ZIP.
 
 Use the prepared checkout’s interpreter to validate a skill, for example
 `.venv/bin/python -m tools.skill_packages validate design-proposal`. The command
@@ -55,4 +55,4 @@ Both Codex and Claude Code use each skill’s `SKILL.md` instructions.
 3. **Delivery.** The `skills` component covers the standalone consumer and
    tracing packages and shared installer. The `modeling-skills` component
    depends on it and checks the full bundle and runtime binding. Follow the
-   [delivery checkpoints](../DEVELOPMENT.md#validation-checkpoints) before publishing.
+   [delivery checkpoints](../../DEVELOPMENT.md#validation-checkpoints) before publishing.

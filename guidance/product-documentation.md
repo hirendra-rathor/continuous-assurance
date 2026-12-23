@@ -153,6 +153,17 @@ by operator objective, so neither Humans nor agents must guess a service's
 directory. An index entry contains the task, any necessary applicability note,
 and a link; it MUST NOT copy the procedure or its behavioral rules.
 
+Introduce a **system model** by its full name in each independent entry point,
+including page titles or navigation labels that readers encounter on their own.
+Once the subject is clear, use *model* until another meaning, such as a language
+model, could cause confusion. Keep command names, flags, paths and field names
+literal. Distinguish the description of the system from its Design Graph.
+
+Use direct instructions for actions and name the actor when describing a result.
+Prefer a short **bold lead** for each step or choice when it helps readers scan
+a list. Follow it with the condition, action or expected result. Avoid repeated
+second-person phrasing when the subject is already clear.
+
 A procedure MUST establish its prerequisites, actions, expected observations,
 and relevant failure and recovery paths. Identify the selected service or
 configuration before issuing commands. Keep credential values and other local

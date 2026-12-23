@@ -183,7 +183,7 @@ This demo uses Design Graph, a Continuous Assurance tool created by Hirendra Rat
 The
 [MCP investigation example](../../contracts/continuous-assurance/examples/mcp-investigation.py)
 follows a question such as “When does this queue admit a job?” Save the linked script or use its
-copy in the checkout. Activate the [environment with MCP support](../../docs/install-skills.md),
+copy in the checkout. Activate the [environment with MCP support](../../docs/user/install-toolkit.md),
 then give the script the registered source worktree and a search phrase from its model.
 
 ```sh

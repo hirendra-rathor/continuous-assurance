@@ -1,7 +1,7 @@
 # Read Modeling Guidance
 
 Use the absolute `CA_PYTHON` interpreter selected by the modeling skill or
-[operator setup](../../docs/modeling-skills.md). The commands do not depend on
+[operator setup](../../docs/user/build-and-maintain-a-design-graph.md). The commands do not depend on
 the caller's working directory.
 
 Guidance requires the compact package, which uses `bounded-survey`. Detailed

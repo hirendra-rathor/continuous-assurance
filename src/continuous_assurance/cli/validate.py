@@ -27,7 +27,7 @@ def add_command(commands) -> None:
             "A pass establishes conformance for this scope, not review acceptance "
             "or immutable production provenance. The command does not change corpus content."
         ),
-        epilog="Operating guide: docs/corpus-integrity.md",
+        epilog="Operating guide: docs/user/validate-a-system-model.md",
     )
     add_source_arguments(parser, allow_files=False)
     parser.set_defaults(run=run)

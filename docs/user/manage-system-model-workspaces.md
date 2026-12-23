@@ -10,12 +10,12 @@ Repeating preparation preserves the declared layout. To start construction in th
 invocation, add
 `--begin-construction PRODUCER --exclusive`. Agent Tools checks the source before registering a new model and returns the attempt in `started.attempt`. For a separately prepared
 workspace, use `ca modeler lifecycle begin`. Both paths invalidate current qualification before
-edits. See the [lifecycle operations](../apps/agent-tools/model-lifecycle-operations.md) for
+edits. See the [lifecycle operations](../../apps/agent-tools/model-lifecycle-operations.md) for
 construction, reconciliation, review, and maintenance.
 
 ## Prepare The Inputs
 
-Activate the [installed CLI environment](install-skills.md). Select the source directory, a
+Activate the [installed CLI environment](install-toolkit.md). Select the source directory, a
 relative source scope, and the modeler. For Git, the source directory must be the
 worktree root; select a subdirectory through the source scope. Preparation
 rejects a nested source directory before creating or associating a model.
@@ -29,7 +29,7 @@ revision.
 Validation can execute policies from that package. On macOS these policies have
 no enforced hard memory bound; select packages whose policies you trust, or use
 Linux when validation requires that bound. Read the
-[policy execution limits](corpus-integrity.md#policy-execution-limits) before
+[policy execution limits](validate-a-system-model.md#policy-execution-limits) before
 selecting an externally supplied package.
 
 Choose the source Repository ID, for example `repo:example`. Preparation records it in
@@ -56,12 +56,12 @@ directory or a commit that contains it.
    each Perspective’s `system` field. Keep the source repository binding in `model/source.yaml`.
 3. Update system references to `model:system`, Perspective IDs and dependency targets to
    `perspective:<area-name>`, and all affected links and evidence IDs together.
-   [Validate the copy](corpus-integrity.md#validate-current-files) with
+   [Validate the copy](validate-a-system-model.md#validate-current-files) with
    `ca validate-model --corpus-root /path/to/copy --repository-id repo:example`,
    substituting the repository ID from `model/source.yaml`. A pass checks the converted content.
 4. To establish a new maintenance baseline for a committed Git source, run
    `ca associate-model /path/to/copy` from the source worktree. Complete
-   [construction and reconciliation](../apps/agent-tools/model-lifecycle-operations.md)
+   [construction and reconciliation](../../apps/agent-tools/model-lifecycle-operations.md)
    for all four construction groups in the converted directory.
 
 ### Personal and shared models
@@ -105,7 +105,7 @@ ca associate-model /path/to/assurance-models/models/example
 CA checks the model and its declared Repository before updating your private selection.
 If the model came from another installation or directory, browsing can show the
 author's recorded result. To establish local evidence, follow
-[Verify an imported model locally](../apps/agent-tools/model-lifecycle-operations.md#verify-an-imported-model-locally).
+[Verify an imported model locally](../../apps/agent-tools/model-lifecycle-operations.md#verify-an-imported-model-locally).
 Neither association nor `ca validate-model` creates the private verification receipts.
 
 Your team manages the shared checkout and publishes edits. To create a model there, supply
@@ -178,7 +178,7 @@ changes branches.
 ## Interpret The Result
 
 Standard output contains one JSON object conforming to the
-[preparation result schema](../contracts/continuous-assurance/schemas/workspace-preparation.schema.yaml).
+[preparation result schema](../../contracts/continuous-assurance/schemas/workspace-preparation.schema.yaml).
 Successful output includes:
 
 | Field | Meaning |
@@ -212,4 +212,4 @@ removing its temporary file.
 Preparation performs read-only Git queries and invokes no modeling agent. Subsequent
 model construction, deterministic validation, semantic review, and any operator
 publication are separate operations under the
-[selected model workspace contract](../contracts/continuous-assurance/model-workspace.md).
+[selected model workspace contract](../../contracts/continuous-assurance/model-workspace.md).

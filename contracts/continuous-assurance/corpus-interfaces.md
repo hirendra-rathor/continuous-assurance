@@ -305,7 +305,7 @@ that ID, the operation and selection, available
 Perspectives consulted, unavailable Perspectives encountered, and their retained
 diagnostics. Querying never grants publication acceptance or creates semantic
 facts. The Python entry points and application integration are shown in the
-[Graph Access guide](../../docs/graph-access.md).
+[Graph Access guide](../../docs/api/query-a-design-graph.md).
 
 ### Snapshot Description
 
@@ -1567,7 +1567,7 @@ Local resources have no immutable replay identity.
    with document-relative pointers and source locations. Callers establish parse
    completeness. Tests MUST cover bounded headings and tables and real front-end
    output passed to registry projection and a Rego source policy.
-3. **Authoring checks.** The [check command](../../docs/authoring-checks.md)
+3. **Authoring checks.** The [check command](../../docs/user/check-system-model-files.md)
    covers universal source structure and declaration shape only. It MUST report
    partial coverage with no completed phase. Area policies, compilation and
    graph checks are outside its scope.

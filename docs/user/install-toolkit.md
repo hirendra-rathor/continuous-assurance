@@ -9,10 +9,10 @@ the public plugin installed.
 
 1. **Published release.** On macOS or Linux, [install from PyPI](#install-from-pypi)
    to get the latest compatible stable release or select a published version.
-2. **Source checkout.** [Test a local build](https://github.com/hirendra-rathor/continuous-assurance/blob/main/docs/modeling-development.md#test-a-build-from-this-worktree)
+2. **Source checkout.** [Test a local build](https://github.com/hirendra-rathor/continuous-assurance/blob/main/docs/maintainers/test-local-builds.md#test-a-build-from-this-worktree)
    from your worktree, or [install GitHub `main`](#install-from-github).
 3. **Supplied wheel.** Follow [manual installation](#manual-installation) or
-   the [Windows 11 x64 walkthrough](https://github.com/hirendra-rathor/continuous-assurance/blob/main/docs/windows.md)
+   the [Windows 11 x64 walkthrough](https://github.com/hirendra-rathor/continuous-assurance/blob/main/docs/user/install-toolkit-on-windows.md)
    for Command Prompt and NTFS. Use `ca browse` to open an existing model.
    For assistant access, [set up the four MCP skills](#continuous-assurance-mcp-skills).
 4. **Exported plugin directory.** Follow the [portable plugin procedure](#portable-plugin)

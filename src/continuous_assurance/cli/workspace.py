@@ -49,7 +49,7 @@ def add_command(commands) -> None:
         description="Prepare the registered model or allocate a personal model in the user's CA home. "
                     "Use --model-directory for an explicit destination. "
                     "Any assistant connected to your CA server can read a registered model. Returns JSON with canonical paths.",
-        epilog="Operating guide: docs/model-workspace.md",
+        epilog="Operating guide: docs/user/manage-system-model-workspaces.md",
     )
     parser.add_argument("--source-directory", type=Path, required=True,
                         help="Source worktree root or directory outside Git to model.")

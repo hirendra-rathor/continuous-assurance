@@ -52,8 +52,8 @@ use. Repository-level routing must allow each package to load on its own.
 | --- | --- |
 | `.claude-plugin/marketplace.json` | The public GitHub marketplace used by Claude Code and Codex. It lists the skills-only Continuous Assurance plugin. |
 | `plugins/continuous-assurance/` | The plugin manifests, README, license, and the Design Proposal and Explore Design skills. See the [public installation guide](README.md#install-and-update-the-skills). |
-| `distribution/` | The Python build constraints and pinned OPA release used to build toolkit wheels. |
-| `plugins/continuous-assurance-mcp/skills/` | The four graph-enabled skills shipped with the Python distribution and exported by the CLI for Codex and Claude Code. See the [installation guide](docs/install-skills.md). |
+| `distribution/` | The [Python package description](distribution/python-package-description.md), build constraints and pinned OPA release used to build toolkit wheels. |
+| `plugins/continuous-assurance-mcp/skills/` | The four graph-enabled skills shipped with the Python distribution and exported by the CLI for Codex and Claude Code. See the [installation guide](docs/user/install-toolkit.md). |
 | `.codex/` | Locked cloud-environment setup for the retained Python, Node, Mermaid, and browser tooling. |
 | `guidance/` | Shared workflow foundations, preferences, representation-quality profiles, and repository context guidance. |
 | `contracts/continuous-assurance/` | Corpus Markdown and exchange contracts, Semantic Area manifests and illustrative packages, diagnostics, and browser reading-response contracts. |
@@ -63,7 +63,7 @@ use. Repository-level routing must allow each package to load on its own.
 | `modelers/detailed/` | README describing future detailed modeling and community-guided development. |
 | `modeler-factory/` | Modeler development procedures, factory guidance, and the reusable instruction-capture workflow. |
 | `evaluations/` | Shared workflow evaluation procedures and evidence conventions. Source-specific run evidence remains outside this repository. |
-| `docs/` | Task index for the CLI, application procedures, Python APIs, and evaluation tools. |
+| `docs/` | The [task index](docs/README.md) links to operator guides in `user/`, programming interfaces in `api/` and application procedures beside their services. Development and release guides live in `maintainers/`. |
 | `src/continuous_assurance/` | Shared corpus services, including source capture, compilation, integrity, and contract validation. |
 | `apps/` | Applications built on the shared core, each with its own source package, assets, tests, and application documentation. |
 | `apps/agent-tools/` | Agent-facing file operations and workflow-specific command adapters, packaged as `agent_tools`; reusable operations are independent of CLI or future service transports. |
@@ -73,7 +73,7 @@ use. Repository-level routing must allow each package to load on its own.
 | `apps/corpus-mcp/` | Corpus MCP Server, packaged as `corpus_mcp`, serving workspace captures over the assistant’s stdio connection. |
 | `product/` | Product philosophy, personas, and requirements for reconstructing a software system's design from source. Domain and architecture specifications are in `product/design/`. |
 | [`tests/`](tests/README.md) | Shared-service and repository tests grouped by test kind. Each application owns its suite under `apps/<application>/tests/`. |
-| `.github/workflows/` | [Linux CI](.github/workflows/validate-changes.yml) validates pull requests and pushes to `main`. [Platform checks](.github/workflows/test-platforms-nightly.yml) run nightly and on demand. Maintainers can [release the skills-only plugin](docs/testing-plugin.md#review-and-publish-a-github-release), [build and release the Python package](distribution/python-release.md), and [qualify published wheels](tools/release_qualification/operations.md#run-the-manual-github-workflow). |
+| `.github/workflows/` | [Linux CI](.github/workflows/validate-changes.yml) validates pull requests and pushes to `main`. [Platform checks](.github/workflows/test-platforms-nightly.yml) run nightly and on demand. Maintainers can [release the skills-only plugin](docs/maintainers/test-and-release-standalone-plugin.md#review-and-publish-a-github-release), [build and release the Python package](distribution/python-release.md), and [qualify published wheels](tools/release_qualification/operations.md#run-the-manual-github-workflow). |
 
 The [context and impact procedure](guidance/context-and-impact.md)
 uses existing area manifests for whole-area dependency navigation and ordinary

@@ -4,7 +4,8 @@ The end-to-end journey builds two releases in a disposable source tree, reuses
 the repository's locked dependencies offline, and exercises installed model
 validation without a host OPA and stdio MCP without an installation extra.
 A benign untracked draft stays out of local source archives and installed wheels.
-The journey uses disposable assistant profiles and runtime environments.
+The journey checks the packaged user guides and portable plugin instructions
+with disposable assistant profiles and runtime environments.
 """
 
 import json
@@ -59,7 +60,12 @@ def exercise_documented_launchers(python, resources, cwd):
     shadow = cwd / 'tools'
     shadow.mkdir(parents=True)
     (shadow / '__init__.py').write_text('raise AssertionError("imported tools from modeled source")')
-    guides = [*(resources / 'apps/agent-tools').glob('*.md'), *(resources / 'docs').glob('*.md'),
+    user_guides = list((resources / 'docs/user').glob('*.md'))
+    assert {guide.name for guide in user_guides} == {
+        'install-toolkit.md', 'build-and-maintain-a-design-graph.md', 'manage-system-model-workspaces.md',
+        'validate-a-system-model.md', 'check-system-model-files.md',
+    }
+    guides = [*(resources / 'apps/agent-tools').glob('*.md'), *user_guides,
               *(resources / 'plugins/continuous-assurance-mcp/skills/design-graph').rglob('*.md')]
     commands = set()
     for guide in guides:
@@ -226,6 +232,7 @@ def test_in_place_wheel_upgrade_and_plugin_recovery(tmp_path, tmp_path_factory, 
     assert doctor("--assistant", "claude")["skill_directory"] == str(bound / "skills")
     plugin = tmp_path / "portable"
     ca("skills", "export-plugin", "--output", plugin)
+    assert (plugin / "README.md").read_bytes() == (resources / "docs/user/install-toolkit.md").read_bytes()
     plugin_report = doctor("--plugin-root", plugin)
     assert plugin_report["software_release"] == release
     assert plugin_report["skill_directory"] == str(plugin / "skills")

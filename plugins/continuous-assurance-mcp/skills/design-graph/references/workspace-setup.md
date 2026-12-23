@@ -1,7 +1,7 @@
 # Workspace Setup
 
 Use the runtime selected by the installed skill. Read
-`docs/model-workspace.md` and `modelers/shared/prepared-model-inputs.md` from its
+`docs/user/manage-system-model-workspaces.md` and `modelers/shared/prepared-model-inputs.md` from its
 resource root. They own preparation arguments, source checks, and ready-result
 semantics. This procedure supplies operator inputs and prepares the workspace
 before the worker applies those checks.
@@ -80,7 +80,7 @@ before the worker applies those checks.
 2. **Recording source coverage.** Record whole-repository coverage with
    `--source-scope .`. For focused work, pass `--scope-file` with the agreed
    responsibilities and literal directory or file paths, including tests where
-   they live elsewhere. Use the format in `docs/model-workspace.md`. Keep this
+   they live elsewhere. Use the format in `docs/user/manage-system-model-workspaces.md`. Keep this
    invocation file outside the source and model. An established `.` or directory
    binding keeps its original meaning and inventory policy. Existing models grow
    through maintenance.
