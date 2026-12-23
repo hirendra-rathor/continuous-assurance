@@ -21,8 +21,10 @@ decide publication as part of a modeling invocation.
    identifies the selected system model. Read two files under that root.
 
    - **Model context.** Read `model/corpus-context.yaml` for the layout,
-     modeler identity and revision, Perspective IDs, Semantic Area releases
-     and declared dependencies.
+     modeler identity and revision. A newly prepared workspace can have
+     no Perspectives yet. As each construction group begins, the lifecycle
+     commands add its Perspective IDs and Semantic Area releases. Check the
+     declared dependencies for the Perspectives already present.
    - **Source binding.** Read `model/source.yaml` for the repository
      declarations and the source and scope assigned to this model.
      A repository name alone cannot identify a checkout. The tooling

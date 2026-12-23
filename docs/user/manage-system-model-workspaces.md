@@ -141,10 +141,16 @@ areas:
 
 ## Interpret the result
 
-Read the [preparation result](../../contracts/continuous-assurance/schemas/workspace-preparation.schema.yaml)
-on standard output. A ready workspace has `model/corpus-context.yaml` for
-Perspective identities, layout and modeler selection, and `model/source.yaml`
-for the repository, scope and accepted working files.
+The [preparation result](../../contracts/continuous-assurance/schemas/workspace-preparation.schema.yaml)
+on standard output identifies the workspace and the files created during
+this invocation.
+
+- **Model context.** Preparation records the layout and selected modeler in
+  `model/corpus-context.yaml`. A new workspace can be ready before it has
+  any Perspectives. Each construction group adds its Perspective IDs and
+  Semantic Area releases when it begins.
+- **Source selection.** The file `model/source.yaml` records the repository,
+  scope and accepted working files.
 
 | Field | Meaning |
 | --- | --- |
