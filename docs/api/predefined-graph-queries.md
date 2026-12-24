@@ -1,5 +1,17 @@
 # Run predefined Design Graph queries
 
+## Contents
+
+1. **[Choose a question](#1-choose-a-question)**
+2. **[Select a focus and discover available queries](#2-select-a-focus-and-discover-available-queries)**
+3. **[Run the query and collect every page](#3-run-the-query-and-collect-every-page)**
+4. **[Interpret the answer](#4-interpret-the-answer)**
+   - [4.1. Inspect the supporting claims](#41-inspect-the-supporting-claims)
+   - [4.2. Check which tests target a subject](#42-check-which-tests-target-a-subject)
+5. **[Diagnose gaps](#5-diagnose-gaps)**
+
+## 1. Choose a question
+
 A **lens** is a predefined **Design Graph** query for a selected part of a
 **system model**. Each lens specifies which relationships to examine and in
 which direction. Design Explorer displays the questions below and uses
@@ -13,26 +25,36 @@ the same Python service to evaluate them.
 | What tests target this? | `what-verifies-this` | Claims about intended test targets |
 | What could be affected if this changes? | `what-could-be-affected` | Incoming dependencies that merit review, without predicting a failure |
 
-## Discover and run a query
+<a name="discover-and-run-a-query"></a>
 
-The Python service runs without a browser or HTTP server. Reuse `graph`,
-`tooling_root` and `focus_identity` from [querying the graph](query-a-design-graph.md).
-The focus can be a Perspective, Facet or Aspect in that snapshot.
+## 2. Select a focus and discover available queries
 
-The example lists the available lenses and retrieves all pages of
-`what-verifies-this`. This lens identifies the intended targets recorded
-for tests. It cannot establish that a test ran, passed or checked the
-intended behavior.
+Reuse `graph` and `tooling_root` from [querying the Design Graph](query-a-design-graph.md).
+The Python service works without a browser or HTTP server. Choose a
+Perspective, Facet or Aspect in the snapshot. This example asks what the
+Architecture Perspective in the [queue model](read-and-compile-system-models.md#use-the-queue-example)
+depends on. For your own model, use an identity from that snapshot.
 
 ```python
 from dataclasses import replace
 from continuous_assurance.corpus_lenses import LensQuery, LensService
 
+perspective = "perspective:architecture"
 lenses = LensService(graph, tooling_root=tooling_root)
-for item in lenses.catalog(focus_identity):
+for item in lenses.catalog(perspective):
     print(item.lens.id, item.state, item.scope_complete)
+```
 
-request = LensQuery(graph.snapshot_id, focus_identity, "what-verifies-this")
+The `catalog` method probes the first page of each lens and reports
+reasons for omissions. Look for `what-does-this-depend-on` in the list.
+
+## 3. Run the query and collect every page
+
+Run the selected lens on the same focus. Reuse the request for each
+page, changing only the cursor.
+
+```python
+request = LensQuery(graph.snapshot_id, perspective, "what-does-this-depend-on")
 while True:
     result = lenses.evaluate(request)
     print(result.state, result.scope_complete, result.graph.records)
@@ -41,23 +63,19 @@ while True:
     request = replace(request, cursor=result.next_cursor)
 ```
 
-In the [queue example](../../contracts/continuous-assurance/examples/corpus/corpus-context.yaml),
-the model covers Architecture and Domain. Neither defines
-`verification:targets-for-testing`, so this query returns `unsupported`.
-That result says nothing about whether the software has tests.
-
-The `catalog` method probes the first page of each lens and reports reasons
-for omissions. When reading the result, distinguish coverage from pagination.
+For the queue model, expect `matched` and a `depends-on` edge from
+`perspective:architecture` to `perspective:domain`.
 
 - **`scope_complete`** indicates whether the query covered the eligible
   scope. A partial search can still find matching records.
-- **`next_cursor`** identifies another page of records. Only the cursor
-  changes between pages. The focus, snapshot, lens definition, aggregation
-  and bounds must stay fixed.
+- **`next_cursor`** identifies another page of records. Keep the focus,
+  snapshot, lens definition, aggregation and bounds fixed.
 
 For the exchange representation of a page, call `result.to_payload()`.
 
-## Interpret the answer
+<a name="interpret-the-answer"></a>
+
+## 4. Interpret the answer
 
 | State | Meaning |
 | --- | --- |
@@ -69,6 +87,8 @@ For the exchange representation of a page, call `result.to_payload()`.
 
 Even an exhaustive query can establish absence only within the snapshot.
 
+### 4.1. Inspect the supporting claims
+
 - **Check the claim.** Inspect both endpoints, conditions, context, evidence,
   source locations and provenance. Incoming navigation preserves the
   direction of the original claim.
@@ -79,7 +99,29 @@ Even an exhaustive query can establish absence only within the snapshot.
   available through [connection queries](query-a-design-graph.md#follow-connections).
   They cannot satisfy a lens.
 
-## Diagnose gaps
+### 4.2. Check which tests target a subject
+
+Use the [lens service](#discover-and-run-a-query) with `what-verifies-this`
+to find intended test targets. This example uses the Architecture Perspective.
+To investigate one decision, replace `perspective` with the `focus_identity`
+from the [decision search](query-a-design-graph.md#22-read-the-decision-and-its-supporting-claims).
+
+```python
+tests = LensQuery(graph.snapshot_id, perspective, "what-verifies-this")
+result = lenses.evaluate(tests)
+print(result.state, result.scope_complete)
+```
+
+In the [queue example](../../contracts/continuous-assurance/examples/corpus/corpus-context.yaml),
+the model covers Architecture and Domain. Neither defines
+`verification:targets-for-testing`, so this query returns `unsupported`.
+That result says nothing about whether the software has tests. Even
+when the query finds a match, inspect the test and its execution results
+to check whether it exercised the behavior or passed.
+
+<a name="diagnose-gaps"></a>
+
+## 5. Diagnose gaps
 
 - **Check applicability.** The [question policy](../../contracts/continuous-assurance/lenses.yaml)
   defines which predicates, directions and categories a lens can follow.

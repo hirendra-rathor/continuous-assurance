@@ -1,15 +1,21 @@
 # Profile system model operations
 
+## Contents
+
+1. **[Prepare the timing run](#1-prepare-the-timing-run)**
+2. **[Measure a baseline batch](#2-measure-a-baseline-batch)**
+3. **[Interpret the measurements](#3-interpret-the-measurements)**
+4. **[Measure the graph and snapshot stages](#4-measure-the-graph-and-snapshot-stages)**
+5. **[Investigate a slow stage](#5-investigate-a-slow-stage)**
+
+<a name="measure-a-batch"></a>
+
+## 1. Prepare the timing run
+
 The timing driver measures how long it takes to read, compile and validate a
 registered **system model** and prepare its **Design Graph**. It reads the
 current files and runs the production authoring policies without changing
 the model or its validation records.
-
-Design Explorer and the MCP server normally reuse recorded validation.
-The driver includes work those readers can skip, so its total time measures
-more than the cost of opening an existing graph.
-
-## Measure a batch
 
 1. **Identify the code and resources.** Run the driver in a [prepared
    development checkout](../../DEVELOPMENT.md#prepare-the-environment) on
@@ -30,22 +36,34 @@ more than the cost of opening an existing graph.
      --opa /path/to/opa --output /tmp/corpus-timing.jsonl
    ```
 
-3. **Submit a batch.** First confirm the package path, software version
-   and OPA version in the environment record. Enter the stages on standard
-   input in dependency order. The driver does not run missing prerequisites
-   automatically. This batch allows 20 seconds per stage and 120 seconds
-   overall. The first error or deadline ends the batch.
+## 2. Measure a baseline batch
 
-   ```text
-   batch 20 120 workspace capture parse policies prepare compile
-   ```
+Confirm the package path, software version and OPA version in the
+environment record. Enter the stages on standard
+input in dependency order. The driver does not run missing prerequisites
+automatically. This batch allows 20 seconds per stage and 120 seconds
+overall. The first error or deadline ends the batch.
 
-## Interpret measurements
+```text
+batch 20 120 workspace capture parse policies prepare compile
+```
+
+Keep the driver running while you read the results. You can use the same
+session to [measure later stages](#measure-later-stages) or [investigate a slow stage](#investigate-a-slow-stage).
+
+<a name="interpret-measurements"></a>
+
+## 3. Interpret the measurements
 
 The driver writes a JSONL record at each start, finish, error and result
 summary, flushing each record immediately. Begin with the summary. A stage
 can finish with blocked checks or diagnostics, so completion alone does
 not establish a pass.
+
+Design Explorer and the MCP server normally reuse recorded validation.
+The driver includes work those readers can skip, so its total time measures
+more than the cost of opening an existing graph.
+
 - **Compare elapsed time.** `seconds` measures wall time. A stage includes its
   policy bundles, each of which includes its OPA process. Use `parent` to
   avoid adding nested times. Process time includes startup, input transfer,
@@ -59,12 +77,37 @@ not establish a pass.
   before measurement. Command totals include summary and replay writes outside
   the stage intervals.
 
-## Investigate a slow stage
+<a name="measure-later-stages"></a>
+
+## 4. Measure the graph and snapshot stages
+
+Continue in dependency order and check each summary before proceeding.
+
+```text
+run source 20
+run graph 35
+run availability 20
+run snapshot 20
+run access 20
+```
+
+The `graph` stage measures the Python checks and all eligible graph policies
+within its deadline. If a global check fails, `availability` measures the
+extra evaluations needed to determine which Perspectives remain usable.
+
+The `snapshot` stage reuses the preceding evidence for production
+qualification. Finally, `access` builds Graph Access and associates the
+workspace metadata with it.
+
+<a name="investigate-a-slow-stage"></a>
+
+## 5. Investigate a slow stage
 
 Rerunning a stage invalidates its dependent results, even if the new run
 fails or stops early. Earlier prerequisites remain available. For example,
 `run prepare 35` retries preparation with a 35-second deadline while reusing
-the captured files and parsed content.
+the captured files and parsed content. After retrying preparation, rerun
+compilation before probing a policy.
 
 - **Profile Python.** Enter `profile prepare 10 /tmp/prepare.pstats`. The profile
   and text table survive timeout. Use them to locate expensive work. Keep
@@ -83,23 +126,4 @@ the captured files and parsed content.
   `replay.json` argument array may contain private model data. Export reuses
   compilation and falls outside the policy interval.
 
-## Measure later stages
-
-Continue in dependency order and check each summary before proceeding.
-
-```text
-run source 20
-run graph 35
-run availability 20
-run snapshot 20
-run access 20
-quit
-```
-
-The `graph` stage measures the Python checks and all eligible graph policies
-within its deadline. If a global check fails, `availability` measures the
-extra evaluations needed to determine which Perspectives remain usable.
-
-The `snapshot` stage reuses the preceding evidence for production
-qualification. Finally, `access` builds Graph Access and associates the
-workspace metadata with it.
+When you finish measuring, enter `quit` to close the driver.

@@ -60,7 +60,7 @@ To build a wheel locally, run `make build-wheel` from a prepared checkout with
 the pinned OPA for the target. Install the result on its target platform and
 run `ca modeler doctor` to check that the runtime selects the bundled evaluator.
 The [development installation procedure](../../docs/maintainers/test-local-builds.md)
-and the [Windows wheel instructions](../../docs/user/install-toolkit-on-windows.md) cover those checks.
+and the [Windows wheel instructions](../../docs/user/install-toolkit-on-windows.md#12-install-a-downloaded-wheel) cover those checks.
 
 Native verifiers use the runtime file hashes in `uv.lock`. On Intel macOS,
 the locked cryptography release supplies a source archive. The verifier builds
@@ -71,5 +71,5 @@ native assistant executables from the npm lock under `tools/windows_workflow/`.
 A setuptools update requires the backend wheel hash in
 `distribution/build-constraints.txt`.
 
-The [Windows customer walkthrough](../../docs/user/install-toolkit-on-windows.md) follows the same manual
-installation and modeling sequence.
+After installing the wheel on Windows, [build and update a graph in a disposable repository](../../docs/user/build-and-maintain-a-design-graph.md#try-a-disposable-repository)
+to check the modeling sequence.

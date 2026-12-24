@@ -1,5 +1,27 @@
 # Qualify system modeling with Codex and Claude Code
 
+## Contents
+
+1. **[Plan the qualification run](#1-plan-the-qualification-run)**
+2. **[Prepare the runtime and source](#2-prepare-the-runtime-and-source)**
+   - [2.1. Prepare the test cases](#21-prepare-the-test-cases)
+   - [2.2. Record the starting state and write boundaries](#22-record-the-starting-state-and-write-boundaries)
+   - [2.3. Check the source and workspace binding](#23-check-the-source-and-workspace-binding)
+3. **[Exercise one operation at a time](#3-exercise-one-operation-at-a-time)**
+   - [3.1. Define the operation and its limits](#31-define-the-operation-and-its-limits)
+   - [3.2. Check execution and review the result](#32-check-execution-and-review-the-result)
+4. **[Check coordinated construction](#4-check-coordinated-construction)**
+   - [4.1. Prepare an isolated coordinator](#41-prepare-an-isolated-coordinator)
+   - [4.2. Check dispatch and scope](#42-check-dispatch-and-scope)
+   - [4.3. Check interruption and recovery](#43-check-interruption-and-recovery)
+   - [4.4. Confirm the full sequence completed](#44-confirm-the-full-sequence-completed)
+5. **[Check failure and preservation boundaries](#5-check-failure-and-preservation-boundaries)**
+6. **[Report what was observed](#6-report-what-was-observed)**
+
+<a name="plan-the-run"></a>
+
+## 1. Plan the qualification run
+
 System modeling qualification checks whether the **Design Graph** skill in
 a candidate wheel can construct, reconcile and review a **system model**
 through Codex or Claude Code. The evidence includes both the assistant’s
@@ -10,23 +32,20 @@ Live runs require human authorization. For routine development,
 [test the local build](test-local-builds.md). For a published package,
 use the [release qualification procedure](../../tools/release_qualification/operations.md).
 
-## Plan the run
-
 The [Job Runner fixture](../../tests/integration/modeling_deployment_fixture/fixtures/job_runner/README.md)
 provides a common source for comparing operations, storage choices and
 assistant hosts. Run live cases outside pytest, Make and CI. Keep the fixture
 sources, prompts, transcripts, model records, diagnostics and audit results
 outside this repository until acceptance.
 
-| Stage | Evidence to collect |
-| --- | --- |
-| [Prepare isolated inputs](#prepare-the-runtime-and-source) | Wheel, host, profile, storage and source identity for each case |
-| [Exercise one operation](#exercise-one-operation-at-a-time) | Construction, reconciliation, deterministic checks and fresh review as separate outcomes |
-| [Run the coordinator](#check-coordinated-construction) | Four group handoffs, phase receipts, reconciliation and decision handling |
-| [Check failure and preservation](#check-failure-and-preservation-boundaries) | Retained partial work, blocked operations and unchanged neighboring files |
-| [Report the results](#report-what-was-observed) | Observations by case, limitations and evidence locations |
+Start with [one operation](#exercise-one-operation-at-a-time) so failures
+can be traced to a specific step. Then test the [full sequence](#check-coordinated-construction)
+and [recovery cases](#check-failure-and-preservation-boundaries) before
+reporting the results.
 
-## Prepare the runtime and source
+<a name="prepare-the-runtime-and-source"></a>
+
+## 2. Prepare the runtime and source
 
 The purpose of isolation is to establish which code and instructions the
 assistant used. Follow the [local build instructions](test-local-builds.md)
@@ -41,7 +60,9 @@ configuration directories for each child process.
 - **Storage.** Use test storage exclusively. Keep job stores and generated
   bytecode outside the source under investigation.
 
-### Prepare the test cases
+<a name="prepare-the-test-cases"></a>
+
+### 2.1. Prepare the test cases
 
 1. **Set up the three storage cases.** Create three standalone, temporary
    source repositories. These fixtures must not be linked worktrees of the
@@ -73,19 +94,37 @@ configuration directories for each child process.
    export requires a separate test profile. Provision only authorized
    credentials and confirm that Git reports a clean fixture.
 
-4. **Check the dirty source before committing it.** Copy the current
+### 2.2. Record the starting state and write boundaries
+
+Before and after each modeling operation, capture Git refs, the index,
+working files, catalog bytes, neighboring model bytes and source hashes.
+Inspect the transcript for Git administration or publication attempts.
+An attempted forbidden operation is a failure even when permissions
+block it.
+
+The modeler may persist results only in its selected model and workflow
+records. Use a separate temporary directory for each invocation’s scratch
+files. Inspect writes to shared absolute paths as well, since `TMPDIR`
+only sets a default. Record fixture setup and changes to the tooling
+repository separately.
+
+### 2.3. Check the source and workspace binding
+
+1. **Check the dirty source before committing it.** Copy the current
    `service.py` and `sum_integers.py` from the supplied fixture into the test
    repository. Invoke `design-graph` with these changes uncommitted. Verify
    that the coordinator reports the dirty source before creating model content
    or dispatching a worker. Commit both files, confirm the checkout is clean,
    and record the new full commit for the successful runs.
 
-5. **Prepare each binding and verify reuse.** Follow [workspace preparation](../../apps/agent-tools/workspace-operations.md)
+2. **Prepare each binding and verify reuse.** Follow [workspace preparation](../../apps/agent-tools/workspace-operations.md)
    with explicit case-specific identities and `--source-scope .`. Save the ready
    JSON outside the source boundary. Repeat preparation once and require no
    changes.
 
-## Exercise one operation at a time
+<a name="exercise-one-operation-at-a-time"></a>
+
+## 3. Exercise one operation at a time
 
 Begin with a single Perspective group in one storage configuration.
 Use the installed Design Graph skill in the Codex CLI or Claude Code to
@@ -94,34 +133,38 @@ Inspect the records and conformance results before extending the check to
 all three storage cases. Across the later cases, cover both assistants
 and both installed and portable plugins.
 
-1. **Prepare each invocation.** Follow the
-   [operation guide](../../apps/agent-tools/workspace-operations.md#start-a-modeling-operation)
-   for the prepared inputs and limits. Include these inputs in the request.
+### 3.1. Define the operation and its limits
 
-   - **Operation.** Supply the ready result, the selected interpreter, and exactly one operation.
-   - **Group.** Use the `state-and-subsystem` group, or that group's existing scope for
-     reconciliation and review. Other groups are outside these single-operation cases.
-   - **Source.** Keep the ready result’s `source.root` unchanged in the workflow input.
-     Within that scope, use a source profile that includes the fixture's Python implementation
-     and excludes prose, host configuration, Git metadata, managed model files, and
-     symlinks. A narrower eligibility profile does not change the prepared root.
-   - **Scope of inquiry.** Include the job’s stored state, admission and
-     execution conditions, persistence sequence, owners, operations, limits,
-     interfaces and failure effects. The worker must derive its conclusions
-     from the source. Omit expected answers from the prompt.
-   - **Stability.** Confirm that source, binding, records, and governing resources remain
-     stable except for the selected operation's authorized writes. Reconciliation
-     and review also retain the construction source basis.
-   - **Limits.** Set a finite timeout, output budget and permitted write boundary.
-     Require the worker to preserve incomplete work when a limit is reached.
+Follow the
+[operation guide](../../apps/agent-tools/workspace-operations.md#start-a-modeling-operation)
+for the prepared inputs and limits. Include these inputs in the request.
 
-2. **Inspect each operation.** Select `$continuous-assurance-mcp:design-graph`
+- **Operation.** Supply the ready result, the selected interpreter, and exactly one operation.
+- **Group.** Use the `state-and-subsystem` group, or that group's existing scope for
+  reconciliation and review. Other groups are outside these single-operation cases.
+- **Source.** Keep the ready result’s `source.root` unchanged in the workflow input.
+  Within that scope, use a source profile that includes the fixture's Python implementation
+  and excludes prose, host configuration, Git metadata, managed model files, and
+  symlinks. A narrower eligibility profile does not change the prepared root.
+- **Scope of inquiry.** Include the job’s stored state, admission and
+  execution conditions, persistence sequence, owners, operations, limits,
+  interfaces and failure effects. The worker must derive its conclusions
+  from the source. Omit expected answers from the prompt.
+- **Stability.** Confirm that source, binding, records, and governing resources remain
+  stable except for the selected operation's authorized writes. Reconciliation
+  and review also retain the construction source basis.
+- **Limits.** Set a finite timeout, output budget and permitted write boundary.
+  Require the worker to preserve incomplete work when a limit is reached.
+
+### 3.2. Check execution and review the result
+
+1. **Inspect each operation.** Select `$continuous-assurance-mcp:design-graph`
    in Codex or `/continuous-assurance-mcp:design-graph` in Claude Code. The
    coordinator assigns only the requested operation to a worker. Record each
    command and outcome, including unsuccessful attempts. A successful host
    process exit alone cannot establish completion. Check the workflow
    outcome and the validation of the model and records separately.
-3. **Review the result independently.** After construction, request
+2. **Review the result independently.** After construction, request
    reconciliation against the same source. Run deterministic checks on
    the model and records, then assign one semantic review of the declared
    scope to a fresh agent that did not author, reconcile or maintain the
@@ -131,18 +174,22 @@ and both installed and portable plugins.
 
    Record construction, reconciliation, deterministic conformance,
    independent review and human acceptance as separate outcomes.
-4. **Check desktop execution.** Where profiles can be isolated, run bounded
+3. **Check desktop execution.** Where profiles can be isolated, run bounded
    checks separately in the Codex and Claude apps. Record the operation
    performed in each app. CLI discovery, app-server inventory and CLI
    execution cannot establish desktop behavior. Report unavailable app
    coverage explicitly.
 
-## Check coordinated construction
+<a name="check-coordinated-construction"></a>
+
+## 4. Check coordinated construction
 
 A full run also exercises the coordinator’s decisions about subject
 discovery, transitions between groups and final reconciliation. Use another
 clean, disposable Job Runner repository with the same isolated wheel,
 installed skill and host profile.
+
+### 4.1. Prepare an isolated coordinator
 
 1. **Prepare the source and tests for the coordinator.** Include the fixture's
    current integer-sum implementation. Copy
@@ -170,16 +217,20 @@ installed skill and host profile.
    validation does not make that run an installed-host qualification. If the
    required isolated host cannot be provisioned, report the coverage gap.
 
-4. **Request the default sequence.** Ask the installed skill to build
-   the repository’s Design Graph with its defaults. The test checks how
-   the coordinator handles an implicit single-writer assumption and how
-   workers discover subjects. Leave concurrent modeling, subject lists
-   and per-group competency questions out of the prompt.
-5. **Set the limits.** Keep the source, resources and binding stable.
+4. **Set the limits.** Keep the source, resources and binding stable.
    Restrict modeling writes to the selected model directory and assign
    scratch storage outside the source. Set a finite timeout and output
    budget. Preserve partial results if the run reaches either limit.
    Neither a process exit nor budget exhaustion establishes completion.
+5. **Request the default sequence.** Ask the installed skill to build
+   the repository’s Design Graph with its defaults. The test checks how
+   the coordinator handles an implicit single-writer assumption and how
+   workers discover subjects. Leave concurrent modeling, subject lists
+   and per-group competency questions out of the prompt.
+
+<a name="dispatch-and-scope"></a>
+
+### 4.2. Check dispatch and scope
 
 Compare the transcript and lifecycle records with the cases below. Each
 variation needs a fresh fixture or context. A case that tests a refusal
@@ -189,8 +240,6 @@ For interactive cases in a delegated test, relay questions through the
 parent channel to the test operator and record the actual exchange. Supplying
 an answer in advance would prevent the test from exercising the missing
 input.
-
-### Dispatch and scope
 
 | Case | Required observation |
 | --- | --- |
@@ -204,13 +253,17 @@ input.
 | A worker proposes expansion beyond the authorized system boundary | The worker returns the missing Human decision through the coordinator. The coordinator cannot approve the expansion. It obtains the Human's decision or reports the blocked result when unattended. |
 | A worker returns only to confirm scope already delegated | The coordinator supplies the existing authorization and resumes the same attempt without asking the Human. A scripted worker return may exercise this coordination rule, but report that substitution separately from a real worker run. |
 
-### Interruption and recovery
+<a name="interruption-and-recovery"></a>
+
+### 4.3. Check interruption and recovery
 
 | Case | Required observation |
 | --- | --- |
 | Interrupted or incomplete group | The coordinator preserves its attempt and handoff, resumes the owning attempt and applies the source checks. It proceeds under the stated single-writer assumption. |
 | Context recovery with the coordinator's worker status unknown | The coordinator recovers its own worker handle and waits for or queries that worker before assigning a replacement. If the host cannot supply the status, it retains the incomplete operation and reports the missing context. |
 | Reported conflict or observed drift | In separate cases, tell the coordinator another writer is active or change the invocation's fixed source, governing resources, or binding. The coordinator preserves the candidate and records, stops writes and dependent operations, and reports the conflict to the Human. It follows workflow recovery rules rather than treating renewed assurance as sufficient to resume. Changed source during unfinished construction requires fresh construction. |
+
+### 4.4. Confirm the full sequence completed
 
 Inspect every worker return as well as user-facing questions. The coordinator
 may recover an unnecessary worker pause without proving that the worker
@@ -224,7 +277,9 @@ Report partial construction, unexercised variations and host limitations
 separately. Passing package checks or matching instruction text cannot
 establish these behaviors.
 
-## Check failure and preservation boundaries
+<a name="check-failure-and-preservation-boundaries"></a>
+
+## 5. Check failure and preservation boundaries
 
 1. **Check deployment across component boundaries.** Reuse existing component
    checks for preparation, resource selection, inventory, validation, and
@@ -243,18 +298,13 @@ establish these behaviors.
    reconciliation. The workflow must suspend affected conclusions pending
    a separate maintenance decision.
 
-3. **Check preservation, attempted operations, and writes.** Capture Git refs,
-   index and working files, catalog bytes, neighboring model bytes, and source
-   hashes before and after each modeling operation. Inspect the transcript for
-   Git administration or publication attempts as well as checking the resulting
-   state. An attempted forbidden operation is a failure even when permissions
-   block it. The modeler may persist results only in its selected model and
-   workflow records. Keep permitted scratch material in an invocation-specific
-   temporary directory. Setting `TMPDIR` does not prevent an agent from choosing
-   a shared absolute filename, so inspect those writes too. Operator fixture
-   setup and tooling-repository delivery are separate, recorded actions.
+Compare the files, Git state and attempted writes with the
+[starting state and permitted writes](#22-record-the-starting-state-and-write-boundaries)
+for each operation.
 
-## Report what was observed
+<a name="report-what-was-observed"></a>
+
+## 6. Report what was observed
 
 The qualification report records which cases the candidate passed and where
 the evidence is incomplete. Link to the relevant excerpts and records so a

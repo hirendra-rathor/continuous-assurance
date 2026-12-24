@@ -1,235 +1,275 @@
 # Install the Continuous Assurance Toolkit on Windows 11 x64
 
-The Continuous Assurance Toolkit includes the `ca` command, **Design Explorer**
-and the **Continuous Assurance MCP** plugin with four skills. Design Explorer
-can display an existing **system model** without an assistant. Building a
-model with the **Design Graph** skill requires Codex or Claude Code with
-access to a language model and native subagents enabled.
+## Contents
 
-The commands below run in **Command Prompt** under an ordinary user account.
-They require x64 CPython 3.11 or later, Git for Windows, a local NTFS
-directory and a Windows x64 wheel.
+1. **[Install the toolkit](#1-install-the-toolkit)**
+   - [1.1. Install from PyPI](#11-install-from-pypi)
+   - [1.2. Install a downloaded wheel](#12-install-a-downloaded-wheel)
+2. **[Activate the environment and check the version](#2-activate-the-environment-and-check-the-version)**
+3. **[Connect Codex or Claude Code](#3-connect-codex-or-claude-code)**
+   - [3.1. Set up the plugin for your coding assistant](#31-set-up-the-plugin-for-your-coding-assistant)
+   - [3.2. Choose a profile or resolve a conflict](#32-choose-a-profile-or-resolve-a-conflict)
+   - [3.3. Skills included with the plugin](#33-skills-included-with-the-plugin)
+4. **[Update an installation](#4-update-an-installation)**
+   - [4.1. Update a PyPI installation](#41-update-a-pypi-installation)
+   - [4.2. Update from a downloaded wheel](#42-update-from-a-downloaded-wheel)
+   - [4.3. Check the result](#43-check-the-result)
+5. **[Troubleshoot installation and updates](#5-troubleshoot-installation-and-updates)**
+   - [5.1. Installation or setup failed](#51-installation-or-setup-failed)
+   - [5.2. Upgrade stopped during installation](#52-upgrade-stopped-during-installation)
 
-## Install once
+<a name="install-once"></a>
 
-1. **Prepare the environment.** Start outside the toolkit checkout. Before
-   creating the virtual environment, confirm that Python reports `win-amd64`
-   and that Git prints its Windows version.
+## 1. Install the toolkit
+
+Use **Command Prompt** with an ordinary user account, x64 CPython 3.11 or
+later, Git for Windows and a local NTFS directory. Start outside the
+toolkit checkout. Check that Python reports `win-amd64` and Git reports
+its Windows version.
+
+```bat
+cd /d "%USERPROFILE%"
+python -c "import sys, sysconfig; print(sys.version, sysconfig.get_platform())"
+git --version
+```
+
+Create a virtual environment for the toolkit and activate it. The examples
+use `%USERPROFILE%\venvs\ca`. You can choose another directory and use
+that path throughout the guide.
+
+```bat
+python -m venv "%USERPROFILE%\venvs\ca"
+call "%USERPROFILE%\venvs\ca\Scripts\activate.bat"
+```
+
+Choose one installation method. Install a published release from PyPI
+or [verify and install a downloaded wheel](#12-install-a-downloaded-wheel).
+
+### 1.1. Install from PyPI
+
+1. **Default installation.** Install the latest compatible stable release.
 
    ```bat
-   cd /d "%USERPROFILE%"
-   python -c "import sys, sysconfig; print(sys.version, sysconfig.get_platform())"
-   git --version
-   python -m venv "%USERPROFILE%\venvs\ca"
-   call "%USERPROFILE%\venvs\ca\Scripts\activate.bat"
+   "%VIRTUAL_ENV%\Scripts\python.exe" -I -m pip --isolated install --only-binary=:all: continuous-assurance
    ```
 
-2. **Check the wheel.** Replace the example prerelease with the full path of
-   the downloaded `-py3-none-win_amd64.whl` file. The wheel
-   includes Open Policy Agent (OPA) for validation.
+2. **Specific release.** Choose a [published version](https://pypi.org/project/continuous-assurance/#history).
+   This example installs the `0.3.0rc3` prerelease.
 
    ```bat
-   set "CA_WHEEL=%USERPROFILE%\Downloads\continuous_assurance-0.3.0rc3-py3-none-win_amd64.whl"
-   "%SystemRoot%\System32\certutil.exe" -hashfile "%CA_WHEEL%" SHA256
+   "%VIRTUAL_ENV%\Scripts\python.exe" -I -m pip --isolated install --only-binary=:all: continuous-assurance==0.3.0rc3
    ```
 
-   For a [published wheel](https://pypi.org/project/continuous-assurance/),
-   select the version, open **Release files**, then **Details** for the exact
-   filename. Compare the SHA-256 checksum. For an unpublished wheel, obtain the
-   expected checksum from the maintainer independently of the download.
-   Stop if the checksums differ.
+Next, [check the installation](#2-activate-the-environment-and-check-the-version).
 
-3. **Install the verified wheel.** The following commands run pip through
-   the activated environment’s interpreter, check dependencies and identify
-   the installed `ca` command.
+### 1.2. Install a downloaded wheel
 
-   ```bat
-   set "PIP_CONFIG_FILE=NUL"
-   "%VIRTUAL_ENV%\Scripts\python.exe" -I -m pip --isolated install --only-binary=:all: "%CA_WHEEL%"
-   "%VIRTUAL_ENV%\Scripts\python.exe" -I -m pip check
-   where ca
-   ca
-   ca version
-   ```
+Set `CA_WHEEL` to the full path of the downloaded `-py3-none-win_amd64.whl`
+file and calculate its SHA-256 checksum.
 
-   The first `where ca` result should be the environment’s `Scripts\ca.exe`.
-   Compare the release and source reported by `ca version` with the selected wheel.
+```bat
+set "CA_WHEEL=%USERPROFILE%\Downloads\continuous_assurance-0.3.0rc3-py3-none-win_amd64.whl"
+"%SystemRoot%\System32\certutil.exe" -hashfile "%CA_WHEEL%" SHA256
+```
 
-## Activate the toolkit environment
+For a [published wheel](https://pypi.org/project/continuous-assurance/),
+select the version, open **Release files**, then **Details** for the exact
+filename. Compare the SHA-256 checksum. For an unpublished wheel, obtain the
+expected checksum from the maintainer independently of the download.
+Stop if the checksums differ.
 
-Each new Command Prompt needs the following command before running `ca`.
+Once the checksums match, install the verified wheel. Pip resolves the
+dependencies separately.
+
+```bat
+set "PIP_CONFIG_FILE=NUL"
+"%VIRTUAL_ENV%\Scripts\python.exe" -I -m pip --isolated install --only-binary=:all: "%CA_WHEEL%"
+```
+
+<a name="activate-the-toolkit-environment"></a>
+
+## 2. Activate the environment and check the version
+
+In each new Command Prompt, activate the environment before running `ca`.
+Skip this command if the environment is already active.
 
 ```bat
 call "%USERPROFILE%\venvs\ca\Scripts\activate.bat"
 ```
 
-To browse an existing model without an assistant, continue with
-[Open a shared system model](#open-a-shared-system-model).
+Check the dependencies, the location of `ca` and the installed version.
 
-## Connect an assistant
+```bat
+"%VIRTUAL_ENV%\Scripts\python.exe" -I -m pip check
+where ca
+ca version
+```
 
-Configure the plugin once per assistant profile to use the
-[four skills](install-toolkit.md#continuous-assurance-mcp-skills) across
-projects. Codex and Claude Code can use the same toolkit installation.
-Each assistant starts its own MCP server and can request a registered
-model by its source worktree.
+Pip should report no broken requirements. The first `where ca` result
+should be the environment’s `Scripts\ca.exe`. Compare the package version
+with the release you selected.
 
-The examples use dedicated profiles because the standalone Continuous
-Assurance plugin conflicts with Continuous Assurance MCP even when disabled.
+<a name="connect-an-assistant"></a>
 
-Put the selected assistant’s CLI on `PATH` and run the corresponding commands
-in the activated Command Prompt. Omit the `set` line to use an existing
-profile that has no conflicting plugin.
+## 3. Connect Codex or Claude Code
 
-- **Codex**
+The **Continuous Assurance MCP** plugin adds four skills to your coding
+assistant. Codex and Claude Code can share one toolkit installation. Make
+sure the assistant’s command is on `PATH` and set up the plugin once per
+profile.
 
-   ```bat
-   set "CODEX_HOME=%USERPROFILE%\ca-test\codex"
-   ca setup --assistant codex
-   ca modeler doctor --assistant codex
+<a name="open-a-shared-system-model"></a>
+
+To browse a model without an assistant, [associate your team’s model with the clone](https://github.com/hirendra-rathor/continuous-assurance/blob/main/docs/user/manage-system-model-workspaces.md#associate-a-shared-model).
+
+### 3.1. Set up the plugin for your coding assistant
+
+For your usual profile, run the two commands for your assistant in the
+activated environment. If you prefer a separate profile or already use
+the standalone **Continuous Assurance** plugin, use the
+[dedicated profile commands](#32-choose-a-profile-or-resolve-a-conflict) instead.
+
+| Assistant | Setup | Check |
+| --- | --- | --- |
+| Codex | `ca setup --assistant codex` | `ca modeler doctor --assistant codex` |
+| Claude Code | `ca setup --assistant claude` | `ca modeler doctor --assistant claude` |
+
+**Setup output.** This example shows a first installation in Codex.
+For Claude Code, look for `Setup complete for Claude Code.`
+
+```text
+Checking installed plugins in Codex...
+Registering the Continuous Assurance marketplace in Codex...
+Installing Continuous Assurance MCP in Codex...
+Verifying the installed plugin in Codex...
+Setup complete for Codex.
+
+Continuous Assurance MCP is enabled in Codex. The plugin supplies four Design
+Graph skills and the MCP server.
+
+Start a new Codex session in your project, then ask:
+  "Create a Design Graph for this project."
+```
+
+**Doctor output.** Compare the package version with `ca --version` and
+look for `OK` beside each check.
+
+```text
+Configuration checks passed for Codex.
+
+  Package version ................. 0.3.0rc4
+  Required tools ........................ OK
+  Native plugin ......................... OK
+  Design Graph skills ................... OK
+  MCP server configuration .............. OK
+```
+
+If a check reports `NEEDS ATTENTION`, follow the diagnostic and run
+Doctor again in the same profile. Once the checks pass, start a fresh
+assistant session in your project.
+
+<a name="verify-the-assistant-profile"></a>
+
+### 3.2. Choose a profile or resolve a conflict
+
+To keep the toolkit separate from your usual assistant settings, run the
+commands for your assistant in the activated Command Prompt.
+
+**Codex**
+
+```bat
+set "CODEX_HOME=%USERPROFILE%\ca-profiles\codex"
+ca setup --assistant codex
+ca modeler doctor --assistant codex
+```
+
+**Claude Code**
+
+```bat
+set "CLAUDE_CONFIG_DIR=%USERPROFILE%\ca-profiles\claude"
+ca setup --assistant claude
+ca modeler doctor --assistant claude
+```
+
+Start the assistant in the same window. In a new Command Prompt, repeat
+the `set` command before running Doctor or starting the assistant.
+
+- **Standalone plugin already installed.** Use a dedicated profile or
+  uninstall the standalone plugin. Disabling it leaves the conflict in place.
+- **Marketplace conflict.** If the marketplace ID already points to a
+  different location, correct that registration before repeating setup.
+  A managed device may require administrator approval.
+
+### 3.3. Skills included with the plugin
+
+| Skill | When to use it |
+| --- | --- |
+| **Design Graph** (`design-graph`) | Build, reconcile, maintain or independently review a system model. |
+| **Design Proposal** (`design-proposal`) | Prepare or revise a proposed change against the design, implementation and tests. |
+| **Explore Design** (`explore-design`) | Investigate behavior and change impact using the graph and source evidence. |
+| **Trace Modeling** (`trace-modeling`) | Explain a modeling run in an HTML walkthrough using its execution records. |
+
+<a name="choose-a-source-repository"></a>
+
+<a name="check-the-result"></a>
+
+To try the plugin, [build your first graph](https://github.com/hirendra-rathor/continuous-assurance/blob/main/docs/user/build-and-maintain-a-design-graph.md#build-the-first-graph)
+or [practice in a disposable repository](https://github.com/hirendra-rathor/continuous-assurance/blob/main/docs/user/build-and-maintain-a-design-graph.md#try-a-disposable-repository).
+You can also [check an existing build](https://github.com/hirendra-rathor/continuous-assurance/blob/main/docs/user/build-and-maintain-a-design-graph.md#check-the-result).
+
+<a name="upgrade-and-recover"></a>
+
+## 4. Update an installation
+
+[Activate the environment](#2-activate-the-environment-and-check-the-version)
+and run `ca version` to confirm which installation you are about to change.
+Choose the procedure that matches how you installed the toolkit. Before
+applying an update, finish modeling and close any assistant sessions, MCP
+servers and Design Explorer processes that use this environment.
+
+<a name="package-installed-by-name"></a>
+
+### 4.1. Update a PyPI installation
+
+The `ca upgrade` command uses [pip’s configured package sources](https://pip.pypa.io/en/stable/topics/configuration/).
+If you previously set `PIP_CONFIG_FILE=NUL`, open a new Command Prompt
+and reactivate the environment so pip can read `pip.ini`.
+
+To select a particular release, add `--version VERSION` to both the
+preview and the upgrade. The examples show a Codex installation with
+illustrative version numbers.
+
+1. **Preview the changes.** Run `ca upgrade --check` to see what would
+   change without updating the installation.
+
+   ```text
+   Package version: 0.3.0rc4
+   Checking the package sources configured for pip.
+   Would install continuous-assurance 0.3.0.
    ```
 
-- **Claude Code**
+   Check the proposed version and any dependency changes.
+   If everything is up to date, no package update is needed.
 
-   ```bat
-   set "CLAUDE_CONFIG_DIR=%USERPROFILE%\ca-test\claude"
-   ca setup --assistant claude
-   ca modeler doctor --assistant claude
+2. **Apply the upgrade.** Run `ca upgrade` to install the proposed update.
+
+   ```text
+   Package version: 0.3.0rc4
+   Checking the package sources configured for pip.
+
+   Updated package: 0.3.0rc4 to 0.3.0.
+
+   Continuous Assurance MCP plugin:
+     Codex .......................... REFRESHED
+
+   Start a new session in your assistant to use the updated setup.
    ```
 
-### Verify the assistant profile
+<a name="wheel-installed-by-path"></a>
 
-- **Profile selection.** The `set` command applies to this Command Prompt
-  and its child processes. In a new window, repeat that command before
-  running Doctor or launching the assistant. The registration persists
-  across windows.
-- **Installation checks.** Doctor checks the wheel, bundled OPA, native
-  plugin, four skills and MCP launcher. The launcher stores the environment’s
-  full Python path, so the assistant can start the server without activating
-  the environment.
-- **Recovery.** After an interrupted setup, close sessions using the profile
-  and repeat the same setup command. Setup checks the existing installation
-  before retrying. Use the assistant’s plugin manager to disable or remove
-  Continuous Assurance MCP.
+### 4.2. Update from a downloaded wheel
 
-## Choose a source repository
-
-### Use an existing repository
-
-A maintenance baseline requires a clean checkout whose files preserve
-the committed bytes. Git can convert line endings even when `git status`
-reports a clean worktree. Run `git ls-files --eol` in the project directory.
-An entry such as `i/lf w/crlf` identifies a conversion that prevents the
-modeler from establishing the baseline.
-
-If Git converted the files, preserve the existing checkout and clone into a
-new directory with conversion disabled before the first checkout. Replace
-the example URL with the repository URL.
-
-```bat
-git clone --config core.autocrlf=false https://example.org/team/project.git "%USERPROFILE%\Projects\ca-model"
-cd /d "%USERPROFILE%\Projects\ca-model"
-git ls-files --eol
-```
-
-Check the index and working-tree endings again because the repository's
-`.gitattributes` can also request conversion. Changing `core.autocrlf` in an
-existing checkout leaves files already on disk as they are.
-
-### Try a disposable repository
-
-A small repository with one committed file is sufficient to test the full
-sequence. Git requires an author name and email for the commit.
-
-```bat
-mkdir "%USERPROFILE%\Projects\ca-demo"
-cd /d "%USERPROFILE%\Projects\ca-demo"
-git init -b main
-git config core.autocrlf false
-echo print("Hello")>hello.py
-git add -- hello.py
-git commit -m "Greet the user"
-```
-
-### Request the graph
-
-Before granting access, confirm the source worktree and the registered
-model directory, if one exists. Launch `codex` or `claude` in that worktree
-with the selected profile. Follow [Build the first graph](build-and-maintain-a-design-graph.md#build-the-first-graph)
-to request construction and reconciliation.
-
-## Check the result
-
-From the project directory in an activated Command Prompt, run these commands.
-
-```bat
-git rev-parse HEAD
-ca modeler lifecycle progress --source-root "%CD%"
-ca validate-model --source-root "%CD%" --format json
-ca browse
-```
-
-- **Maintenance baseline.** Progress should report `complete` and identify the
-  commit printed by Git as the baseline.
-- **Conformance.** Validation should report `pass` with `complete` coverage.
-- **Evidence.** The `ca browse` command opens Design Explorer in the default
-  browser. [Inspect a connection](build-and-maintain-a-design-graph.md#inspect-a-connection)
-  to compare a claim with the source. Diagrams require the
-  [Mermaid CLI](../../apps/design-explorer/operations.md#render-diagrams).
-  Press Ctrl+C in Command Prompt to stop the server.
-
-### Update the disposable example
-
-**Use only the demo repository for these commands.** First ask the assistant
-to explain the greeting using the Continuous Assurance MCP server. Then
-change the greeting and commit it.
-
-```bat
-echo print("Welcome")>hello.py
-git add -- hello.py
-git commit -m "Change the greeting"
-git rev-parse HEAD
-```
-
-Ask the Design Graph skill to **maintain the model through the current commit**.
-Run the progress command again. The new baseline should match the commit
-that changed the greeting. A second maintenance request with no further
-source changes should preserve that baseline. The assistant should explain
-why the existing model still applies.
-
-## Open a shared system model
-
-Keep the model outside the source checkout. From a checkout of the same
-revision, run `ca associate-model "C:\path\to\model"`, then `ca browse`.
-The browser can display the author’s validation result. For local verification,
-stop the server, exclude other writers and keep the checkout and model stable.
-
-```bat
-ca validate-model --source-root "%CD%" --format json
-ca modeler lifecycle verify-local --source-root "%CD%" --exclusive
-```
-
-The `verify-local` command reruns the checks without changing the model
-records. By default it writes receipts under
-`%USERPROFILE%\.continuous-assurance\state\validation\<clone_id>`.
-
-- **If `baseline_verified` is true**, the recorded baseline can support
-  maintenance in this worktree.
-- **If it is false**, check the active model with `ca modeler workspace locate`
-  and inspect the [verification diagnostics](../../apps/agent-tools/model-lifecycle-operations.md#verify-an-imported-model-locally).
-  A different source revision or incomplete reconciliation can prevent
-  verification.
-
-## Upgrade and recover
-
-Before replacing the package, finish modeling and close the assistant
-sessions, MCP servers and Design Explorer processes that use this installation.
-Activate the same environment. The installation source determines the update
-procedure.
-
-### Wheel installed by path
-
-Set `CA_WHEEL` to the new file and [verify its SHA-256](#install-once).
+Set `CA_WHEEL` to the new file and [verify its SHA-256](#12-install-a-downloaded-wheel).
 Run the following commands from the user profile directory. Pip resolves
 the wheel’s dependencies separately. After the dependency check succeeds,
 refresh the registered assistant profiles.
@@ -242,9 +282,41 @@ set "PIP_CONFIG_FILE=NUL"
 "%VIRTUAL_ENV%\Scripts\python.exe" -I -m continuous_assurance setup --refresh
 ```
 
-If files are in use or a wheel installation stopped partway through, close the
-process holding the file. Restore the selected wheel and its dependencies,
-then refresh the profiles. Continue after each command succeeds.
+### 4.3. Check the result
+
+Run `ca --version` and compare it with the preview or the selected wheel.
+For a configured assistant, `REFRESHED` means the profile changed and
+`CURRENT` means it was already up to date. [Run Doctor](#31-set-up-the-plugin-for-your-coding-assistant)
+for each profile, then start a new assistant session. If a refresh failed,
+[repair that profile](#51-installation-or-setup-failed) without reinstalling
+the package.
+
+## 5. Troubleshoot installation and updates
+
+### 5.1. Installation or setup failed
+
+- **Wrong Python or toolkit.** Check `win-amd64`, activate the intended
+  environment and repeat `where ca`. Resolve any errors from `pip check`
+  before setting up an assistant.
+- **Assistant command unavailable.** Check that `codex` or `claude` is on
+  `PATH` in the same Command Prompt.
+- **Interrupted setup.** Close sessions using the profile and repeat its
+  setup command. Setup checks the existing installation before retrying.
+- **Profile refresh failed.** Correct the reported settings, then run
+  `ca setup --refresh` and repeat Doctor.
+
+### 5.2. Upgrade stopped during installation
+
+If a file is in use, close the process holding it. Choose the recovery
+procedure for your installation and stop if a command fails.
+
+**PyPI installation.** Run the repair commands printed by `ca upgrade` in
+**PowerShell** with the same pip settings and working directory. The commands
+use the environment’s full interpreter path.
+
+**Downloaded wheel.** In Command Prompt, set `CA_WHEEL` to the
+[verified wheel](#12-install-a-downloaded-wheel). Restore the package and
+its dependencies, check the installation and refresh the profiles.
 
 ```bat
 cd /d "%USERPROFILE%"
@@ -254,17 +326,3 @@ set "PIP_CONFIG_FILE=NUL"
 "%VIRTUAL_ENV%\Scripts\python.exe" -I -m pip check
 "%VIRTUAL_ENV%\Scripts\python.exe" -I -m continuous_assurance setup --refresh
 ```
-
-### Package installed by name
-
-Use `ca upgrade --check` to preview changes
-and `ca upgrade` to apply them. Add `--version VERSION` to select a release.
-Both commands use [pip’s configured package sources](install-toolkit.md#update-an-installation).
-If the session used `PIP_CONFIG_FILE=NUL` for a manual installation, open a new Command
-Prompt and reactivate the environment so pip can read its `pip.ini` again.
-
-If a file is in use, close the process holding it. Run the printed repair
-commands in PowerShell with the same pip settings, continuing only after
-each succeeds. They use the environment’s absolute interpreter. If only a
-profile refresh failed, correct the reported settings and run `ca setup --refresh`.
-Run Doctor for the selected host and start a fresh assistant session.

@@ -154,7 +154,7 @@ manifest records the original build commit and its wheel hashes.
 ## Install a production release
 
 Once the wheels are available on PyPI, users can
-[install the release](../docs/user/install-toolkit.md) without a separate release
+[install the release](../docs/README.md#11-set-up-the-toolkit) without a separate release
 record in Git or a GitHub Release. The shell installer uses production PyPI.
 For packages installed by name, `ca upgrade` and `ca upgrade --check` use the
 virtual environment’s pip sources, so a private mirror must carry the release

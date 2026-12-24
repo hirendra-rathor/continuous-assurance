@@ -62,7 +62,8 @@ def exercise_documented_launchers(python, resources, cwd):
     (shadow / '__init__.py').write_text('raise AssertionError("imported tools from modeled source")')
     user_guides = list((resources / 'docs/user').glob('*.md'))
     assert {guide.name for guide in user_guides} == {
-        'install-toolkit.md', 'build-and-maintain-a-design-graph.md', 'manage-system-model-workspaces.md',
+        'install-toolkit-on-macos-and-linux.md', 'install-toolkit-on-windows.md',
+        'build-and-maintain-a-design-graph.md', 'manage-system-model-workspaces.md',
         'validate-a-system-model.md', 'check-system-model-files.md',
     }
     skill = resources / 'plugins/continuous-assurance-mcp/skills/design-graph'
@@ -235,7 +236,8 @@ def test_in_place_wheel_upgrade_and_plugin_recovery(tmp_path, tmp_path_factory, 
     assert doctor("--assistant", "claude")["skill_directory"] == str(bound / "skills")
     plugin = tmp_path / "portable"
     ca("skills", "export-plugin", "--output", plugin)
-    assert (plugin / "README.md").read_bytes() == (resources / "docs/user/install-toolkit.md").read_bytes()
+    guide = resources / "docs/user/install-toolkit-on-macos-and-linux.md"
+    assert (plugin / "README.md").read_bytes() == guide.read_bytes()
     plugin_report = doctor("--plugin-root", plugin)
     assert plugin_report["software_release"] == release
     assert plugin_report["skill_directory"] == str(plugin / "skills")

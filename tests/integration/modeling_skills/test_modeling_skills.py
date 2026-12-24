@@ -1,7 +1,7 @@
 """Integration checks for modeling-skill distribution and runtime selection.
 
-These checks exercise the four plugin skills, runtime binding, and portable host
-manifests with temporary destinations.
+These checks exercise the four plugin skills, runtime binding, platform guides
+and portable host manifests with temporary destinations.
 They never launch Codex or Claude or change user skills. Shared installer tests
 own rollback fault injection; these cases qualify the actual modeling packages.
 Doctor cases use real editable-runtime selection with disposable evaluators;
@@ -12,6 +12,7 @@ import json
 from pathlib import Path
 import shutil
 import sys
+from types import SimpleNamespace
 
 import pytest
 
@@ -89,11 +90,18 @@ def test_plugin_export_rejects_links_in_standalone_sources(tmp_path, monkeypatch
     assert not output.exists()
 
 
-def test_cli_exports_one_public_plugin(tmp_path):
+@pytest.mark.parametrize(("host_os", "guide"), [
+    ("posix", "install-toolkit-on-macos-and-linux.md"),
+    ("nt", "install-toolkit-on-windows.md"),
+])
+def test_cli_exports_one_public_plugin(tmp_path, monkeypatch, host_os, guide):
+    from continuous_assurance import skill_distribution
+
+    monkeypatch.setattr(skill_distribution, "os", SimpleNamespace(name=host_os))
     output = tmp_path / "plugin"
     assert main(["skills", "export-plugin", "--output", str(output)]) == 0
     assert {p.name for p in (output / "skills").iterdir()} == set(SKILLS)
-    assert (output / "README.md").is_file()
+    assert (output / "README.md").read_bytes() == (runtime_root() / "docs/user" / guide).read_bytes()
 
 
 def test_cli_rejects_editable_skill_sources_and_mismatched_release(tmp_path, monkeypatch, capsys):

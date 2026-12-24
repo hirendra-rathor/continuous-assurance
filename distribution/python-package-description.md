@@ -28,7 +28,7 @@ overlooks or the tests leave unexamined.
 ## Get started
 
 1. **Install the toolkit.** Follow the
-   [macOS and Linux guide](https://github.com/hirendra-rathor/continuous-assurance/blob/main/docs/user/install-toolkit.md)
+   [macOS and Linux guide](https://github.com/hirendra-rathor/continuous-assurance/blob/main/docs/user/install-toolkit-on-macos-and-linux.md)
    or the [Windows 11 x64 guide](https://github.com/hirendra-rathor/continuous-assurance/blob/main/docs/user/install-toolkit-on-windows.md).
 2. **Set up a system model.** [Build a Design Graph](https://github.com/hirendra-rathor/continuous-assurance/blob/main/docs/user/build-and-maintain-a-design-graph.md)
    from the repository or [connect a shared system model](https://github.com/hirendra-rathor/continuous-assurance/blob/main/docs/user/manage-system-model-workspaces.md).

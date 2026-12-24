@@ -1,16 +1,29 @@
 # Manage system model workspaces
 
+## Contents
+
+1. **[Find the active model](#1-find-the-active-model)**
+2. **[Choose a personal or shared model](#2-choose-a-personal-or-shared-model)**
+   - [2.1. Create a personal model](#21-create-a-personal-model)
+   - [2.2. Associate a shared model](#22-associate-a-shared-model)
+3. **[Verify a shared system model](#3-verify-a-shared-system-model)**
+4. **[Extend the model’s coverage](#4-extend-the-models-coverage)**
+5. **[Resolve registration problems](#5-resolve-registration-problems)**
+6. **[Convert a system model from layout 0.8.0](#6-convert-a-system-model-from-layout-080)**
+
+## 1. Find the active model
+
 A **workspace** associates a source directory with a **system model**.
 The **Design Graph** skill prepares the workspace automatically. Before
 requesting a build, check whether the team already maintains a model.
 
-- **Personal model.** [Request the graph](build-and-maintain-a-design-graph.md#build-the-first-graph)
-  from the source worktree. The skill creates a model under
-  `~/.continuous-assurance/models/` by default. To store it elsewhere,
-  specify the destination before the first build.
-- **Shared model.** If the team already maintains a model, obtain its
-  checkout and [associate it with the source clone](#personal-and-shared-models).
-  The team controls when to publish updates to the shared checkout.
+Activate the toolkit environment on
+[macOS or Linux](install-toolkit-on-macos-and-linux.md#activate-the-toolkit-environment)
+or [Windows](install-toolkit-on-windows.md#activate-the-toolkit-environment).
+Run `ca modeler workspace locate` at the source worktree root.
+The result identifies the worktree, model directory and clone ID.
+On a fresh clone, `corpus.workspace-unassociated` means no model is
+selected yet.
 
 All worktrees of a clone share one active model. Each operation reads
 source from the calling worktree, and removing a worktree leaves the
@@ -21,50 +34,93 @@ The toolkit records the selection in the local user account. A configured
 assistant can consult the registered model from another project by
 specifying the source worktree.
 
-## Personal and shared models
+<a name="personal-and-shared-models"></a>
 
-1. **Locate the active model.** [Activate the toolkit environment](install-toolkit.md#activate-the-toolkit-environment)
-   and run `ca modeler workspace locate` at the source worktree root.
-   The result identifies the worktree, model directory and clone ID.
-   On a fresh clone, `corpus.workspace-unassociated` means no model is
-   selected yet. To create a personal model, [request a first build](build-and-maintain-a-design-graph.md).
-   For a team model, continue with association.
-2. **Associate the team model.** From the source worktree, replace the
-   example path with the directory containing `model/` in the shared
-   checkout. The CLI checks the model and declared repository before
-   changing the active selection for the entire clone.
+## 2. Choose a personal or shared model
 
-   ```sh
-   ca associate-model /path/to/assurance-models/models/example
-   ca modeler workspace locate
-   ca browse
-   ```
+If the current selection already points to the model you need, run
+`ca browse`. If your team maintains a model, [associate the shared
+checkout](#associate-a-shared-model) to follow the team’s published updates.
+Otherwise, ask the Design Graph skill to create your own model.
 
-3. **Confirm the selection.** Compare the reported location and source
-   revision with the intended checkout. If the model directory is unavailable,
-   restore it or explicitly associate the correct model.
+<a name="choose-what-the-model-covers"></a>
 
-## Verify a shared system model
+### 2.1. Create a personal model
+
+The [Design Graph skill](build-and-maintain-a-design-graph.md#build-the-first-graph)
+creates the model under `~/.continuous-assurance/models/` by default.
+If you want another location, specify it in the first build request.
+
+The skill covers the entire repository unless you narrow the scope.
+For a narrower model, describe the responsibilities to include and identify
+the relevant source and test paths in the build request. Include tests
+that live outside the implementation directory.
+
+<a name="associate-a-shared-model"></a>
+
+### 2.2. Associate a shared model
+
+Obtain the team’s model checkout and check out the corresponding source
+revision. From the source worktree, replace the example path with the
+directory containing `model/` in the shared checkout. The CLI checks the
+model and its declared repository before changing the selection for the
+entire clone.
+
+**macOS or Linux**
+
+```sh
+ca associate-model /path/to/assurance-models/models/example
+ca modeler workspace locate
+ca browse
+```
+
+**Windows Command Prompt**
+
+```bat
+ca associate-model "C:\path\to\model"
+ca modeler workspace locate
+ca browse
+```
+
+Compare the reported location and source revision with the intended
+checkout. If the model directory is unavailable, restore it or explicitly
+associate the correct model. You can now [inspect a connection](build-and-maintain-a-design-graph.md#inspect-a-connection)
+without a coding assistant.
+
+<a name="verify-a-shared-system-model"></a>
+
+## 3. Verify a shared system model
 
 Design Explorer can display the author’s validation result as soon as the
 model is associated. Maintenance requires additional evidence that the
 recorded baseline is valid in the current worktree. Association, browsing
 and `ca validate-model` leave the private receipts for that evidence unchanged.
 
-Check out the recorded source revision in the worktree intended for
-maintenance. Before verifying the baseline, exclude other writers and keep
+Stop Design Explorer and check out the recorded source revision in the
+worktree intended for maintenance. Exclude other writers and keep
 the checkout and model stable. The `--exclusive` flag declares that condition
 without acquiring a lock. Review the [policy execution limits](validate-a-system-model.md#policy-execution-limits)
 before checking supplied packages.
+
+**macOS or Linux**
 
 ```sh
 ca validate-model --format json
 ca modeler lifecycle verify-local --source-root "$PWD" --exclusive
 ```
 
+**Windows Command Prompt**
+
+```bat
+ca validate-model --source-root "%CD%" --format json
+ca modeler lifecycle verify-local --source-root "%CD%" --exclusive
+```
+
 The `verify-local` command reruns the checks and writes private receipts
 without changing the model records. The receipts identify the worktree
 and model paths, so another worktree or copy requires its own verification.
+On Windows, the default receipt directory is
+`%USERPROFILE%\.continuous-assurance\state\validation\<clone_id>`.
 
 - **`baseline_verified: true`.** The recorded baseline supports maintenance
   here. Select the clean target commit in this same worktree.
@@ -76,19 +132,16 @@ and model paths, so another worktree or copy requires its own verification.
 Local verification establishes neither authorship nor the accuracy of the
 model’s claims.
 
-## Choose what the model covers
-
-The Design Graph skill models the entire repository by default. For a
-narrower model, describe the responsibilities to include and identify
-the relevant source and test paths in the build request. Include tests
-that live outside the implementation directory.
+## 4. Extend the model’s coverage
 
 To extend an existing model, request the additional coverage during
 [maintenance](build-and-maintain-a-design-graph.md#resume-or-update-a-system-model).
 The skill retains the original coverage and adds the new paths to the
 baseline once the update passes validation and completes.
 
-## Resolve registration problems
+<a name="resolve-registration-problems"></a>
+
+## 5. Resolve registration problems
 
 - **Separate Git directory.** For a main worktree created with
   `--separate-git-dir`, set local `core.worktree` to its absolute path or use
@@ -104,7 +157,9 @@ baseline once the update passes validation and completes.
   and `state/clone-registry.guard` in place. The next registration cleans up
   an interrupted publication.
 
-## Convert a system model from layout 0.8.0
+<a name="convert-a-system-model-from-layout-080"></a>
+
+## 6. Convert a system model from layout 0.8.0
 
 Workspace preparation preserves existing files and rejects unsupported layouts. To convert
 a single-repository model from layout 0.8.0 to 0.9.0, keep the complete original model
