@@ -30,8 +30,16 @@ for validation.
 
 1. **Select the release and environment.** Check the [published versions](https://pypi.org/project/continuous-assurance/#history).
    The command below installs the `0.3.0rc3` prerelease from production PyPI.
-   To change the destination or interpreter, set `CA_RUNTIME` or `CA_PYTHON`
-   before installation. Keep the environment outside the project.
+   Keep the environment outside the project.
+
+   By default, the installer uses `python3` to create the environment in
+   `~/.virtualenvs/continuous-assurance`. It runs in a separate shell, so
+   export any custom settings in the current terminal before installation.
+
+   - **Installation directory.** To install in `~/envs/ca`, run
+     `export CA_RUNTIME="$HOME/envs/ca"`.
+   - **Python interpreter.** To select the interpreter for a new environment,
+     run `export CA_PYTHON=/path/to/python3` with the actual executable path.
 
    The installer requires wheels for the toolkit and its dependencies.
    It ignores pip configuration files and `PIP_*` variables. If installation

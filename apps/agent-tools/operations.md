@@ -204,9 +204,11 @@ shows when to select endpoint, history, or baseline evidence.
 
 ## Select the modeler
 
-Workspace preparation records the modeler package and Semantic Area releases
-in `model/corpus-context.yaml`. An explicitly supplied package must match that
-selection.
+[Workspace preparation](workspace-operations.md#interpret-the-result) records
+the modeler identity and revision in `model/corpus-context.yaml`. An explicitly
+supplied package must match both. A new workspace can be ready before it
+has any Perspectives. As each construction group begins, the lifecycle
+commands add its Perspective IDs and Semantic Area releases to the context.
 
 This release includes the compact modeler. It constructs four Perspective groups
 in order, starting with `state-and-subsystem` and continuing through
