@@ -149,13 +149,16 @@ leave it undetermined.
 
 Use the [gate and recommendation meanings](../../guidance/foundations/governance/artifact-lifecycle-and-review.md#four-independent-axes)
 without assigning lifecycle metadata to the model. Derive the gate from the
-whole bound acceptance scope.
+whole bound acceptance scope. Use the [completion evidence](#assignment-and-scope)
+for the candidate under review. An initial model requires construction and
+reconciliation evidence. For a maintained model, use the successful
+maintenance run and its supporting records.
 
 | Gate and recommendation | Required basis |
 | --- | --- |
-| `pass` / `accept` | Required author and reconciliation evidence is current, deterministic checks pass, every review concern is accounted for, and no unresolved finding prevents acceptance. |
+| `pass` / `accept` | The required completion evidence is current, deterministic checks pass, every review concern is accounted for, and no unresolved finding prevents acceptance. |
 | `fail` / `revise` | A supported defect or a completed deterministic check's conformance failure prevents acceptance. Record any other concerns that could not be assessed. |
-| `undetermined` / `defer` | Missing or ambiguous input, missing reconciliation, unavailable evidence or capability, a changed review basis, an exhausted budget, or a necessary Human decision prevents a sound gate. Name the condition and owner. |
+| `undetermined` / `defer` | Missing or ambiguous input, missing completion evidence, unavailable evidence or capability, a changed review basis, an exhausted budget, or a necessary Human decision prevents a sound gate. Name the condition and owner. |
 
 A known acceptance-preventing defect keeps the gate at `fail` even when other
 work is incomplete. A partial review never passes. The reviewer records the

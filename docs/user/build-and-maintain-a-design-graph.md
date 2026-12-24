@@ -123,19 +123,30 @@ examines whether the evidence supports its claims. For example, a model
 can pass validation even if it attributes a behavior to a test that
 exercises a different part of the system.
 
-Review is optional. After reconciliation or a successful update, ask the
-Design Graph skill to review the whole model or a specific group. For a
-decision that depends on how the model describes the tests, a focused
-request is sufficient.
+A normal build ends after reconciliation. The Design Graph skill runs an
+independent review only on a separate request.
+
+- **New model.** Before accepting the model as an accurate description
+  of the system, request an [independent review](../../modelers/shared/system-model-completion.md#independent-review)
+  covering every group in the proposed scope.
+- **Updated model.** Successful maintenance advances the baseline without
+  a review. Request a separate review if a decision depends on the updated
+  claims.
+
+For a decision limited to the way the model describes the tests, the
+request can focus on the Verification group.
 
 > Independently review the Verification group in this system model.
 
 The coordinator assigns a fresh agent that did not build, reconcile or
-maintain the model. Keep the source and model unchanged during the review.
-The reviewer records findings and a recommendation in `review.md` in the
-model directory. In this example, the recommendation covers only the
-Verification group. Checking whether the tests adequately exercise their
-intended targets requires examining the assertions separately.
+maintain the model. In this example, the reviewer checks which tests
+the model identifies and what they are intended to verify. The findings
+apply only to Verification. Judging the adequacy of the tests requires a
+separate examination of their assertions.
+
+Keep the source and model unchanged during the review. The reviewer
+records findings and one of three recommendations in `review.md` in the
+model directory.
 
 - **Accept.** No finding prevents acceptance within the reviewed scope.
   Check any remaining observations before relying on the model.
