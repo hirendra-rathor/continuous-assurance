@@ -65,8 +65,11 @@ def exercise_documented_launchers(python, resources, cwd):
         'install-toolkit.md', 'build-and-maintain-a-design-graph.md', 'manage-system-model-workspaces.md',
         'validate-a-system-model.md', 'check-system-model-files.md',
     }
-    guides = [*(resources / 'apps/agent-tools').glob('*.md'), *user_guides,
-              *(resources / 'plugins/continuous-assurance-mcp/skills/design-graph').rglob('*.md')]
+    skill = resources / 'plugins/continuous-assurance-mcp/skills/design-graph'
+    workspace_guide = 'apps/agent-tools/workspace-operations.md'
+    assert (resources / workspace_guide).is_file()
+    assert workspace_guide in (skill / 'references/workspace-setup.md').read_text(encoding='utf-8')
+    guides = [*(resources / 'apps/agent-tools').glob('*.md'), *user_guides, *skill.rglob('*.md')]
     commands = set()
     for guide in guides:
         for line in guide.read_text().splitlines():

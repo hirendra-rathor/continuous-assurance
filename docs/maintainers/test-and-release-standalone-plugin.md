@@ -1,7 +1,7 @@
 # Test and release the standalone Continuous Assurance plugin
 
-The standalone Continuous Assurance plugin distributes Design Proposal
-and Explore Design as a single ZIP. The release process uses the same
+The standalone Continuous Assurance plugin distributes **Design Proposal**
+and **Explore Design** as a single ZIP. The release process uses the same
 archive for marketplace testing, review and publication. The
 [Continuous Assurance MCP plugin](test-local-builds.md) ships with the
 toolkit and follows the wheel installation procedure.

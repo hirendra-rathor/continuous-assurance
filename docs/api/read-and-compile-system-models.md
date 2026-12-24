@@ -1,11 +1,12 @@
 # Read and compile system models with Python
 
-A Python application can read an existing system model using the author’s
-recorded validation or evaluate a selection of model files directly.
-The choice depends on whether the application needs a graph for inspection,
-a fresh validation report or both.
+A Python application can open the **Design Graph** of a registered
+**system model** using the author’s recorded validation. It can also
+compile a selection of model files or run a fresh validation. The
+choice depends on whether the application needs a graph for inspection,
+a validation report or both.
 
-The examples use the [installed toolkit environment](../user/install-toolkit.md).
+The examples use the [activated toolkit environment](../user/install-toolkit.md#activate-the-toolkit-environment).
 
 | Goal | Entry point |
 | --- | --- |

@@ -1,9 +1,9 @@
 # Query a Design Graph with Python
 
-The Python `GraphAccess` API lets an application trace a design decision
-from a system model to its supporting evidence. A search identifies where
-the model describes the decision. A context query retrieves that description
-together with related claims and their source references.
+The Python `GraphAccess` API provides access to the **Design Graph** of
+a **system model**. To trace a design decision to its supporting evidence,
+first search for the decision in the model. A context query then retrieves
+its description, related claims and source references.
 
 ## Start with a snapshot
 

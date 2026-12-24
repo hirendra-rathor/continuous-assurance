@@ -1,9 +1,9 @@
 # Profile system model operations
 
 The timing driver measures how long it takes to read, compile and validate a
-registered system model and prepare its Design Graph. It reads the current
-files and runs the production authoring policies without changing the model
-or its validation records.
+registered **system model** and prepare its **Design Graph**. It reads the
+current files and runs the production authoring policies without changing
+the model or its validation records.
 
 Design Explorer and the MCP server normally reuse recorded validation.
 The driver includes work those readers can skip, so its total time measures

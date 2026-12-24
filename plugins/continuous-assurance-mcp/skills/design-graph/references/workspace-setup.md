@@ -4,9 +4,10 @@ The installed Design Graph skill selects the runtime that prepares the
 system model workspace. Use the following instructions from that runtime’s
 resource root.
 
-- **Coordinator.** Read “Prepare a workspace directly” and “Interpret the
-  result” in `docs/user/manage-system-model-workspaces.md` to select the
-  preparation arguments, set the scope and interpret the returned paths.
+- **Coordinator.** Use `apps/agent-tools/workspace-operations.md` to
+  select the preparation arguments, set the source scope and interpret
+  the returned paths. “Start a modeling operation” distinguishes fresh
+  construction from an operation on a prepared workspace.
 - **Source checks.** Read `modelers/shared/prepared-model-inputs.md` to
   identify the checks the worker must apply to the prepared workspace.
 
@@ -32,9 +33,9 @@ resource root.
    model and the calling worktree. On a fresh clone, a request to construct a
    model authorizes personal creation with the combined first-group entry below.
    For a request to associate an existing shared model, invoke
-   `ca associate-model MODEL` from the source clone. Creation or association
-   makes the system model readable to any assistant connected to the
-   Continuous Assurance MCP server for that profile.
+   `ca associate-model MODEL` from the source clone. Once a model is
+   registered, a configured assistant can use its own MCP connection to
+   consult that model by source worktree, including from another project.
    Relay an unusable selection to the user. For a source outside Git, carry the
    explicitly supplied model directory into each operation.
 
@@ -85,10 +86,11 @@ resource root.
 2. **Recording source coverage.** Record whole-repository coverage with
    `--source-scope .`. For focused work, pass `--scope-file` with the agreed
    responsibilities and literal directory or file paths, including tests where
-   they live elsewhere. Follow “Select source coverage” in the workspace
-   guide and keep the scope file outside the source and model. An established `.` or directory
-   binding keeps its original meaning and inventory policy. Existing models grow
-   through maintenance.
+   they live elsewhere. Follow “Select source coverage” in
+   `apps/agent-tools/workspace-operations.md` and keep the scope file outside
+   the source and model. An established `.` or directory binding keeps its
+   original meaning and inventory policy. Existing models grow through
+   maintenance.
 
 3. **Briefing and model destination.** Brief the user on the modeling choices
    above. For a Git clone, ordinary creation uses the CLI default. Pass

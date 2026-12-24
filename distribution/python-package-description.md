@@ -1,22 +1,29 @@
 # Continuous Assurance Toolkit
 
-The Continuous Assurance Toolkit helps developers and reviewers trace software
-requirements to the components that implement them and the tests intended to
-verify them.
+The Continuous Assurance Toolkit helps developers and reviewers assess
+whether software built with AI coding assistants meets human-defined
+requirements. It provides evidence for deciding which behaviors to trust
+and where further checks are needed for safe operation.
 
-The toolkit builds a **system model** from a source repository. The Design
-Graph shows how requirements, components, interfaces, state and tests relate
-to one another. A reviewer can compare a claim in the graph with the source
-code or test it cites.
+The toolkit builds a **system model** from the source code and tests in a
+repository. It represents that model as a **Design Graph**. The nodes
+describe requirements, components, interfaces, state and tests. Links
+between nodes record how components contribute to a requirement and which
+behaviors the tests are intended to verify.
+
+Starting with a requirement, a reviewer can trace those links to the cited
+code and tests. Comparing that evidence with the original requirement can
+reveal discrepancies, such as a failure condition the implementation
+overlooks or the tests leave unexamined.
 
 - **Explore a system model.** Run `ca browse` to open a personal or shared
-  model in Design Explorer. The browser works without a coding assistant.
-- **Build or update a model.** The Continuous Assurance MCP plugin provides
-  the Design Graph skill for Codex and Claude Code. The skill can build a
-  model from a repository or update it after a commit.
-- **Validate the model.** Run `ca validate-model` to check the model files and
-  their relationships. Assessing the accuracy of a claim requires reviewing
-  its supporting evidence.
+  model in **Design Explorer**. The browser works without a coding assistant.
+- **Build or update a model.** The **Design Graph** skill in the Continuous
+  Assurance MCP plugin lets Codex or Claude Code build a model from a
+  repository and update it after a commit.
+- **Validate the model.** Run `ca validate-model` to check the model files
+  and their relationships. Assessing the accuracy of a claim requires
+  reviewing its supporting evidence.
 
 ## Get started
 

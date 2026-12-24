@@ -1,7 +1,7 @@
 # Run predefined Design Graph queries
 
-A **lens** is a predefined Design Graph query for a selected part of a
-system model. Each lens specifies which relationships to examine and in
+A **lens** is a predefined **Design Graph** query for a selected part of a
+**system model**. Each lens specifies which relationships to examine and in
 which direction. Design Explorer displays the questions below and uses
 the same Python service to evaluate them.
 

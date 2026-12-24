@@ -21,11 +21,9 @@ directory.
 
 ## Prepare and begin
 
-1. **Workspace preparation.** Run `ca modeler workspace prepare` for the
-   selected source. Preparation selects the installed default for a new model and
-   preserves the declared layout of an existing lifecycle workspace. Supply the source
-   Repository ID. New setup derives the repository title, name, and available canonical
-   remote. Supply `--system-title` if the system should display a different title.
+1. **Workspace preparation.** [Select the source, modeler and destination](workspace-operations.md)
+   with `ca modeler workspace prepare`. For a new model the command derives
+   the repository title, name and available canonical remote.
    Git supplies the branch name when there is one.
    Omit `--branch` for a detached HEAD or a directory outside Git. Use it to check a
    known branch declaration.

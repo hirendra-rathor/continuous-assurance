@@ -1,7 +1,7 @@
 # Qualify system modeling with Codex and Claude Code
 
-System modeling qualification checks whether the Design Graph skill in
-a candidate wheel can construct, reconcile and review a system model
+System modeling qualification checks whether the **Design Graph** skill in
+a candidate wheel can construct, reconcile and review a **system model**
 through Codex or Claude Code. The evidence includes both the assistant’s
 behavior and the quality of the resulting model. Installation and fixture
 tests alone cannot establish either.
@@ -80,7 +80,7 @@ configuration directories for each child process.
    or dispatching a worker. Commit both files, confirm the checkout is clean,
    and record the new full commit for the successful runs.
 
-5. **Prepare each binding and verify reuse.** Follow [workspace preparation](../user/manage-system-model-workspaces.md)
+5. **Prepare each binding and verify reuse.** Follow [workspace preparation](../../apps/agent-tools/workspace-operations.md)
    with explicit case-specific identities and `--source-scope .`. Save the ready
    JSON outside the source boundary. Repeat preparation once and require no
    changes.
@@ -95,7 +95,7 @@ all three storage cases. Across the later cases, cover both assistants
 and both installed and portable plugins.
 
 1. **Prepare each invocation.** Follow the
-   [operation guide](../user/build-and-maintain-a-design-graph.md#prepared-operations-and-independent-review)
+   [operation guide](../../apps/agent-tools/workspace-operations.md#start-a-modeling-operation)
    for the prepared inputs and limits. Include these inputs in the request.
 
    - **Operation.** Supply the ready result, the selected interpreter, and exactly one operation.
@@ -124,8 +124,8 @@ and both installed and portable plugins.
 3. **Review the result independently.** After construction, request
    reconciliation against the same source. Run deterministic checks on
    the model and records, then assign one semantic review of the declared
-   scope to a fresh context that took no part in construction or
-   reconciliation. Check the actual claims and references for the changed
+   scope to a fresh agent that did not author, reconcile or maintain the
+   candidate. Check the actual claims and references for the changed
    input limit and the committed integer-sum implementation. A file in
    the inventory establishes only its inclusion.
 

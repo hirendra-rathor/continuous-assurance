@@ -1,11 +1,12 @@
 # Validate a system model
 
-Validation checks whether the files in a system model conform to the
-applicable rules. Those files form the *corpus* and may reside in a
+Validation checks whether the files in a **system model** conform to the
+applicable rules. Those files form the **corpus** and may reside in a
 different repository from the software they describe.
 
-The choice of command depends on the revision under review and the
-coverage required.
+[Activate the toolkit environment](install-toolkit.md#activate-the-toolkit-environment)
+before running `ca` in a new terminal. Choose the command according to the
+revision under review and the coverage required.
 
 | Task | Command | What a successful check establishes |
 | --- | --- | --- |
@@ -15,11 +16,10 @@ coverage required.
 
 ## Validate current files
 
-In the [installed environment](install-toolkit.md), run the following
-command from the root of the source worktree. It checks the active model
-on disk, including uncommitted changes. Keep the files stable during the
-check. For a supplied modeler or Semantic Area package, first review the
-[policy execution limits](#policy-execution-limits).
+Run the following command at the root of the source worktree. It checks
+the active model on disk, including uncommitted changes. Keep the files
+stable during the check. For a supplied modeler or Semantic Area package,
+first review the [policy execution limits](#policy-execution-limits).
 
 ```sh
 ca validate-model
@@ -47,7 +47,7 @@ ca validate-model
 
 A pass establishes conformance for the captured inputs. An imported model
 also needs [local verification](manage-system-model-workspaces.md#verify-a-shared-system-model)
-before its baseline can support maintenance. An [independent review](build-and-maintain-a-design-graph.md#prepared-operations-and-independent-review)
+before its baseline can support maintenance. An [independent review](build-and-maintain-a-design-graph.md#request-an-independent-review)
 assesses whether the evidence supports the claims. The operator decides
 whether to publish the model.
 

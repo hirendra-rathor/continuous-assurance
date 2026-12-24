@@ -1,7 +1,7 @@
 # Prepared Model Inputs
 
-The operator selects a system model through
-[workspace preparation](../../docs/user/manage-system-model-workspaces.md#prepare-a-workspace-directly).
+The Design Graph skill or an automation script
+[prepares the selected workspace](../../apps/agent-tools/workspace-operations.md#prepare-a-workspace-directly).
 For construction, reconciliation, review or maintenance with the compact
 modeler, use the paths in the `ready` result for this invocation. Readiness
 confirms that the workspace is prepared. Conformance and semantic completion

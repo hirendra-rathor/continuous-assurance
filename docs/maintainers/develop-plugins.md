@@ -1,12 +1,12 @@
 # Develop the Continuous Assurance plugins
 
 The standalone Continuous Assurance plugin and Continuous Assurance MCP
-both include Design Proposal and Explore Design. Changes to the way these
+both include **Design Proposal** and **Explore Design**. Changes to the way these
 skills interpret repository files apply to both plugins, so their shared
 instructions and examples must stay in sync.
 
 Only the MCP plugin can consult a registered system model. It also includes
-Design Graph and Trace Modeling. Changes specific to those skills or to
+**Design Graph** and **Trace Modeling**. Changes specific to those skills or to
 graph access belong in the MCP plugin.
 
 | Plugin | Source | How to test |

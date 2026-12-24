@@ -12,8 +12,8 @@ from ..repository_files import InputError, ToolingConfigurationError
 
 def add_association(commands):
     parser = commands.add_parser("associate-model", help="Register an existing system model for this clone.",
-        description="Register an existing system model for this Git clone. Any assistant connected to the "
-                    "Continuous Assurance MCP server can read the model, including from another project.",
+        description="Register an existing system model for this Git clone. An assistant configured with "
+                    "Continuous Assurance MCP can consult it from any project by selecting this worktree.",
         epilog="Operating guide: docs/user/manage-system-model-workspaces.md")
     parser.add_argument("model_directory", type=Path, help="Existing system model directory.")
     parser.set_defaults(run=run_association)
@@ -49,9 +49,9 @@ def add_command(commands) -> None:
         help="Prepare the clone’s model and create only missing setup content.",
         description="Prepare the registered system model or allocate a personal model in the user's CA home. "
                     "Use --model-directory for an explicit destination. "
-                    "Any assistant connected to the Continuous Assurance MCP server can read a registered model. "
-                    "The command returns JSON with canonical paths.",
-        epilog="Operating guide: docs/user/manage-system-model-workspaces.md",
+                    "An assistant configured with Continuous Assurance MCP can consult a registered model "
+                    "from any project by selecting its worktree. The command returns JSON with canonical paths.",
+        epilog="Operating guide: apps/agent-tools/workspace-operations.md",
     )
     parser.add_argument("--source-directory", type=Path, required=True,
                         help="Source worktree root or directory outside Git to model.")

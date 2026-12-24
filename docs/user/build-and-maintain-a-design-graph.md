@@ -1,8 +1,9 @@
 # Build and maintain a Design Graph
 
-The Design Graph skill builds a **system model** from a source repository.
-It records how the system works and cites the code and tests that support
-its claims. Design Explorer displays these relationships as a graph.
+The **Design Graph** skill builds a **system model** from a source
+repository. The graph connects requirements to the components that
+implement them and the tests intended to verify them. **Design Explorer**
+displays these connections alongside the supporting evidence.
 
 If the team already maintains a model for the repository,
 [associate it with the clone](manage-system-model-workspaces.md) and
@@ -11,46 +12,52 @@ model at a clean Git commit so later updates can use the repository’s history.
 
 ## Build the first graph
 
-1. **Identify the source revision.** At the root of the Git worktree, confirm
+1. **Check the source revision.** At the root of the Git worktree, confirm
    that `git status --short` is empty. Record the commit from `git rev-parse HEAD`
    and keep the checkout unchanged throughout the run.
 2. **Prepare the assistant.** [Install and check the Continuous Assurance MCP plugin](install-toolkit.md#continuous-assurance-mcp-skills).
-   For a portable plugin, supply the absolute path to the Python interpreter
-   from the matching runtime release. Enable native subagents and start a
-   fresh Codex or Claude Code session in the source worktree.
-3. **Request construction and reconciliation.** Select the Design Graph skill
-   with `$continuous-assurance-mcp:design-graph` in Codex or
-   `/continuous-assurance-mcp:design-graph` in Claude Code. The following
-   request covers the entire repository.
+   The plugin is available in every project opened with the configured
+   assistant profile. For a portable plugin, supply the absolute path to
+   the Python interpreter from the matching runtime release. Enable native
+   subagents and start a fresh Codex or Claude Code session in the source
+   worktree.
+3. **Request the graph.** Select `$continuous-assurance-mcp:design-graph`
+   in Codex or `/continuous-assurance-mcp:design-graph` in Claude Code.
 
-   > Build a Design Graph for this repository at the current commit. Complete
-   > construction and reconcile all four groups. Report the scope, baseline
-   > commit, validation result and any remaining work.
+   > Build a Design Graph for this repository.
 
-4. **Confirm the scope and destination.** Before assigning work, the
-   coordinator describes the source selection and model location. For a
-   narrower scope, specify the responsibilities, source paths and tests to
-   include. By default, linked worktrees of the same Git clone share one
-   personal model. Allow only one writer to that model.
+4. **Check the proposed scope and destination.** The assistant describes
+   what it will model and where it will save the result. To limit the
+   scope, name the responsibilities, source paths and tests to include.
+   Linked worktrees of the same clone share the selected model. Allow
+   only one writer to that model at a time.
 
-   **Access extends across projects.** Any assistant connected to the
-   Continuous Assurance MCP server can read the system models registered
-   in the profile.
+If the assistant reports uncommitted changes, commit the intended changes
+before proceeding to preserve the option of later updates. A model built
+from uncommitted files requires deletion and reconstruction to incorporate
+later changes. A source directory outside Git also lacks a commit from
+which to update the model.
 
-5. **Resolve uncommitted changes.** If the coordinator reports a dirty
-   worktree, stop and commit the intended changes to retain the option of
-   updating the model later. Proceed with uncommitted files only after
-   accepting that a later update will require deleting and rebuilding the
-   model. An [explicit source directory outside Git](manage-system-model-workspaces.md#prepare-a-workspace-directly)
-   also lacks a Git maintenance baseline.
+### How the assistant builds the graph
+
+The assistant session that receives the request acts as the **coordinator**.
+It manages workspace preparation and reports progress in the original
+session. By default, the request covers both construction and reconciliation.
+
+- **Construction.** The coordinator assigns a separate agent to each of
+  four groups of related design topics. The first agent models state and
+  subsystems. The next three build on the earlier results to describe
+  architecture, domain and verification in that order.
+- **Reconciliation.** A final agent checks that the four groups describe
+  the system consistently and resolves discrepancies between them.
 
 ## Check the result
 
-The coordinator reports which groups finished, where it saved the records
-and what remains open. To compare that report with the source and model,
-run the following commands from the same worktree root in the activated
-environment on macOS or Linux. For Command Prompt, use the
-[Windows commands](https://github.com/hirendra-rathor/continuous-assurance/blob/main/docs/user/install-toolkit-on-windows.md#check-the-result).
+The coordinator’s report identifies the completed groups, the location of
+the model records and any unfinished work. To check the report against the
+source and model, [activate the toolkit environment](install-toolkit.md#activate-the-toolkit-environment)
+and run these commands from the same worktree root on macOS or Linux.
+For Command Prompt, use the [Windows commands](https://github.com/hirendra-rathor/continuous-assurance/blob/main/docs/user/install-toolkit-on-windows.md#check-the-result).
 
 ```sh
 git rev-parse HEAD
@@ -86,11 +93,12 @@ and the conditions under which it applies.
    ID and diagnostic, then [inspect the connection](https://github.com/hirendra-rathor/continuous-assurance/blob/main/apps/design-explorer/operations.md#inspect-a-connection)
    for other evidence. Press Ctrl+C in the terminal to stop the server.
 
-For further investigation, ask Explore Design to cite the graph claim and
-compare it with the current code and tests. Design Proposal can use those
-findings to plan a change. A [configured MCP client](https://github.com/hirendra-rathor/continuous-assurance/blob/main/apps/corpus-mcp/stdio-operations.md)
-starts `ca mcp serve`. Check the citations to determine whether the assistant
-consulted the graph or relied solely on the source.
+For further investigation, ask **Explore Design** to compare a graph
+claim with the current code and tests. **Design Proposal** can use the
+findings to plan a change. The [configured assistant](https://github.com/hirendra-rathor/continuous-assurance/blob/main/apps/corpus-mcp/stdio-operations.md)
+starts its own MCP server to query the model. Graph citations in the
+response distinguish an investigation of the model from an answer based
+on the source alone.
 
 ## Resume or update a system model
 
@@ -102,25 +110,42 @@ consulted the graph or relied solely on the source.
 | Imported model or missing local receipts | [Verify the baseline locally](manage-system-model-workspaces.md#verify-a-shared-system-model) before requesting maintenance. |
 | Conflicting writer, changed resources or incompatible history | Preserve the candidate. Follow the [lifecycle recovery procedure](../../apps/agent-tools/model-lifecycle-operations.md) before further writes. |
 
-Toolkit upgrades preserve the recorded layout and Semantic Area releases.
-Released resources remain usable while their governing contracts agree.
-The toolkit checks locally supplied resources by content. A saved validation
-result identifies the software that performed the check. See
-[workspace versioning](../../product/design/versioning-specification.md#selected-workspace-layout).
+An upgrade preserves the layout and Semantic Area releases recorded in
+the model. The toolkit can reuse a released version while its governing
+contracts still match. It checks locally supplied resources by content.
+To identify which software performed an earlier check, consult its saved
+validation result. See [workspace versioning](../../product/design/versioning-specification.md#selected-workspace-layout).
 
-## Prepared operations and independent review
+## Request an independent review
 
-A prepared workspace also supports individual operations. The requested
-scope determines what the coordinator can delegate and which conclusions
-the operator can draw from the result.
+Validation checks the structure of the model. An independent review
+examines whether the evidence supports its claims. For example, a model
+can pass validation even if it attributes a behavior to a test that
+exercises a different part of the system.
 
-- **For a single operation**, supply the [ready result](manage-system-model-workspaces.md#interpret-the-result),
-  the source and model paths, and the selected scope. Keep the binding stable.
-  For construction limited to one group, name that group.
-- **For an independent review**, identify the completed candidate, acceptance
-  scope, reviewer, basis for independence and any earlier assessment. Request
-  a fresh reviewer through the coordinator. A review of the Verification
-  group, for example, can identify missing or contradictory evidence in the
-  implementation and tests. Its conclusions cover only that group.
+Review is optional. After reconciliation or a successful update, ask the
+Design Graph skill to review the whole model or a specific group. For a
+decision that depends on how the model describes the tests, a focused
+request is sufficient.
 
-The operator decides whether to publish the model.
+> Independently review the Verification group in this system model.
+
+The coordinator assigns a fresh agent that did not build, reconcile or
+maintain the model. Keep the source and model unchanged during the review.
+The reviewer records findings and a recommendation in `review.md` in the
+model directory. In this example, the recommendation covers only the
+Verification group. Checking whether the tests adequately exercise their
+intended targets requires examining the assertions separately.
+
+- **Accept.** No finding prevents acceptance within the reviewed scope.
+  Check any remaining observations before relying on the model.
+- **Revise.** A finding prevents acceptance. Compare it with the cited
+  evidence and request the correction separately. After validation,
+  request another review of the corrected claims and the parts of the
+  model that depend on them.
+- **Defer.** The reviewer could not reach a conclusion. Resolve the
+  reported obstacle, such as missing evidence or an open decision,
+  before requesting another review.
+
+The reviewer leaves the model unchanged. The operator decides whether
+to accept or publish it.

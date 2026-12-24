@@ -10,7 +10,7 @@ To evaluate policies and check graph integrity at a commit, use
 
 ## Select committed files
 
-1. **Confirm the revision.** Activate the [installed environment](install-toolkit.md)
+1. **Confirm the revision.** [Activate the toolkit environment](install-toolkit.md#activate-the-toolkit-environment)
    and check out the intended commit in the repository containing the model
    files. The checker requires a clean checkout even for a single file.
    Confirm that `git status --short` shows no staged, unstaged or untracked

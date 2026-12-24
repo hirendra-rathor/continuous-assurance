@@ -1,9 +1,10 @@
 # Install the Continuous Assurance Toolkit on Windows 11 x64
 
-A single installation supports multiple projects. Browsing an existing
-system model requires only the toolkit. Building a model also requires
-Codex or Claude Code with access to a language model and native subagents
-enabled.
+The Continuous Assurance Toolkit includes the `ca` command, **Design Explorer**
+and the **Continuous Assurance MCP** plugin with four skills. Design Explorer
+can display an existing **system model** without an assistant. Building a
+model with the **Design Graph** skill requires Codex or Claude Code with
+access to a language model and native subagents enabled.
 
 The commands below run in **Command Prompt** under an ordinary user account.
 They require x64 CPython 3.11 or later, Git for Windows, a local NTFS
@@ -54,17 +55,27 @@ directory and a Windows x64 wheel.
    The first `where ca` result should be the environment’s `Scripts\ca.exe`.
    Compare the release and source reported by `ca version` with the selected wheel.
 
-Repeat the `call` command in each new Command Prompt that needs `ca`.
+## Activate the toolkit environment
+
+Each new Command Prompt needs the following command before running `ca`.
+
+```bat
+call "%USERPROFILE%\venvs\ca\Scripts\activate.bat"
+```
+
 To browse an existing model without an assistant, continue with
 [Open a shared system model](#open-a-shared-system-model).
 
 ## Connect an assistant
 
-Each assistant needs its own plugin registration, even when both use the
-same runtime. The examples use dedicated profiles because the standalone
-Continuous Assurance plugin conflicts with Continuous Assurance MCP even
-when disabled. Any assistant connected to the Continuous Assurance MCP server
-can read the models registered in the profile.
+Configure the plugin once per assistant profile to use the
+[four skills](install-toolkit.md#continuous-assurance-mcp-skills) across
+projects. Codex and Claude Code can use the same toolkit installation.
+Each assistant starts its own MCP server and can request a registered
+model by its source worktree.
+
+The examples use dedicated profiles because the standalone Continuous
+Assurance plugin conflicts with Continuous Assurance MCP even when disabled.
 
 Put the selected assistant’s CLI on `PATH` and run the corresponding commands
 in the activated Command Prompt. Omit the `set` line to use an existing

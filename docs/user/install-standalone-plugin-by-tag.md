@@ -1,9 +1,9 @@
 # Install the standalone Continuous Assurance plugin by tag
 
 A Git tag identifies a specific release of the standalone plugin, which
-includes Design Proposal and Explore Design. For the latest instructions
+includes **Design Proposal** and **Explore Design**. For the latest instructions
 and skills, [install from `main`](../../README.md#install-and-update-the-skills).
-Design Graph and Trace Modeling require the [Continuous Assurance MCP plugin](install-toolkit.md)
+**Design Graph** and **Trace Modeling** require the [Continuous Assurance MCP plugin](install-toolkit.md)
 in a separate profile.
 
 1. **Select the release.** Copy `skills-plugin-v<version>` from the

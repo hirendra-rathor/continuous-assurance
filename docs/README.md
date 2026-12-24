@@ -1,10 +1,10 @@
 # Continuous Assurance Toolkit
 
-The Continuous Assurance Toolkit helps developers and reviewers trace
-requirements to code and tests. A **system model** describes how the software
-works and records the evidence for that description. Its **Design Graph**
-shows the relationships among requirements, components, interfaces, state
-and tests.
+The Continuous Assurance Toolkit helps reviewers assess whether software
+built with AI coding assistants meets human-defined requirements. It
+represents a **system model** as a **Design Graph**. Reviewers can trace
+the links between requirements, components and tests to check the
+implementation against the intended behavior.
 
 ## Get started
 
@@ -22,13 +22,15 @@ and tests.
 
 ## Work with a system model
 
+Before running `ca` in a new terminal, [activate the toolkit environment](user/install-toolkit.md#activate-the-toolkit-environment).
+
 - **Read the graph.** [Explore the vocabulary](../apps/design-explorer/operations.md#explore-model-definitions),
   [read the system perspectives](../modelers/compact/reading-a-model.md)
   or [inspect the evidence for a connection](../apps/design-explorer/operations.md#inspect-a-connection).
 - **Use an assistant.** [Check the MCP connection](../apps/corpus-mcp/stdio-operations.md)
   and [investigate a design question](../apps/corpus-mcp/operations.md#runnable-investigation-example).
 - **Maintain a system model.** [Resume, update or review a model](user/build-and-maintain-a-design-graph.md)
-  or [manage workspaces and source scope](user/manage-system-model-workspaces.md).
+  or [choose a personal or shared model](user/manage-system-model-workspaces.md).
 - **Check model files.** [Validate a system model](user/validate-a-system-model.md),
   [check individual files](user/check-system-model-files.md) or
   [recover from a failed reload](../apps/design-explorer/operations.md#reload-and-recover).
@@ -39,7 +41,8 @@ and tests.
 - **Use Python.** [Read or compile a system model](api/read-and-compile-system-models.md),
   [query its Design Graph](api/query-a-design-graph.md) and
   [run predefined queries](api/predefined-graph-queries.md).
-- **Use the command line.** [Inspect source files, changes and modeling records](../apps/agent-tools/operations.md)
+- **Use the command line.** [Prepare a workspace for automation](../apps/agent-tools/workspace-operations.md),
+  [inspect source files, changes and modeling records](../apps/agent-tools/operations.md)
   or [validate a committed model in CI](user/validate-a-system-model.md#validate-a-committed-corpus).
 
 For development, testing and releases, see the [maintainer guide](../DEVELOPMENT.md).

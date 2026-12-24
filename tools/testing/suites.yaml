@@ -459,6 +459,7 @@ components:
     - apps/agent-tools/src/agent_tools/modeler.py
     - docs/user/check-system-model-files.md
     - docs/user/validate-a-system-model.md
+    - apps/agent-tools/workspace-operations.md
     - src/continuous_assurance/cli/*.py
     - src/continuous_assurance/shell_commands.py
     - src/continuous_assurance/__main__.py
@@ -606,6 +607,7 @@ components:
     - apps/agent-tools/operations.md
     - apps/agent-tools/inventory-proposals.md
     - apps/agent-tools/model-lifecycle-operations.md
+    - apps/agent-tools/workspace-operations.md
     - tests/integration/modeling_deployment_fixture/fixtures/job_runner_model/**
     - apps/agent-tools/operation-flow.mmd
     - modelers/*/workflows/system-model-reconciliation/**

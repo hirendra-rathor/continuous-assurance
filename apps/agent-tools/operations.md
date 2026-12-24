@@ -2,13 +2,15 @@
 
 Agent Tools provides commands for inspecting a system model, examining
 source changes and managing modeling work. The examples use `ca` from the
-[installed environment](../../docs/user/install-toolkit.md). A modeling worker
-runs the same commands through its assigned Python interpreter.
+[activated environment](../../docs/user/install-toolkit.md#activate-the-toolkit-environment).
+A modeling worker runs the same commands through its assigned Python
+interpreter.
 
-Run `ca modeler --help` to list the available operations. Before starting an
-operation, confirm the source and model directories and allow only one writer
-per model. The [lifecycle operations](model-lifecycle-operations.md) cover
-inventory, checkpoints, validation, completion and resumption.
+Run `ca modeler --help` to list the available operations. For a modeling
+run, [workspace preparation](workspace-operations.md) establishes the
+source and model directories. Allow only one writer per model.
+The [lifecycle operations](model-lifecycle-operations.md) cover inventory,
+checkpoints, validation, completion and resumption.
 
 ## Inspect a selected model
 

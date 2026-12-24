@@ -1,8 +1,8 @@
 # Install the Continuous Assurance Toolkit
 
-The Continuous Assurance Toolkit includes the `ca` command, Design Explorer
-and the Continuous Assurance MCP plugin. The installation steps depend on
-whether the task requires a coding assistant.
+The Continuous Assurance Toolkit includes the `ca` command, **Design Explorer**
+and the **Continuous Assurance MCP** plugin. The plugin provides four
+skills for Codex and Claude Code.
 
 - **Browse a system model.** Install the toolkit on [macOS or Linux](#install-on-macos-or-linux)
   or [Windows 11 x64](https://github.com/hirendra-rathor/continuous-assurance/blob/main/docs/user/install-toolkit-on-windows.md).
@@ -48,22 +48,37 @@ for validation.
 
    When a compatible stable release is available, `| sh` alone selects it.
 
-3. **Activate the environment.** In each terminal that needs `ca`, run the
-   activation command printed by the installer. The following commands
-   activate the environment and display the installed release.
+## Activate the toolkit environment
 
-   ```sh
-   . "${CA_RUNTIME:-$HOME/.virtualenvs/continuous-assurance}/bin/activate"
-   ca version
-   ```
+Activate the environment after installation and in each new terminal
+that needs the `ca` command. A plugin installed with `ca setup` records the
+interpreter path, so the assistant can start its MCP server without shell
+activation. A [portable plugin](#portable-plugin) needs `ca` on the
+assistant’s `PATH`.
 
-4. **Check the release.** Compare the package version with the chosen release.
-   `ca version` also lists the modeler revision, layout, Semantic Area releases
-   and recorded installation source. A package installed by name can report
-   `Package (source not recorded)` because pip does not record the index.
-   Use `ca --version` for just the release number.
+- **macOS or Linux.** Use the command printed by the installer. The command
+  below uses the default installation directory. For a custom location,
+  set `CA_RUNTIME` to the original environment path first.
 
-### Open an existing system model
+  ```sh
+  . "${CA_RUNTIME:-$HOME/.virtualenvs/continuous-assurance}/bin/activate"
+  ```
+
+- **Windows Command Prompt.** For the environment created by the
+  [Windows installation guide](https://github.com/hirendra-rathor/continuous-assurance/blob/main/docs/user/install-toolkit-on-windows.md),
+  run the following command.
+
+  ```bat
+  call "%USERPROFILE%\venvs\ca\Scripts\activate.bat"
+  ```
+
+Run `ca version` to confirm the selected release. The output also lists the
+modeler revision, layout, Semantic Area releases and recorded installation
+source. A package installed by name can report `Package (source not recorded)`
+because pip does not record the index. Use `ca --version` for the release
+number alone.
+
+## Open an existing system model
 
 Design Explorer opens the model selected for the source clone. If the
 team supplied a model, [associate it with the clone](https://github.com/hirendra-rathor/continuous-assurance/blob/main/docs/user/manage-system-model-workspaces.md)
@@ -76,20 +91,20 @@ terminal to stop the server.
 
 ## Continuous Assurance MCP skills
 
-The MCP plugin makes four skills available to the selected assistant.
-**Any assistant connected to the Continuous Assurance MCP server can read
-the system models registered in the profile**, even from another project.
-Consider that scope of access when choosing a profile.
+Configuring the plugin once in an assistant profile makes all four skills
+available in every project opened with that profile.
 
 | Skill | When to use it |
 | --- | --- |
-| `design-graph` | Build, reconcile, maintain or independently review a system model. |
-| `explore-design` | Investigate behavior and change impact using the graph and source evidence. |
-| `design-proposal` | Prepare or revise a proposed change against the design, implementation and tests. |
-| `trace-modeling` | Explain a modeling run in an HTML walkthrough using its execution records. |
+| **Design Graph** (`design-graph`) | Build, reconcile, maintain or independently review a system model. |
+| **Design Proposal** (`design-proposal`) | Prepare or revise a proposed change against the design, implementation and tests. |
+| **Explore Design** (`explore-design`) | Investigate behavior and change impact using the graph and source evidence. |
+| **Trace Modeling** (`trace-modeling`) | Explain a modeling run in an HTML walkthrough using its execution records. |
 
-Both assistants can share the same runtime. Setup registers the plugin
-separately in each assistant’s profile.
+Codex and Claude Code can use the same toolkit installation. Configure each
+assistant separately. Each starts its own MCP server and can consult the
+model registered for a source worktree, even from a session in another
+project.
 
 1. **Choose the profile.** Put the assistant CLI on `PATH`. For a dedicated
    profile, set `CODEX_HOME` or `CLAUDE_CONFIG_DIR` to an absolute path and
@@ -119,8 +134,7 @@ can also reach the server.
 1. **Confirm registration.** In the plugin manager, look for
    **Continuous Assurance MCP** (`continuous-assurance-mcp@continuous-assurance-toolkit`).
    The manager controls enablement and removal. The registered launcher
-   stores the runtime’s absolute Python path, so the assistant can start
-   the server without shell activation.
+   uses the absolute Python path recorded at setup.
 2. **Inspect Doctor’s results.** Check the wheel, modeler, Git, enabled
    plugin, skill bindings and MCP declaration. Git needs `--no-lazy-fetch`
    support or a backport of the environment guard. Use `--verbose` to see
@@ -246,10 +260,19 @@ separate from any managed installation. In a fresh session, select `$continuous-
 
 ### Installation or setup failed
 
-- **Interrupted installation.** After a failed `ensurepip` or download,
-  correct the reported problem and rerun the installer with the same
-  destination. Add `--verbose` for pip details. The installer can reinstall
-  a package whose command no longer starts.
+- **Interrupted installation.** After an `ensurepip` or download failure,
+  correct the reported problem and rerun the installer with the original
+  destination and release options. The installer can reinstall a package
+  whose command no longer starts.
+
+  For detailed pip output, pass `--verbose` to `install.sh`. With a saved
+  script, run `sh install.sh --version 0.3.0rc3 --verbose`. With a pipeline,
+  append the option to the arguments after `sh -s --`.
+
+  ```sh
+  curl -fsSL https://raw.githubusercontent.com/hirendra-rathor/continuous-assurance/main/install.sh | sh -s -- --version 0.3.0rc3 --verbose
+  ```
+
 - **Unusable environment.** Choose another destination if the existing
   directory is not a virtual environment or contains an editable installation.
   If `bin/activate` is missing, restore it or select a fresh environment.
