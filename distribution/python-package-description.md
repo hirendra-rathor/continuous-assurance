@@ -27,9 +27,10 @@ overlooks or the tests leave unexamined.
 
 ## Get started
 
-Install the toolkit on [macOS or Linux](https://github.com/hirendra-rathor/continuous-assurance/blob/main/docs/user/install-toolkit.md)
-or [Windows 11 x64](https://github.com/hirendra-rathor/continuous-assurance/blob/main/docs/user/install-toolkit-on-windows.md).
-Then [build a Design Graph](https://github.com/hirendra-rathor/continuous-assurance/blob/main/docs/user/build-and-maintain-a-design-graph.md)
-or [connect a shared system model](https://github.com/hirendra-rathor/continuous-assurance/blob/main/docs/user/manage-system-model-workspaces.md).
+1. **Install the toolkit.** Follow the
+   [macOS and Linux guide](https://github.com/hirendra-rathor/continuous-assurance/blob/main/docs/user/install-toolkit.md)
+   or the [Windows 11 x64 guide](https://github.com/hirendra-rathor/continuous-assurance/blob/main/docs/user/install-toolkit-on-windows.md).
+2. **Set up a system model.** [Build a Design Graph](https://github.com/hirendra-rathor/continuous-assurance/blob/main/docs/user/build-and-maintain-a-design-graph.md)
+   from the repository or [connect a shared system model](https://github.com/hirendra-rathor/continuous-assurance/blob/main/docs/user/manage-system-model-workspaces.md).
 
 [Documentation](https://github.com/hirendra-rathor/continuous-assurance/blob/main/docs/README.md) · [Report an issue](https://github.com/hirendra-rathor/continuous-assurance/issues) · [MIT License](https://github.com/hirendra-rathor/continuous-assurance/blob/main/LICENSE)
