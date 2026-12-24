@@ -32,7 +32,7 @@ Model's meaning, cardinality, relationship, and knowledge requirements.
 
 Validate context metadata together with the Facet files using the selected
 workflow's check operation. The
-[authoring check](../../../../docs/authoring-checks.md) consumes explicitly
+[authoring check](../../../../docs/user/check-system-model-files.md) consumes explicitly
 committed model inputs; select it only when that input mode is intended and
 the committed candidate is already available. Current-file model validation
 does not require a model commit. Git administration remains with the authorized

@@ -1,29 +1,29 @@
 # Model Lifecycle Operations
 
-Run `"$CA_PYTHON" -I -m continuous_assurance modeler lifecycle` with the selected
-interpreter to begin a modeling attempt, checkpoint its progress, validate the
-model, and record the outcome. These commands use the source worktree and its
-clone's registered model. The
-[contract](../../contracts/continuous-assurance/model-lifecycle.md) defines the
-records and the [workflow procedure](../../modelers/shared/model-lifecycle.md)
-describes the author's responsibilities.
+The model lifecycle commands record progress from the start of a system
+modeling operation through validation and completion. The [workflow procedure](../../modelers/shared/model-lifecycle.md)
+defines the author’s responsibilities, and the [lifecycle contract](../../contracts/continuous-assurance/model-lifecycle.md)
+defines the records used to resume or verify the work.
 
-Commands accept absolute transient paths from any working directory. No command
-switches branches or provides a lock against other writers. For a source outside
-Git, pass its explicit `--model-directory` on each operation.
+Run `"$CA_PYTHON" -I -m continuous_assurance modeler lifecycle` with the
+selected interpreter. Each operation accepts absolute paths from any working
+directory.
 
-Each command fails before dependent work on an unusable prerequisite. Validation
-aggregates independent record/source diagnostics and marks skipped categories. It
-does not turn unsupported evidence into a pass. Explicit diagnostics exports and
-measurement logs belong outside the managed model directory.
+- **Workspace selection.** In Git, operations use the source worktree and
+  the model registered for its clone. Outside Git, pass the explicit
+  `--model-directory` on each call. The commands leave the current branch
+  unchanged and provide no lock against other writers.
+- **Diagnostics.** An unusable prerequisite stops dependent work. Validation
+  continues independent checks on the source and records, reports their
+  diagnostics together and identifies skipped checks. Unsupported evidence
+  cannot produce a pass. Save diagnostic exports and measurement logs
+  outside the managed model directory.
 
 ## Prepare and begin
 
-1. **Workspace preparation.** Run `ca modeler workspace prepare` for the
-   selected source. Preparation selects the installed default for a new model and
-   preserves the declared layout of an existing lifecycle workspace. Supply the source
-   Repository ID. New setup derives the repository title, name, and available canonical
-   remote. Supply `--system-title` if the system should display a different title.
+1. **Workspace preparation.** [Select the source, modeler and destination](workspace-operations.md)
+   with `ca modeler workspace prepare`. For a new model the command derives
+   the repository title, name and available canonical remote.
    Git supplies the branch name when there is one.
    Omit `--branch` for a detached HEAD or a directory outside Git. Use it to check a
    known branch declaration.
@@ -310,10 +310,15 @@ maintenance. Change construction inventory through `inventory-refresh`.
    finished groups and handoffs, even after a hard stop. Re-examine retained edits
    following the last saved action.
 
-2. **Changed source or validation resources.** A recorded source change during
-   incomplete work requires deletion and new construction. Changes to captured
-   validation resources require explicit update/rebuild. A software-release label or
-   unrelated command change alone does not require reconstruction.
+2. **Changed source or validation resources.** If the source changed during
+   unfinished construction, preserve the partial model and records for inspection.
+   To rebuild in place, the operator must first decide to remove that model.
+   For an [independent fresh build](../../contracts/continuous-assurance/model-lifecycle.md#rebuild-and-version-selection),
+   use a second source clone with its own model association.
+
+   Changes to captured validation resources require an explicit update or
+   rebuild. A new software release label or a change to an unrelated command
+   alone does not require reconstruction.
 
 3. **Failure and abandonment.** Use `fail --attempt ... --action ...` for known
    failure. Use

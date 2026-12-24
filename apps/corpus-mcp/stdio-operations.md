@@ -1,15 +1,18 @@
 # Connect an Assistant to Assurance Models
 
-Follow the [MCP setup and verification steps](../../docs/install-skills.md#continuous-assurance-mcp-skills)
-for Continuous Assurance MCP. Use the same assistant profile for setup, Doctor
-and the new session. The assistant starts the stdio server without a project
-path. Closing the connection releases all its captures. No background service
-is required.
+[Configure Continuous Assurance MCP](../../docs/user/install-toolkit.md#continuous-assurance-mcp-skills)
+once per assistant profile. Use the same profile for setup, Doctor and
+the new session. The plugin is available in every project opened with
+that profile.
+
+Each assistant starts its own stdio server without a project path. Closing
+the connection releases all its captures. No background service is required.
 
 ## Select and inspect a model
 
-Creating or associating a model makes it readable to any assistant connected to
-your CA server, including a chat working in another project.
+The assistant selects a registered model by the worktree named in the
+request. A session in one project can therefore consult a model registered
+for another project.
 
 1. **Select the worktree.** Call `open_workspace(source_root)` with the absolute
    root of the main or linked Git worktree. The server verifies the worktree
@@ -59,6 +62,8 @@ command returns capture identity, selection context, recorded qualification,
 progress, and diagnostics. It does not persist the snapshot or modify files.
 Agents must use this operation instead of devising model-validation checks.
 
-Use `ca mcp serve --help` for trusted launch options. The installed CLI supplies
-its resource root; the standalone `corpus-mcp --tooling-root PATH` requires it.
-Unusable schemas or resources fail startup with a diagnostic on stderr. Model selection and capture happen during tool calls.
+The portable plugin starts `ca mcp serve` with the expected release.
+For trusted launch options, see `ca mcp serve --help`. The installed CLI
+supplies its resource root. A standalone `corpus-mcp` invocation requires
+`--tooling-root PATH`. Unusable schemas or resources stop startup with a
+diagnostic on stderr. Model selection and capture happen during tool calls.

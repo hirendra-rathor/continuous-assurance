@@ -20,7 +20,7 @@ components:
   release-qualification:
     sources:
     - tools/release_qualification/**
-    - docs/README.md
+    - distribution/python-package-description.md
     - install.sh
     - src/continuous_assurance/cli/upgrade.py
     - contracts/release-qualification/**
@@ -62,14 +62,14 @@ components:
     - plugins/continuous-assurance/**
     - scripts/build_plugin.py
     - scripts/publish_plugin.py
-    - docs/install-skills-plugin-release.md
-    - docs/testing-plugin.md
+    - docs/user/install-standalone-plugin-by-tag.md
+    - docs/maintainers/test-and-release-standalone-plugin.md
     - plugins/continuous-assurance-mcp/skills/design-proposal/**
     - plugins/continuous-assurance-mcp/skills/trace-modeling/**
     - plugins/continuous-assurance-mcp/skills/explore-design/**
     - tools/skill_packages.py
     - src/continuous_assurance/_tools/skill_packages.py
-    - docs/skills.md
+    - docs/maintainers/develop-plugins.md
     - guidance/software-system-language.md
     - guidance/using-system-models.md
     depends_on:
@@ -108,8 +108,8 @@ components:
     - src/continuous_assurance/cli/setup.py
     - src/continuous_assurance/skill_distribution.py
     - src/continuous_assurance/cli/skills.py
-    - docs/modeling-skills.md
-    - docs/modeling-development.md
+    - docs/user/build-and-maintain-a-design-graph.md
+    - docs/maintainers/test-local-builds.md
     - src/continuous_assurance/runtime-resources.md
     # The public bundle uses the shared package validator and replacement transaction.
     - tools/skill_packages.py
@@ -407,7 +407,7 @@ components:
   runtime:
     sources:
     - src/continuous_assurance/corpus_runtime/*.py
-    - docs/corpus-compilation.md
+    - docs/api/read-and-compile-system-models.md
     - tests/integration/runtime/reader_support.py
     - tests/component/runtime/context_support.py
     depends_on:
@@ -426,7 +426,7 @@ components:
   timing:
     sources:
     - tools/corpus_timing/**
-    - docs/corpus-timing.md
+    - docs/maintainers/profile-system-model-operations.md
     depends_on:
     - runtime
     tests:
@@ -457,14 +457,15 @@ components:
     # The public modeler parser and doctor load these Agent Tools entry points.
     - apps/agent-tools/src/agent_tools/cli.py
     - apps/agent-tools/src/agent_tools/modeler.py
-    - docs/authoring-checks.md
-    - docs/corpus-integrity.md
+    - docs/user/check-system-model-files.md
+    - docs/user/validate-a-system-model.md
+    - apps/agent-tools/workspace-operations.md
     - src/continuous_assurance/cli/*.py
     - src/continuous_assurance/shell_commands.py
     - src/continuous_assurance/__main__.py
     - src/continuous_assurance/authoring.py
     - src/continuous_assurance/corpus_validation.py
-    - docs/model-workspace.md
+    - docs/user/manage-system-model-workspaces.md
     depends_on:
     - runtime
     - snapshots
@@ -606,6 +607,7 @@ components:
     - apps/agent-tools/operations.md
     - apps/agent-tools/inventory-proposals.md
     - apps/agent-tools/model-lifecycle-operations.md
+    - apps/agent-tools/workspace-operations.md
     - tests/integration/modeling_deployment_fixture/fixtures/job_runner_model/**
     - apps/agent-tools/operation-flow.mmd
     - modelers/*/workflows/system-model-reconciliation/**
@@ -701,7 +703,7 @@ components:
     - tools/wheel_artifacts.py
     - distribution/build-constraints.txt
     - distribution/macos-intel-build.txt
-    - docs/README.md
+    - distribution/python-package-description.md
     - install.sh
     - tools/package_build.py
     - tools/package_backend.py
@@ -710,7 +712,7 @@ components:
     - distribution/opa/**
     - modelers/compact/**
     - modelers/shared/**
-    - docs/install-skills.md
+    - docs/user/install-toolkit.md
     - plugins/continuous-assurance-mcp/skills/explore-design/**
     - plugins/continuous-assurance-mcp/skills/design-proposal/**
     - plugins/continuous-assurance-mcp/skills/trace-modeling/**
@@ -723,8 +725,8 @@ components:
     - apps/agent-tools/*.md
     - product/*.md
     - product/design/*.md
-    - docs/model-workspace.md
-    - docs/corpus-integrity.md
+    - docs/user/manage-system-model-workspaces.md
+    - docs/user/validate-a-system-model.md
     depends_on:
     - release-qualification
     - modeling-skills
@@ -821,15 +823,15 @@ wheel_inputs:
 - distribution/macos-intel-build.txt
 - plugins/continuous-assurance-mcp/**
 - distribution/toolkit-marketplace/**
-- docs/README.md
+- distribution/python-package-description.md
 - LICENSE
 - MANIFEST.in
 - install.sh
-- docs/model-workspace.md
-- docs/corpus-integrity.md
-- docs/modeling-skills.md
-- docs/authoring-checks.md
-- docs/install-skills.md
+- docs/user/manage-system-model-workspaces.md
+- docs/user/validate-a-system-model.md
+- docs/user/build-and-maintain-a-design-graph.md
+- docs/user/check-system-model-files.md
+- docs/user/install-toolkit.md
 - apps/agent-tools/*.md
 - tools/package_build.py
 - tools/package_backend.py

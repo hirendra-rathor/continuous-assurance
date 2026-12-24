@@ -20,14 +20,14 @@ def add_command(commands) -> None:
     parser = commands.add_parser(
         "validate",
         allow_abbrev=False,
-        help="Compile and validate committed corpus Markdown and graph integrity.",
+        help="Compile a committed system model and check graph integrity.",
         description=(
-            "Validate all Markdown in the selected model at one corpus commit. "
+            "Validate all Markdown in the selected system model at one corpus commit. "
             "Tooling, schemas, and Semantic Areas use current local resources. "
-            "A pass establishes conformance for this scope, not review acceptance "
-            "or immutable production provenance. The command does not change corpus content."
+            "A pass establishes conformance for this scope. Review acceptance and production provenance "
+            "require separate evidence. The command leaves corpus content unchanged."
         ),
-        epilog="Operating guide: docs/corpus-integrity.md",
+        epilog="Operating guide: docs/user/validate-a-system-model.md",
     )
     add_source_arguments(parser, allow_files=False)
     parser.set_defaults(run=run)

@@ -14,6 +14,7 @@ and validation records.
 | [src/agent_tools/paths.py](src/agent_tools/paths.py) | Rooted file access and record writing. |
 | [src/agent_tools/construction/](src/agent_tools/construction/) | Workflow input, inventory, and record adapters. |
 | [Inventory proposals](inventory-proposals.md) | Draft a source policy for review before inventory refresh. |
+| [Workspace operations](workspace-operations.md) | Select source coverage, prepare a workspace and interpret its paths. |
 | [Model lifecycle operations](model-lifecycle-operations.md) | Maintain source inventory, checkpoints, validation and completion records. |
 | [tests/](tests/) | Operation, CLI, and contract checks. |
 

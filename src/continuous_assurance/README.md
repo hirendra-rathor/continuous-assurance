@@ -18,9 +18,9 @@ decoding, compilation, integrity validation, snapshot retention, and graph queri
 | Open a model or change a reader | [corpus_snapshots](corpus_snapshots/) qualifies immutable graph and content snapshots. [corpus_runtime](corpus_runtime/) admits the selected workspace and owns snapshot replacement. |
 | Change a query | [graph_access](graph_access/) queries one snapshot. [corpus_lenses](corpus_lenses/) binds reviewed questions to those queries. Design Explorer and Corpus MCP present the answers. |
 
-Use the documented Python entry points in [compilation and recorded reading](../../docs/corpus-compilation.md),
-[validation](../../docs/corpus-integrity.md), [graph queries](../../docs/graph-access.md)
-and [lenses](../../docs/corpus-lenses.md). These imports are supported for callers
+Use the documented Python entry points in [compilation and recorded reading](../../docs/api/read-and-compile-system-models.md),
+[validation](../../docs/api/read-and-compile-system-models.md#validate-a-selection), [graph queries](../../docs/api/query-a-design-graph.md)
+and [lenses](../../docs/api/predefined-graph-queries.md). These imports are supported for callers
 when implementation modules move.
 
 ## Requirements And Contracts

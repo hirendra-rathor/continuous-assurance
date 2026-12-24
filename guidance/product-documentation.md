@@ -153,6 +153,37 @@ by operator objective, so neither Humans nor agents must guess a service's
 directory. An index entry contains the task, any necessary applicability note,
 and a link; it MUST NOT copy the procedure or its behavioral rules.
 
+Keep the choices a person makes and the results they need to interpret
+in the user guide. When a skill handles a step automatically, explain its
+effect where that helps a decision. Put command arguments, result fields
+and retry rules used only by the skill or automation in the owning
+operation reference. Link the skill directly to that reference.
+
+Open an operating guide with the task it supports and the outcome a reader
+can expect. Explain how the parts of the task relate before giving individual
+instructions. Place examples after the operation they illustrate. Reserve
+questions for actual interface labels, sample requests or other material
+where the reader needs the wording.
+
+Name the **Continuous Assurance Toolkit** in full where the product could
+be confused with a plugin or the practice of continuous assurance. Preserve
+the names of the standalone **Continuous Assurance** plugin and **Continuous
+Assurance MCP**. Use *the toolkit* once the subject is clear.
+
+Introduce a **system model** by its full name at each independent entry
+point. Use *model* thereafter until another meaning, such as a language
+model, could cause confusion. Distinguish the model from its Design Graph
+and from the modeler that constructs it. Use *compact modeler* for the
+software and *Perspective group* for the unit of construction. Keep command
+names, flags, paths and field names literal.
+
+Use connected prose for explanations and direct instructions for actions.
+A short **bold lead** can help readers locate a step or choice. Keep its
+conditions, rationale and expected outcome together. Avoid repeated
+second-person phrasing when the subject is already clear. When introducing
+related terms together, apply emphasis consistently to the terms that
+readers need to distinguish, such as **system model** and **Design Graph**.
+
 A procedure MUST establish its prerequisites, actions, expected observations,
 and relevant failure and recovery paths. Identify the selected service or
 configuration before issuing commands. Keep credential values and other local

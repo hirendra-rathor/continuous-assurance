@@ -37,7 +37,7 @@ ICON = ".claude-plugin/icon.png"
 @pytest.fixture
 def checkout(tmp_path):
     inputs = run_git(ROOT, "ls-files", "-z", "--", ".gitattributes", ".github/workflows/release-skills-plugin.yml",
-                     "LICENSE", "Makefile", "docs/install-skills-plugin-release.md",
+                     "LICENSE", "Makefile", "docs/user/install-standalone-plugin-by-tag.md",
                      "scripts/build_plugin.py", str(CATALOG), str(PACKAGE))
     for name in filter(None, inputs.split("\0")):
         destination = tmp_path / name
@@ -592,14 +592,14 @@ def test_publish_reuses_an_annotated_tag_at_the_build_commit(checkout, publicati
     publish_plugin.main()
     assert publication.writes == ["draft", "upload", "publish"]
     assert run_git(checkout, "rev-parse", publication.tag) == tag_object
-    guide = "docs/install-skills-plugin-release.md"
+    guide = "docs/user/install-standalone-plugin-by-tag.md"
     repository = publication.run["repository"]["full_name"]
     link = f"https://github.com/{repository}/blob/{publication.tag}/{guide}"
     assert f"[Install from this tag]({link})" in publication.releases[0]["body"]
     assert run_git(checkout, "show", f"{publication.tag}:{guide}") == (ROOT / guide).read_text().strip()
 
 
-def test_installation_guide_for_builds_reviewed_before_the_move(tmp_path, monkeypatch):
+def test_installation_guide_for_builds_reviewed_before_the_moves(tmp_path, monkeypatch):
     readme = tmp_path / "README.md"
     readme.write_text("# Continuous Assurance\n\n### Install from a Git tag\n")
     initialize_git_repository(tmp_path)
@@ -611,6 +611,19 @@ def test_installation_guide_for_builds_reviewed_before_the_move(tmp_path, monkey
     assert publish_plugin.installation_guide(reviewed) == "README.md#install-from-a-git-tag"
     with pytest.raises(ValueError, match="no instructions for installing from a Git tag"):
         publish_plugin.installation_guide("HEAD")
+
+    previous = Path("docs/install-skills-plugin-release.md")
+    previous.parent.mkdir()
+    previous.write_text("# Install from a Git tag\n")
+    run_git(tmp_path, "add", str(previous))
+    run_git(tmp_path, "commit", "-m", "Move tagged instructions into a guide")
+    reviewed = run_git(tmp_path, "rev-parse", "HEAD")
+    current = Path("docs/user/install-standalone-plugin-by-tag.md")
+    current.parent.mkdir()
+    run_git(tmp_path, "mv", str(previous), str(current))
+    run_git(tmp_path, "commit", "-m", "Group the installation guides")
+    assert publish_plugin.installation_guide(reviewed) == previous.as_posix()
+    assert publish_plugin.installation_guide("HEAD") == current.as_posix()
 
 
 @pytest.mark.parametrize("field,value", [

@@ -11,6 +11,6 @@ evidence that must change with it.
 | [Verification](verification.mmd) | Check positive, rejection, determinism, and consumer evidence at the package boundary. | [Verification obligations](corpus-compilation-criteria.md#verification-obligations) |
 
 [main.md](main.md) specifies the compiler's additional component requirements.
-The [operating guide](../../../../docs/corpus-compilation.md) shows Python calls
+The [operating guide](../../../../docs/api/read-and-compile-system-models.md) shows Python calls
 and result inspection. Full integrity evaluation and publication are separate
 capabilities; these diagrams do not establish their implementation.

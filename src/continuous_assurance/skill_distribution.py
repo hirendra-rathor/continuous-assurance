@@ -47,7 +47,7 @@ def export_plugin(output: Path, *, python=None) -> Path:
             target = output / "skills" / name
             shutil.copytree(package, target, symlinks=True)
             write_json(target / "runtime.json", binding)
-        shutil.copyfile(runtime_root() / "docs/install-skills.md", output / "README.md")
+        shutil.copyfile(runtime_root() / "docs/user/install-toolkit.md", output / "README.md")
         shutil.copyfile(runtime_root() / "LICENSE", output / "LICENSE")
         # Codex selects the portable format when root plugin.json exists. Its
         # command must be bare or plugin-relative. Native manifests support

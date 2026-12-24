@@ -22,9 +22,10 @@ def run(options, *, tooling_root: Path) -> int:
 def add_model_command(commands) -> None:
     parser = commands.add_parser(
         "validate-model", allow_abbrev=False,
-        help="Check the current model and report conformance and coverage.",
-        description="Validate current files in the selected assurance model without writing workflow records. "
+        help="Check the current system model and report conformance and coverage.",
+        description="Validate current files in the selected system model without writing workflow records. "
                     "Use --corpus-root for explicit filesystem selections.",
+        epilog="Operating guide: docs/user/validate-a-system-model.md",
     )
     add_source_arguments(parser, allow_files=False, filesystem=True, selected_model=True)
     parser.set_defaults(run=run_model)

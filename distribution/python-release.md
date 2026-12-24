@@ -6,6 +6,11 @@ Python version, for example `0.3.0rc1` for `0.3.0-rc.1`. Before the first upload
 or after changing the workflow filename, check the
 [publisher registrations and environments](#configure-publishing-and-production-approval).
 
+PyPI and TestPyPI display the [package description](python-package-description.md)
+embedded in the distribution. Before building, check that it introduces
+the toolkit and links to the [documentation index](../docs/README.md).
+Use absolute links so they resolve on both package indexes.
+
 ## Run a release
 
 Open **Actions → [Build and release the Python package](../.github/workflows/release-python-package.yml) → Run workflow**
@@ -149,7 +154,7 @@ manifest records the original build commit and its wheel hashes.
 ## Install a production release
 
 Once the wheels are available on PyPI, users can
-[install the release](../docs/install-skills.md) without a separate release
+[install the release](../docs/user/install-toolkit.md) without a separate release
 record in Git or a GitHub Release. The shell installer uses production PyPI.
 For packages installed by name, `ca upgrade` and `ca upgrade --check` use the
 virtual environment’s pip sources, so a private mirror must carry the release

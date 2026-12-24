@@ -1,9 +1,9 @@
 [project]
 name = "continuous-assurance"
 version = "0.3.0-rc.3"
-description = "Build, explore, and validate source-backed software design graphs with Design Graph."
+description = "Build a system model from a software repository and trace design decisions to code and tests."
 maintainers = [{ name = "Hirendra Rathor" }]
-readme = "docs/README.md"
+readme = "distribution/python-package-description.md"
 license-files = ["LICENSE", "distribution/opa/OPA-LICENSE.txt", "distribution/opa/THIRD-PARTY-NOTICES.txt"]
 requires-python = ">=3.11"
 dependencies = [
@@ -113,9 +113,9 @@ continuous_assurance_resources = [
   "modelers/shared/system-model-maintenance/*",
   "apps/agent-tools/*.md",
   "product/*.md", "product/design/*.md",
-  "docs/model-workspace.md", "docs/corpus-integrity.md",
-  "docs/modeling-skills.md", "docs/authoring-checks.md",
-  "docs/install-skills.md", "LICENSE",
+  "docs/user/manage-system-model-workspaces.md", "docs/user/validate-a-system-model.md",
+  "docs/user/build-and-maintain-a-design-graph.md", "docs/user/check-system-model-files.md",
+  "docs/user/install-toolkit.md", "LICENSE",
   "distribution/opa/release.json",
   "plugins/continuous-assurance-mcp/*.json", "plugins/continuous-assurance-mcp/.claude-plugin/plugin.json",
   "plugins/continuous-assurance-mcp/.codex-plugin/plugin.json",

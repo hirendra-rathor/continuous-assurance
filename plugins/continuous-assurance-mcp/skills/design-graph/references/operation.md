@@ -76,8 +76,8 @@ its preflight before evidence examination or model writes.
      changes.
    - Review takes the declared acceptance scope, current reconciliation or
      maintenance evidence, a new review identity, and the preceding assessment
-     in the fixed `review.md`. Assign review to a context that did not author or
-     reconcile the candidate.
+     in the fixed `review.md`. Only a fresh reviewer who did not author,
+     reconcile or maintain the candidate can conduct the review.
 
 5. **Lifecycle and records.** Follow `modelers/shared/model-lifecycle.md`. Use
    the returned `started.attempt` for the first group, or begin the owning

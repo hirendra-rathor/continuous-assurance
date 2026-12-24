@@ -90,9 +90,17 @@ dependent work.
    locations from the prepared context and handoffs. Bind the report location
    and any budget before substantive review.
 
-The operator keeps the model and author records unchanged throughout review and
-assures source stability since construction. Optional Git context does not
-establish that local bytes match a revision.
+Independent review requires a separate request. The operator confirms
+that the source has remained unchanged since the operation that produced
+the candidate.
+
+- **Initial model.** Use the source from construction.
+- **Maintained model.** Use the source from the successful maintenance
+  run recorded in `last_success`.
+
+Keep the source, model and author records unchanged throughout the review.
+Optional Git context alone cannot establish that local bytes match a
+revision.
 
 ## Ownership And Boundaries
 

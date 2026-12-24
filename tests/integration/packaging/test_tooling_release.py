@@ -10,8 +10,10 @@ source URL; this checks configuration without contacting the public repository.
 from dataclasses import fields
 import re
 import tomllib
+from urllib.parse import urlsplit
 
 import pytest
+from markdown_it import MarkdownIt
 from packaging.version import Version
 
 from continuous_assurance.contract_validation.policy_runtime import PolicyBundle
@@ -42,9 +44,23 @@ def test_public_installation_routes_match_package_source(repository):
     installer = source.replace("https://github.com/", "https://raw.githubusercontent.com/") + "/main/install.sh"
     shell = (repository / "install.sh").read_text()
     assert re.findall(r"^    ca_repository=(\S+)$", shell, re.MULTILINE) == [source + ".git"]
-    guide = (repository / "docs/install-skills.md").read_text()
+    guide = (repository / "docs/user/install-toolkit.md").read_text()
     assert set(re.findall(r"https://raw\.githubusercontent\.com/[^\s`]+", guide)) == {installer}
     assert set(re.findall(r"git\+https://github\.com/[^\s'`]+", guide)) == {f"git+{source}.git@main"}
+
+
+def test_package_description_links_work_outside_the_checkout(repository):
+    project = tomllib.loads((repository / "pyproject.toml").read_text())["project"]
+    assert project["readme"] == "distribution/python-package-description.md"
+    description = (repository / project["readme"]).read_text()
+    links = [child.attrGet("href") for token in MarkdownIt().parse(description)
+             for child in token.children or [] if child.type == "link_open"]
+    prefix = project["urls"]["Source"] + "/blob/main/"
+    assert prefix + "docs/README.md" in links
+    for link in links:
+        assert link and urlsplit(link).scheme == "https" and urlsplit(link).netloc, link
+        if link.startswith(prefix):
+            assert (repository / urlsplit(link.removeprefix(prefix)).path).is_file(), link
 
 
 def test_source_selectors_and_policy_bundles_have_no_software_selector():

@@ -1,10 +1,15 @@
 # Workspace Setup
 
-Use the runtime selected by the installed skill. Read
-`docs/model-workspace.md` and `modelers/shared/prepared-model-inputs.md` from its
-resource root. They own preparation arguments, source checks, and ready-result
-semantics. This procedure supplies operator inputs and prepares the workspace
-before the worker applies those checks.
+The installed Design Graph skill selects the runtime that prepares the
+system model workspace. Use the following instructions from that runtime’s
+resource root.
+
+- **Coordinator.** Use `apps/agent-tools/workspace-operations.md` to
+  select the preparation arguments, set the source scope and interpret
+  the returned paths. “Start a modeling operation” distinguishes fresh
+  construction from an operation on a prepared workspace.
+- **Source checks.** Read `modelers/shared/prepared-model-inputs.md` to
+  identify the checks the worker must apply to the prepared workspace.
 
 ## Inspect The Selection
 
@@ -28,8 +33,9 @@ before the worker applies those checks.
    model and the calling worktree. On a fresh clone, a request to construct a
    model authorizes personal creation with the combined first-group entry below.
    For a request to associate an existing shared model, invoke
-   `ca associate-model MODEL` from the source clone. Creation or association
-   makes the model readable to any assistant connected to the user’s CA server.
+   `ca associate-model MODEL` from the source clone. Once a model is
+   registered, a configured assistant can use its own MCP connection to
+   consult that model by source worktree, including from another project.
    Relay an unusable selection to the user. For a source outside Git, carry the
    explicitly supplied model directory into each operation.
 
@@ -62,12 +68,12 @@ before the worker applies those checks.
 1. For a new local model, use the following defaults unless the user supplies
    alternatives.
 
-   - **Modeler.** Use the runtime's available `compact` package.
+   - **Modeler.** Use the compact modeler (`compact`) bundled with the runtime.
    - **Source repository.** Use the repository ID in the existing source binding. For a new
      model, derive `repo:<slug>` from the source directory name unless the user supplies an ID.
      Each model has its own perspective and evidence addresses. Moving or renaming a checkout
      leaves those addresses unchanged.
-   - **Source profile.** Use the Compact method's source eligibility matrix in
+   - **Source profile.** Use the compact modeler’s source eligibility matrix in
      `modelers/compact/methodology/main.md#source-eligibility-and-coverage-evidence`
      under the selected runtime resource root. Delegate explicit file-role
      classification and each group's effective selection to the worker under
@@ -80,10 +86,11 @@ before the worker applies those checks.
 2. **Recording source coverage.** Record whole-repository coverage with
    `--source-scope .`. For focused work, pass `--scope-file` with the agreed
    responsibilities and literal directory or file paths, including tests where
-   they live elsewhere. Use the format in `docs/model-workspace.md`. Keep this
-   invocation file outside the source and model. An established `.` or directory
-   binding keeps its original meaning and inventory policy. Existing models grow
-   through maintenance.
+   they live elsewhere. Follow “Select source coverage” in
+   `apps/agent-tools/workspace-operations.md` and keep the scope file outside
+   the source and model. An established `.` or directory binding keeps its
+   original meaning and inventory policy. Existing models grow through
+   maintenance.
 
 3. **Briefing and model destination.** Brief the user on the modeling choices
    above. For a Git clone, ordinary creation uses the CLI default. Pass
@@ -138,8 +145,9 @@ Git needs access to its explicit model destination without a clone registry.
    explicitly supplied model directory. Keep the recorded identities and
    modeler.
 
-Pass the ready paths, explicit model selection, source profile, requested scope
-and stable-input assurance to each worker.
+Give each worker the paths from the ready result, the selected model, the
+source profile and the requested scope. Include the assurance that the
+source, resources and model binding will remain stable.
 
 The Python lifecycle observes Git at the operation's boundaries. Maintenance
 uses the selected clean target (default HEAD) and its verified Git baseline. An
