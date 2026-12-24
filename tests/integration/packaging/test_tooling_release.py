@@ -44,7 +44,7 @@ def test_public_installation_routes_match_package_source(repository):
     installer = source.replace("https://github.com/", "https://raw.githubusercontent.com/") + "/main/install.sh"
     shell = (repository / "install.sh").read_text()
     assert re.findall(r"^    ca_repository=(\S+)$", shell, re.MULTILINE) == [source + ".git"]
-    guide = (repository / "docs/user/install-toolkit.md").read_text()
+    guide = (repository / "docs/user/install-toolkit-on-macos-and-linux.md").read_text()
     assert set(re.findall(r"https://raw\.githubusercontent\.com/[^\s`]+", guide)) == {installer}
     assert set(re.findall(r"git\+https://github\.com/[^\s'`]+", guide)) == {f"git+{source}.git@main"}
 

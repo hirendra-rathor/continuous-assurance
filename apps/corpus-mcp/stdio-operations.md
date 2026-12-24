@@ -1,9 +1,10 @@
 # Connect an Assistant to Assurance Models
 
-[Configure Continuous Assurance MCP](../../docs/user/install-toolkit.md#continuous-assurance-mcp-skills)
-once per assistant profile. Use the same profile for setup, Doctor and
-the new session. The plugin is available in every project opened with
-that profile.
+Configure Continuous Assurance MCP once per assistant profile on
+[macOS or Linux](../../docs/user/install-toolkit-on-macos-and-linux.md#continuous-assurance-mcp-skills)
+or [Windows](../../docs/user/install-toolkit-on-windows.md#connect-an-assistant).
+Use the same profile for setup, Doctor and the new session. The plugin
+is available in every project opened with that profile.
 
 Each assistant starts its own stdio server without a project path. Closing
 the connection releases all its captures. No background service is required.

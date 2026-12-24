@@ -6,7 +6,7 @@ Use another process for another source checkout.
 
 ## Run And Configure
 
-1. **Select the model.** [Install the toolkit](../../docs/user/install-toolkit.md)
+1. **Select the model.** [Install the toolkit](../../docs/README.md#11-set-up-the-toolkit)
    and activate its environment. To select a shared model, run
    `ca associate-model MODEL` from a worktree of the source clone.
 2. **Open the browser.** Run `ca browse` from any worktree of that clone.

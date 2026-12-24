@@ -712,7 +712,8 @@ components:
     - distribution/opa/**
     - modelers/compact/**
     - modelers/shared/**
-    - docs/user/install-toolkit.md
+    - docs/user/install-toolkit-on-macos-and-linux.md
+    - docs/user/install-toolkit-on-windows.md
     - plugins/continuous-assurance-mcp/skills/explore-design/**
     - plugins/continuous-assurance-mcp/skills/design-proposal/**
     - plugins/continuous-assurance-mcp/skills/trace-modeling/**
@@ -831,7 +832,8 @@ wheel_inputs:
 - docs/user/validate-a-system-model.md
 - docs/user/build-and-maintain-a-design-graph.md
 - docs/user/check-system-model-files.md
-- docs/user/install-toolkit.md
+- docs/user/install-toolkit-on-macos-and-linux.md
+- docs/user/install-toolkit-on-windows.md
 - apps/agent-tools/*.md
 - tools/package_build.py
 - tools/package_backend.py

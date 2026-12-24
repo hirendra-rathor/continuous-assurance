@@ -1,5 +1,16 @@
 # Check individual system model files
 
+## Contents
+
+1. **[Choose which files to check](#1-choose-which-files-to-check)**
+2. **[Run the file check](#2-run-the-file-check)**
+3. **[Interpret a partial report](#3-interpret-a-partial-report)**
+4. **[Resolve selection problems](#4-resolve-selection-problems)**
+
+<a name="select-committed-files"></a>
+
+## 1. Choose which files to check
+
 The `ca check` command checks the structure and typed references of committed
 system model files. It can isolate a broken reference in a small set of
 Markdown files without running full validation.
@@ -8,23 +19,24 @@ For uncommitted drafts, use [`ca validate-model`](validate-a-system-model.md#val
 To evaluate policies and check graph integrity at a commit, use
 [`ca validate`](validate-a-system-model.md#validate-a-committed-corpus).
 
-## Select committed files
-
-1. **Confirm the revision.** [Activate the toolkit environment](install-toolkit.md#activate-the-toolkit-environment)
-   and check out the intended commit in the repository containing the model
+1. **Confirm the revision.** Activate the toolkit environment on
+   [macOS or Linux](install-toolkit-on-macos-and-linux.md#activate-the-toolkit-environment)
+   or [Windows](install-toolkit-on-windows.md#activate-the-toolkit-environment).
+   Check out the intended commit in the repository containing the model
    files. The checker requires a clean checkout even for a single file.
    Confirm that `git status --short` shows no staged, unstaged or untracked
    changes.
-
 2. **Identify the model.** Supply its declared repository ID and the context
    path relative to the checkout root. The default is `corpus-context.yaml`.
    A prepared workspace normally uses `model/corpus-context.yaml`. Its directory
    is the base for `corpus:/` links.
-3. **Include the targets of references.** The checker resolves references
-   within the selected files. Repeat `--file` for the file under review and
-   each file that declares a target. Replace the example paths below with
-   those files. To check every Markdown file in the declared layout, omit
-   all `--file` options.
+
+## 2. Run the file check
+
+The checker resolves references within the selected files. Repeat `--file`
+for the file under review and each file that declares a target. Replace the
+example paths below with those files. To check every Markdown file in the
+declared layout, omit all `--file` options.
 
 ```sh
 ca check --corpus-root /path/to/corpus --revision HEAD \
@@ -33,7 +45,9 @@ ca check --corpus-root /path/to/corpus --revision HEAD \
   --file model/architecture/subsystem/queue.md
 ```
 
-## Interpret a partial report
+<a name="interpret-a-partial-report"></a>
+
+## 3. Interpret a partial report
 
 **A successful file check reports `outcome: incomplete` and `coverage: partial`.**
 Coverage describes the checks performed, even when the selection includes
@@ -53,7 +67,9 @@ and include the file, line, column and JSON Pointer when available.
 [Terminal reports](validate-a-system-model.md#interpret-a-full-validation-result)
 escape control characters. JSON preserves original diagnostic values.
 
-## Resolve selection problems
+<a name="resolve-selection-problems"></a>
+
+## 4. Resolve selection problems
 
 - **No files discovered.** Correct an unreadable or invalid context first.
   Check `layout_version` and use lowercase slugs under

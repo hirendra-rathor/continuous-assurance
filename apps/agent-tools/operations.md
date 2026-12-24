@@ -1,8 +1,10 @@
 # Using Agent Tools
 
 Agent Tools provides commands for inspecting a system model, examining
-source changes and managing modeling work. The examples use `ca` from the
-[activated environment](../../docs/user/install-toolkit.md#activate-the-toolkit-environment).
+source changes and managing modeling work. Before running the examples,
+activate the toolkit environment on
+[macOS or Linux](../../docs/user/install-toolkit-on-macos-and-linux.md#activate-the-toolkit-environment)
+or [Windows](../../docs/user/install-toolkit-on-windows.md#activate-the-toolkit-environment).
 A modeling worker runs the same commands through its assigned Python
 interpreter.
 

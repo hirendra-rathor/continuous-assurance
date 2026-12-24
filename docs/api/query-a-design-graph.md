@@ -1,13 +1,31 @@
 # Query a Design Graph with Python
 
-The Python `GraphAccess` API provides access to the **Design Graph** of
-a **system model**. To trace a design decision to its supporting evidence,
-first search for the decision in the model. A context query then retrieves
-its description, related claims and source references.
+## Contents
 
-## Start with a snapshot
+1. **[Open a graph snapshot](#1-open-a-graph-snapshot)**
+2. **[Find a decision and inspect its evidence](#2-find-a-decision-and-inspect-its-evidence)**
+   - [2.1. Search the model and read each page](#21-search-the-model-and-read-each-page)
+   - [2.2. Read the decision and its supporting claims](#22-read-the-decision-and-its-supporting-claims)
+   - [2.3. Check completeness before drawing conclusions](#23-check-completeness-before-drawing-conclusions)
+3. **[Choose the next operation](#3-choose-the-next-operation)**
+   - [3.1. Refine a search](#31-refine-a-search)
+   - [3.2. Interpret a context query](#32-interpret-a-context-query)
+4. **[Check the original wording and source evidence](#4-check-the-original-wording-and-source-evidence)**
+   - [4.1. Read authored Markdown](#41-read-authored-markdown)
+   - [4.2. Find evidence for a source file](#42-find-evidence-for-a-source-file)
+   - [4.3. Inspect captured files](#43-inspect-captured-files)
+5. **[Explore relationships](#5-explore-relationships)**
+   - [5.1. Follow connections](#51-follow-connections)
+   - [5.2. Look up a definition](#52-look-up-a-definition)
+   - [5.3. Measure connections and gaps](#53-measure-connections-and-gaps)
+6. **[Use the graph from an MCP client](#6-use-the-graph-from-an-mcp-client)**
 
-[Read a registered model or build a snapshot](read-and-compile-system-models.md)
+<a name="start-with-a-snapshot"></a>
+
+## 1. Open a graph snapshot
+
+Use the Python `GraphAccess` API to trace a design decision to the
+evidence behind it. [Read a registered model or build a snapshot](read-and-compile-system-models.md)
 to obtain `graph` and `tooling_root`. Each `GraphAccess` instance reads a fixed
 snapshot, including the files captured for it. Reuse that instance to keep
 the investigation consistent across queries, even if the checkout changes.
@@ -21,18 +39,21 @@ Prepare a new snapshot to examine a later revision.
 - **Retain the reports.** Each answer identifies its snapshot, scope and
   limits. The build and validation reports record the full inputs and
   execution evidence. Editing a returned record leaves the snapshot unchanged.
-- **For MCP clients.** [Open the workspace](../../apps/corpus-mcp/stdio-operations.md#select-and-inspect-a-model)
-  and supply `status.snapshot_id` to `corpus_snapshot`. The
-  [MCP investigation example](../../apps/corpus-mcp/operations.md#runnable-investigation-example)
-  and [server exchange](../../contracts/continuous-assurance/corpus-mcp.md)
-  cover abbreviated records, citations and Markdown tools.
 
-## Find a decision and inspect its evidence
+<a name="find-a-decision-and-inspect-its-evidence"></a>
+
+## 2. Find a decision and inspect its evidence
 
 The examples use one Python session to examine the decision to limit
 [queue capacity](../../contracts/continuous-assurance/examples/corpus/model/architecture/decision/queue-capacity.md).
 The first query searches for `bounded queue`. For a different system model,
 substitute a phrase, Perspective and file path from that model.
+
+To reproduce the results, [build a snapshot of the queue example](read-and-compile-system-models.md#use-the-queue-example).
+Keep `graph`, `tooling_root` and the `pages` helper below in the same
+Python session for the remaining queries.
+
+### 2.1. Search the model and read each page
 
 A query may return several pages. The `pages` helper retrieves each available
 page by changing only the cursor. It reports diagnostics and identifies
@@ -67,7 +88,10 @@ The search returns **Aspects**, each of which describes one part of a
 subject. The document that groups a subject’s Aspects is its **Facet**.
 Review the excerpts to identify the Aspect that describes the queue limit.
 If the search returns no matches, check the scope and
-[refine the search](#refine-a-search).
+[refine the search](#refine-a-search). In the queue model, the matching
+Aspect is the **Choice** in the queue capacity decision.
+
+### 2.2. Read the decision and its supporting claims
 
 The next query uses the first match as its focus. Substitute the identity
 of another match if its excerpt better describes the decision.
@@ -90,30 +114,12 @@ direction recorded by the author and check any conditions on the claim.
 The Source References in `evidence` identify where to compare the claim
 with the code at the cited revision.
 
-To identify tests intended to exercise the same behavior, pass
-`focus_identity` to a [predefined query](predefined-graph-queries.md).
+To find tests intended to exercise the same behavior, use this
+`focus_identity` with the [test-target query](predefined-graph-queries.md#42-check-which-tests-target-a-subject).
 
-## Choose the next operation
+<a name="check-completeness-before-drawing-conclusions"></a>
 
-| Goal | Operation and selection |
-| --- | --- |
-| Find available subjects | `select` with a `GraphSelection`, such as `GraphSelection(area="area:architecture", node_kind="facet")` |
-| List children | `containment` with a discovered parent identity |
-| Read a complete node or claim | `lookup` with the identity |
-| Read complete focused knowledge and its direct support | `context` with 1–20 Aspect IDs or 1–20 Relationship Claim IDs |
-| Trace a file to the claims that cite it | [`file-evidence`](#find-evidence-for-a-source-file) |
-| Read the original document or a section | [`markdown`](#read-authored-markdown) |
-| Inspect related subjects or summarize their connections | [`connections` or `summaries`](#follow-connections) |
-| Understand a declared term | [`registry`](#look-up-a-definition) |
-| Count occurrences or find gaps | [`report`](#measure-connections-and-gaps) |
-| Retrieve source locations, bytes or syntax facts | [`provenance`, `content` or `document`](#inspect-captured-files) |
-
-`select` and `containment` return identities, labels, classification, ownership,
-headings and locations. Request `detail="full"` for structured content across
-multiple nodes. Only these operations and `registry` accept `detail`. A concrete
-selection can supply the focus when `identity` is omitted.
-
-### Check completeness before drawing conclusions
+### 2.3. Check completeness before drawing conclusions
 
 An empty page can reflect a search limit or an unavailable Perspective.
 Check both the scope and the work completed before concluding that the
@@ -123,7 +129,6 @@ snapshot contains no matching records.
   `limit_reasons`, `unavailable_perspectives` and `next_cursor`.
   A complete result can include diagnostics. Conversely, the absence
   of a next cursor alone does not establish completeness.
-
 - **Distinguish page limits from query limits.** The `limit` parameter caps
   the records on a page. Other page limits cap supporting records, bytes
   or characters. A cursor continues the original query with the same
@@ -136,24 +141,35 @@ snapshot contains no matching records.
   Perspectives can remain readable after partial compilation. A missing or
   ambiguous endpoint affects completeness only when relevant to the selection.
 
-### Interpret a context query
+<a name="choose-the-next-operation"></a>
 
-Context covers the selected content and its direct support. Each page
-repeats the selected nodes and required endpoints with their definitions
-and evidence. A Facet endpoint includes its Aspects.
+## 3. Choose the next operation
 
-- **Aspect selection.** By default, the result includes authored claims and
-  typed references in both directions.
-- **Claim selection.** The result contains only the selected claims.
-  A claim selection rejects connection filters.
-- **Handle large responses.** For context queries, `limit` counts connections
-  and defaults to 50, with a maximum of 200. Assembling each page consumes
-  part of `max_work`. A response must fit the JSON envelope, the full content
-  and the supporting records for at least one connection. For
-  `response-too-large`, select fewer identities or raise `max_response_bytes`
-  and restart.
+Use the identity you selected as `focus_identity`. To change the focus,
+select a new subject in the same snapshot.
 
-## Refine a search
+| Goal | Operation and selection |
+| --- | --- |
+| Narrow a text search | [`search`](#refine-a-search) with a field, kind or area |
+| Find available subjects | `select` with a `GraphSelection`, such as `GraphSelection(area="area:architecture", node_kind="facet")` |
+| List children | `containment` with a discovered parent identity |
+| Read a complete node or claim | `lookup` with the identity |
+| Read complete focused knowledge and its direct support | [`context`](#interpret-a-context-query) with 1–20 Aspect IDs or 1–20 Relationship Claim IDs |
+| Trace a file to the claims that cite it | [`file-evidence`](#find-evidence-for-a-source-file) |
+| Read the original document or a section | [`markdown`](#read-authored-markdown) |
+| Inspect related subjects or summarize their connections | [`connections` or `summaries`](#follow-connections) |
+| Understand a declared term | [`registry`](#look-up-a-definition) |
+| Count occurrences or find gaps | [`report`](#measure-connections-and-gaps) |
+| Retrieve source locations, bytes or syntax facts | [`provenance`, `content` or `document`](#inspect-captured-files) |
+
+`select` and `containment` return identities, labels, classification, ownership,
+headings and locations. Request `detail="full"` for structured content across
+multiple nodes. Only these operations and `registry` accept `detail`. A concrete
+selection can supply the focus when `identity` is omitted.
+
+<a name="refine-a-search"></a>
+
+### 3.1. Refine a search
 
 - **Choose the fields.** Search matches a literal substring after NFC
   normalization, case folding and whitespace collapse. It checks title,
@@ -179,43 +195,33 @@ and evidence. A Facet endpoint includes its Aspects.
   inspected chunk of up to 4,096 characters count toward `max_work`.
   See [lexical discovery](../../contracts/continuous-assurance/corpus-interfaces.md#lexical-discovery).
 
-## Find evidence for a source file
+<a name="interpret-a-context-query"></a>
 
-A `file-evidence` query identifies claims that cite a particular source file.
-It searches references captured in the snapshot, so the file can be absent
-from disk. Supply the modeled source repository ID and the case-sensitive
-path relative to that repository.
+### 3.2. Interpret a context query
 
-```python
-from continuous_assurance.graph_access import EvidenceFileSelection
+Context covers the selected content and its direct support. Each page
+repeats the selected nodes and required endpoints with their definitions
+and evidence. A Facet endpoint includes its Aspects.
 
-request = GraphQuery(
-    graph.snapshot_id, "file-evidence",
-    source_files=(EvidenceFileSelection("repo:corpus", "src/worker.py"),),
-    selection=GraphSelection(perspective="perspective:architecture"),
-)
-for page in pages(request):
-    for match in page.records:
-        print(match["consumer_id"], match["evidence_pointer"], match["source_reference"])
-```
+- **Aspect selection.** By default, the result includes authored claims and
+  typed references in both directions.
+- **Claim selection.** The result contains only the selected claims.
+  A claim selection rejects connection filters.
+- **Handle large responses.** For context queries, `limit` counts connections
+  and defaults to 50, with a maximum of 200. Assembling each page consumes
+  part of `max_work`. A response must fit the JSON envelope, the full content
+  and the supporting records for at least one connection. For
+  `response-too-large`, select fewer identities or raise `max_response_bytes`
+  and restart.
 
-- **Identify the citing claim.** Pass `consumer_id` to `lookup` or `context`.
-  Each match preserves the grounding edge or claim and the position of
-  the evidence within it. The result retains the requested `source_files`
-  even if none match. Paths preserve Unicode, and matching covers the
-  entire file regardless of cited line ranges.
-- **Check the revision separately.** A full commit ID in `EvidenceFileSelection.revision`
-  is reported as `unverified`. It neither filters nor verifies candidates.
-  Omission gives `not-requested`.
-- **Inspect gaps.** The lookup resolves explicit `local-files` references
-  first and reports unresolved locations afterward. Relevant URI references
-  can produce unsupported-evidence diagnostics. These retain 20 examples and
-  a count of omissions, so narrow the search for more detail. A complete
-  empty result establishes only that the snapshot contains no matching
-  authored references.
-  See the [file lookup contract](../../contracts/continuous-assurance/corpus-interfaces.md#file-evidence-lookup).
+## 4. Check the original wording and source evidence
 
-## Read authored Markdown
+Read a claim in its original document or start from a source path to
+find the claims that cite it. Both operations use the captured snapshot.
+
+<a name="read-authored-markdown"></a>
+
+### 4.1. Read authored Markdown
 
 The `markdown` operation retrieves the captured wording of a Facet or Aspect.
 It can show context omitted from a search excerpt without reading a newer
@@ -238,7 +244,79 @@ Use `location` for citations and `offset` and `total_characters` for position.
 A block or CRLF pair can cross pages. Join the text without separators.
 MCP clients can call `read_facet` or `read_aspect` for the same text.
 
-## Follow connections
+<a name="find-evidence-for-a-source-file"></a>
+
+### 4.2. Find evidence for a source file
+
+A `file-evidence` query identifies claims that cite a particular source file.
+It searches references captured in the snapshot, so the file can be absent
+from disk. Supply the modeled source repository ID and the case-sensitive
+path relative to that repository.
+
+```python
+from continuous_assurance.graph_access import EvidenceFileSelection
+
+request = GraphQuery(
+    graph.snapshot_id, "file-evidence",
+    source_files=(EvidenceFileSelection("repo:corpus", "src/worker.py"),),
+    selection=GraphSelection(perspective="perspective:architecture"),
+)
+for page in pages(request):
+    for match in page.records:
+        print(match["consumer_id"], match["evidence_pointer"], match["source_reference"])
+```
+
+The queue example cites a fictional URI. For `src/worker.py`, expect
+`corpus.graph-file-evidence-unsupported`. To find a matching claim, use
+a source path that the model cites through a `local-files` reference.
+
+- **Identify the citing claim.** Pass `consumer_id` to `lookup` or `context`.
+  Each match preserves the grounding edge or claim and the position of
+  the evidence within it. The result retains the requested `source_files`
+  even if none match. Paths preserve Unicode, and matching covers the
+  entire file regardless of cited line ranges.
+- **Check the revision separately.** A full commit ID in `EvidenceFileSelection.revision`
+  is reported as `unverified`. It neither filters nor verifies candidates.
+  Omission gives `not-requested`.
+- **Inspect gaps.** The lookup resolves explicit `local-files` references
+  first and reports unresolved locations afterward. Relevant URI references
+  can produce unsupported-evidence diagnostics. These retain 20 examples and
+  a count of omissions, so narrow the search for more detail. A complete
+  empty result establishes only that the snapshot contains no matching
+  authored references.
+  See the [file lookup contract](../../contracts/continuous-assurance/corpus-interfaces.md#file-evidence-lookup).
+
+<a name="inspect-captured-files"></a>
+
+### 4.3. Inspect captured files
+
+- **Locations and evidence.** `provenance` returns a location and evidence
+  references without reading content. Uncited Source References remain
+  accessible through their declared Perspectives.
+- **Bytes.** `content` returns the source span of a node or claim, including
+  retained Semantic Area manifests. For a captured file use `source=FileSelection(...)`
+  with an available Perspective. A semantic file must belong to its validation
+  closure. A file captured only as supporting material is readable in any
+  available Perspective. Decode each base64 chunk and join bytes before
+  interpreting UTF-8. The default page holds 65,536 bytes.
+- **Syntax.** `document` returns Markdown heading, link and code facts in authored
+  order with IDs, heading ancestry and spans. It accepts a node or captured
+  file with the same availability checks. `content-unavailable` can indicate
+  missing normalized Markdown for a readable binary file.
+- **Links.** Explicit `corpus:` links carry `target_identity` for unambiguous
+  available targets. Root-relative addresses use the declaring system context.
+  Ordinary relative links retain their authored targets. Neither creates
+  a typed reference or claim.
+
+## 5. Explore relationships
+
+Follow one connection to check its meaning before counting similar
+connections across the graph. For common questions about dependencies
+or test targets, you can also [run a predefined query](predefined-graph-queries.md).
+
+<a name="follow-connections"></a>
+
+### 5.1. Follow connections
 
 The `connections` operation retrieves references and claims involving a
 selected subject. The following query finds incoming connections to the
@@ -284,7 +362,9 @@ for page in pages(request):
   `support_limit` caps nested supports across a page (default 200, maximum
   2,000). Check completeness before treating counts as exhaustive.
 
-## Look up a definition
+<a name="look-up-a-definition"></a>
+
+### 5.2. Look up a definition
 
 The `registry` operation returns definitions even when the model contains
 no instances. Set `registry_category="predicate"` to inspect meanings and
@@ -297,7 +377,9 @@ Read `page.records[0]["context"]["text"]` across pages using the Markdown
 limits. Check for distinct errors for an unknown ID, mismatched category
 or area, and unavailable retained context.
 
-## Measure connections and gaps
+<a name="measure-connections-and-gaps"></a>
+
+### 5.3. Measure connections and gaps
 
 Set `operation="report"` to measure a selection. The required `report_kind`
 specifies what to count and which filters apply.
@@ -337,25 +419,13 @@ for page in pages(request):
   `markdown` for a reported `facet_id`. Measured absence alone cannot establish
   that a connection should exist.
 
-## Inspect captured files
+## 6. Use the graph from an MCP client
 
-- **Locations and evidence.** `provenance` returns a location and evidence
-  references without reading content. Uncited Source References remain
-  accessible through their declared Perspectives.
-- **Bytes.** `content` returns the source span of a node or claim, including
-  retained Semantic Area manifests. For a captured file use `source=FileSelection(...)`
-  with an available Perspective. A semantic file must belong to its validation
-  closure. A file captured only as supporting material is readable in any
-  available Perspective. Decode each base64 chunk and join bytes before
-  interpreting UTF-8. The default page holds 65,536 bytes.
-- **Syntax.** `document` returns Markdown heading, link and code facts in authored
-  order with IDs, heading ancestry and spans. It accepts a node or captured
-  file with the same availability checks. `content-unavailable` can indicate
-  missing normalized Markdown for a readable binary file.
-- **Links.** Explicit `corpus:` links carry `target_identity` for unambiguous
-  available targets. Root-relative addresses use the declaring system context.
-  Ordinary relative links retain their authored targets. Neither creates
-  a typed reference or claim.
+[Open the workspace](../../apps/corpus-mcp/stdio-operations.md#select-and-inspect-a-model)
+and supply `status.snapshot_id` to `corpus_snapshot`. The
+[MCP investigation example](../../apps/corpus-mcp/operations.md#runnable-investigation-example)
+and [server exchange](../../contracts/continuous-assurance/corpus-mcp.md)
+cover abbreviated records, citations and Markdown tools.
 
 The [graph exchange](../../contracts/continuous-assurance/corpus-interfaces.md#graph-query-exchange)
 defines operation semantics, limits, ordering and errors. See the
