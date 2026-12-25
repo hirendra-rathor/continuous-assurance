@@ -25,15 +25,15 @@ To build a system model or explore a Design Graph, start with the [toolkit docum
 
 ## 1. Design Graph
 
-The coding assistant uses the **Design Graph** skill to build and maintain a graph from your repository’s code, tests, and documentation.
+Your coding assistant uses the **Design Graph** skill to build and maintain a **system model** from your repository’s code, tests, and documentation.
 
-The graph can be explored visually in **Design Explorer**. The assistant can query it through an MCP server provided as part of the toolkit.
+You can explore the model’s graph in **Design Explorer**. Your assistant can query it through the toolkit’s MCP server.
 
 See the design graph for [Flask](https://github.com/pallets/flask), an open source python framework to build applications that can serve web requests. It shows how the domain participants and their requirements are organized as a graph. Both deterministic and agentic applications can efficiently query individual facets of the design to iterate on the system design.
 
 [![Flask domain graph linking the application author and the web requester to the same HTTP response goal. Open the full-size screenshot.](assets/design-graph-domain.png)](assets/design-graph-domain.png?raw=true)
 
-[Get started with Design Graph](docs/README.md) · [Build and maintain a graph](docs/modeling-skills.md) · [Explore a connection](apps/design-explorer/operations.md#inspect-a-connection)
+[Build and maintain a Design Graph](docs/user/build-and-maintain-a-design-graph.md) · [Inspect a connection](apps/design-explorer/operations.md#inspect-a-connection) · [Query the graph with Python](docs/api/query-a-design-graph.md)
 
 <a name="design-proposal-and-explore-design-skills"></a>
 
@@ -98,24 +98,24 @@ The **Continuous Assurance** plugin bundles both standalone skills. You can inst
 
 ### 4.1. Install the full toolkit
 
-On macOS 15+ or Linux, run [`install.sh`](install.sh) to install the [release candidate from PyPI](https://pypi.org/project/continuous-assurance/0.3.0rc3/). You’ll need Python 3.11 or later with `venv` and `ensurepip`. For Windows 11 x64, follow the [Windows installation guide](docs/windows.md).
+On macOS 15+ or Linux, run [`install.sh`](install.sh) to install the [release candidate from PyPI](https://pypi.org/project/continuous-assurance/0.3.0rc3/). You’ll need Python 3.11 or later with `venv` and `ensurepip`. For Windows 11 x64, follow the [Windows installation guide](docs/user/install-toolkit-on-windows.md).
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/hirendra-rathor/continuous-assurance/main/install.sh | sh -s -- --version 0.3.0rc3
 ```
 
-Run the activation command printed by the installer and make sure `claude` or `codex` is on your `PATH`. Then use `ca` to set up the **Continuous Assurance MCP** plugin for your assistant. The plugin connects your assistant to the MCP server and provides all four [skills](#using-the-skills).
+[Activate the toolkit environment](docs/user/install-toolkit-on-macos-and-linux.md#activate-the-toolkit-environment) with the command printed by the installer and make sure `claude` or `codex` is on your `PATH`. Then use `ca` to set up the **Continuous Assurance MCP** plugin for your assistant. The plugin connects your assistant to the MCP server and provides all four [skills](#using-the-skills).
 
-If the standalone **Continuous Assurance** plugin is already installed, [switch profiles or uninstall it](docs/install-skills.md#continuous-assurance-mcp-skills) before setup. Disabling it alone won’t resolve the conflict.
+If the standalone **Continuous Assurance** plugin is already installed, [switch profiles or uninstall it](docs/user/install-toolkit-on-macos-and-linux.md#32-choose-a-profile-or-resolve-a-conflict) before setup. Disabling it alone won’t resolve the conflict.
 
 | Assistant | Configure | Verify |
 | --- | --- | --- |
 | Claude Code | `ca setup --assistant claude` | `ca modeler doctor --assistant claude` |
 | Codex | `ca setup --assistant codex` | `ca modeler doctor --assistant codex` |
 
-Ask your coding assistant to [build and maintain a design graph](docs/modeling-skills.md) or [connect your repository to a shared graph](docs/model-workspace.md#personal-and-shared-models). Run `ca browse` from the repository root to open the graph in **Design Explorer**.
+If your team already maintains a system model, [associate it with your clone](docs/user/manage-system-model-workspaces.md#associate-a-shared-model). Otherwise, ask your coding assistant to [build the first graph](docs/user/build-and-maintain-a-design-graph.md#build-the-first-graph). Run `ca browse` from the repository root to open the graph in **Design Explorer**.
 
-[Installation options](docs/install-skills.md) · [Update the toolkit](docs/install-skills.md#update-an-installation)
+[Installation options](docs/README.md#11-set-up-the-toolkit) · [Update on macOS or Linux](docs/user/install-toolkit-on-macos-and-linux.md#update-an-installation) · [Update on Windows](docs/user/install-toolkit-on-windows.md#upgrade-and-recover)
 
 <a name="claude-directory"></a>
 
