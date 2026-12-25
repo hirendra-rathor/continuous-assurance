@@ -171,7 +171,7 @@ prepared validators.
 ## 5. Validate a selection
 
 Start with the [committed selection](#select-a-committed-model) and its
-`tooling_root`. Review the [policy execution limits](../user/validate-a-system-model.md#policy-execution-limits)
+`tooling_root`. Review the [policy execution limits](validate-a-committed-system-model.md#policy-execution-limits)
 before evaluating an external package. Choose one of the following calls
 according to the result you need.
 

@@ -4,7 +4,7 @@ The end-to-end journey builds two releases in a disposable source tree, reuses
 the repository's locked dependencies offline, and exercises installed model
 validation without a host OPA and stdio MCP without an installation extra.
 A benign untracked draft stays out of local source archives and installed wheels.
-The journey checks the packaged user guides and portable plugin instructions
+The journey checks the packaged operating guides and portable plugin instructions
 with disposable assistant profiles and runtime environments.
 """
 
@@ -60,17 +60,19 @@ def exercise_documented_launchers(python, resources, cwd):
     shadow = cwd / 'tools'
     shadow.mkdir(parents=True)
     (shadow / '__init__.py').write_text('raise AssertionError("imported tools from modeled source")')
-    user_guides = list((resources / 'docs/user').glob('*.md'))
-    assert {guide.name for guide in user_guides} == {
-        'install-toolkit-on-macos-and-linux.md', 'install-toolkit-on-windows.md',
-        'build-and-maintain-a-design-graph.md', 'manage-system-model-workspaces.md',
-        'validate-a-system-model.md', 'check-system-model-files.md',
+    docs = resources / 'docs'
+    operating_guides = list(docs.rglob('*.md'))
+    assert {guide.relative_to(docs).as_posix() for guide in operating_guides} == {
+        'user/install-toolkit-on-macos-and-linux.md', 'user/install-toolkit-on-windows.md',
+        'user/build-and-maintain-a-design-graph.md', 'user/manage-system-model-workspaces.md',
+        'user/validate-a-system-model.md', 'maintainers/check-system-model-files.md',
+        'api/validate-a-committed-system-model.md',
     }
     skill = resources / 'plugins/continuous-assurance-mcp/skills/design-graph'
     workspace_guide = 'apps/agent-tools/workspace-operations.md'
     assert (resources / workspace_guide).is_file()
     assert workspace_guide in (skill / 'references/workspace-setup.md').read_text(encoding='utf-8')
-    guides = [*(resources / 'apps/agent-tools').glob('*.md'), *user_guides, *skill.rglob('*.md')]
+    guides = [*(resources / 'apps/agent-tools').glob('*.md'), *operating_guides, *skill.rglob('*.md')]
     commands = set()
     for guide in guides:
         for line in guide.read_text().splitlines():
@@ -210,7 +212,11 @@ def test_in_place_wheel_upgrade_and_plugin_recovery(tmp_path, tmp_path_factory, 
     assert ca("--version").stdout.strip() == release
     assert "--version" in ca("upgrade", "--help").stdout
     assert "--source-root" in ca("browse", "--help").stdout
-    assert "--source-root" in ca("validate-model", "--help").stdout
+    model_help = ca("validate-model", "--help").stdout
+    assert "--source-root" in model_help
+    assert "docs/user/validate-a-system-model.md" in model_help
+    assert "docs/api/validate-a-committed-system-model.md" in ca("validate", "--help").stdout
+    assert "docs/maintainers/check-system-model-files.md" in ca("check", "--help").stdout
     assert "--source-root" not in ca("mcp", "serve", "--help").stdout
     registration = json.loads((bound / '.mcp.json').read_text())['mcpServers']['continuous-assurance']
     assert registration['command'] == str(python)

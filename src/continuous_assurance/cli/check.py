@@ -19,7 +19,7 @@ def add_command(commands) -> None:
         "check",
         allow_abbrev=False,
         help="Check the syntax and declarations in committed system model files.",
-        epilog="Operating guide: docs/user/check-system-model-files.md",
+        epilog="Operating guide: docs/maintainers/check-system-model-files.md",
         description=(
             "Check committed system model files without changing the corpus. "
             "The corpus checkout must stay clean. Tooling, schemas and Semantic Areas use the current "

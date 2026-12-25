@@ -26,7 +26,7 @@ For CI, use the Python interpreter from the installed toolkit environment.
    (`--modeler compact`). A detailed modeler is unavailable. To locate the
    bundled package and contracts, run
    `"$CA_PYTHON" -I -m continuous_assurance resources`. To use another trusted
-   installation, check the [policy execution limits](../../docs/user/validate-a-system-model.md#policy-execution-limits)
+   installation, check the [policy execution limits](../../docs/api/validate-a-committed-system-model.md#policy-execution-limits)
    and supply `--modeler-root`. The package must match the recorded identity
    and revision.
 4. **Identify the repository.** Replace `repo:example` with the source

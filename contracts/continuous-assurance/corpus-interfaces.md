@@ -1567,7 +1567,7 @@ Local resources have no immutable replay identity.
    with document-relative pointers and source locations. Callers establish parse
    completeness. Tests MUST cover bounded headings and tables and real front-end
    output passed to registry projection and a Rego source policy.
-3. **Authoring checks.** The [check command](../../docs/user/check-system-model-files.md)
+3. **Authoring checks.** The [check command](../../docs/maintainers/check-system-model-files.md)
    covers universal source structure and declaration shape only. It MUST report
    partial coverage with no completed phase. Area policies, compilation and
    graph checks are outside its scope.

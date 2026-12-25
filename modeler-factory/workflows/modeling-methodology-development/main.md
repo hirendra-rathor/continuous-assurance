@@ -926,7 +926,7 @@ Deterministic validation:
   quality, evidence sufficiency, or Human acceptance.
 - Validate the corpus from its approved worktree using the selected committed
   revision and the Continuous Assurance resource revision, following the
-  [authoring checks guide](../../../docs/user/check-system-model-files.md). Record its source
+  [authoring checks guide](../../../docs/maintainers/check-system-model-files.md). Record its source
   and area selections; the area-package checks do not substitute for this
   corpus check. Repeat affected validation after either branch is rebased.
 - Run `git diff --check --` with the exact accepted changed paths and check

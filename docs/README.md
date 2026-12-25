@@ -32,10 +32,10 @@ environment in each new terminal before running `ca`.
 
 | Task | macOS and Linux | Windows 11 x64 |
 | --- | --- | --- |
-| Install the toolkit | [PyPI or GitHub](user/install-toolkit-on-macos-and-linux.md) | [PyPI or a downloaded wheel](user/install-toolkit-on-windows.md) |
+| Install the toolkit | [PyPI or GitHub](user/install-toolkit-on-macos-and-linux.md) | [PyPI or GitHub](user/install-toolkit-on-windows.md) |
 | Activate the environment | [Shell](user/install-toolkit-on-macos-and-linux.md#activate-the-toolkit-environment) | [Command Prompt](user/install-toolkit-on-windows.md#activate-the-toolkit-environment) |
 | Connect a coding assistant | [Codex or Claude Code](user/install-toolkit-on-macos-and-linux.md#continuous-assurance-mcp-skills) | [Codex or Claude Code](user/install-toolkit-on-windows.md#connect-an-assistant) |
-| Update the toolkit | [Choose an update command](user/install-toolkit-on-macos-and-linux.md#update-an-installation) | [Update a package or wheel](user/install-toolkit-on-windows.md#upgrade-and-recover) |
+| Update the toolkit | [Choose an update command](user/install-toolkit-on-macos-and-linux.md#update-an-installation) | [Choose an update command](user/install-toolkit-on-windows.md#upgrade-and-recover) |
 
 ### 1.2. Build a Design Graph or open a shared model
 
@@ -53,13 +53,13 @@ environment in each new terminal before running `ca`.
 2. [Inspect the evidence for a connection](../apps/design-explorer/operations.md#inspect-a-connection)
    and compare the claim with the source.
 
-To investigate with a coding assistant, [verify its access to the model](user/build-and-maintain-a-design-graph.md#verify-assistant-access-to-the-model)
-and ask **Explore Design** to compare a claim with the code and tests.
+To explore with a coding assistant, [verify its access to the model](user/build-and-maintain-a-design-graph.md#verify-assistant-access-to-the-model)
+and ask **Explore Design** to walk you through a common user task.
 
 ### 1.4. Check and maintain the model
 
-- [Validate the model](user/validate-a-system-model.md) or
-  [check individual committed files](user/check-system-model-files.md).
+- [Validate the current model](user/validate-a-system-model.md) after a
+  build or update.
 - [Request an independent review](user/build-and-maintain-a-design-graph.md#request-an-independent-review)
   to assess whether the evidence supports the model’s claims.
 - [Resume an interrupted build or update a completed model](user/build-and-maintain-a-design-graph.md#resume-or-update-a-system-model).
@@ -81,6 +81,8 @@ For a specific release, [install the plugin by tag](user/install-standalone-plug
    [check which plugins need updating](maintainers/develop-plugins.md).
 2. [Test a local build](maintainers/test-local-builds.md). To diagnose a
    slowdown, [profile system model operations](maintainers/profile-system-model-operations.md).
+   To investigate a Markdown or reference error,
+   [check individual system model files](maintainers/check-system-model-files.md).
 3. [Run the checks for your change](../DEVELOPMENT.md#validation-checkpoints)
    before opening or updating a pull request.
 
@@ -114,4 +116,5 @@ to trace a search result to its evidence.
 
 [Prepare a workspace](../apps/agent-tools/workspace-operations.md), then
 [inspect source files, changes and modeling records](../apps/agent-tools/operations.md).
-For continuous integration, [validate a committed model](user/validate-a-system-model.md#validate-a-committed-corpus).
+For continuous integration, [validate a committed system model](api/validate-a-committed-system-model.md)
+and save the report for the revision under review.

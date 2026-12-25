@@ -457,7 +457,8 @@ components:
     # The public modeler parser and doctor load these Agent Tools entry points.
     - apps/agent-tools/src/agent_tools/cli.py
     - apps/agent-tools/src/agent_tools/modeler.py
-    - docs/user/check-system-model-files.md
+    - docs/maintainers/check-system-model-files.md
+    - docs/api/validate-a-committed-system-model.md
     - docs/user/validate-a-system-model.md
     - apps/agent-tools/workspace-operations.md
     - src/continuous_assurance/cli/*.py
@@ -831,7 +832,8 @@ wheel_inputs:
 - docs/user/manage-system-model-workspaces.md
 - docs/user/validate-a-system-model.md
 - docs/user/build-and-maintain-a-design-graph.md
-- docs/user/check-system-model-files.md
+- docs/maintainers/check-system-model-files.md
+- docs/api/validate-a-committed-system-model.md
 - docs/user/install-toolkit-on-macos-and-linux.md
 - docs/user/install-toolkit-on-windows.md
 - apps/agent-tools/*.md

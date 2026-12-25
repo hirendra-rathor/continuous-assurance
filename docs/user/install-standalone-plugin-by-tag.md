@@ -11,20 +11,17 @@
 
 ## 1. Choose a release and check your profile
 
-A Git tag identifies a specific release of the standalone plugin, which
-includes **Design Proposal** and **Explore Design**. For the latest instructions
-and skills, [install from `main`](../../README.md#install-and-update-the-skills).
-**Design Graph** and **Trace Modeling** require the [Continuous Assurance MCP plugin](../README.md#11-set-up-the-toolkit)
-in a separate profile.
+Use a Git tag to install a specific release of the standalone plugin.
+For the latest skills, [install from `main`](../../README.md#install-and-update-the-skills).
+
+The standalone plugin includes **Design Proposal** and **Explore Design**.
+It does not include **Design Graph** or **Trace Modeling**.
 
 1. **Select the release.** Copy `skills-plugin-v<version>` from the
    [GitHub release](https://github.com/hirendra-rathor/continuous-assurance/releases).
-   Other tags work only if they contain the [marketplace catalog](../../.claude-plugin/marketplace.json).
-2. **Check the active profile.** An existing registration for `main` or
-   another tag points the assistant to a different version.
-   [Remove that registration](#change-the-installed-version) before
-   continuing. In Claude Code this can also uninstall other plugins from
-   the same marketplace.
+2. **Check the active profile.** If you’ve already installed the
+   [standalone plugin](#change-the-installed-version) or **Continuous Assurance MCP**
+   in this profile, uninstall it first.
 
 ## 2. Install the plugin
 
