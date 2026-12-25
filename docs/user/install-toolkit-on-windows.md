@@ -2,36 +2,37 @@
 
 ## Contents
 
-1. **[Install the toolkit](#1-install-the-toolkit)**
+1. **[Install on Windows](#1-install-on-windows)**
    - [1.1. Install from PyPI](#11-install-from-pypi)
-   - [1.2. Install a downloaded wheel](#12-install-a-downloaded-wheel)
+   - [1.2. Install from GitHub](#12-install-from-github)
 2. **[Activate the environment and check the version](#2-activate-the-environment-and-check-the-version)**
 3. **[Connect Codex or Claude Code](#3-connect-codex-or-claude-code)**
    - [3.1. Set up the plugin for your coding assistant](#31-set-up-the-plugin-for-your-coding-assistant)
    - [3.2. Choose a profile or resolve a conflict](#32-choose-a-profile-or-resolve-a-conflict)
    - [3.3. Skills included with the plugin](#33-skills-included-with-the-plugin)
 4. **[Update an installation](#4-update-an-installation)**
-   - [4.1. Update a PyPI installation](#41-update-a-pypi-installation)
-   - [4.2. Update from a downloaded wheel](#42-update-from-a-downloaded-wheel)
+   - [4.1. Choose an update command](#41-choose-an-update-command)
+   - [4.2. Preview and apply the upgrade](#42-preview-and-apply-the-upgrade)
    - [4.3. Check the result](#43-check-the-result)
 5. **[Troubleshoot installation and updates](#5-troubleshoot-installation-and-updates)**
    - [5.1. Installation or setup failed](#51-installation-or-setup-failed)
-   - [5.2. Upgrade stopped during installation](#52-upgrade-stopped-during-installation)
+   - [5.2. Upgrade stopped during pip installation](#52-upgrade-stopped-during-pip-installation)
 
 <a name="install-once"></a>
 
-## 1. Install the toolkit
+## 1. Install on Windows
 
-Use **Command Prompt** with an ordinary user account, x64 CPython 3.11 or
-later, Git for Windows and a local NTFS directory. Start outside the
-toolkit checkout. Check that Python reports `win-amd64` and Git reports
-its Windows version.
+Open **Command Prompt** with an ordinary user account. Use a local NTFS
+directory outside the toolkit checkout. Check your Python and Git versions.
 
 ```bat
 cd /d "%USERPROFILE%"
 python -c "import sys, sysconfig; print(sys.version, sysconfig.get_platform())"
 git --version
 ```
+
+You’ll need the x64 build of CPython 3.11 or later and Git for Windows.
+Python identifies its Windows x64 build as `win-amd64`.
 
 Create a virtual environment for the toolkit and activate it. The examples
 use `%USERPROFILE%\venvs\ca`. You can choose another directory and use
@@ -42,8 +43,7 @@ python -m venv "%USERPROFILE%\venvs\ca"
 call "%USERPROFILE%\venvs\ca\Scripts\activate.bat"
 ```
 
-Choose one installation method. Install a published release from PyPI
-or [verify and install a downloaded wheel](#12-install-a-downloaded-wheel).
+Choose PyPI for a published release or GitHub for the development version.
 
 ### 1.1. Install from PyPI
 
@@ -53,37 +53,23 @@ or [verify and install a downloaded wheel](#12-install-a-downloaded-wheel).
    "%VIRTUAL_ENV%\Scripts\python.exe" -I -m pip --isolated install --only-binary=:all: continuous-assurance
    ```
 
-2. **Specific release.** Choose a [published version](https://pypi.org/project/continuous-assurance/#history).
-   This example installs the `0.3.0rc3` prerelease.
+2. **Install an earlier release or a prerelease.** Find the version number
+   in the [PyPI release history](https://pypi.org/project/continuous-assurance/#history)
+   and replace `0.3.0rc3` in this command with that number.
 
    ```bat
    "%VIRTUAL_ENV%\Scripts\python.exe" -I -m pip --isolated install --only-binary=:all: continuous-assurance==0.3.0rc3
    ```
 
-Next, [check the installation](#2-activate-the-environment-and-check-the-version).
+After installation, [check the installed version](#2-activate-the-environment-and-check-the-version).
 
-### 1.2. Install a downloaded wheel
+### 1.2. Install from GitHub
 
-Set `CA_WHEEL` to the full path of the downloaded `-py3-none-win_amd64.whl`
-file and calculate its SHA-256 checksum.
-
-```bat
-set "CA_WHEEL=%USERPROFILE%\Downloads\continuous_assurance-0.3.0rc3-py3-none-win_amd64.whl"
-"%SystemRoot%\System32\certutil.exe" -hashfile "%CA_WHEEL%" SHA256
-```
-
-For a [published wheel](https://pypi.org/project/continuous-assurance/),
-select the version, open **Release files**, then **Details** for the exact
-filename. Compare the SHA-256 checksum. For an unpublished wheel, obtain the
-expected checksum from the maintainer independently of the download.
-Stop if the checksums differ.
-
-Once the checksums match, install the verified wheel. Pip resolves the
-dependencies separately.
+To install the development version from GitHub’s `main` branch, run this
+command in the [new virtual environment](#1-install-on-windows).
 
 ```bat
-set "PIP_CONFIG_FILE=NUL"
-"%VIRTUAL_ENV%\Scripts\python.exe" -I -m pip --isolated install --only-binary=:all: "%CA_WHEEL%"
+"%VIRTUAL_ENV%\Scripts\python.exe" -I -m pip --isolated install git+https://github.com/hirendra-rathor/continuous-assurance.git@main
 ```
 
 <a name="activate-the-toolkit-environment"></a>
@@ -97,30 +83,25 @@ Skip this command if the environment is already active.
 call "%USERPROFILE%\venvs\ca\Scripts\activate.bat"
 ```
 
-Check the dependencies, the location of `ca` and the installed version.
+Check the dependencies and the installed version.
 
 ```bat
 "%VIRTUAL_ENV%\Scripts\python.exe" -I -m pip check
-where ca
 ca version
 ```
 
-Pip should report no broken requirements. The first `where ca` result
-should be the environment’s `Scripts\ca.exe`. Compare the package version
-with the release you selected.
+Resolve any errors from `pip check` before setting up an assistant.
+Check the release number on the `Package` line. For a GitHub installation,
+check the repository and commit as well. Use `ca --version` for the release
+number alone.
 
 <a name="connect-an-assistant"></a>
 
 ## 3. Connect Codex or Claude Code
 
 The **Continuous Assurance MCP** plugin adds four skills to your coding
-assistant. Codex and Claude Code can share one toolkit installation. Make
-sure the assistant’s command is on `PATH` and set up the plugin once per
-profile.
-
-<a name="open-a-shared-system-model"></a>
-
-To browse a model without an assistant, [associate your team’s model with the clone](https://github.com/hirendra-rathor/continuous-assurance/blob/main/docs/user/manage-system-model-workspaces.md#associate-a-shared-model).
+assistant. You can use the same toolkit installation for Codex and Claude
+Code. Set up each assistant once per profile.
 
 ### 3.1. Set up the plugin for your coding assistant
 
@@ -172,33 +153,36 @@ assistant session in your project.
 
 ### 3.2. Choose a profile or resolve a conflict
 
-To keep the toolkit separate from your usual assistant settings, run the
-commands for your assistant in the activated Command Prompt.
+- **Dedicated profile.** In the activated environment, run the commands
+  for your assistant. Each example creates a separate profile under
+  `%USERPROFILE%\ca-profiles`.
 
-**Codex**
+  **Codex**
 
-```bat
-set "CODEX_HOME=%USERPROFILE%\ca-profiles\codex"
-ca setup --assistant codex
-ca modeler doctor --assistant codex
-```
+  ```bat
+  set "CODEX_HOME=%USERPROFILE%\ca-profiles\codex"
+  ca setup --assistant codex
+  ca modeler doctor --assistant codex
+  ```
 
-**Claude Code**
+  **Claude Code**
 
-```bat
-set "CLAUDE_CONFIG_DIR=%USERPROFILE%\ca-profiles\claude"
-ca setup --assistant claude
-ca modeler doctor --assistant claude
-```
+  ```bat
+  set "CLAUDE_CONFIG_DIR=%USERPROFILE%\ca-profiles\claude"
+  ca setup --assistant claude
+  ca modeler doctor --assistant claude
+  ```
 
-Start the assistant in the same window. In a new Command Prompt, repeat
-the `set` command before running Doctor or starting the assistant.
+  Start the assistant in the same window. In a new Command Prompt, repeat
+  the `set` command before running Doctor or starting the assistant.
 
-- **Standalone plugin already installed.** Use a dedicated profile or
-  uninstall the standalone plugin. Disabling it leaves the conflict in place.
-- **Marketplace conflict.** If the marketplace ID already points to a
-  different location, correct that registration before repeating setup.
-  A managed device may require administrator approval.
+- **Standalone plugin already installed.** Use a separate profile or
+  uninstall the standalone plugin first. Disabling it leaves the conflict
+  in place. Its GitHub marketplace can remain registered.
+- **Marketplace conflict.** If the local marketplace ID already points
+  to another source, correct that registration before setup. On a managed
+  device, you may need administrator approval for the local marketplace
+  and Python launcher.
 
 ### 3.3. Skills included with the plugin
 
@@ -209,38 +193,32 @@ the `set` command before running Doctor or starting the assistant.
 | **Explore Design** (`explore-design`) | Investigate behavior and change impact using the graph and source evidence. |
 | **Trace Modeling** (`trace-modeling`) | Explain a modeling run in an HTML walkthrough using its execution records. |
 
-<a name="choose-a-source-repository"></a>
-
-<a name="check-the-result"></a>
-
-To try the plugin, [build your first graph](https://github.com/hirendra-rathor/continuous-assurance/blob/main/docs/user/build-and-maintain-a-design-graph.md#build-the-first-graph)
-or [practice in a disposable repository](https://github.com/hirendra-rathor/continuous-assurance/blob/main/docs/user/build-and-maintain-a-design-graph.md#try-a-disposable-repository).
-You can also [check an existing build](https://github.com/hirendra-rathor/continuous-assurance/blob/main/docs/user/build-and-maintain-a-design-graph.md#check-the-result).
-
 <a name="upgrade-and-recover"></a>
 
 ## 4. Update an installation
 
 [Activate the environment](#2-activate-the-environment-and-check-the-version)
-and run `ca version` to confirm which installation you are about to change.
-Choose the procedure that matches how you installed the toolkit. Before
-applying an update, finish modeling and close any assistant sessions, MCP
-servers and Design Explorer processes that use this environment.
+you want to update. Run `ca version` and check the `Package` and `Installation`
+lines to confirm which copy you’re about to change.
 
 <a name="package-installed-by-name"></a>
 
-### 4.1. Update a PyPI installation
+### 4.1. Choose an update command
 
-The `ca upgrade` command uses [pip’s configured package sources](https://pip.pypa.io/en/stable/topics/configuration/).
-If you previously set `PIP_CONFIG_FILE=NUL`, open a new Command Prompt
-and reactivate the environment so pip can read `pip.ini`.
+| Goal | Command |
+| --- | --- |
+| Update from PyPI or GitHub, whichever you used to install the toolkit | `ca upgrade` |
+| Select a published release, including an earlier version, or switch from GitHub to a release | `ca upgrade --version VERSION` |
+| Switch to the latest commit on GitHub’s `main` branch | `ca upgrade --dev` |
 
-To select a particular release, add `--version VERSION` to both the
-preview and the upgrade. The examples show a Codex installation with
-illustrative version numbers.
+### 4.2. Preview and apply the upgrade
 
-1. **Preview the changes.** Run `ca upgrade --check` to see what would
-   change without updating the installation.
+The examples show a release upgrade for a Codex user. The version numbers
+are illustrative.
+
+1. **Preview the changes.** Add `--check` to the command you chose. For
+   example, `ca upgrade --check` shows what would change without updating
+   the installation.
 
    ```text
    Package version: 0.3.0rc4
@@ -248,10 +226,13 @@ illustrative version numbers.
    Would install continuous-assurance 0.3.0.
    ```
 
-   Check the proposed version and any dependency changes.
+   Check the proposed version or Git commit and any dependency changes.
    If everything is up to date, no package update is needed.
 
-2. **Apply the upgrade.** Run `ca upgrade` to install the proposed update.
+2. **Apply the upgrade.** Finish modeling and close assistant sessions,
+   servers and other commands that use this environment. To install the
+   proposed update, repeat the command without `--check`. In this example,
+   run `ca upgrade`.
 
    ```text
    Package version: 0.3.0rc4
@@ -265,39 +246,29 @@ illustrative version numbers.
    Start a new session in your assistant to use the updated setup.
    ```
 
-<a name="wheel-installed-by-path"></a>
-
-### 4.2. Update from a downloaded wheel
-
-Set `CA_WHEEL` to the new file and [verify its SHA-256](#12-install-a-downloaded-wheel).
-Run the following commands from the user profile directory. Pip resolves
-the wheel’s dependencies separately. After the dependency check succeeds,
-refresh the registered assistant profiles.
-
-```bat
-cd /d "%USERPROFILE%"
-set "PIP_CONFIG_FILE=NUL"
-"%VIRTUAL_ENV%\Scripts\python.exe" -I -m pip --isolated install --only-binary=:all: "%CA_WHEEL%"
-"%VIRTUAL_ENV%\Scripts\python.exe" -I -m pip check
-"%VIRTUAL_ENV%\Scripts\python.exe" -I -m continuous_assurance setup --refresh
-```
-
 ### 4.3. Check the result
 
-Run `ca --version` and compare it with the preview or the selected wheel.
-For a configured assistant, `REFRESHED` means the profile changed and
-`CURRENT` means it was already up to date. [Run Doctor](#31-set-up-the-plugin-for-your-coding-assistant)
-for each profile, then start a new assistant session. If a refresh failed,
-[repair that profile](#51-installation-or-setup-failed) without reinstalling
-the package.
+Run `ca --version` and compare it with the preview. For a GitHub update,
+use `ca version` to check the commit.
+
+For each configured assistant, `REFRESHED` means the upgrade updated the
+profile and `CURRENT` means it was already up to date.
+[Run Doctor](#31-set-up-the-plugin-for-your-coding-assistant) and start
+a fresh session. If a [profile refresh failed](#51-installation-or-setup-failed),
+you can repair it without reinstalling the toolkit.
+
+Disabled plugins stay disabled and uninstalled plugins stay uninstalled.
+After enabling a previously disabled Codex plugin, run `ca setup --refresh`.
 
 ## 5. Troubleshoot installation and updates
 
 ### 5.1. Installation or setup failed
 
-- **Wrong Python or toolkit.** Check `win-amd64`, activate the intended
-  environment and repeat `where ca`. Resolve any errors from `pip check`
-  before setting up an assistant.
+- **Unsupported Python build.** [Check your Python version and architecture](#1-install-on-windows).
+  If you’re using an older version or a different architecture, create a
+  new environment with the x64 build of CPython 3.11 or later.
+- **Unexpected toolkit version.** [Activate the environment](#2-activate-the-environment-and-check-the-version)
+  where you installed the toolkit and run `ca version` again.
 - **Assistant command unavailable.** Check that `codex` or `claude` is on
   `PATH` in the same Command Prompt.
 - **Interrupted setup.** Close sessions using the profile and repeat its
@@ -305,24 +276,13 @@ the package.
 - **Profile refresh failed.** Correct the reported settings, then run
   `ca setup --refresh` and repeat Doctor.
 
-### 5.2. Upgrade stopped during installation
+### 5.2. Upgrade stopped during pip installation
 
-If a file is in use, close the process holding it. Choose the recovery
-procedure for your installation and stop if a command fails.
+If a file is in use, close the process holding it.
 
-**PyPI installation.** Run the repair commands printed by `ca upgrade` in
-**PowerShell** with the same pip settings and working directory. The commands
-use the environment’s full interpreter path.
-
-**Downloaded wheel.** In Command Prompt, set `CA_WHEEL` to the
-[verified wheel](#12-install-a-downloaded-wheel). Restore the package and
-its dependencies, check the installation and refresh the profiles.
-
-```bat
-cd /d "%USERPROFILE%"
-set "PIP_CONFIG_FILE=NUL"
-"%VIRTUAL_ENV%\Scripts\python.exe" -I -m pip --isolated install --only-binary=:all: --force-reinstall --no-deps "%CA_WHEEL%"
-"%VIRTUAL_ENV%\Scripts\python.exe" -I -m pip --isolated install --only-binary=:all: "%CA_WHEEL%"
-"%VIRTUAL_ENV%\Scripts\python.exe" -I -m pip check
-"%VIRTUAL_ENV%\Scripts\python.exe" -I -m continuous_assurance setup --refresh
-```
+On Windows, `ca upgrade` prints repair commands in PowerShell syntax.
+To run them, enter `powershell -NoProfile` in the same Command Prompt.
+This keeps the working directory and environment settings. Leave any
+temporary repair script in place and run the printed commands in order.
+Stop if a command fails. When you’re done, enter `exit` to return to
+Command Prompt.

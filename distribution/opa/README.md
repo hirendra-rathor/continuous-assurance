@@ -59,8 +59,9 @@ publishing the release.
 To build a wheel locally, run `make build-wheel` from a prepared checkout with
 the pinned OPA for the target. Install the result on its target platform and
 run `ca modeler doctor` to check that the runtime selects the bundled evaluator.
-The [development installation procedure](../../docs/maintainers/test-local-builds.md)
-and the [Windows wheel instructions](../../docs/user/install-toolkit-on-windows.md#12-install-a-downloaded-wheel) cover those checks.
+Follow the [local wheel test procedure](../../docs/maintainers/test-local-builds.md#test-a-build-from-this-worktree).
+For Windows, the `windows-wheel` job in the [wheel workflow](../../.github/workflows/build-and-test-wheels.yml)
+shows how to install and verify the wheel in Command Prompt.
 
 Native verifiers use the runtime file hashes in `uv.lock`. On Intel macOS,
 the locked cryptography release supplies a source archive. The verifier builds
@@ -71,5 +72,6 @@ native assistant executables from the npm lock under `tools/windows_workflow/`.
 A setuptools update requires the backend wheel hash in
 `distribution/build-constraints.txt`.
 
-After installing the wheel on Windows, [build and update a graph in a disposable repository](../../docs/user/build-and-maintain-a-design-graph.md#try-a-disposable-repository)
-to check the modeling sequence.
+After installing the wheel on Windows, [build a Design Graph](../../docs/user/build-and-maintain-a-design-graph.md)
+in a test project. Commit a change, then [update the graph](../../docs/user/build-and-maintain-a-design-graph.md#resume-or-update-a-system-model)
+and check that the baseline matches the new commit.

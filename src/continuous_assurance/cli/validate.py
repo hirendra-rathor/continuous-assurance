@@ -27,7 +27,7 @@ def add_command(commands) -> None:
             "A pass establishes conformance for this scope. Review acceptance and production provenance "
             "require separate evidence. The command leaves corpus content unchanged."
         ),
-        epilog="Operating guide: docs/user/validate-a-system-model.md",
+        epilog="Operating guide: docs/api/validate-a-committed-system-model.md",
     )
     add_source_arguments(parser, allow_files=False)
     parser.set_defaults(run=run)

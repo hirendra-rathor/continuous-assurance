@@ -42,12 +42,14 @@ Choose PyPI for a published release or GitHub for the development version.
    The installer uses `python3` to create a virtual environment in
    `~/.virtualenvs/continuous-assurance`.
 
-2. **Custom installation.** You can select a release, change the environment
-   or do both. Set any environment variables before running the installer.
+2. **Custom installation.** You can choose a different release, change the
+   environment or do both. Set any environment variables before running the
+   installer.
 
-   - **Select a release.** Choose a [published version](https://pypi.org/project/continuous-assurance/#history)
-     and pass it to the installer with `--version`. This example selects
-     the `0.3.0rc3` prerelease.
+   - **Install an earlier release or a prerelease.** Find the version number
+     in the [PyPI release history](https://pypi.org/project/continuous-assurance/#history)
+     and pass it to the installer with `--version`. This example installs
+     `0.3.0rc3`.
 
      ```sh
      curl -fsSL https://raw.githubusercontent.com/hirendra-rathor/continuous-assurance/main/install.sh | sh -s -- --version 0.3.0rc3
