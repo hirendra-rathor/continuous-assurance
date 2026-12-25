@@ -137,9 +137,12 @@ codex plugin marketplace add hirendra-rathor/continuous-assurance && codex plugi
 
 ### 4.4. Install the standalone skills with a coding assistant
 
-Paste this prompt into a local Codex or Claude Code session to install **Design Proposal** and **Explore Design** for all your projects. You can paste it again to update them.
+Paste the following prompt into a local Codex or Claude Code session to install **Design Proposal** and **Explore Design** for all your projects. You can paste it again to update them.
 
 Your assistant needs access to GitHub and permission to write to the skills directory for your account. You don’t need a separate command-line client.
+
+<details>
+<summary><strong>Full prompt</strong> · “Install or update the Design Proposal and Explore Design skills…”</summary>
 
 ```text
 Install or update the Design Proposal and Explore Design skills from
@@ -164,6 +167,8 @@ to proceed. Wait for my answer before changing it.
 
 Verify the installation and tell me how to use the skills.
 ```
+
+</details>
 
 <a name="using-the-skills"></a>
 
