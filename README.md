@@ -27,13 +27,11 @@ To build a system model or explore a Design Graph, start with the [toolkit docum
 
 Your coding assistant uses the **Design Graph** skill to build and maintain a **system model** from your repository’s code, tests, and documentation.
 
-You can explore the model’s graph in **Design Explorer**. Your assistant can query it through the toolkit’s MCP server.
+You can explore the model’s graph in **Design Explorer**. Your assistant can query it through the toolkit’s MCP server. Both deterministic and agentic applications can efficiently query individual facets of the design to iterate on the system design.
 
-See the design graph for [Flask](https://github.com/pallets/flask), an open source python framework to build applications that can serve web requests. It shows how the domain participants and their requirements are organized as a graph. Both deterministic and agentic applications can efficiently query individual facets of the design to iterate on the system design.
+In the example below, the Design Graph for [Flask](https://github.com/pallets/flask), an open-source Python web framework, links the application author and the web requester to a shared goal. When the requester sends an HTTP request, they should receive the application’s response. Design Explorer cites the source code that supports this connection.
 
 [![Flask domain graph linking the application author and the web requester to the same HTTP response goal. Open the full-size screenshot.](assets/design-graph-domain.png)](assets/design-graph-domain.png?raw=true)
-
-[Build and maintain a Design Graph](docs/user/build-and-maintain-a-design-graph.md) · [Inspect a connection](apps/design-explorer/operations.md#inspect-a-connection) · [Query the graph with Python](docs/api/query-a-design-graph.md)
 
 <a name="design-proposal-and-explore-design-skills"></a>
 
@@ -90,32 +88,17 @@ For the detailed design, Claude Code showed how the library page calls the Flask
 
 ## 4. Install the toolkit or standalone skills
 
-Install the [**full toolkit**](#install-the-full-toolkit) to create and maintain a design graph or use a shared graph during development. If you don’t maintain a design graph and don’t have access to a shared one, you can use the standalone **Design Proposal** and **Explore Design** skills. Both work directly from your code and tests.
+Install the **full toolkit** to build and maintain a Design Graph or explore one your team shares.
 
-The **Continuous Assurance** plugin bundles both standalone skills. You can install it from the [Claude Directory](#claude-directory) or [the command line](#using-the-command-line). To install the skills without the plugin, [ask a coding assistant](#using-your-coding-assistant). Choose one method per assistant to avoid duplicate copies.
+If you don’t need a graph, the standalone **Design Proposal** and **Explore Design** skills work directly from your code and tests. You can install them with or without the **Continuous Assurance** plugin. Choose one installation method per assistant to avoid duplicate copies.
 
 <a name="install-the-full-toolkit"></a>
 
 ### 4.1. Install the full toolkit
 
-On macOS 15+ or Linux, run [`install.sh`](install.sh) to install the [release candidate from PyPI](https://pypi.org/project/continuous-assurance/0.3.0rc3/). You’ll need Python 3.11 or later with `venv` and `ensurepip`. For Windows 11 x64, follow the [Windows installation guide](docs/user/install-toolkit-on-windows.md).
+The full toolkit includes **Design Explorer** and the **Continuous Assurance MCP** plugin, which provides all four skills for Claude Code and Codex.
 
-```sh
-curl -fsSL https://raw.githubusercontent.com/hirendra-rathor/continuous-assurance/main/install.sh | sh -s -- --version 0.3.0rc3
-```
-
-[Activate the toolkit environment](docs/user/install-toolkit-on-macos-and-linux.md#activate-the-toolkit-environment) with the command printed by the installer and make sure `claude` or `codex` is on your `PATH`. Then use `ca` to set up the **Continuous Assurance MCP** plugin for your assistant. The plugin connects your assistant to the MCP server and provides all four [skills](#using-the-skills).
-
-If the standalone **Continuous Assurance** plugin is already installed, [switch profiles or uninstall it](docs/user/install-toolkit-on-macos-and-linux.md#32-choose-a-profile-or-resolve-a-conflict) before setup. Disabling it alone won’t resolve the conflict.
-
-| Assistant | Configure | Verify |
-| --- | --- | --- |
-| Claude Code | `ca setup --assistant claude` | `ca modeler doctor --assistant claude` |
-| Codex | `ca setup --assistant codex` | `ca modeler doctor --assistant codex` |
-
-If your team already maintains a system model, [associate it with your clone](docs/user/manage-system-model-workspaces.md#associate-a-shared-model). Otherwise, ask your coding assistant to [build the first graph](docs/user/build-and-maintain-a-design-graph.md#build-the-first-graph). Run `ca browse` from the repository root to open the graph in **Design Explorer**.
-
-[Installation options](docs/README.md#11-set-up-the-toolkit) · [Update on macOS or Linux](docs/user/install-toolkit-on-macos-and-linux.md#update-an-installation) · [Update on Windows](docs/user/install-toolkit-on-windows.md#upgrade-and-recover)
+Follow the installation guide for [macOS and Linux](docs/user/install-toolkit-on-macos-and-linux.md) or [Windows 11 x64](docs/user/install-toolkit-on-windows.md) to install the toolkit, connect your coding assistant, and verify the installation.
 
 <a name="claude-directory"></a>
 
@@ -196,7 +179,7 @@ If several skills share a short name, use the plugin prefix to tell them apart. 
 
 ### Try the skills on different codebases
 
-Once you’ve [installed the toolkit or standalone skills](#install-and-update-the-skills), you can try them on any of these projects.
+Once you’ve installed the toolkit or standalone skills, you can try them on any of these projects.
 
 | Repository | Description | Walkthrough |
 | --- | --- | --- |
