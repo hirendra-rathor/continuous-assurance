@@ -53,6 +53,9 @@ See how **Explore Design** explains [why a line counter ignores piped input](plu
 
 A developer asked for a full-stack application where readers could save articles, keep notes, and track their reading progress. Claude Code used the **Design Proposal** skill to plan how to build it.
 
+<details>
+<summary><strong>Full prompt</strong> · “I would like to develop a full-stack application…”</summary>
+
 ```text
 I would like to develop a full-stack application called Reading Shelf. When I
 come across an article I want to read later, I’d like to paste in the link,
@@ -71,6 +74,8 @@ SQLite database.
 
 Give me a design proposal.
 ```
+
+</details>
 
 #### Design overview
 
